@@ -2937,7 +2937,7 @@
         const suffix = svcMode === "colectivo" && cardMode === "user" ? "-p" + (stopInfo.index + 1) : "";
         const fileName = "despacho-" + svcMode + "-" + cardMode + suffix + "-" + safePlate + ".png";
 
-        // 1. Genera la tarjeta PNG primero y verifica que exista y no esté vacía
+        // 1. Genera primero el Blob/File PNG (esperando el render completo); si falla, cancela el envío
         let cardFile = null;
         try {
           cardFile = await buildDispatchCardFile(data, cardMode, {
@@ -2947,27 +2947,41 @@
           cardFile = null;
         }
         if (!cardFile || !cardFile.size) {
-          showToast("Error generando tarjeta");
+          showToast("Error al generar PNG");
           return { ok: false, cardError: true };
         }
 
-        // 2. Copia al portapapeles; si no es posible, descarga automáticamente
-        let copied = false;
-        let downloaded = false;
-        copied = await copyImageBlobToClipboard(cardFile);
-        if (!copied) {
-          downloadBlob(cardFile, fileName);
-          downloaded = true;
+        const isRealFile = typeof File === "function" && cardFile instanceof File;
+        const shareFile = isRealFile
+          ? cardFile
+          : (typeof File === "function" ? new File([cardFile], fileName, { type: "image/png" }) : null);
+
+        // 2. Si el navegador soporta compartir archivos, envía SIEMPRE la PNG junto al texto corto
+        const canShareFiles = Boolean(
+          shareFile &&
+          typeof navigator !== "undefined" &&
+          typeof navigator.share === "function" &&
+          typeof navigator.canShare === "function" &&
+          navigator.canShare({ files: [shareFile] })
+        );
+        if (canShareFiles) {
+          try {
+            await navigator.share({ files: [shareFile], text: waMessage });
+            showToast(cardMode === "driver" ? "Tarjeta enviada al conductor" : "Tarjeta enviada al usuario");
+            return { ok: true, shared: true };
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === "AbortError") {
+              return { ok: false, aborted: true };
+            }
+            // Si el navegador rechazó compartir el archivo, cae al respaldo de descarga + WhatsApp
+          }
         }
 
-        // 3. Abre WhatsApp directo con el texto corto exacto (sin Maps ni 57 visible)
+        // 3. Respaldo solo si no soporta compartir archivos: descarga PNG y abre WhatsApp directo
+        downloadBlob(shareFile || cardFile, fileName);
         openExternalSafe(waHref);
-        if (copied) {
-          showToast("PNG copiada · pégala en WhatsApp");
-        } else {
-          showToast("PNG lista en descargas");
-        }
-        return { ok: true, copied, downloaded };
+        showToast("PNG descargada, adjúntala en el chat");
+        return { ok: true, downloaded: true };
       }
 
       function downloadBlob(blob, filename) {
