@@ -363,11 +363,26 @@
         </div>
 
         <!-- Derecha: Botones compactos y bien alineados -->
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            id="btn-open-databases"
+            type="button"
+            aria-label="Bases de datos"
+            title="Bases de datos"
+            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M3 5v14a9 3 0 0 0 18 0V5"></path>
+              <path d="M3 12a9 3 0 0 0 18 0"></path>
+            </svg>
+            <span class="hidden sm:inline">Bases de datos</span>
+          </button>
+
           <button
             id="btn-install-pwa"
             type="button"
-            class="hidden inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            class="hidden inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -380,7 +395,7 @@
           <button
             id="btn-mode-toggle"
             type="button"
-            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span id="mode-icon" aria-hidden="true" class="shrink-0"></span>
             <span id="mode-label">Modo Operador</span>
@@ -525,6 +540,15 @@
             <button type="button" data-filter="en_ruta" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En ruta</button>
             <button type="button" data-filter="finalizado" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Finalizados</button>
           </div>
+        </div>
+
+        <!-- Chips rápidos SOLO placa desde driversDB (un toque para abrir y autocompletar) -->
+        <div id="quick-driver-chips-wrap" class="hidden mb-4 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Autocompletar rápido por placa</span>
+            <button id="btn-list-open-db" type="button" class="text-[11px] font-bold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer whitespace-nowrap">Gestionar DB</button>
+          </div>
+          <div id="quick-driver-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
         </div>
 
         <div id="plates-container" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
@@ -698,6 +722,77 @@
       </div>
     </div>
 
+    <!-- MODAL: BASES DE DATOS (Conductores & Taxis / Personal Petrosantander) -->
+    <div id="databases-modal" class="hidden fixed inset-0 z-[55] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="databases-modal-title">
+      <div data-close-modal="databases-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-[#0B192C] px-4 py-3 text-white sm:px-6">
+          <div class="min-w-0">
+            <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C]">PETROSANTANDER · DIRECTORIO LOCAL</span>
+            <h2 id="databases-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap truncate">Bases de datos internas</h2>
+          </div>
+          <button type="button" data-close-modal="databases-modal" aria-label="Cerrar bases de datos" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
+          <!-- Subpestañas -->
+          <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1">
+            <button id="db-tab-drivers" type="button" class="flex-1 min-h-[40px] rounded-lg px-3 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap">Conductores &amp; Taxis</button>
+            <button id="db-tab-staff" type="button" class="flex-1 min-h-[40px] rounded-lg px-3 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap">Personal Petrosantander</button>
+          </div>
+
+          <!-- Buscador en vivo + Exportar / Importar JSON + Pegar CSV -->
+          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <input id="db-search" type="search" placeholder="Buscar por placa, nombre, cargo, teléfono o correo…" class="block min-h-[42px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button id="db-export-json" type="button" class="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Exportar JSON</button>
+              <button id="db-import-json" type="button" class="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Importar JSON</button>
+              <input id="db-import-file" type="file" accept=".json,application/json" class="hidden" />
+              <button id="db-toggle-csv" type="button" class="min-h-[38px] rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Pegar CSV rápido</button>
+            </div>
+          </div>
+
+          <!-- Panel desplegable: Pegar CSV / Excel rápido -->
+          <div id="db-csv-panel" class="hidden rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <p id="db-csv-hint" class="text-xs font-semibold text-teal-950 leading-snug"></p>
+              <button id="db-close-csv" type="button" class="text-xs font-bold text-teal-800 hover:underline shrink-0 cursor-pointer">Cerrar</button>
+            </div>
+            <textarea id="db-csv-textarea" rows="4" placeholder="Pega aquí las filas copiadas desde Excel o CSV (separadas por tabulación, ; o ,)" class="block w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-mono-plate text-[#0B192C] focus:border-[#0D9488] focus:outline-none"></textarea>
+            <div class="flex items-center justify-end gap-2">
+              <button id="db-import-csv-btn" type="button" class="min-h-[36px] rounded-lg bg-[#0B192C] px-4 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Cargar filas</button>
+            </div>
+          </div>
+
+          <!-- Formulario agregar / editar registro -->
+          <form id="db-record-form" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3" novalidate>
+            <div class="flex items-center justify-between gap-2">
+              <h3 id="db-form-heading" class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Agregar registro</h3>
+              <button id="db-cancel-edit" type="button" class="hidden text-xs font-bold text-slate-600 hover:text-[#0B192C] underline underline-offset-2 cursor-pointer">Cancelar edición</button>
+            </div>
+            <div id="db-form-fields"></div>
+            <p id="db-form-error" class="hidden text-xs font-semibold text-red-600"></p>
+            <div class="flex items-center justify-end gap-2">
+              <button id="db-form-submit" type="submit" class="min-h-[40px] rounded-xl bg-[#F59E0B] px-5 py-2 text-xs sm:text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer whitespace-nowrap">Guardar registro</button>
+            </div>
+          </form>
+
+          <!-- Lista de registros -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span id="db-count-label" class="text-xs font-bold text-slate-500 tabular-nums"></span>
+            </div>
+            <div id="db-records-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL: GUÍA INSTALACIÓN iOS -->
     <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
       <div data-close-modal="ios-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
@@ -725,6 +820,8 @@
       // =======================================================================
       const OPERATOR_PIN = "1234";
       const STORAGE_KEY = "petrosantander_rutas_standalone_v3";
+      const DRIVERS_DB_KEY = "petrosantander_drivers_db_v1";
+      const STAFF_DB_KEY = "petrosantander_staff_db_v1";
       const VEHICLE_ASSETS = {
         taxi: "./taxi-lado.png",
         camioneta: "./camioneta-lado.png",
@@ -799,6 +896,26 @@
         { key: "hombre", label: "Hombre" },
         { key: "mujer", label: "Mujer" },
         { key: "neutro", label: "Neutro" },
+      ];
+
+      const INITIAL_DRIVERS_DB = [
+        { id: "drv-1", plate: "WLU-421", vehicleType: "taxi", mobileNumber: "M-101", fullName: "Carlos Méndez", phone: "573104128890", email: "c.mendez@petrosantander.com" },
+        { id: "drv-2", plate: "SXT-809", vehicleType: "taxi", mobileNumber: "M-102", fullName: "Luis Fernando Pérez", phone: "573115239901", email: "l.perez@petrosantander.com" },
+        { id: "drv-3", plate: "KTR-154", vehicleType: "taxi", mobileNumber: "M-103", fullName: "Javier Gómez", phone: "573126341122", email: "j.gomez@petrosantander.com" },
+        { id: "drv-4", plate: "MNY-632", vehicleType: "taxi", mobileNumber: "M-104", fullName: "Andrés Rojas", phone: "573137452233", email: "a.rojas@petrosantander.com" },
+        { id: "drv-5", plate: "WNA-310", vehicleType: "camioneta", mobileNumber: "C-201", fullName: "Hernán Quintero", phone: "573148563344", email: "h.quintero@petrosantander.com" },
+        { id: "drv-6", plate: "SQV-745", vehicleType: "camioneta", mobileNumber: "C-202", fullName: "Mauricio Díaz", phone: "573159674455", email: "m.diaz@petrosantander.com" },
+        { id: "drv-7", plate: "TPZ-518", vehicleType: "camioneta", mobileNumber: "C-203", fullName: "Diego Contreras", phone: "573161785566", email: "d.contreras@petrosantander.com" },
+        { id: "drv-8", plate: "LCR-902", vehicleType: "camioneta", mobileNumber: "C-204", fullName: "Ricardo Vera", phone: "573172896677", email: "r.vera@petrosantander.com" },
+      ];
+
+      const INITIAL_STAFF_DB = [
+        { id: "stf-1", title: "Ing.", fullName: "Alejandro Torres", role: "Geólogo Senior", phone: "573205551102", email: "atorres@petrosantander.com", gender: "hombre" },
+        { id: "stf-2", title: "Ing.", fullName: "Marcela Suárez", role: "Interventora", phone: "573216662203", email: "msuarez@petrosantander.com", gender: "mujer" },
+        { id: "stf-3", title: "Ing.", fullName: "Jorge Ramírez", role: "Operaciones", phone: "573227773304", email: "jramirez@petrosantander.com", gender: "hombre" },
+        { id: "stf-4", title: "Dr.", fullName: "Claudia Herrera", role: "HSE & Medicina Laboral", phone: "573008884405", email: "cherrera@petrosantander.com", gender: "mujer" },
+        { id: "stf-5", title: "Tec.", fullName: "Óscar Pinzón", role: "Mantenimiento Campo", phone: "573019995506", email: "opinzon@petrosantander.com", gender: "hombre" },
+        { id: "stf-6", title: "Lic.", fullName: "Valeria Mendoza", role: "Logística & Contratos", phone: "573021116607", email: "vmendoza@petrosantander.com", gender: "neutro" },
       ];
 
       const INITIAL_UNITS = [
@@ -1061,6 +1178,7 @@
         }
         if (typeof copy.destination !== "string") copy.destination = "";
         if (typeof copy.driver !== "string") copy.driver = copy.driverName || "";
+        if (typeof copy.mobileNumber !== "string") copy.mobileNumber = "";
         if (typeof copy.passengerTitle !== "string" || copy.passengerTitle === "Ninguno") copy.passengerTitle = "";
         if (typeof copy.passengerName !== "string") copy.passengerName = "";
         if (typeof copy.passengerRole !== "string") copy.passengerRole = "";
@@ -1931,6 +2049,112 @@
         setTimeout(() => URL.revokeObjectURL(url), 1500);
       }
 
+      function normalizeDriverRecord(raw) {
+        const d = raw || {};
+        const vType = String(d.vehicleType || d.type || "taxi").trim().toLowerCase().includes("camioneta")
+          ? "camioneta"
+          : "taxi";
+        return {
+          id: String(d.id || ("drv-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
+          plate: normalizePlate(d.plate || ""),
+          vehicleType: vType,
+          mobileNumber: String(d.mobileNumber || d.movil || "").trim(),
+          fullName: String(d.fullName || d.driver || d.name || "").trim(),
+          phone: normalizePhoneColombia(d.phone || d.driverPhone || ""),
+          email: String(d.email || "").trim(),
+        };
+      }
+
+      function normalizeStaffRecord(raw) {
+        const s = raw || {};
+        const rawTitle = String(s.title || "Ninguno").trim();
+        const validTitle = PASSENGER_TITLES.includes(rawTitle) ? rawTitle : "Ninguno";
+        return {
+          id: String(s.id || ("stf-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
+          title: validTitle,
+          fullName: String(s.fullName || s.name || "").trim(),
+          role: String(s.role || s.cargo || "").trim(),
+          phone: normalizePhoneColombia(s.phone || ""),
+          email: String(s.email || "").trim(),
+          gender: normalizePassengerGender(s.gender),
+        };
+      }
+
+      function loadDriversDB() {
+        try {
+          const raw = window.localStorage.getItem(DRIVERS_DB_KEY);
+          if (!raw) return INITIAL_DRIVERS_DB.map(normalizeDriverRecord);
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.map(normalizeDriverRecord) : INITIAL_DRIVERS_DB.map(normalizeDriverRecord);
+        } catch (_err) {
+          return INITIAL_DRIVERS_DB.map(normalizeDriverRecord);
+        }
+      }
+
+      function saveDriversDB() {
+        try {
+          window.localStorage.setItem(DRIVERS_DB_KEY, JSON.stringify(driversDB));
+        } catch (_err) {
+          // Modo seguro si localStorage no está disponible
+        }
+      }
+
+      function loadStaffDB() {
+        try {
+          const raw = window.localStorage.getItem(STAFF_DB_KEY);
+          if (!raw) return INITIAL_STAFF_DB.map(normalizeStaffRecord);
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.map(normalizeStaffRecord) : INITIAL_STAFF_DB.map(normalizeStaffRecord);
+        } catch (_err) {
+          return INITIAL_STAFF_DB.map(normalizeStaffRecord);
+        }
+      }
+
+      function saveStaffDB() {
+        try {
+          window.localStorage.setItem(STAFF_DB_KEY, JSON.stringify(staffDB));
+        } catch (_err) {
+          // Modo seguro si localStorage no está disponible
+        }
+      }
+
+      function splitCsvLine(line, delimiter) {
+        const out = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i += 1) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i += 1;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === delimiter && !inQuotes) {
+            out.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur.trim());
+        return out;
+      }
+
+      function parseQuickCsv(rawText) {
+        const lines = String(rawText || "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n")
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (lines.length === 0) return [];
+        const sample = lines[0];
+        const delimiter = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : ",";
+        return lines.map((line) => splitCsvLine(line, delimiter));
+      }
+
       function loadState() {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -1962,6 +2186,9 @@
           }
         }
       }
+
+      let driversDB = loadDriversDB();
+      let staffDB = loadStaffDB();
 
       // =======================================================================
       // 3. ESTADO EN MEMORIA Y REFERENCIAS DOM
@@ -2052,15 +2279,20 @@
           elBtnBack.classList.remove("hidden");
         }
 
+        const elBtnOpenDbHeader = document.getElementById("btn-open-databases");
+        if (elBtnOpenDbHeader) {
+          elBtnOpenDbHeader.classList.toggle("hidden", !isOperator());
+        }
+
         if (isOperator()) {
           elBtnMode.className =
-            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
+            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
           elModeIcon.innerHTML =
             '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>';
           elModeLabel.textContent = "Modo Operador";
         } else {
           elBtnMode.className =
-            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
+            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
           elModeIcon.innerHTML =
             '<svg class="h-3.5 w-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
           elModeLabel.textContent = "Modo Conductor";
@@ -2121,6 +2353,76 @@
           elBtnAddPlate.className = isTaxi
             ? "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             : "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-extrabold text-white hover:bg-teal-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs";
+        }
+
+        const elQuickWrap = document.getElementById("quick-driver-chips-wrap");
+        const elQuickChips = document.getElementById("quick-driver-chips");
+        if (elQuickWrap && elQuickChips) {
+          const matchingDrivers = driversDB.filter((d) => d.vehicleType === currentScreen);
+          if (isOperator() && matchingDrivers.length > 0) {
+            elQuickWrap.classList.remove("hidden");
+            elQuickChips.innerHTML = matchingDrivers
+              .map((d) => {
+                const chipCls = isTaxi
+                  ? "border-amber-300 bg-amber-50 text-[#0B192C] hover:bg-[#F59E0B]"
+                  : "border-teal-300 bg-teal-50 text-[#0B192C] hover:bg-[#0D9488] hover:text-white";
+                return (
+                  '<button type="button" data-quick-drv-id="' + escapeHtml(d.id) + '" ' +
+                  'class="min-h-[34px] rounded-lg border px-2.5 py-1 font-mono-plate text-xs font-black tracking-tight whitespace-nowrap shrink-0 transition-colors cursor-pointer ' + chipCls + '">' +
+                  escapeHtml(d.plate) +
+                  "</button>"
+                );
+              })
+              .join("");
+            elQuickChips.querySelectorAll("[data-quick-drv-id]").forEach((chip) => {
+              chip.onclick = () => {
+                const drv = driversDB.find((x) => x.id === chip.getAttribute("data-quick-drv-id"));
+                if (!drv) return;
+                let existing = state.units.find((u) => normalizePlate(u.plate) === normalizePlate(drv.plate));
+                if (existing) {
+                  state.units = state.units.map((u) =>
+                    u.id === existing.id
+                      ? Object.assign({}, u, {
+                          type: drv.vehicleType,
+                          driver: drv.fullName || u.driver,
+                          driverPhone: drv.phone || u.driverPhone,
+                          mobileNumber: drv.mobileNumber || u.mobileNumber || "",
+                        })
+                      : u
+                  );
+                  saveState();
+                  openUnitModal(existing.id);
+                } else {
+                  const newId = drv.vehicleType + "-" + Date.now();
+                  state.units.unshift({
+                    id: newId,
+                    type: drv.vehicleType,
+                    plate: drv.plate,
+                    mobileNumber: drv.mobileNumber || "",
+                    driver: drv.fullName || "Por asignar",
+                    driverPhone: drv.phone || "",
+                    origin: "",
+                    destination: "",
+                    pickupTime: "Ahora",
+                    passengerTitle: "",
+                    passengerName: "",
+                    passengerRole: "",
+                    passengerGender: "neutro",
+                    passengerPhone: "",
+                    note: "",
+                    status: "libre",
+                    updatedAt: new Date().toISOString(),
+                  });
+                  saveState();
+                  renderApp();
+                  openUnitModal(newId);
+                }
+                showToast("Placa " + drv.plate + " autocompletada");
+              };
+            });
+          } else {
+            elQuickWrap.classList.add("hidden");
+          }
         }
 
         const showFilters = isOperator() || !isTaxi;
@@ -2365,14 +2667,33 @@
           '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">En ruta</button>' +
           '<button type="button" data-set-status="finalizado" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">Finalizado</button>' +
           "</div></div>" +
-          // Nombre del conductor & WhatsApp del conductor
-          '<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">' +
+          // Chips rápidos SOLO con la placa desde driversDB (autocompleta conductor, teléfono, móvil y tipo)
+          '<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">' +
+          '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+          '<span class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Autocompletar flota (solo placa)</span>' +
+          '<span id="d-mobile-pill" class="font-mono-plate text-[10px] font-bold text-slate-600">' + (unit.mobileNumber ? "Móvil " + escapeHtml(unit.mobileNumber) : "") + "</span>" +
+          "</div>" +
+          '<div id="d-fleet-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">' +
+          driversDB.map((d) => {
+            const isActivePlate = normalizePlate(d.plate) === normalizePlate(unit.plate);
+            const cls = isActivePlate
+              ? "border-[#0B192C] bg-[#0B192C] text-white"
+              : d.vehicleType === "taxi"
+              ? "border-amber-300 bg-amber-50 text-[#0B192C] hover:bg-amber-200"
+              : "border-teal-300 bg-teal-50 text-[#0B192C] hover:bg-teal-200";
+            return '<button type="button" data-pick-driver-db="' + escapeHtml(d.id) + '" class="min-h-[32px] rounded-lg border px-2.5 py-1 font-mono-plate text-xs font-black tracking-tight whitespace-nowrap shrink-0 cursor-pointer ' + cls + '">' + escapeHtml(d.plate) + "</button>";
+          }).join("") +
+          "</div></div>" +
+          // Nombre del conductor, WhatsApp y Número móvil
+          '<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">' +
           '<div><label for="d-driver" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del conductor</label>' +
-          '<input id="d-driver" type="text" list="drivers-dl" value="' + escapeHtml(unit.driver) + '" placeholder="Nombre completo" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+          '<input id="d-driver" type="text" list="drivers-dl" value="' + escapeHtml(unit.driver) + '" placeholder="Nombre completo" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
           '<datalist id="drivers-dl">' + driversList + "</datalist>" +
           '<p id="d-error" class="hidden mt-1 text-xs font-semibold text-red-600"></p></div>' +
-          '<div><label for="d-driver-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp del conductor</label>' +
-          '<input id="d-driver-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.driverPhone || "") + '" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          '<div><label for="d-driver-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp conductor</label>' +
+          '<input id="d-driver-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.driverPhone || "") + '" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          '<div><label for="d-mobile-number" class="block text-xs font-bold uppercase tracking-wide text-slate-600">N.º móvil</label>' +
+          '<input id="d-mobile-number" type="text" value="' + escapeHtml(unit.mobileNumber || "") + '" placeholder="Ej: M-101" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono-plate font-bold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
           // Atajos rápidos de un toque + Campos separados Origen y Destino
           '<div><div class="flex items-center justify-between gap-2 mb-1.5">' +
@@ -2392,9 +2713,16 @@
           '<div><label for="d-time" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Hora de recogida</label>' +
           '<div class="mt-1.5 flex flex-wrap gap-1.5">' + quickTimeButtons + "</div>" +
           '<input id="d-time" type="text" value="' + escapeHtml(unit.pickupTime || "Ahora") + '" placeholder="Ej: Ahora o 06:30" class="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
-          // Datos ejecutivos del pasajero
+          // Datos ejecutivos del pasajero + buscador rápido en staffDB
           '<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">' +
+          '<div class="flex items-center justify-between gap-2">' +
           '<span class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Datos del pasajero / usuario</span>' +
+          '<span class="text-[10px] font-bold text-[#0D9488]">Autocompletar desde Personal</span>' +
+          "</div>" +
+          '<div class="relative">' +
+          '<input id="d-staff-search" type="search" placeholder="Buscar funcionario Petrosantander (nombre, cargo o correo)…" autocomplete="off" class="block min-h-[40px] w-full rounded-xl border border-teal-300 bg-white px-3.5 py-1.5 text-xs sm:text-sm text-[#0B192C] focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 focus:outline-none" />' +
+          '<div id="d-staff-results" class="hidden mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100"></div>' +
+          "</div>" +
           '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
           '<div><span class="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Título</span>' +
           '<div id="d-title-chips" class="mt-1.5 flex flex-wrap gap-1.5">' +
@@ -2449,6 +2777,10 @@
 
         const elDriver = document.getElementById("d-driver");
         const elDriverPhone = document.getElementById("d-driver-phone");
+        const elMobileNumber = document.getElementById("d-mobile-number");
+        const elMobilePill = document.getElementById("d-mobile-pill");
+        const elStaffSearch = document.getElementById("d-staff-search");
+        const elStaffResults = document.getElementById("d-staff-results");
         const elOrigin = document.getElementById("d-origin");
         const elDest = document.getElementById("d-dest");
         const elTime = document.getElementById("d-time");
@@ -2465,14 +2797,16 @@
         const elCopyUser = document.getElementById("btn-copy-user");
         const elPreviewBtn = document.getElementById("btn-preview-card");
 
+        let selectedVehicleType = unit.type === "camioneta" ? "camioneta" : "taxi";
         let selectedTitle = unit.passengerTitle && unit.passengerTitle !== "Ninguno" ? unit.passengerTitle : "";
         let selectedGender = normalizePassengerGender(unit.passengerGender);
 
         function getDraftPayload() {
           const cleanDriver = elDriver.value.trim() || unit.driver;
           return {
-            type: unit.type,
+            type: selectedVehicleType,
             plate: unit.plate,
+            mobileNumber: elMobileNumber ? elMobileNumber.value.trim() : "",
             driver: cleanDriver,
             driverName: cleanDriver,
             driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
@@ -2580,9 +2914,12 @@
           const cleanDriver = elDriver.value.trim() || unit.driver;
           const cleanOrigin = draftStatus === "libre" ? "" : elOrigin.value.trim();
           const cleanDest = draftStatus === "libre" ? "" : elDest.value.trim();
+          const cleanMobile = elMobileNumber ? elMobileNumber.value.trim() : "";
           state.units = state.units.map((u) =>
             u.id === unit.id
               ? Object.assign({}, u, {
+                  type: selectedVehicleType,
+                  mobileNumber: cleanMobile,
                   driver: cleanDriver,
                   driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
                   origin: cleanOrigin,
@@ -2599,6 +2936,80 @@
               : u
           );
           saveState();
+        }
+
+        // Autocompletar conductor/flota desde chips de driversDB (solo placa)
+        modalBody.querySelectorAll("[data-pick-driver-db]").forEach((btn) => {
+          btn.onclick = () => {
+            const drv = driversDB.find((x) => x.id === btn.getAttribute("data-pick-driver-db"));
+            if (!drv) return;
+            elDriver.value = drv.fullName || "";
+            elDriverPhone.value = drv.phone || "";
+            if (elMobileNumber) elMobileNumber.value = drv.mobileNumber || "";
+            if (elMobilePill) elMobilePill.textContent = drv.mobileNumber ? "Móvil " + drv.mobileNumber : "";
+            selectedVehicleType = drv.vehicleType === "camioneta" ? "camioneta" : "taxi";
+            plateBadge.innerHTML = VehicleSideBadge({ type: selectedVehicleType, plate: unit.plate, size: "modal" });
+            elErr.classList.add("hidden");
+            syncModalUI();
+            showToast("Datos cargados de " + drv.plate);
+          };
+        });
+
+        // Buscador rápido de Personal Petrosantander (autocompleta título, nombre, cargo, teléfono y género)
+        function renderStaffDropdown(query) {
+          if (!elStaffResults) return;
+          const q = String(query || "").trim().toLowerCase();
+          const matches = staffDB
+            .filter((s) => {
+              if (!q) return true;
+              return (
+                s.fullName.toLowerCase().includes(q) ||
+                s.role.toLowerCase().includes(q) ||
+                s.title.toLowerCase().includes(q) ||
+                s.email.toLowerCase().includes(q) ||
+                s.phone.includes(q)
+              );
+            })
+            .slice(0, 8);
+          if (matches.length === 0) {
+            elStaffResults.classList.remove("hidden");
+            elStaffResults.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-500">Sin coincidencias en Personal Petrosantander</div>';
+            return;
+          }
+          elStaffResults.classList.remove("hidden");
+          elStaffResults.innerHTML = matches
+            .map((s) => {
+              const display = (s.title && s.title !== "Ninguno" ? s.title + " " : "") + s.fullName;
+              return (
+                '<button type="button" data-pick-staff-db="' + escapeHtml(s.id) + '" class="w-full px-3 py-2 text-left hover:bg-teal-50 transition-colors cursor-pointer flex items-center justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                '<p class="text-xs font-extrabold text-[#0B192C] truncate">' + escapeHtml(display) + "</p>" +
+                '<p class="text-[11px] font-semibold text-slate-500 truncate">' + escapeHtml(s.role || "Petrosantander") + "</p>" +
+                "</div>" +
+                '<span class="font-mono-plate text-[11px] font-bold text-[#0D9488] shrink-0">' + escapeHtml(s.phone ? "+" + s.phone : "—") + "</span>" +
+                "</button>"
+              );
+            })
+            .join("");
+          elStaffResults.querySelectorAll("[data-pick-staff-db]").forEach((row) => {
+            row.onclick = () => {
+              const person = staffDB.find((x) => x.id === row.getAttribute("data-pick-staff-db"));
+              if (!person) return;
+              selectedTitle = person.title && person.title !== "Ninguno" ? person.title : "";
+              elPassName.value = person.fullName || "";
+              elPassRole.value = person.role || "";
+              elUserPhone.value = person.phone || "";
+              selectedGender = normalizePassengerGender(person.gender);
+              elStaffSearch.value = "";
+              elStaffResults.classList.add("hidden");
+              syncModalUI();
+              showToast("Pasajero cargado: " + (selectedTitle ? selectedTitle + " " : "") + person.fullName);
+            };
+          });
+        }
+        if (elStaffSearch) {
+          elStaffSearch.onfocus = () => renderStaffDropdown(elStaffSearch.value);
+          elStaffSearch.oninput = () => renderStaffDropdown(elStaffSearch.value);
         }
 
         modalBody.querySelectorAll(".st-btn").forEach((btn) => {
@@ -2669,6 +3080,12 @@
           syncModalUI();
         };
         elDriverPhone.oninput = syncModalUI;
+        if (elMobileNumber) {
+          elMobileNumber.oninput = () => {
+            if (elMobilePill) elMobilePill.textContent = elMobileNumber.value.trim() ? "Móvil " + elMobileNumber.value.trim() : "";
+            syncModalUI();
+          };
+        }
         elOrigin.oninput = () => {
           if (elOrigin.value.trim().length > 0 && draftStatus === "libre") draftStatus = "en_ruta";
           syncPresetSelectionFromInputs();
@@ -2782,6 +3199,8 @@
           state.units = state.units.map((u) =>
             u.id === unit.id
               ? Object.assign({}, u, {
+                  type: selectedVehicleType,
+                  mobileNumber: elMobileNumber ? elMobileNumber.value.trim() : "",
                   driver: cleanDriver,
                   driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
                   origin: finalStatus === "libre" ? "" : cleanOrigin,
@@ -3163,6 +3582,402 @@
         showToast("Placa " + normalized + " agregada");
       });
 
+      // =======================================================================
+      // 6. MODAL "BASES DE DATOS" (Conductores & Taxis / Personal Petrosantander)
+      // =======================================================================
+      let dbActiveTab = "drivers";
+      let dbEditingId = null;
+      let dbConfirmDeleteId = null;
+
+      function openDatabasesModal(initialTab) {
+        if (initialTab === "staff" || initialTab === "drivers") {
+          dbActiveTab = initialTab;
+        }
+        dbEditingId = null;
+        dbConfirmDeleteId = null;
+        document.getElementById("db-search").value = "";
+        document.getElementById("db-csv-panel").classList.add("hidden");
+        renderDatabasesModal();
+        openModal("databases-modal");
+      }
+
+      function renderDatabasesModal() {
+        const isDrivers = dbActiveTab === "drivers";
+        const elTabDrivers = document.getElementById("db-tab-drivers");
+        const elTabStaff = document.getElementById("db-tab-staff");
+        const elHeading = document.getElementById("db-form-heading");
+        const elCancelEdit = document.getElementById("db-cancel-edit");
+        const elFields = document.getElementById("db-form-fields");
+        const elErr = document.getElementById("db-form-error");
+        const elCsvHint = document.getElementById("db-csv-hint");
+        const elCount = document.getElementById("db-count-label");
+        const elList = document.getElementById("db-records-list");
+        const query = (document.getElementById("db-search").value || "").trim().toLowerCase();
+
+        elTabDrivers.className =
+          "flex-1 min-h-[40px] rounded-lg px-3 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+          (isDrivers ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+        elTabStaff.className =
+          "flex-1 min-h-[40px] rounded-lg px-3 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+          (!isDrivers ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+
+        elErr.classList.add("hidden");
+        elCancelEdit.classList.toggle("hidden", !dbEditingId);
+
+        if (isDrivers) {
+          const rec = dbEditingId ? driversDB.find((x) => x.id === dbEditingId) : null;
+          elHeading.textContent = rec ? "Editar conductor / vehículo" : "Agregar conductor / vehículo";
+          elCsvHint.textContent = "Columnas CSV/Excel: placa, tipo (taxi|camioneta), móvil, nombre completo, teléfono, correo";
+          elFields.innerHTML =
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">' +
+            '<div><label for="dbf-plate" class="block text-[11px] font-bold uppercase text-slate-600">Placa *</label>' +
+            '<input id="dbf-plate" type="text" value="' + escapeHtml(rec ? rec.plate : "") + '" placeholder="WLU-421" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono-plate font-extrabold uppercase text-[#0B192C]" /></div>' +
+            '<div><label for="dbf-vtype" class="block text-[11px] font-bold uppercase text-slate-600">Tipo *</label>' +
+            '<select id="dbf-vtype" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
+            '<option value="taxi"' + (rec && rec.vehicleType === "camioneta" ? "" : " selected") + ">Taxi</option>" +
+            '<option value="camioneta"' + (rec && rec.vehicleType === "camioneta" ? " selected" : "") + ">Camioneta Blanca</option>" +
+            "</select></div>" +
+            '<div><label for="dbf-mobile" class="block text-[11px] font-bold uppercase text-slate-600">N.º móvil</label>' +
+            '<input id="dbf-mobile" type="text" value="' + escapeHtml(rec ? rec.mobileNumber : "") + '" placeholder="M-101" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono-plate font-semibold text-[#0B192C]" /></div>' +
+            "</div>" +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">' +
+            '<div><label for="dbf-name" class="block text-[11px] font-bold uppercase text-slate-600">Nombre completo *</label>' +
+            '<input id="dbf-name" type="text" value="' + escapeHtml(rec ? rec.fullName : "") + '" placeholder="Carlos Méndez" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
+            '<div><label for="dbf-phone" class="block text-[11px] font-bold uppercase text-slate-600">Teléfono / WhatsApp</label>' +
+            '<input id="dbf-phone" type="tel" value="' + escapeHtml(rec ? rec.phone : "") + '" placeholder="3101234567" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono-plate text-[#0B192C]" /></div>' +
+            '<div><label for="dbf-email" class="block text-[11px] font-bold uppercase text-slate-600">Correo</label>' +
+            '<input id="dbf-email" type="email" value="' + escapeHtml(rec ? rec.email : "") + '" placeholder="correo@empresa.com" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
+            "</div>";
+
+          const filtered = driversDB.filter((d) => {
+            if (!query) return true;
+            return (
+              d.plate.toLowerCase().includes(query) ||
+              d.fullName.toLowerCase().includes(query) ||
+              d.mobileNumber.toLowerCase().includes(query) ||
+              d.vehicleType.toLowerCase().includes(query) ||
+              d.phone.includes(query) ||
+              d.email.toLowerCase().includes(query)
+            );
+          });
+          elCount.textContent = filtered.length + " de " + driversDB.length + " registros";
+          elList.innerHTML = filtered.length === 0
+            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron conductores.</div>'
+            : filtered.map((d) => {
+                const badgeCls = d.vehicleType === "taxi"
+                  ? "bg-amber-100 text-amber-900 border border-amber-300"
+                  : "bg-teal-100 text-teal-900 border border-teal-300";
+                const phoneDisplay = d.phone ? "+" + d.phone : "Sin teléfono";
+                const isConfirm = dbConfirmDeleteId === d.id;
+                return (
+                  '<div class="rounded-xl border border-slate-200 bg-white p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">' +
+                  '<div class="min-w-0 flex items-center gap-3">' +
+                  '<span class="inline-flex min-w-[88px] items-center justify-center rounded-lg border-2 border-[#0B192C] px-2 py-1 font-mono-plate text-xs font-black whitespace-nowrap shrink-0 ' + (d.vehicleType === "taxi" ? "bg-[#FACC15]" : "bg-white") + '">' + escapeHtml(d.plate) + "</span>" +
+                  '<div class="min-w-0">' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
+                  '<p class="text-sm font-extrabold text-[#0B192C] truncate">' + escapeHtml(d.fullName) + "</p>" +
+                  '<span class="rounded px-1.5 py-0.5 text-[10px] font-bold ' + badgeCls + '">' + (d.vehicleType === "taxi" ? "Taxi" : "Camioneta") + "</span>" +
+                  (d.mobileNumber ? '<span class="font-mono-plate text-[10px] font-bold text-slate-500">' + escapeHtml(d.mobileNumber) + "</span>" : "") +
+                  "</div>" +
+                  '<div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">' +
+                  (d.phone
+                    ? '<a href="tel:+' + escapeHtml(d.phone) + '" class="font-mono-plate font-bold text-[#0D9488] hover:underline">' + escapeHtml(phoneDisplay) + "</a>" +
+                      '<a href="https://wa.me/' + escapeHtml(d.phone) + '" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-700 hover:underline">WA</a>'
+                    : '<span class="text-slate-400">Sin teléfono</span>') +
+                  (d.email ? '<span class="truncate">' + escapeHtml(d.email) + "</span>" : "") +
+                  "</div></div></div>" +
+                  '<div class="flex items-center gap-1.5 shrink-0">' +
+                  (isConfirm
+                    ? '<button type="button" data-db-del-yes="' + escapeHtml(d.id) + '" class="min-h-[34px] rounded-lg bg-red-600 px-2.5 text-xs font-bold text-white cursor-pointer">Confirmar</button>' +
+                      '<button type="button" data-db-del-no="1" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 cursor-pointer">No</button>'
+                    : '<button type="button" data-db-edit="' + escapeHtml(d.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer">Editar</button>' +
+                      '<button type="button" data-db-del="' + escapeHtml(d.id) + '" class="min-h-[34px] rounded-lg border border-red-200 bg-red-50 px-2.5 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer">Eliminar</button>') +
+                  "</div></div>"
+                );
+              }).join("");
+        } else {
+          const rec = dbEditingId ? staffDB.find((x) => x.id === dbEditingId) : null;
+          elHeading.textContent = rec ? "Editar funcionario" : "Agregar funcionario";
+          elCsvHint.textContent = "Columnas CSV/Excel: título (Ing.|Dr.|Lic.|Tec.|Ninguno), nombre completo, cargo, teléfono, correo, género (hombre|mujer|neutro)";
+          elFields.innerHTML =
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">' +
+            '<div><label for="dbf-title" class="block text-[11px] font-bold uppercase text-slate-600">Título</label>' +
+            '<select id="dbf-title" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
+            PASSENGER_TITLES.map((t) => '<option value="' + escapeHtml(t) + '"' + (rec && rec.title === t ? " selected" : "") + ">" + escapeHtml(t) + "</option>").join("") +
+            "</select></div>" +
+            '<div><label for="dbf-name" class="block text-[11px] font-bold uppercase text-slate-600">Nombre completo *</label>' +
+            '<input id="dbf-name" type="text" value="' + escapeHtml(rec ? rec.fullName : "") + '" placeholder="Marcela Suárez" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
+            '<div><label for="dbf-role" class="block text-[11px] font-bold uppercase text-slate-600">Cargo / área</label>' +
+            '<input id="dbf-role" type="text" value="' + escapeHtml(rec ? rec.role : "") + '" placeholder="Interventora" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
+            "</div>" +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">' +
+            '<div><label for="dbf-phone" class="block text-[11px] font-bold uppercase text-slate-600">Teléfono / WhatsApp</label>' +
+            '<input id="dbf-phone" type="tel" value="' + escapeHtml(rec ? rec.phone : "") + '" placeholder="3201234567" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono-plate text-[#0B192C]" /></div>' +
+            '<div><label for="dbf-email" class="block text-[11px] font-bold uppercase text-slate-600">Correo</label>' +
+            '<input id="dbf-email" type="email" value="' + escapeHtml(rec ? rec.email : "") + '" placeholder="usuario@petrosantander.com" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
+            '<div><label for="dbf-gender" class="block text-[11px] font-bold uppercase text-slate-600">Avatar conductor</label>' +
+            '<select id="dbf-gender" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
+            PASSENGER_GENDERS.map((g) => '<option value="' + g.key + '"' + (rec && rec.gender === g.key ? " selected" : !rec && g.key === "neutro" ? " selected" : "") + ">" + escapeHtml(g.label) + "</option>").join("") +
+            "</select></div>" +
+            "</div>";
+
+          const filtered = staffDB.filter((s) => {
+            if (!query) return true;
+            return (
+              s.fullName.toLowerCase().includes(query) ||
+              s.title.toLowerCase().includes(query) ||
+              s.role.toLowerCase().includes(query) ||
+              s.phone.includes(query) ||
+              s.email.toLowerCase().includes(query)
+            );
+          });
+          elCount.textContent = filtered.length + " de " + staffDB.length + " funcionarios";
+          elList.innerHTML = filtered.length === 0
+            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron funcionarios.</div>'
+            : filtered.map((s) => {
+                const display = (s.title && s.title !== "Ninguno" ? s.title + " " : "") + s.fullName;
+                const phoneDisplay = s.phone ? "+" + s.phone : "Sin teléfono";
+                const isConfirm = dbConfirmDeleteId === s.id;
+                return (
+                  '<div class="rounded-xl border border-slate-200 bg-white p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">' +
+                  '<div class="min-w-0 flex items-center gap-3">' +
+                  '<div class="h-10 w-10 shrink-0">' + renderExecutiveAvatarSvg(s.gender) + "</div>" +
+                  '<div class="min-w-0">' +
+                  '<p class="text-sm font-extrabold text-[#0B192C] truncate">' + escapeHtml(display) + "</p>" +
+                  '<div class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-600">' +
+                  (s.role ? '<span class="font-bold text-[#0D9488]">' + escapeHtml(s.role) + "</span>" : "") +
+                  (s.phone
+                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="font-mono-plate font-bold text-[#0B192C] hover:underline">' + escapeHtml(phoneDisplay) + "</a>" +
+                      '<a href="https://wa.me/' + escapeHtml(s.phone) + '" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-700 hover:underline">WA</a>'
+                    : '<span class="text-slate-400">Sin teléfono</span>') +
+                  (s.email ? '<span class="truncate">' + escapeHtml(s.email) + "</span>" : "") +
+                  "</div></div></div>" +
+                  '<div class="flex items-center gap-1.5 shrink-0">' +
+                  (isConfirm
+                    ? '<button type="button" data-db-del-yes="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg bg-red-600 px-2.5 text-xs font-bold text-white cursor-pointer">Confirmar</button>' +
+                      '<button type="button" data-db-del-no="1" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 cursor-pointer">No</button>'
+                    : '<button type="button" data-db-edit="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer">Editar</button>' +
+                      '<button type="button" data-db-del="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border border-red-200 bg-red-50 px-2.5 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer">Eliminar</button>') +
+                  "</div></div>"
+                );
+              }).join("");
+        }
+
+        elList.querySelectorAll("[data-db-edit]").forEach((btn) => {
+          btn.onclick = () => {
+            dbEditingId = btn.getAttribute("data-db-edit");
+            dbConfirmDeleteId = null;
+            renderDatabasesModal();
+          };
+        });
+        elList.querySelectorAll("[data-db-del]").forEach((btn) => {
+          btn.onclick = () => {
+            dbConfirmDeleteId = btn.getAttribute("data-db-del");
+            renderDatabasesModal();
+          };
+        });
+        elList.querySelectorAll("[data-db-del-no]").forEach((btn) => {
+          btn.onclick = () => {
+            dbConfirmDeleteId = null;
+            renderDatabasesModal();
+          };
+        });
+        elList.querySelectorAll("[data-db-del-yes]").forEach((btn) => {
+          btn.onclick = () => {
+            const targetId = btn.getAttribute("data-db-del-yes");
+            if (isDrivers) {
+              driversDB = driversDB.filter((x) => x.id !== targetId);
+              saveDriversDB();
+            } else {
+              staffDB = staffDB.filter((x) => x.id !== targetId);
+              saveStaffDB();
+            }
+            if (dbEditingId === targetId) dbEditingId = null;
+            dbConfirmDeleteId = null;
+            renderDatabasesModal();
+            renderApp();
+            showToast("Registro eliminado");
+          };
+        });
+      }
+
+      document.getElementById("btn-open-databases").addEventListener("click", () => openDatabasesModal("drivers"));
+      document.getElementById("btn-list-open-db").addEventListener("click", () => openDatabasesModal("drivers"));
+      document.getElementById("db-tab-drivers").addEventListener("click", () => {
+        dbActiveTab = "drivers";
+        dbEditingId = null;
+        dbConfirmDeleteId = null;
+        renderDatabasesModal();
+      });
+      document.getElementById("db-tab-staff").addEventListener("click", () => {
+        dbActiveTab = "staff";
+        dbEditingId = null;
+        dbConfirmDeleteId = null;
+        renderDatabasesModal();
+      });
+      document.getElementById("db-search").addEventListener("input", renderDatabasesModal);
+      document.getElementById("db-cancel-edit").addEventListener("click", () => {
+        dbEditingId = null;
+        renderDatabasesModal();
+      });
+
+      document.getElementById("db-record-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("db-form-error");
+        if (dbActiveTab === "drivers") {
+          const plate = normalizePlate(document.getElementById("dbf-plate").value);
+          const fullName = document.getElementById("dbf-name").value.trim();
+          if (plate.replace(/-/g, "").length < 5 || !fullName) {
+            errEl.textContent = "Completa placa válida y nombre completo.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          const rec = normalizeDriverRecord({
+            id: dbEditingId || ("drv-" + Date.now()),
+            plate: plate,
+            vehicleType: document.getElementById("dbf-vtype").value,
+            mobileNumber: document.getElementById("dbf-mobile").value.trim(),
+            fullName: fullName,
+            phone: document.getElementById("dbf-phone").value.trim(),
+            email: document.getElementById("dbf-email").value.trim(),
+          });
+          if (dbEditingId) {
+            driversDB = driversDB.map((x) => (x.id === dbEditingId ? rec : x));
+            showToast("Conductor actualizado");
+          } else {
+            driversDB.unshift(rec);
+            showToast("Conductor agregado");
+          }
+          saveDriversDB();
+        } else {
+          const fullName = document.getElementById("dbf-name").value.trim();
+          if (!fullName) {
+            errEl.textContent = "Escribe el nombre completo del funcionario.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          const rec = normalizeStaffRecord({
+            id: dbEditingId || ("stf-" + Date.now()),
+            title: document.getElementById("dbf-title").value,
+            fullName: fullName,
+            role: document.getElementById("dbf-role").value.trim(),
+            phone: document.getElementById("dbf-phone").value.trim(),
+            email: document.getElementById("dbf-email").value.trim(),
+            gender: document.getElementById("dbf-gender").value,
+          });
+          if (dbEditingId) {
+            staffDB = staffDB.map((x) => (x.id === dbEditingId ? rec : x));
+            showToast("Funcionario actualizado");
+          } else {
+            staffDB.unshift(rec);
+            showToast("Funcionario agregado");
+          }
+          saveStaffDB();
+        }
+        dbEditingId = null;
+        renderDatabasesModal();
+        renderApp();
+      });
+
+      document.getElementById("db-export-json").addEventListener("click", () => {
+        const isDrivers = dbActiveTab === "drivers";
+        const payload = isDrivers ? driversDB : staffDB;
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        downloadBlob(blob, isDrivers ? "petrosantander-conductores.json" : "petrosantander-personal.json");
+        showToast("JSON exportado");
+      });
+
+      const elImportFile = document.getElementById("db-import-file");
+      document.getElementById("db-import-json").addEventListener("click", () => {
+        elImportFile.value = "";
+        elImportFile.click();
+      });
+      elImportFile.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "[]"));
+            if (!Array.isArray(parsed)) throw new Error("Formato inválido");
+            if (dbActiveTab === "drivers") {
+              driversDB = parsed.map(normalizeDriverRecord).filter((d) => d.plate && d.fullName);
+              saveDriversDB();
+            } else {
+              staffDB = parsed.map(normalizeStaffRecord).filter((s) => s.fullName);
+              saveStaffDB();
+            }
+            renderDatabasesModal();
+            renderApp();
+            showToast("JSON importado correctamente");
+          } catch (_err) {
+            showToast("Archivo JSON inválido");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("db-toggle-csv").addEventListener("click", () => {
+        document.getElementById("db-csv-panel").classList.toggle("hidden");
+      });
+      document.getElementById("db-close-csv").addEventListener("click", () => {
+        document.getElementById("db-csv-panel").classList.add("hidden");
+      });
+      document.getElementById("db-import-csv-btn").addEventListener("click", () => {
+        const ta = document.getElementById("db-csv-textarea");
+        const rows = parseQuickCsv(ta.value);
+        if (rows.length === 0) {
+          showToast("Pega al menos una fila CSV o de Excel");
+          return;
+        }
+        let added = 0;
+        if (dbActiveTab === "drivers") {
+          rows.forEach((cols) => {
+            const first = String(cols[0] || "").toLowerCase();
+            if (first === "placa" || first === "plate") return;
+            const plate = normalizePlate(cols[0] || "");
+            const fullName = String(cols[3] || "").trim();
+            if (!plate || !fullName) return;
+            driversDB.unshift(
+              normalizeDriverRecord({
+                plate: plate,
+                vehicleType: cols[1] || "taxi",
+                mobileNumber: cols[2] || "",
+                fullName: fullName,
+                phone: cols[4] || "",
+                email: cols[5] || "",
+              })
+            );
+            added += 1;
+          });
+          saveDriversDB();
+        } else {
+          rows.forEach((cols) => {
+            const first = String(cols[0] || "").toLowerCase();
+            if (first === "titulo" || first === "título" || first === "title") return;
+            const fullName = String(cols[1] || cols[0] || "").trim();
+            if (!fullName) return;
+            staffDB.unshift(
+              normalizeStaffRecord({
+                title: cols[1] ? cols[0] : "Ninguno",
+                fullName: fullName,
+                role: cols[2] || "",
+                phone: cols[3] || "",
+                email: cols[4] || "",
+                gender: cols[5] || "neutro",
+              })
+            );
+            added += 1;
+          });
+          saveStaffDB();
+        }
+        ta.value = "";
+        document.getElementById("db-csv-panel").classList.add("hidden");
+        renderDatabasesModal();
+        renderApp();
+        showToast(added + (added === 1 ? " registro cargado" : " registros cargados"));
+      });
+
       document.addEventListener("click", (e) => {
         const trigger = e.target.closest("[data-close-modal]");
         if (!trigger) return;
@@ -3174,6 +3989,11 @@
           const previewEl = document.getElementById("card-preview-modal");
           if (previewEl && !previewEl.classList.contains("hidden")) {
             closeModal("card-preview-modal");
+            return;
+          }
+          const dbEl = document.getElementById("databases-modal");
+          if (dbEl && !dbEl.classList.contains("hidden")) {
+            closeModal("databases-modal");
             return;
           }
           closeModal("dispatch-modal");
