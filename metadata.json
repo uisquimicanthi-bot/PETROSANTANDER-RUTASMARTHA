@@ -1,0 +1,6 @@
+{
+  "name": "Rutas Norte de Santander",
+  "description": "Servicio público de Taxis y Camionetas Blancas por todo el Norte de Santander, operado por Pedro Santander. Reservas rápidas por WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
