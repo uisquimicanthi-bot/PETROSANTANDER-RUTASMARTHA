@@ -14,18 +14,18 @@
       content="Control y despacho rápido por placas: Torre Espinosa, Aeropuerto Palonegro, Natura (Anillo Vial), Base Valladol e Interno Bucaramanga."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="./assets/logo-petrosantander-rutas.png?v=2.0" />
+    <meta property="og:image" content="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1" />
     <meta name="theme-color" content="#09111A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="PetroRutas" />
-    <link rel="manifest" href="./manifest.json?v=2.0" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.0" />
-    <link rel="icon" href="./favicon.ico?v=2.0" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=2.0" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png?v=2.0" />
-    <link rel="shortcut icon" href="./favicon.ico?v=2.0" />
+    <link rel="manifest" href="./manifest.json?v=arrivesafe-1" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=arrivesafe-1" />
+    <link rel="icon" href="./favicon.ico?v=arrivesafe-1" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=arrivesafe-1" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png?v=arrivesafe-1" />
+    <link rel="shortcut icon" href="./favicon.ico?v=arrivesafe-1" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -364,8 +364,8 @@
     <!-- Pantalla de carga inicial (Splash Screen) -->
     <div id="app-splash" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#09111A] px-6 text-center" aria-hidden="true">
       <img
-        src="./assets/logo-petrosantander-rutas.png?v=2.0"
-        alt="PetroSantander Colombia — Rutas de Transporte"
+        src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1"
+        alt="ARRIVESAFE — PetroSantander Colombia Rutas de Transporte"
         class="splash-logo-anim h-[168px] w-[168px] sm:h-[188px] sm:w-[188px] object-contain"
       />
       <p class="mt-3 text-xs sm:text-sm font-medium tracking-wide text-slate-300">
@@ -383,8 +383,8 @@
         <div class="min-w-0 flex items-center gap-3">
           <div id="header-brand" class="min-w-0 flex items-center gap-2.5 sm:gap-3">
             <img
-              src="./assets/logo-petrosantander-shield.png?v=2.0"
-              alt="Escudo PetroSantander Colombia - Rutas"
+              src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-1"
+              alt="Escudo ARRIVESAFE PetroSantander Colombia - Rutas"
               class="h-10 sm:h-12 w-auto object-contain shrink-0"
             />
             <div class="min-w-0">
@@ -459,9 +459,9 @@
         <!-- Tarjeta inicial corporativa con escudo oficial PetroSantander Colombia -->
         <div class="flex flex-col items-center justify-center rounded-2xl border border-amber-400/20 bg-[#09111A] px-5 py-6 sm:py-7 text-center shadow-[0_14px_30px_-14px_rgba(9,17,26,0.55)]">
           <img
-            src="./assets/logo-petrosantander-rutas.png?v=2.0"
-            alt="PetroSantander Colombia — Rutas de Transporte"
-            class="h-[152px] w-[152px] sm:h-[180px] sm:w-[180px] object-contain"
+            src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1"
+            alt="ARRIVESAFE — PetroSantander Colombia Rutas de Transporte"
+            class="h-[156px] w-[156px] sm:h-[184px] sm:w-[184px] object-contain"
           />
           <p class="mt-2.5 text-xs sm:text-sm font-medium tracking-wide text-slate-300">
             Sistema de Control y Coordinación de Rutas
@@ -697,9 +697,9 @@
             </svg>
           </button>
           <img
-            src="./assets/logo-petrosantander-rutas.png?v=2.0"
-            alt="PetroSantander Colombia — Rutas de Transporte"
-            class="h-[144px] w-[144px] object-contain"
+            src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1"
+            alt="ARRIVESAFE — PetroSantander Colombia Rutas de Transporte"
+            class="h-[148px] w-[148px] object-contain"
           />
           <p class="mt-2 text-xs font-medium tracking-wide text-slate-300">
             Sistema de Control y Coordinación de Rutas
@@ -4966,7 +4966,7 @@
 
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js?v=2.0").catch(() => {
+          navigator.serviceWorker.register("./sw.js?v=arrivesafe-1").catch(() => {
             // Ignorar silenciosamente si el entorno no permite SW
           });
         });
