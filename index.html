@@ -324,6 +324,15 @@
           font-size: 1.16rem !important;
         }
       }
+      .vl-plate-text-exec {
+        font-size: 0.94rem !important;
+        letter-spacing: -0.04em !important;
+      }
+      @media (min-width: 640px) {
+        .vl-plate-text-exec {
+          font-size: 1.06rem !important;
+        }
+      }
       .vl-plate-sub {
         display: block;
         white-space: nowrap;
@@ -398,29 +407,28 @@
 
     <!-- Encabezado corporativo azul petróleo oscuro -->
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#09111A] text-white shadow-sm">
-      <div class="mx-auto flex min-h-[68px] max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-        <!-- Izquierda: Marca corporativa o Botón Volver -->
-        <div class="min-w-0 flex items-center gap-3">
-          <div id="header-brand" class="min-w-0 flex items-center gap-2.5 sm:gap-3">
+      <div class="mx-auto flex min-h-[60px] sm:min-h-[66px] max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 overflow-x-auto">
+        <!-- Izquierda: Escudo + Acceso a Administración Hermelei o Botón Volver -->
+        <div class="min-w-0 flex items-center gap-2 sm:gap-3 shrink-0">
+          <div id="header-brand" class="min-w-0 flex items-center gap-2 sm:gap-2.5 shrink-0">
             <img
               src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-1"
               alt="Escudo ARRIVESAFE PetroSantander Colombia - Rutas"
-              class="h-10 sm:h-12 w-auto object-contain shrink-0"
+              class="h-9 sm:h-11 w-auto object-contain shrink-0"
             />
-            <div class="min-w-0">
-              <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-[#09111A] leading-tight">
-                RUTAS DE TRANSPORTE
-              </span>
-              <h1 class="mt-0.5 font-display text-sm sm:text-lg font-bold tracking-tight text-white leading-tight whitespace-nowrap truncate">
-                PetroSantander Colombia - Rutas
-              </h1>
-            </div>
+            <button
+              id="btn-open-hermelei"
+              type="button"
+              class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/20 hover:border-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Administración Hermelei</span>
+            </button>
           </div>
 
           <button
             id="btn-back"
             type="button"
-            class="hidden inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            class="hidden inline-flex min-h-[38px] sm:min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 sm:px-3 text-xs sm:text-sm font-bold text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 12H5"></path>
@@ -437,7 +445,7 @@
             type="button"
             aria-label="Bases de datos"
             title="Bases de datos (Conductores y Usuarios Petrosantander)"
-            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
@@ -450,7 +458,7 @@
           <button
             id="btn-install-pwa"
             type="button"
-            class="hidden inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            class="hidden inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -463,10 +471,10 @@
           <button
             id="btn-mode-toggle"
             type="button"
-            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span id="mode-icon" aria-hidden="true" class="shrink-0"></span>
-            <span id="mode-label">Modo Operador</span>
+            <span id="mode-label">Operador</span>
           </button>
         </div>
       </div>
@@ -566,7 +574,7 @@
                   </svg>
                 </div>
                 <span class="vl-plate-block vl-plate-block-camioneta whitespace-nowrap shrink-0">
-                  <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">FLOTA</span>
+                  <span class="vl-plate-text vl-plate-text-exec whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">EJECUTIVO</span>
                   <span class="vl-plate-sub">COLOMBIA</span>
                 </span>
               </div>
@@ -907,6 +915,39 @@
             </div>
             <div id="db-records-list" class="space-y-2"></div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: ADMINISTRACIÓN HERMELEI (RESUMEN DEL DÍA — SOLO LECTURA) -->
+    <div id="hermelei-modal" class="hidden fixed inset-0 z-[56] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="hermelei-modal-title">
+      <div data-close-modal="hermelei-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+        <div class="flex items-center justify-between gap-3 border-b border-white/10 bg-[#09111A] px-4 py-3 text-white sm:px-6">
+          <div class="min-w-0">
+            <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#09111A]">SOLO LECTURA</span>
+            <h2 id="hermelei-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight truncate">Administración Hermelei</h2>
+            <p id="hermelei-date-label" class="text-[11px] font-medium text-slate-300 leading-tight mt-0.5"></p>
+          </div>
+          <button type="button" data-close-modal="hermelei-modal" aria-label="Cerrar resumen" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
+          <p class="text-xs font-medium text-slate-600 leading-snug">
+            Resumen operativo del día gestionado hacia Petro Santander (consulta informativa, sin acciones de edición).
+          </p>
+          <div id="hermelei-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          <div class="space-y-2">
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Servicios del día</h3>
+            <div id="hermelei-services-list" class="space-y-2"></div>
+          </div>
+        </div>
+        <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 flex justify-end">
+          <button type="button" data-close-modal="hermelei-modal" class="min-h-[42px] rounded-xl bg-[#0B192C] px-5 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Cerrar</button>
         </div>
       </div>
     </div>
@@ -3075,16 +3116,16 @@
 
         if (isOperator()) {
           elBtnMode.className =
-            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
+            "inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
           elModeIcon.innerHTML =
             '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>';
-          elModeLabel.textContent = "Modo Operador";
+          elModeLabel.textContent = "Operador";
         } else {
           elBtnMode.className =
-            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
+            "inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
           elModeIcon.innerHTML =
             '<svg class="h-3.5 w-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
-          elModeLabel.textContent = "Modo Conductor";
+          elModeLabel.textContent = "Conductor";
         }
       }
 
@@ -6042,6 +6083,133 @@
         });
       }
 
+      function openHermeleiSummaryModal() {
+        const dateEl = document.getElementById("hermelei-date-label");
+        const statsEl = document.getElementById("hermelei-stats-grid");
+        const listEl = document.getElementById("hermelei-services-list");
+        if (!statsEl || !listEl) return;
+
+        if (dateEl) {
+          try {
+            const formatted = new Date().toLocaleDateString("es-CO", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            });
+            dateEl.textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+          } catch (_err) {
+            dateEl.textContent = "Resumen del día";
+          }
+        }
+
+        const allUnits = Array.isArray(state.units) ? state.units : [];
+        const totalCount = allUnits.length;
+        const enRutaCount = allUnits.filter((u) => u.status === "en_ruta").length;
+        const libresCount = allUnits.filter((u) => u.status === "libre").length;
+        const finCount = allUnits.filter((u) => u.status === "finalizado").length;
+
+        const statCards = [
+          { label: "Total del día", value: totalCount, cls: "border-slate-200 bg-slate-50 text-[#0B192C]" },
+          { label: "En ruta", value: enRutaCount, cls: "border-amber-200 bg-amber-50 text-amber-900" },
+          { label: "Libres", value: libresCount, cls: "border-emerald-200 bg-emerald-50 text-emerald-900" },
+          { label: "Finalizados", value: finCount, cls: "border-teal-200 bg-teal-50 text-teal-900" },
+        ];
+        statsEl.innerHTML = statCards
+          .map(
+            (c) =>
+              '<div class="rounded-xl border p-3 ' +
+              c.cls +
+              '">' +
+              '<p class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">' +
+              escapeHtml(c.label) +
+              "</p>" +
+              '<p class="mt-1 font-display text-2xl font-black tabular-nums leading-none">' +
+              c.value +
+              "</p></div>"
+          )
+          .join("");
+
+        const statusOrder = { en_ruta: 0, finalizado: 1, libre: 2 };
+        const sortedUnits = allUnits
+          .slice()
+          .sort((a, b) => (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9));
+
+        if (sortedUnits.length === 0) {
+          listEl.innerHTML =
+            '<div class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs font-semibold text-slate-500">No hay servicios registrados hoy.</div>';
+        } else {
+          listEl.innerHTML = sortedUnits
+            .map((u) => {
+              const isTaxi = u.type !== "camioneta";
+              const svcMode = normalizeServiceMode(u.serviceMode) === "colectivo" ? "Colectivo" : "Express";
+              const stLabel =
+                u.status === "en_ruta"
+                  ? "En ruta"
+                  : u.status === "finalizado"
+                  ? "Finalizado"
+                  : "Libre";
+              const stCls =
+                u.status === "en_ruta"
+                  ? "bg-amber-100 text-amber-900 border-amber-300"
+                  : u.status === "finalizado"
+                  ? "bg-teal-100 text-teal-900 border-teal-300"
+                  : "bg-emerald-100 text-emerald-900 border-emerald-300";
+              const plateCls = isTaxi
+                ? "bg-[#FACC15] border-[#0B192C] text-[#0B192C]"
+                : "bg-white border-[#0B192C] text-[#0B192C]";
+              const split = splitRouteFields(u.origin, u.destination);
+              const originText = split.origin || "Sin asignar";
+              const destText = split.destination || "Sin asignar";
+              const timeText = String(u.pickupTime || "").trim() || (u.status === "libre" ? "—" : "Ahora");
+              return (
+                '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                '<span class="inline-flex items-center rounded-md border-2 px-2 py-0.5 font-mono-plate text-[11px] font-black whitespace-nowrap shrink-0 ' +
+                plateCls +
+                '">' +
+                escapeHtml(u.plate || DEFAULT_DOOR_PLATE) +
+                "</span>" +
+                '<span class="text-[11px] font-extrabold text-[#0B192C] whitespace-nowrap">' +
+                (isTaxi ? "Taxi" : "Camioneta") +
+                "</span>" +
+                '<span class="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 whitespace-nowrap shrink-0">' +
+                escapeHtml(svcMode) +
+                "</span>" +
+                "</div>" +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="font-mono-plate text-[11px] font-bold text-slate-600 tabular-nums whitespace-nowrap">' +
+                escapeHtml(timeText) +
+                "</span>" +
+                '<span class="rounded border px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' +
+                stCls +
+                '">' +
+                escapeHtml(stLabel) +
+                "</span>" +
+                "</div></div>" +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs pt-1 border-t border-slate-100">' +
+                '<div class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Recoger (Origen)</span>' +
+                '<span class="block font-semibold text-[#0B192C] break-words">' +
+                escapeHtml(originText) +
+                "</span></div>" +
+                '<div class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Destino (Arribo)</span>' +
+                '<span class="block font-semibold text-[#0B192C] break-words">' +
+                escapeHtml(destText) +
+                "</span></div></div></div>"
+              );
+            })
+            .join("");
+        }
+
+        openModal("hermelei-modal");
+      }
+
+      const elBtnOpenHermelei = document.getElementById("btn-open-hermelei");
+      if (elBtnOpenHermelei) {
+        elBtnOpenHermelei.addEventListener("click", openHermeleiSummaryModal);
+      }
+
       document.addEventListener("click", (e) => {
         const trigger = e.target.closest("[data-close-modal]");
         if (!trigger) return;
@@ -6050,6 +6218,11 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const hermeleiEl = document.getElementById("hermelei-modal");
+          if (hermeleiEl && !hermeleiEl.classList.contains("hidden")) {
+            closeModal("hermelei-modal");
+            return;
+          }
           const previewEl = document.getElementById("card-preview-modal");
           if (previewEl && !previewEl.classList.contains("hidden")) {
             closeModal("card-preview-modal");
