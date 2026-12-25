@@ -1,18 +1,20 @@
-const CACHE_NAME = "petrosantander-rutas-v3";
+const CACHE_NAME = "petrosantander-rutas-v4";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json?v=3",
-  "./petrorutas-logo.png?v=3",
-  "./favicon-32x32.png?v=3",
+  "./manifest.json?v=2.0",
+  "./assets/logo-petrosantander-rutas.png?v=2.0",
+  "./assets/logo-petrosantander-shield.png?v=2.0",
+  "./favicon.ico?v=2.0",
+  "./favicon-32x32.png?v=2.0",
   "./taxi-lado.png",
   "./camioneta-lado.png",
   "./taxi.png",
   "./camioneta.png",
-  "./apple-touch-icon.png?v=3",
-  "./pwa-192x192.png?v=3",
-  "./pwa-512x512.png?v=3",
-  "./pwa-maskable-512x512.png?v=3",
+  "./apple-touch-icon.png?v=2.0",
+  "./pwa-192x192.png?v=2.0",
+  "./pwa-512x512.png?v=2.0",
+  "./pwa-maskable-512x512.png?v=2.0",
 ];
 
 self.addEventListener("install", (event) => {

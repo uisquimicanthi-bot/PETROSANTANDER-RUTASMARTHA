@@ -1,29 +1,29 @@
 {
   "id": "./",
-  "name": "Rutas Santander — Petrosantander",
+  "name": "PetroSantander Rutas",
   "short_name": "PetroRutas",
-  "description": "Despacho rápido de Taxis y Camionetas Blancas para Petrosantander.",
-  "theme_color": "#0B192C",
-  "background_color": "#0B1225",
+  "description": "Sistema de Control y Coordinación de Rutas — Despacho rápido de Taxis y Camionetas Blancas para PetroSantander Colombia.",
+  "theme_color": "#09111A",
+  "background_color": "#09111A",
   "display": "standalone",
   "orientation": "portrait-primary",
   "start_url": "./",
   "scope": "./",
   "icons": [
     {
-      "src": "./pwa-192x192.png?v=3",
+      "src": "./pwa-192x192.png?v=2.0",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./pwa-512x512.png?v=3",
+      "src": "./pwa-512x512.png?v=2.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./pwa-maskable-512x512.png?v=3",
+      "src": "./pwa-maskable-512x512.png?v=2.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
