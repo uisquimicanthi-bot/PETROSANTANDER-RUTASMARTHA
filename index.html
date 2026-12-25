@@ -1530,13 +1530,6 @@
         return info.stops.filter(isStopLoaded).slice(0, 3);
       }
 
-      function buildGoogleMapsSearchUrl(query) {
-        const clean = String(query || "").trim();
-        return clean
-          ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(clean)
-          : "";
-      }
-
       function normalizeUnitRecord(u) {
         const copy = Object.assign({}, u);
         if (typeof copy.origin !== "string" || (copy.origin.trim() === "" && String(copy.destination || "").includes("→"))) {
@@ -2287,8 +2280,17 @@
 
         let footerInnerHtml;
         if (svcMode === "colectivo" && cardMode === "driver" && displayStops.length > 1) {
-          footerInnerHtml =
-            escapeHtml("COLECTIVO · " + displayStops.length + " USUARIOS · " + plate);
+          const validStops = displayStops.filter((st) => Boolean(normalizePhoneColombia(st.phone)));
+          const phonesHtml = validStops.length > 0
+            ? validStops
+                .map((st) => {
+                  const rawPh = normalizePhoneColombia(st.phone);
+                  const locPh = normalizePhoneLocal(st.phone);
+                  return '<a href="tel:+' + escapeHtml(rawPh) + '" class="font-mono-plate font-black text-blue-600 underline underline-offset-2 hover:text-blue-800 tabular-nums">' + escapeHtml(locPh) + "</a>";
+                })
+                .join(' <span class="text-slate-400 font-bold">·</span> ')
+            : '<span class="font-mono-plate font-black text-slate-500">NO REGISTRADO</span>';
+          footerInnerHtml = escapeHtml("LLAMAR AL USUARIO: ") + phonesHtml;
         } else {
           const footerUserRaw = svcMode === "colectivo"
             ? normalizePhoneColombia((displayStops[0] && displayStops[0].phone) || data.passengerPhone)
@@ -2325,6 +2327,16 @@
       window.renderDispatchCard = renderDispatchCard;
 
       async function generateDispatchCardBlob(service, mode, options) {
+        try {
+          if (typeof document !== "undefined" && document.fonts && document.fonts.ready) {
+            await Promise.race([
+              document.fonts.ready,
+              new Promise((resolve) => setTimeout(resolve, 350)),
+            ]);
+          }
+        } catch (_fontErr) {
+          // Continúa con las fuentes disponibles
+        }
         const data = service || {};
         const opts = options && typeof options === "object" ? options : {};
         const svcMode = normalizeServiceMode(data.serviceMode);
@@ -2729,10 +2741,38 @@
         const fMidY = H - 59;
 
         if (svcMode === "colectivo" && cardMode === "driver" && displayStops.length > 1) {
-          ctx.textAlign = "center";
-          ctx.font = '900 21px "Plus Jakarta Sans", system-ui, sans-serif';
+          const stopPhones = displayStops
+            .map((st) => normalizePhoneLocal(st.phone))
+            .filter(Boolean);
+          const footerPrefix = "LLAMAR AL USUARIO: ";
+          const footerPhonesText = stopPhones.length > 0 ? stopPhones.join(" · ") : "NO REGISTRADO";
+
+          let fSize = 20;
+          while (fSize > 13) {
+            ctx.font = "900 " + fSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+            const lw = ctx.measureText(footerPrefix).width;
+            ctx.font = "900 " + fSize + 'px "JetBrains Mono", ui-monospace, monospace';
+            const nw = ctx.measureText(footerPhonesText).width;
+            if (lw + nw <= W - 80) break;
+            fSize -= 1;
+          }
+          ctx.textAlign = "left";
+          ctx.font = "900 " + fSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+          const fLabelW = ctx.measureText(footerPrefix).width;
+          ctx.font = "900 " + fSize + 'px "JetBrains Mono", ui-monospace, monospace';
+          const fNumW = ctx.measureText(footerPhonesText).width;
+          const fStartX = (W - (fLabelW + fNumW)) / 2;
+
+          ctx.font = "900 " + fSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.fillStyle = "#0B192C";
-          ctx.fillText("COLECTIVO · " + displayStops.length + " USUARIOS · " + plate, W / 2, fMidY);
+          ctx.fillText(footerPrefix, fStartX, fMidY);
+
+          ctx.font = "900 " + fSize + 'px "JetBrains Mono", ui-monospace, monospace';
+          ctx.fillStyle = stopPhones.length > 0 ? "#2563EB" : "#64748B";
+          ctx.fillText(footerPhonesText, fStartX + fLabelW, fMidY);
+          if (stopPhones.length > 0) {
+            ctx.fillRect(fStartX + fLabelW, fMidY + Math.round(fSize * 0.56), fNumW, 2.5);
+          }
         } else {
           const footerPrefix = cardMode === "driver" ? "LLAMAR AL USUARIO: " : "LLAMAR AL CONDUCTOR: ";
           const footerPhoneRaw = cardMode === "driver"
@@ -2772,14 +2812,36 @@
         ctx.fillRect(20, H - 36, W - 40, 16);
         ctx.restore();
 
+        const dataUrlToBlob = (url) => {
+          const parts = String(url || "").split(",");
+          if (parts.length < 2) return null;
+          const bstr = atob(parts[1]);
+          const u8 = new Uint8Array(bstr.length);
+          for (let i = 0; i < bstr.length; i += 1) u8[i] = bstr.charCodeAt(i);
+          return new Blob([u8], { type: "image/png" });
+        };
+
         return new Promise((resolve, reject) => {
+          const tryDataUrlFallback = () => {
+            try {
+              const fbBlob = dataUrlToBlob(canvas.toDataURL("image/png"));
+              if (fbBlob && fbBlob.size > 0) resolve(fbBlob);
+              else reject(new Error("Error generando tarjeta"));
+            } catch (_fbErr) {
+              reject(new Error("Error generando tarjeta"));
+            }
+          };
           if (typeof canvas.toBlob === "function") {
-            canvas.toBlob((blob) => {
-              if (blob) resolve(blob);
-              else reject(new Error("No se pudo generar la imagen"));
-            }, "image/png");
+            try {
+              canvas.toBlob((blob) => {
+                if (blob && blob.size > 0) resolve(blob);
+                else tryDataUrlFallback();
+              }, "image/png");
+            } catch (_blobErr) {
+              tryDataUrlFallback();
+            }
           } else {
-            reject(new Error("Canvas toBlob no soportado"));
+            tryDataUrlFallback();
           }
         });
       }
@@ -2855,66 +2917,55 @@
 
         let waMessage;
         if (cardMode === "driver") {
+          let driverUserTelText = userPhoneLocal;
           if (svcMode === "colectivo") {
             const loadedStops = getLoadedStops(data);
-            const lines = ["Colectivo - " + plate];
-            loadedStops.forEach((st, idx) => {
-              const telLocal = normalizePhoneLocal(st.phone) || "NO REGISTRADO";
-              const addr = String(st.address || data.origin || "").trim();
-              const mapUrl = buildGoogleMapsSearchUrl(addr);
-              lines.push(
-                (idx + 1) + ". *LLAMAR: " + telLocal + "*" + (mapUrl ? " | Map: " + mapUrl : "")
-              );
-            });
-            waMessage = lines.join("\n");
-          } else {
-            const originMapUrl = buildGoogleMapsSearchUrl(data.origin);
-            const lines = [
-              "Servicio asignado - " + plate,
-              "*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*",
-            ];
-            if (originMapUrl) {
-              lines.push("Mapa: " + originMapUrl);
+            const stopTels = loadedStops
+              .map((st) => normalizePhoneLocal(st.phone))
+              .filter(Boolean);
+            if (stopTels.length > 0) {
+              driverUserTelText = stopTels.join(" · ");
             }
-            waMessage = lines.join("\n");
           }
+          waMessage = "Servicio asignado - " + plate + "\n*LLAMAR AL USUARIO: " + (driverUserTelText || "NO REGISTRADO") + "*";
         } else {
           waMessage = "Tu vehículo asignado - " + plate + "\n*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*";
         }
         const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
 
-        if (opts.forceTextOnly) {
-          openExternalSafe(waHref);
-          showToast("WhatsApp abierto");
-          return { ok: true, copied: false };
-        }
-
         const safePlate = plate.toLowerCase().replace(/[^a-z0-9-]+/g, "");
         const suffix = svcMode === "colectivo" && cardMode === "user" ? "-p" + (stopInfo.index + 1) : "";
         const fileName = "despacho-" + svcMode + "-" + cardMode + suffix + "-" + safePlate + ".png";
 
-        let copied = false;
-        let downloaded = false;
+        // 1. Genera la tarjeta PNG primero y verifica que exista y no esté vacía
+        let cardFile = null;
         try {
-          const cardFile = await buildDispatchCardFile(data, cardMode, {
+          cardFile = await buildDispatchCardFile(data, cardMode, {
             stopIndex: stopInfo ? stopInfo.index : undefined,
           });
-          copied = await copyImageBlobToClipboard(cardFile);
-          if (!copied) {
-            downloadBlob(cardFile, fileName);
-            downloaded = true;
-          }
         } catch (_err) {
-          // Si falla la generación de imagen, igual abre WhatsApp directo con el mensaje exacto
+          cardFile = null;
+        }
+        if (!cardFile || !cardFile.size) {
+          showToast("Error generando tarjeta");
+          return { ok: false, cardError: true };
         }
 
+        // 2. Copia al portapapeles; si no es posible, descarga automáticamente
+        let copied = false;
+        let downloaded = false;
+        copied = await copyImageBlobToClipboard(cardFile);
+        if (!copied) {
+          downloadBlob(cardFile, fileName);
+          downloaded = true;
+        }
+
+        // 3. Abre WhatsApp directo con el texto corto exacto (sin Maps ni 57 visible)
         openExternalSafe(waHref);
         if (copied) {
-          showToast("Tarjeta copiada · pégala en WhatsApp");
-        } else if (downloaded) {
-          showToast("Tarjeta descargada · adjúntala en WhatsApp");
+          showToast("PNG copiada · pégala en WhatsApp");
         } else {
-          showToast("WhatsApp abierto");
+          showToast("PNG lista en descargas");
         }
         return { ok: true, copied, downloaded };
       }
