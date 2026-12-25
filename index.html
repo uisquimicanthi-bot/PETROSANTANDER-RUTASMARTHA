@@ -2014,12 +2014,124 @@
 
       function loadCanvasImage(src) {
         return new Promise((resolve) => {
+          const cleanSrc = String(src || "").trim();
+          if (!cleanSrc) {
+            resolve(null);
+            return;
+          }
+          // Excluye URLs externas de mapas/tiles para evitar tainted canvas
+          if (/maps\.googleapis|tile\.openstreetmap|cartocdn|mapbox/i.test(cleanSrc)) {
+            resolve(null);
+            return;
+          }
           const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => resolve(img);
-          img.onerror = () => resolve(null);
-          img.src = src;
+          let settled = false;
+          const done = (val) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(val);
+          };
+          const timer = setTimeout(() => done(null), 4000);
+          // En Safari/WebKit, crossOrigin="anonymous" en data:/blob: puede fallar o taint el canvas
+          if (!/^(data:|blob:)/i.test(cleanSrc)) {
+            img.crossOrigin = "anonymous";
+          }
+          img.onload = () => done(img.naturalWidth > 0 ? img : null);
+          img.onerror = () => done(null);
+          img.src = cleanSrc;
         });
+      }
+
+      function drawFallbackVehicleSilhouette(ctx, isTaxi, plate) {
+        const cx = 276;
+        const baseY = 312;
+        ctx.save();
+        // Sombra suave
+        ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY + 6, 150, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Carrocería lateral vectorial pura (sin imágenes externas)
+        const bodyColor = isTaxi ? "#FACC15" : "#FFFFFF";
+        const strokeColor = "#0F172A";
+        ctx.fillStyle = bodyColor;
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 3.5;
+
+        drawRoundedRect(ctx, cx - 150, baseY - 68, 300, 62, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cabina / techo
+        ctx.beginPath();
+        if (isTaxi) {
+          ctx.moveTo(cx - 88, baseY - 66);
+          ctx.lineTo(cx - 48, baseY - 118);
+          ctx.lineTo(cx + 58, baseY - 118);
+          ctx.lineTo(cx + 98, baseY - 66);
+        } else {
+          ctx.moveTo(cx - 102, baseY - 66);
+          ctx.lineTo(cx - 72, baseY - 126);
+          ctx.lineTo(cx + 116, baseY - 126);
+          ctx.lineTo(cx + 132, baseY - 66);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Ventanas
+        ctx.fillStyle = "#CBD5E1";
+        drawRoundedRect(ctx, cx - 54, baseY - 109, 52, 36, 6);
+        ctx.fill();
+        drawRoundedRect(ctx, cx + 6, baseY - 109, isTaxi ? 56 : 92, 36, 6);
+        ctx.fill();
+
+        // Placa lateral en la puerta
+        drawRoundedRect(ctx, cx - 34, baseY - 56, 68, 28, 5);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0F172A";
+        ctx.stroke();
+        ctx.fillStyle = "#0F172A";
+        ctx.font = '900 13px "JetBrains Mono", ui-monospace, monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(plate, cx, baseY - 41.5);
+
+        // Ruedas
+        [cx - 90, cx + 92].forEach((wx) => {
+          ctx.beginPath();
+          ctx.arc(wx, baseY - 4, 24, 0, Math.PI * 2);
+          ctx.fillStyle = "#0F172A";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(wx, baseY - 4, 12, 0, Math.PI * 2);
+          ctx.fillStyle = "#CBD5E1";
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawFallbackPassengerMonogram(ctx, name) {
+        const words = String(name || "P").trim().split(/\s+/).filter(Boolean);
+        const initials = words.slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "PS";
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(276, 276, 98, 0, Math.PI * 2);
+        ctx.fillStyle = "#0B192C";
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#0D9488";
+        ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = '900 68px "Outfit", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(initials, 276, 280);
+        ctx.restore();
       }
 
       function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -2429,15 +2541,18 @@
         const drawVehicleAndPlate = async () => {
           const vehicleKey = isTaxi ? "taxi" : "camioneta";
           const vehicleSrc = VEHICLE_ASSETS[vehicleKey];
+          const skipExt = Boolean(opts.skipExternalImages);
           let usedSvgFallback = false;
-          let vImg = await loadCanvasImage(vehicleSrc);
-          if (!vImg) {
+          let vImg = skipExt ? null : await loadCanvasImage(vehicleSrc);
+          if (!vImg && !skipExt) {
             usedSvgFallback = true;
             vsbCounter += 1;
             const svgStr = isTaxi ? renderTaxiSideSvg(vsbCounter, plate) : renderVanSideSvg(vsbCounter, plate);
             vImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr));
           }
-          if (vImg) {
+          if (!vImg) {
+            drawFallbackVehicleSilhouette(ctx, isTaxi, plate);
+          } else {
             const boxX = 58;
             const boxY = 152;
             const boxW = 436;
@@ -2651,10 +2766,19 @@
           });
         } else {
           if (svcMode === "express" && cardMode === "driver") {
+            const skipExt = Boolean(opts.skipExternalImages);
             const avatarSvg = renderExecutiveAvatarSvg(data.passengerGender);
-            const avImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(avatarSvg));
+            const avImg = skipExt
+              ? null
+              : await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(avatarSvg));
             if (avImg) {
-              ctx.drawImage(avImg, 276 - 118, 158, 236, 236);
+              try {
+                ctx.drawImage(avImg, 276 - 118, 158, 236, 236);
+              } catch (_avErr) {
+                drawFallbackPassengerMonogram(ctx, passenger);
+              }
+            } else {
+              drawFallbackPassengerMonogram(ctx, passenger);
             }
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
@@ -2821,20 +2945,20 @@
           return new Blob([u8], { type: "image/png" });
         };
 
-        return new Promise((resolve, reject) => {
+        const blob = await new Promise((resolve, reject) => {
           const tryDataUrlFallback = () => {
             try {
               const fbBlob = dataUrlToBlob(canvas.toDataURL("image/png"));
               if (fbBlob && fbBlob.size > 0) resolve(fbBlob);
-              else reject(new Error("Error generando tarjeta"));
-            } catch (_fbErr) {
-              reject(new Error("Error generando tarjeta"));
+              else reject(new Error("tainted-or-empty"));
+            } catch (fbErr) {
+              reject(fbErr || new Error("tainted-or-empty"));
             }
           };
           if (typeof canvas.toBlob === "function") {
             try {
-              canvas.toBlob((blob) => {
-                if (blob && blob.size > 0) resolve(blob);
+              canvas.toBlob((outBlob) => {
+                if (outBlob && outBlob.size > 0) resolve(outBlob);
                 else tryDataUrlFallback();
               }, "image/png");
             } catch (_blobErr) {
@@ -2843,23 +2967,32 @@
           } else {
             tryDataUrlFallback();
           }
+        }).catch(async (exportErr) => {
+          // Si alguna imagen externa/SVG contaminó el canvas, reintenta en un canvas nuevo puramente vectorial
+          if (!opts.skipExternalImages) {
+            return generateDispatchCardBlob(data, cardMode, Object.assign({}, opts, { skipExternalImages: true }));
+          }
+          throw exportErr;
         });
+
+        if (!blob || !blob.size) {
+          throw new Error("No se pudo crear la tarjeta PNG");
+        }
+        return blob;
       }
       window.generateDispatchCardBlob = generateDispatchCardBlob;
 
       async function buildDispatchCardFile(service, mode, options) {
         const cardMode = mode === "driver" ? "driver" : "user";
-        const svcMode = normalizeServiceMode(service && service.serviceMode);
         const safePlate = resolveDoorPlate(service && service.plate)
           .toLowerCase()
-          .replace(/[^a-z0-9-]+/g, "");
-        let suffix = "";
-        if (svcMode === "colectivo" && cardMode === "user") {
-          const info = getSelectedStop(service, options && options.stopIndex);
-          suffix = "-p" + (info.index + 1);
-        }
-        const fileName = "despacho-" + svcMode + "-" + cardMode + suffix + "-" + safePlate + ".png";
+          .replace(/[^a-z0-9-]+/g, "") || "ttx-381";
+        const roleSlug = cardMode === "driver" ? "conductor" : "usuario";
+        const fileName = "tarjeta-" + safePlate + "-" + roleSlug + ".png";
         const blob = await generateDispatchCardBlob(service, cardMode, options);
+        if (!blob || !blob.size) {
+          throw new Error("No se pudo crear la tarjeta PNG");
+        }
         if (typeof File === "function") {
           return new File([blob], fileName, { type: "image/png" });
         }
@@ -2933,11 +3066,11 @@
         }
         const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
 
-        const safePlate = plate.toLowerCase().replace(/[^a-z0-9-]+/g, "");
-        const suffix = svcMode === "colectivo" && cardMode === "user" ? "-p" + (stopInfo.index + 1) : "";
-        const fileName = "despacho-" + svcMode + "-" + cardMode + suffix + "-" + safePlate + ".png";
+        const safePlate = plate.toLowerCase().replace(/[^a-z0-9-]+/g, "") || "ttx-381";
+        const roleSlug = cardMode === "driver" ? "conductor" : "usuario";
+        const fileName = "tarjeta-" + safePlate + "-" + roleSlug + ".png";
 
-        // 1. Genera primero el Blob/File PNG (esperando el render completo); si falla, cancela el envío
+        // 1. Genera un PNG nuevo y aislado esperando el Blob válido (> 0 bytes)
         let cardFile = null;
         try {
           cardFile = await buildDispatchCardFile(data, cardMode, {
@@ -2947,7 +3080,7 @@
           cardFile = null;
         }
         if (!cardFile || !cardFile.size) {
-          showToast("Error al generar PNG");
+          showToast("No se pudo crear la tarjeta PNG");
           return { ok: false, cardError: true };
         }
 
@@ -2956,7 +3089,13 @@
           ? cardFile
           : (typeof File === "function" ? new File([cardFile], fileName, { type: "image/png" }) : null);
 
-        // 2. Si el navegador soporta compartir archivos, envía SIEMPRE la PNG junto al texto corto
+        // 2. Copia al portapapeles; si falla, descarga automáticamente tarjeta-[placa]-[rol].png
+        const copied = await copyImageBlobToClipboard(shareFile || cardFile);
+        if (!copied) {
+          downloadBlob(shareFile || cardFile, fileName);
+        }
+
+        // 3. Envío: prefiere navigator.share({ files: [file], text }) si soporta archivos; si no, abre wa.me/57
         const canShareFiles = Boolean(
           shareFile &&
           typeof navigator !== "undefined" &&
@@ -2968,20 +3107,17 @@
           try {
             await navigator.share({ files: [shareFile], text: waMessage });
             showToast(cardMode === "driver" ? "Tarjeta enviada al conductor" : "Tarjeta enviada al usuario");
-            return { ok: true, shared: true };
+            return { ok: true, shared: true, copied };
           } catch (shareErr) {
             if (shareErr && shareErr.name === "AbortError") {
-              return { ok: false, aborted: true };
+              return { ok: false, aborted: true, copied };
             }
-            // Si el navegador rechazó compartir el archivo, cae al respaldo de descarga + WhatsApp
           }
         }
 
-        // 3. Respaldo solo si no soporta compartir archivos: descarga PNG y abre WhatsApp directo
-        downloadBlob(shareFile || cardFile, fileName);
         openExternalSafe(waHref);
-        showToast("PNG descargada, adjúntala en el chat");
-        return { ok: true, downloaded: true };
+        showToast(copied ? "PNG copiada · pégala en WhatsApp" : "PNG descargada, adjúntala en el chat");
+        return { ok: true, copied, downloaded: !copied };
       }
 
       function downloadBlob(blob, filename) {
