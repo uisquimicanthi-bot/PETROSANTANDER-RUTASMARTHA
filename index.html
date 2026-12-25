@@ -82,19 +82,21 @@
         max-width: 138px;
         aspect-ratio: 4 / 3;
         border-radius: 0.625rem;
-        border: 3px solid #0b192c;
+        border: 3px solid #0f172a;
         padding: 4px 7px;
         box-sizing: border-box;
         line-height: 1;
-        box-shadow: 0 3px 10px rgba(11, 25, 44, 0.18), inset 0 0 0 1.5px rgba(11, 25, 44, 0.12);
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18), inset 0 0 0 1.5px rgba(15, 23, 42, 0.12);
       }
       .plate-badge-taxi {
-        background-color: #facc15;
-        color: #0b192c;
+        background-color: #ffffff;
+        color: #0f172a;
+        border-color: #0f172a;
       }
       .plate-badge-van {
         background-color: #ffffff;
-        color: #0b192c;
+        color: #0f172a;
+        border-color: #0f172a;
       }
       .plate-text {
         display: block;
@@ -111,7 +113,7 @@
         display: block;
         white-space: nowrap;
         font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-        font-size: 8.5px;
+        font-size: 7.4px;
         font-weight: 900;
         letter-spacing: 0.2em;
         margin-top: 7px;
@@ -240,20 +242,22 @@
         width: 118px;
         aspect-ratio: 4 / 3;
         border-radius: 0.625rem;
-        border: 3px solid #0b192c;
+        border: 3px solid #0f172a;
         padding: 4px 6px;
         box-sizing: border-box;
         overflow: hidden;
         line-height: 1;
-        box-shadow: 0 4px 12px rgba(11, 25, 44, 0.18), inset 0 0 0 1.5px rgba(11, 25, 44, 0.12);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18), inset 0 0 0 1.5px rgba(15, 23, 42, 0.12);
       }
       .vl-plate-block-taxi {
-        background-color: #facc15;
-        color: #0b192c;
+        background-color: #ffffff;
+        color: #0f172a;
+        border-color: #0f172a;
       }
       .vl-plate-block-camioneta {
         background-color: #ffffff;
-        color: #0b192c;
+        color: #0f172a;
+        border-color: #0f172a;
       }
       .vl-pair-hero .vl-plate-block {
         width: 122px;
@@ -338,17 +342,17 @@
         white-space: nowrap;
         font-family: "Plus Jakarta Sans", system-ui, sans-serif;
         font-weight: 900;
-        font-size: 8.5px;
-        letter-spacing: 0.2em;
-        margin-top: 8px;
-        color: #0b192c;
-        opacity: 0.88;
+        font-size: 7.5px;
+        letter-spacing: 0.08em;
+        margin-top: 7px;
+        color: #0f172a;
+        opacity: 0.9;
         line-height: 1;
       }
       .vl-pair-modal .vl-plate-sub {
-        font-size: 7.5px;
-        margin-top: 6px;
-        letter-spacing: 0.16em;
+        font-size: 6.5px;
+        margin-top: 5px;
+        letter-spacing: 0.04em;
       }
       .vehicle-img {
         object-fit: contain;
@@ -512,15 +516,14 @@
                 <div class="vl-crop-box vl-crop-box-taxi">
                   <img src="./taxi-lado.png" alt="Taxi amarillo visto de costado" data-plate="TTX-381" class="vl-img vl-crop-img vl-crop-img-taxi" onerror="handleVehicleImgError(this, 'taxi')" />
                   <svg class="vl-door-plate-svg vl-door-plate-taxi" viewBox="0 0 100 54" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                    <rect x="2" y="2" width="96" height="50" rx="8" fill="#FACC15" stroke="#0B192C" stroke-width="5" />
-                    <rect x="6.5" y="6.5" width="87" height="20" rx="4" fill="#FFFFFF" fill-opacity="0.22" />
-                    <rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0B192C" stroke-opacity="0.18" stroke-width="1.6" />
-                    <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0B192C">TTX-381</text>
+                    <rect x="2" y="2" width="96" height="50" rx="8" fill="#FFFFFF" stroke="#0F172A" stroke-width="5" />
+                    <rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0F172A" stroke-opacity="0.18" stroke-width="1.6" />
+                    <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0F172A">TTX-381</text>
                   </svg>
                 </div>
                 <span class="vl-plate-block vl-plate-block-taxi whitespace-nowrap shrink-0">
                   <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">TAXI</span>
-                  <span class="vl-plate-sub">COLOMBIA</span>
+                  <span class="vl-plate-sub">BUCARAMANGA</span>
                 </span>
               </div>
             </div>
@@ -575,7 +578,7 @@
                 </div>
                 <span class="vl-plate-block vl-plate-block-camioneta whitespace-nowrap shrink-0">
                   <span class="vl-plate-text vl-plate-text-exec whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">EJECUTIVO</span>
-                  <span class="vl-plate-sub">COLOMBIA</span>
+                  <span class="vl-plate-sub">BUCARAMANGA</span>
                 </span>
               </div>
             </div>
@@ -764,7 +767,7 @@
           </button>
         </div>
 
-        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-3.5">
+        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-3">
           <!-- Selector de destinatario: Usuario / Conductor -->
           <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1">
             <button id="cp-tab-user" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Usuario</button>
@@ -787,41 +790,8 @@
             <div id="cp-stop-chips" class="flex flex-wrap items-center gap-1.5"></div>
           </div>
 
-          <!-- Contenedor legado oculto para compatibilidad -->
-          <label id="cp-normal-bar" class="hidden items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#0B192C] cursor-pointer select-none">
-            <input id="cp-normal-attach-toggle" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-[#0D9488] focus:ring-[#0D9488]" />
-            <span>Adjuntar tarjeta PNG al enviar por WhatsApp</span>
-          </label>
-
-          <!-- Tarjeta corporativa dinámica en pantalla (renderDispatchCard) -->
+          <!-- Únicamente la tarjeta limpia lista para WhatsApp -->
           <div id="cp-live-card" class="w-full"></div>
-
-          <!-- Bloque de teléfono activo según el modo (editable + Copiar + WhatsApp + Llamar) -->
-          <div class="rounded-xl border-2 border-[#0B192C]/15 bg-slate-50 p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <label id="cp-active-phone-label" for="cp-active-phone" class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Teléfono del conductor</label>
-              <span id="cp-active-phone-badge" class="font-mono-plate text-[11px] font-bold text-slate-500 tabular-nums">+57</span>
-            </div>
-            <input id="cp-active-phone" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm sm:text-base font-bold text-[#0B192C] font-mono-plate tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
-            <div class="grid grid-cols-3 gap-2">
-              <button id="cp-copy-active-phone" type="button" class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
-              <a id="cp-wa-active-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WhatsApp</a>
-              <a id="cp-call-active-link" href="#" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-2.5 text-xs font-extrabold text-white hover:bg-[#162A45] whitespace-nowrap">Llamar</a>
-            </div>
-          </div>
-
-          <!-- Acceso rápido discreto al otro teléfono (conductor/usuario) -->
-          <details class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
-            <summary id="cp-other-phone-summary" class="cursor-pointer font-bold text-slate-600 select-none">Editar también teléfono del usuario</summary>
-            <div class="mt-2.5 space-y-2">
-              <input id="cp-other-phone" type="tel" inputmode="tel" placeholder="Ej: 3209876543" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-[#0B192C] font-mono-plate tabular-nums focus:border-[#0B192C] focus:bg-white focus:outline-none" />
-              <div class="flex items-center gap-1.5">
-                <button id="cp-copy-other-phone" type="button" class="flex-1 min-h-[34px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
-                <a id="cp-wa-other-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WhatsApp</a>
-                <a id="cp-call-other-link" href="#" class="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap">Llamar</a>
-              </div>
-            </div>
-          </details>
         </div>
 
         <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1041,6 +1011,7 @@
         camioneta: "./camioneta-lado.png",
       };
       const DEFAULT_DOOR_PLATE = "TTX-381";
+      const DEFAULT_PLATE_CITY = "BUCARAMANGA";
       // Recorte exacto del área opaca de las imágenes 1344x756 para eliminar bordes vacíos
       const VEHICLE_CROP_BOXES = {
         taxi: { sx: 0.055, sy: 0.215, sw: 0.89, sh: 0.66 },
@@ -1367,7 +1338,7 @@
           (extraClass ? " " + extraClass : "") +
           '">' +
           '<span class="plate-text">' + escapeHtml(plate) + "</span>" +
-          '<span class="plate-sub">COLOMBIA</span>' +
+          '<span class="plate-sub">' + escapeHtml(DEFAULT_PLATE_CITY) + "</span>" +
           "</span>"
         );
       }
@@ -1826,8 +1797,8 @@
           '<rect x="116" y="53" width="10" height="2.6" rx="1.3" fill="#0B192C" fill-opacity="0.65"/>' +
           '<rect x="158" y="53" width="10" height="2.6" rx="1.3" fill="#0B192C" fill-opacity="0.65"/>' +
           // Rotulado de placa en la puerta lateral
-          '<rect x="90" y="57.2" width="38" height="12.6" rx="2.4" fill="#FACC15" stroke="#0B192C" stroke-width="1.3"/>' +
-          '<text x="109" y="64" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + plateFontSize + '" fill="#0B192C">' + escapeHtml(plateText) + "</text>" +
+          '<rect x="90" y="57.2" width="38" height="12.6" rx="2.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.3"/>' +
+          '<text x="109" y="64" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + plateFontSize + '" fill="#0F172A">' + escapeHtml(plateText) + "</text>" +
           // Espejo retrovisor lateral
           '<rect x="172" y="45" width="9" height="5.5" rx="2.5" fill="#FACC15" stroke="#0B192C" stroke-width="1.5"/>' +
           // Luz trasera y faro delantero
@@ -1931,10 +1902,9 @@
         const fontSize = plateText.length >= 9 ? 14.5 : plateText.length === 8 ? 17 : plateText.length <= 6 ? 22 : 19.5;
         return (
           '<svg class="vl-door-plate-svg ' + (isTaxi ? "vl-door-plate-taxi" : "vl-door-plate-camioneta") + '" viewBox="0 0 100 54" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
-          '<rect x="2" y="2" width="96" height="50" rx="8" fill="' + (isTaxi ? "#FACC15" : "#FFFFFF") + '" stroke="#0B192C" stroke-width="5" />' +
-          (isTaxi ? '<rect x="6.5" y="6.5" width="87" height="20" rx="4" fill="#FFFFFF" fill-opacity="0.22" />' : "") +
-          '<rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0B192C" stroke-opacity="0.18" stroke-width="1.6" />' +
-          '<text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + fontSize + '" fill="#0B192C">' + escapeHtml(plateText) + "</text>" +
+          '<rect x="2" y="2" width="96" height="50" rx="8" fill="#FFFFFF" stroke="#0F172A" stroke-width="5" />' +
+          '<rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0F172A" stroke-opacity="0.18" stroke-width="1.6" />' +
+          '<text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + fontSize + '" fill="#0F172A">' + escapeHtml(plateText) + "</text>" +
           "</svg>"
         );
       }
@@ -1973,7 +1943,7 @@
             ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">' +
             escapeHtml(plate) +
             "</span>" +
-            '<span class="vl-plate-sub">COLOMBIA</span>' +
+            '<span class="vl-plate-sub">' + escapeHtml(DEFAULT_PLATE_CITY) + "</span>" +
             "</span>"
           : "";
         return (
@@ -2177,7 +2147,7 @@
 
         const phoneLinkHtml = (raw, labelText) =>
           raw
-            ? '<a href="tel:+' + escapeHtml(raw) + '" class="font-mono-plate text-[#0D9488] underline decoration-dotted underline-offset-2 hover:text-[#0B192C] tabular-nums">' + escapeHtml(labelText) + "</a>"
+            ? '<a href="tel:+' + escapeHtml(raw) + '" class="font-mono-plate text-blue-600 underline font-semibold underline-offset-2 hover:text-blue-800 tabular-nums">' + escapeHtml(labelText) + "</a>"
             : '<span class="font-mono-plate text-slate-400">' + escapeHtml(labelText) + "</span>";
 
         const vehicleLeftHtml =
@@ -2188,7 +2158,7 @@
           "</div>" +
           '<span class="vl-plate-block ' + (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") + ' whitespace-nowrap shrink-0">' +
           '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center" style="font-size:1.38rem">' + escapeHtml(plate) + "</span>" +
-          '<span class="vl-plate-sub">COLOMBIA</span>' +
+          '<span class="vl-plate-sub">' + escapeHtml(DEFAULT_PLATE_CITY) + "</span>" +
           "</span>" +
           '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + (isTaxi ? "TAXI" : "CAMIONETA BLANCA") + "</span>" +
           "</div>";
@@ -2212,7 +2182,7 @@
             '<p class="text-xs font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(dest) + "</p>" +
             '<p class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums pt-0.5">Hora: ' + escapeHtml(pickup) + "</p>" +
             "</div>" +
-            '<span class="inline-flex items-center rounded-lg border-2 border-[#0B192C] px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0 ' + (isTaxi ? "bg-[#FACC15]" : "bg-white") + '">' + escapeHtml(plate) + "</span>" +
+            '<span class="inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
             "</div>";
 
           rightRowsHtml =
@@ -2309,7 +2279,7 @@
         const cardMode = mode === "driver" ? "driver" : "user";
         const isTaxi = data.type !== "camioneta";
         const accent = isTaxi ? "#F59E0B" : "#0D9488";
-        const plateBg = isTaxi ? "#FACC15" : "#FFFFFF";
+        const plateBg = "#FFFFFF";
         const typeLabel = isTaxi ? "TAXI" : "CAMIONETA BLANCA";
         const plate = resolveDoorPlate(data.plate);
         const origin = String(data.origin || "").trim() || "Por confirmar";
@@ -2433,32 +2403,24 @@
 
               ctx.save();
               drawRoundedRect(ctx, rxDoor, ryDoor, rwDoor, rhDoor, doorR);
-              if (isTaxi) {
-                const grad = ctx.createLinearGradient(rxDoor, ryDoor, rxDoor, ryDoor + rhDoor);
-                grad.addColorStop(0, "#FEF08A");
-                grad.addColorStop(0.55, "#FACC15");
-                grad.addColorStop(1, "#EAB308");
-                ctx.fillStyle = grad;
-              } else {
-                const grad = ctx.createLinearGradient(rxDoor, ryDoor, rxDoor, ryDoor + rhDoor);
-                grad.addColorStop(0, "#FFFFFF");
-                grad.addColorStop(1, "#F8FAFC");
-                ctx.fillStyle = grad;
-              }
+              const grad = ctx.createLinearGradient(rxDoor, ryDoor, rxDoor, ryDoor + rhDoor);
+              grad.addColorStop(0, "#FFFFFF");
+              grad.addColorStop(1, "#F8FAFC");
+              ctx.fillStyle = grad;
               ctx.fill();
               ctx.lineWidth = 2;
-              ctx.strokeStyle = "#0B192C";
+              ctx.strokeStyle = "#0F172A";
               ctx.stroke();
 
               drawRoundedRect(ctx, rxDoor + 2, ryDoor + 2, rwDoor - 4, rhDoor - 4, Math.max(2, doorR - 1.5));
               ctx.lineWidth = 0.8;
-              ctx.strokeStyle = "rgba(11, 25, 44, 0.16)";
+              ctx.strokeStyle = "rgba(15, 23, 42, 0.16)";
               ctx.stroke();
 
               let dFont = Math.min(rhDoor * 0.48, rwDoor * 0.25);
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
-              ctx.fillStyle = "#0B192C";
+              ctx.fillStyle = "#0F172A";
               while (dFont > 6.5) {
                 ctx.font = "900 " + dFont.toFixed(1) + 'px "JetBrains Mono", ui-monospace, monospace';
                 if (ctx.measureText(plate).width <= rwDoor - 7) break;
@@ -2469,7 +2431,7 @@
             }
           }
 
-          // Placa colombiana cuadrada (aprox. 4:3), borde negro grueso y tipografía font-black en UNA línea
+          // Placa cuadrada blanca (aprox. 4:3), borde oscuro nítido y tipografía font-black en UNA línea
           const pw = 224;
           const ph = 156;
           const px = 276 - pw / 2;
@@ -2478,12 +2440,12 @@
           ctx.fillStyle = plateBg;
           ctx.fill();
           ctx.lineWidth = 6;
-          ctx.strokeStyle = "#0B192C";
+          ctx.strokeStyle = "#0F172A";
           ctx.stroke();
 
           drawRoundedRect(ctx, px + 7, py + 7, pw - 14, ph - 14, 11);
           ctx.lineWidth = 1.5;
-          ctx.strokeStyle = "rgba(11, 25, 44, 0.16)";
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.16)";
           ctx.stroke();
 
           ctx.save();
@@ -2491,7 +2453,7 @@
           let pFont = 56;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillStyle = "#0B192C";
+          ctx.fillStyle = "#0F172A";
           while (pFont > 24) {
             ctx.font = "900 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
             if (ctx.measureText(plate).width <= pw - 28) break;
@@ -2501,13 +2463,18 @@
           ctx.restore();
 
           ctx.save();
-          if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
-          ctx.font = '900 15px "Plus Jakarta Sans", system-ui, sans-serif';
+          if ("letterSpacing" in ctx) ctx.letterSpacing = "1.4px";
+          let cFont = 13.5;
+          while (cFont > 9.5) {
+            ctx.font = "900 " + cFont.toFixed(1) + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+            if (ctx.measureText(DEFAULT_PLATE_CITY).width <= pw - 26) break;
+            cFont -= 0.5;
+          }
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillStyle = "#0B192C";
-          ctx.globalAlpha = 0.85;
-          ctx.fillText("COLOMBIA", px + pw / 2 + 1.5, py + 124);
+          ctx.fillStyle = "#0F172A";
+          ctx.globalAlpha = 0.9;
+          ctx.fillText(DEFAULT_PLATE_CITY, px + pw / 2, py + 124);
           ctx.restore();
 
           ctx.fillStyle = "#475569";
@@ -2606,9 +2573,14 @@
             ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             drawTruncatedLine(ctx, st.address || "Dirección por confirmar", rx + 70, cy + 52, rw - 86);
 
-            ctx.fillStyle = st.phone ? "#0D9488" : "#94A3B8";
+            ctx.fillStyle = st.phone ? "#2563EB" : "#94A3B8";
             ctx.font = '800 14px "JetBrains Mono", ui-monospace, monospace';
             drawTruncatedLine(ctx, formatPhoneDisplay(st.phone), rx + 70, cy + 76, rw - 86);
+            if (st.phone) {
+              const phText = formatPhoneDisplay(st.phone);
+              const phW = Math.min(rw - 86, ctx.measureText(phText).width);
+              ctx.fillRect(rx + 70, cy + 84, phW, 1.5);
+            }
           });
         } else {
           if (svcMode === "express" && cardMode === "driver") {
@@ -2641,28 +2613,28 @@
             const stop = stopInfo.stop;
             const recogida = stop.address || origin;
             rows = [
-              { label: "CONDUCTOR", value: driver, mono: false },
-              { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true },
-              { label: "RECOGER (ORIGEN)", value: origin, mono: false },
-              { label: "PARADA " + (stopInfo.index + 1) + " · " + formatStopTitleAndRole(stop), value: recogida, mono: false },
-              { label: "DESTINO (ARRIBO)", value: dest, mono: false },
-              { label: "HORA DE RECOGIDA", value: pickup, mono: true },
+              { label: "CONDUCTOR", value: driver, mono: false, isPhone: false },
+              { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true, isPhone: Boolean(normalizePhoneColombia(data.driverPhone)) },
+              { label: "RECOGER (ORIGEN)", value: origin, mono: false, isPhone: false },
+              { label: "PARADA " + (stopInfo.index + 1) + " · " + formatStopTitleAndRole(stop), value: recogida, mono: false, isPhone: false },
+              { label: "DESTINO (ARRIBO)", value: dest, mono: false, isPhone: false },
+              { label: "HORA DE RECOGIDA", value: pickup, mono: true, isPhone: false },
             ];
           } else {
             rows = cardMode === "driver"
               ? [
-                  { label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: passengerRole ? passenger + " · " + passengerRole : passenger, mono: false },
-                  { label: "TELÉFONO DEL USUARIO", value: passengerPhone, mono: true },
-                  { label: "RECOGER (ORIGEN)", value: origin, mono: false },
-                  { label: "DESTINO (ARRIBO)", value: dest, mono: false },
-                  { label: "HORA DE RECOGIDA", value: pickup, mono: true },
+                  { label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: passengerRole ? passenger + " · " + passengerRole : passenger, mono: false, isPhone: false },
+                  { label: "TELÉFONO DEL USUARIO", value: passengerPhone, mono: true, isPhone: Boolean(normalizePhoneColombia(data.passengerPhone)) },
+                  { label: "RECOGER (ORIGEN)", value: origin, mono: false, isPhone: false },
+                  { label: "DESTINO (ARRIBO)", value: dest, mono: false, isPhone: false },
+                  { label: "HORA DE RECOGIDA", value: pickup, mono: true, isPhone: false },
                 ]
               : [
-                  { label: "CONDUCTOR", value: driver, mono: false },
-                  { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true },
-                  { label: "RECOGER (ORIGEN)" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: origin, mono: false },
-                  { label: "DESTINO (ARRIBO)", value: dest, mono: false },
-                  { label: "HORA DE RECOGIDA", value: pickup, mono: true },
+                  { label: "CONDUCTOR", value: driver, mono: false, isPhone: false },
+                  { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true, isPhone: Boolean(normalizePhoneColombia(data.driverPhone)) },
+                  { label: "RECOGER (ORIGEN)" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: origin, mono: false, isPhone: false },
+                  { label: "DESTINO (ARRIBO)", value: dest, mono: false, isPhone: false },
+                  { label: "HORA DE RECOGIDA", value: pickup, mono: true, isPhone: false },
                 ];
           }
 
@@ -2675,12 +2647,17 @@
             ctx.fillStyle = "#64748B";
             ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
             ctx.fillText(row.label, rx, y);
-            ctx.fillStyle = "#0B192C";
+            ctx.fillStyle = row.isPhone ? "#2563EB" : "#0B192C";
             const fontSize = isSixRows ? 19 : 22;
             ctx.font = row.mono
               ? "800 " + fontSize + 'px "JetBrains Mono", ui-monospace, monospace'
               : "700 " + fontSize + 'px "Outfit", system-ui, sans-serif';
-            drawTruncatedLine(ctx, row.value, rx, y + (isSixRows ? 23 : 26), rw);
+            const ty = y + (isSixRows ? 23 : 26);
+            drawTruncatedLine(ctx, row.value, rx, ty, rw);
+            if (row.isPhone) {
+              const lineW = Math.min(rw, ctx.measureText(row.value).width);
+              ctx.fillRect(rx, ty + Math.round(fontSize * 0.52), lineW, 2);
+            }
             if (idx < rows.length - 1) {
               ctx.fillStyle = "#E2E8F0";
               ctx.fillRect(rx, y + (isSixRows ? 40 : 44), rw, 1.5);
@@ -2735,26 +2712,31 @@
         const cardMode = mode === "driver" ? "driver" : "user";
         const svcMode = normalizeServiceMode(data.serviceMode);
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
-        const text = cardMode === "driver"
-          ? buildDriverMessage(data)
-          : buildUserMessage(data, stopInfo ? stopInfo.index : undefined);
 
-        const targetPhone = cardMode === "driver"
-          ? data.driverPhone
-          : svcMode === "colectivo"
-          ? (stopInfo.stop.phone || data.passengerPhone)
-          : data.passengerPhone;
+        // Enrutamiento cruzado directo: destinatario y respaldo del contacto opuesto
+        const driverPhoneNorm = normalizePhoneColombia(data.driverPhone);
+        const userPhoneNorm = normalizePhoneColombia(
+          svcMode === "colectivo"
+            ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
+            : data.passengerPhone
+        );
+        const targetPhone = cardMode === "driver" ? driverPhoneNorm : userPhoneNorm;
+        const crossPhone = cardMode === "driver" ? userPhoneNorm : driverPhoneNorm;
+        const minimalCrossText = crossPhone
+          ? (cardMode === "driver" ? "Tel. usuario: +" : "Tel. conductor: +") + crossPhone
+          : "";
+        const waHref = targetPhone ? "https://wa.me/" + targetPhone : buildWaHref("", minimalCrossText);
 
-        const waHref = buildWaHref(targetPhone, text);
-        const shouldAttachCard = opts.forceTextOnly ? false : true;
-
-        if (!shouldAttachCard) {
-          openExternalSafe(waHref);
-          showToast("WhatsApp abierto con texto limpio");
+        if (opts.forceTextOnly) {
+          const fallbackText = cardMode === "driver"
+            ? buildDriverMessage(data)
+            : buildUserMessage(data, stopInfo ? stopInfo.index : undefined);
+          openExternalSafe(buildWaHref(targetPhone, fallbackText));
+          showToast("WhatsApp abierto");
           return;
         }
 
-        const safePlate = String(data.plate || "placa")
+        const safePlate = resolveDoorPlate(data.plate)
           .toLowerCase()
           .replace(/[^a-z0-9-]+/g, "");
         const suffix = svcMode === "colectivo" && cardMode === "user" ? "-p" + (stopInfo.index + 1) : "";
@@ -2765,22 +2747,30 @@
             stopIndex: stopInfo ? stopInfo.index : undefined,
           });
           const isRealFile = typeof File === "function" && cardFile instanceof File;
-          if (isRealFile && navigator.share && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
-            await navigator.share({
-              files: [cardFile],
-              title: (cardMode === "driver" ? "Orden de servicio " : "Confirmación ") + (data.plate || ""),
-              text: text,
-            });
-            showToast(cardMode === "driver" ? "Orden enviada al conductor" : "Confirmación enviada al usuario");
-            return;
+          if (isRealFile && navigator.share && (!navigator.canShare || navigator.canShare({ files: [cardFile] }))) {
+            try {
+              // Prioriza enviar únicamente la tarjeta limpia
+              await navigator.share({ files: [cardFile] });
+              showToast(cardMode === "driver" ? "Tarjeta enviada al conductor" : "Tarjeta enviada al usuario");
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === "AbortError") return;
+              // Si el navegador exige texto junto al archivo, envía el mínimo con el número cruzado
+              if (minimalCrossText) {
+                await navigator.share({ files: [cardFile], text: minimalCrossText });
+                showToast(cardMode === "driver" ? "Tarjeta enviada al conductor" : "Tarjeta enviada al usuario");
+                return;
+              }
+              throw shareErr;
+            }
           }
           downloadBlob(cardFile, fileName);
           openExternalSafe(waHref);
-          showToast("PNG descargado y WhatsApp abierto");
+          showToast(targetPhone ? "Tarjeta descargada · WhatsApp abierto" : "Tarjeta descargada");
         } catch (err) {
           if (err && err.name === "AbortError") return;
           openExternalSafe(waHref);
-          showToast("WhatsApp abierto con el mensaje");
+          showToast("WhatsApp abierto");
         }
       }
 
@@ -3422,7 +3412,7 @@
                   '<div class="min-w-0 flex-1">' +
                   '<p class="text-xs sm:text-sm font-extrabold text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopTitleAndRole(st)) + "</p>" +
                   '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(st.address || "Dirección por confirmar") + "</p>" +
-                  (st.phone ? '<a href="tel:+' + escapeHtml(st.phone) + '" class="mt-0.5 inline-block font-mono-plate text-[11px] font-bold text-[#0D9488] underline">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</a>" : "") +
+                  (st.phone ? '<a href="tel:+' + escapeHtml(st.phone) + '" class="mt-0.5 inline-block font-mono-plate text-[11px] font-semibold text-blue-600 underline hover:text-blue-800">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</a>" : "") +
                   "</div></div>"
                 )
                 .join("") +
@@ -3584,10 +3574,8 @@
           '<span class="text-[11px] font-bold text-slate-600">Parada:</span>' +
           '<div id="d-inline-stop-chips" class="flex flex-wrap gap-1.5"></div>' +
           "</div>" +
-          // Vista previa dinámica de la tarjeta seleccionada
+          // Vista previa dinámica limpia de la tarjeta seleccionada
           '<div id="d-inline-card-preview" class="overflow-hidden rounded-xl shadow-sm"></div>' +
-          // Aviso compacto de enlace tocable en texto de WhatsApp
-          '<p class="text-[11px] font-medium text-slate-600 leading-snug">El texto de WhatsApp que acompaña la imagen incluye el número <strong class="text-[#0B192C]">+57…</strong> y el enlace <strong class="text-[#0B192C]">wa.me/57…</strong> tocables del contacto opuesto.</p>' +
           // Botones de envío cruzado + Copiar + Llamar + Vista previa completa
           '<div class="space-y-2">' +
           '<div class="flex items-center gap-1.5">' +
@@ -4767,40 +4755,10 @@
         const elGenderBar = document.getElementById("cp-gender-bar");
         const elStopBar = document.getElementById("cp-stop-bar");
         const elStopChips = document.getElementById("cp-stop-chips");
-        const elNormalBar = document.getElementById("cp-normal-bar");
-        const elNormalToggle = document.getElementById("cp-normal-attach-toggle");
         const elLiveCard = document.getElementById("cp-live-card");
-
-        const elActiveLabel = document.getElementById("cp-active-phone-label");
-        const elActiveBadge = document.getElementById("cp-active-phone-badge");
-        const elActivePh = document.getElementById("cp-active-phone");
-        const elCopyActive = document.getElementById("cp-copy-active-phone");
-        const elWaActive = document.getElementById("cp-wa-active-link");
-        const elCallActive = document.getElementById("cp-call-active-link");
-
-        const elOtherSummary = document.getElementById("cp-other-phone-summary");
-        const elOtherPh = document.getElementById("cp-other-phone");
-        const elCopyOther = document.getElementById("cp-copy-other-phone");
-        const elWaOther = document.getElementById("cp-wa-other-link");
-        const elCallOther = document.getElementById("cp-call-other-link");
 
         const elSendDriver = document.getElementById("cp-send-driver");
         const elSendUser = document.getElementById("cp-send-user");
-
-        function getActiveTargetPhone() {
-          if (svcMode === "colectivo") {
-            return draft.driverPhone;
-          }
-          return previewMode === "driver" ? draft.passengerPhone : draft.driverPhone;
-        }
-
-        function getOtherTargetPhone() {
-          if (svcMode === "colectivo") {
-            const st = draft.routeStops[draft.selectedStopIndex] || draft.routeStops[0];
-            return st ? st.phone : "";
-          }
-          return previewMode === "driver" ? draft.driverPhone : draft.passengerPhone;
-        }
 
         function persistDraftChanges() {
           state.units = state.units.map((u) =>
@@ -4823,35 +4781,6 @@
               selectedStopIndex: draft.selectedStopIndex,
               attachCardInNormal: draft.attachCardInNormal,
             });
-          }
-        }
-
-        function syncPhoneInputsForMode() {
-          if (svcMode === "colectivo") {
-            const stopNum = draft.selectedStopIndex + 1;
-            const st = draft.routeStops[draft.selectedStopIndex] || draft.routeStops[0];
-            elActiveLabel.textContent = previewMode === "driver"
-              ? "Teléfono del conductor (Colectivo)"
-              : "Teléfono del conductor (para Parada " + stopNum + ")";
-            elActivePh.value = draft.driverPhone || "";
-            elActivePh.placeholder = "Ej: 3101234567";
-            elOtherSummary.textContent = "Editar teléfono de Parada " + stopNum + " (" + formatStopTitleAndRole(st) + ")";
-            elOtherPh.value = st ? st.phone || "" : "";
-            elOtherPh.placeholder = "Ej: 3209876543";
-          } else if (previewMode === "driver") {
-            elActiveLabel.textContent = "Teléfono del usuario (para el conductor)";
-            elActivePh.value = draft.passengerPhone || "";
-            elActivePh.placeholder = "Ej: 3209876543";
-            elOtherSummary.textContent = "Editar también teléfono del conductor";
-            elOtherPh.value = draft.driverPhone || "";
-            elOtherPh.placeholder = "Ej: 3101234567";
-          } else {
-            elActiveLabel.textContent = "Teléfono del conductor (para el usuario)";
-            elActivePh.value = draft.driverPhone || "";
-            elActivePh.placeholder = "Ej: 3101234567";
-            elOtherSummary.textContent = "Editar también teléfono del usuario";
-            elOtherPh.value = draft.passengerPhone || "";
-            elOtherPh.placeholder = "Ej: 3209876543";
           }
         }
 
@@ -4896,17 +4825,12 @@
               btn.onclick = () => {
                 draft.selectedStopIndex = Number(btn.getAttribute("data-cp-stop")) || 0;
                 persistDraftChanges();
-                syncPhoneInputsForMode();
                 syncPreviewUI();
               };
             });
           }
 
-          if (elNormalBar) {
-            elNormalBar.classList.add("hidden");
-          }
-
-          // Render tarjeta corporativa dinámica en pantalla
+          // Render únicamente la tarjeta corporativa limpia en pantalla
           elLiveCard.innerHTML = renderDispatchCard(draft, previewMode, {
             stopIndex: draft.selectedStopIndex,
           });
@@ -4916,32 +4840,15 @@
             if (img.complete && img.naturalWidth === 0) handleVehicleImgError(img, t);
           });
 
-          const activeRaw = getActiveTargetPhone();
-          const activeMsg = svcMode === "colectivo"
-            ? (isDriverMode ? buildDriverMessage(draft) : buildUserMessage(draft, draft.selectedStopIndex))
-            : (isDriverMode ? buildDriverMessage(draft) : buildUserMessage(draft));
-          elActiveBadge.textContent = activeRaw ? formatPhoneDisplay(activeRaw) : "Sin número";
-          elWaActive.href = buildWaHref(activeRaw, activeMsg);
-          elCallActive.href = buildCallHref(activeRaw) || "#";
-
-          const otherRaw = getOtherTargetPhone();
-          const otherMsg = svcMode === "colectivo"
-            ? buildUserMessage(draft, draft.selectedStopIndex)
-            : (isDriverMode ? buildUserMessage(draft) : buildDriverMessage(draft));
-          elWaOther.href = buildWaHref(otherRaw, otherMsg);
-          elCallOther.href = buildCallHref(otherRaw) || "#";
-
           elSendUser.textContent = svcMode === "colectivo" ? "Enviar a Parada " + (draft.selectedStopIndex + 1) : "Enviar a Usuario";
         }
 
         elTabUser.onclick = () => {
           previewMode = "user";
-          syncPhoneInputsForMode();
           syncPreviewUI();
         };
         elTabDriver.onclick = () => {
           previewMode = "driver";
-          syncPhoneInputsForMode();
           syncPreviewUI();
         };
 
@@ -4955,83 +4862,13 @@
           });
         }
 
-        if (elNormalToggle) {
-          elNormalToggle.onchange = () => {
-            draft.attachCardInNormal = Boolean(elNormalToggle.checked);
-            persistDraftChanges();
-            syncPreviewUI();
-          };
-        }
-
-        elActivePh.oninput = () => {
-          const norm = normalizePhoneColombia(elActivePh.value.trim());
-          if (svcMode === "colectivo") {
-            draft.driverPhone = norm;
-          } else if (previewMode === "driver") {
-            draft.passengerPhone = norm;
-          } else {
-            draft.driverPhone = norm;
-          }
-          persistDraftChanges();
-          syncPreviewUI();
-        };
-
-        elOtherPh.oninput = () => {
-          const norm = normalizePhoneColombia(elOtherPh.value.trim());
-          if (svcMode === "colectivo") {
-            if (draft.routeStops[draft.selectedStopIndex]) {
-              draft.routeStops[draft.selectedStopIndex].phone = norm;
-            }
-          } else if (previewMode === "driver") {
-            draft.driverPhone = norm;
-          } else {
-            draft.passengerPhone = norm;
-          }
-          persistDraftChanges();
-          syncPreviewUI();
-        };
-
-        elCopyActive.onclick = () => {
-          const raw = getActiveTargetPhone();
-          if (!raw) {
-            showToast("No hay teléfono registrado");
-            elActivePh.focus();
-            return;
-          }
-          copyWithButtonFeedback(elCopyActive, formatPhoneDisplay(raw), "Teléfono copiado");
-        };
-
-        elCopyOther.onclick = () => {
-          const raw = getOtherTargetPhone();
-          if (!raw) {
-            showToast("No hay teléfono registrado");
-            elOtherPh.focus();
-            return;
-          }
-          copyWithButtonFeedback(elCopyOther, formatPhoneDisplay(raw), "Teléfono copiado");
-        };
-
-        elCallActive.onclick = (e) => {
-          if (!buildCallHref(getActiveTargetPhone())) {
-            e.preventDefault();
-            showToast("Escribe el teléfono primero");
-            elActivePh.focus();
-          }
-        };
-
-        elCallOther.onclick = (e) => {
-          if (!buildCallHref(getOtherTargetPhone())) {
-            e.preventDefault();
-            showToast("Escribe el teléfono primero");
-            elOtherPh.focus();
-          }
-        };
-
         elSendDriver.onclick = async () => {
           elSendDriver.disabled = true;
           elSendDriver.textContent = "Generando…";
           try {
-            await shareDispatchCard(draft, "driver");
+            await shareDispatchCard(draft, "driver", {
+              stopIndex: svcMode === "colectivo" ? draft.selectedStopIndex : undefined,
+            });
           } finally {
             elSendDriver.disabled = false;
             elSendDriver.textContent = "Enviar a Conductor";
@@ -5052,7 +4889,6 @@
           }
         };
 
-        syncPhoneInputsForMode();
         syncPreviewUI();
         openModal("card-preview-modal");
       }
@@ -5315,7 +5151,7 @@
                 return (
                   '<div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col gap-2.5 overflow-hidden sm:flex-row sm:items-center sm:justify-between">' +
                   '<div class="min-w-0 flex-1 flex items-center gap-3">' +
-                  '<span class="inline-flex min-w-[88px] items-center justify-center rounded-lg border-2 border-[#0B192C] px-2 py-1 font-mono-plate text-xs font-black whitespace-nowrap shrink-0 ' + (d.vehicleType === "taxi" ? "bg-[#FACC15]" : "bg-white") + '">' + escapeHtml(d.plate) + "</span>" +
+                  '<span class="inline-flex min-w-[88px] items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2 py-1 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(d.plate) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
                   '<div class="flex items-center flex-wrap gap-1.5">' +
                   '<p class="text-sm font-extrabold text-[#0B192C] leading-tight truncate">' + escapeHtml(d.fullName) + "</p>" +
@@ -6155,9 +5991,7 @@
                   : u.status === "finalizado"
                   ? "bg-teal-100 text-teal-900 border-teal-300"
                   : "bg-emerald-100 text-emerald-900 border-emerald-300";
-              const plateCls = isTaxi
-                ? "bg-[#FACC15] border-[#0B192C] text-[#0B192C]"
-                : "bg-white border-[#0B192C] text-[#0B192C]";
+              const plateCls = "bg-white border-[#0F172A] text-[#0F172A]";
               const split = splitRouteFields(u.origin, u.destination);
               const originText = split.origin || "Sin asignar";
               const destText = split.destination || "Sin asignar";
