@@ -453,22 +453,10 @@
     </header>
 
     <!-- Contenido principal -->
-    <main class="flex-1 mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <main class="flex-1 mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 sm:py-6">
       <!-- VISTA 1: DASHBOARD EJECUTIVO PRINCIPAL -->
-      <section id="view-home" aria-label="Seleccionar tipo de flota" class="flex min-h-[calc(100vh-9.5rem)] flex-col justify-center gap-5 sm:gap-6">
-        <!-- Tarjeta inicial corporativa con escudo oficial PetroSantander Colombia -->
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-amber-400/20 bg-[#09111A] px-5 py-6 sm:py-7 text-center shadow-[0_14px_30px_-14px_rgba(9,17,26,0.55)]">
-          <img
-            src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1"
-            alt="ARRIVESAFE — PetroSantander Colombia Rutas de Transporte"
-            class="h-[156px] w-[156px] sm:h-[184px] sm:w-[184px] object-contain"
-          />
-          <p class="mt-2.5 text-xs sm:text-sm font-medium tracking-wide text-slate-300">
-            Sistema de Control y Coordinación de Rutas
-          </p>
-        </div>
-
-        <div class="fallback-grid grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-7 items-stretch">
+      <section id="view-home" aria-label="Seleccionar tipo de flota" class="flex flex-col gap-4 sm:gap-5">
+        <div class="fallback-grid grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 items-stretch">
           <!-- Tarjeta Ejecutiva TAXI -->
           <button
             type="button"
@@ -476,12 +464,12 @@
             class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-[0_8px_24px_-12px_rgba(11,25,44,0.14)] transition-all duration-200 hover:-translate-y-1 hover:border-[#F59E0B] hover:shadow-[0_18px_36px_-18px_rgba(11,25,44,0.22)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F59E0B]/40 cursor-pointer"
           >
             <!-- Cabecera degradada sutil -->
-            <div class="flex items-start justify-between gap-3 border-b border-amber-200/60 bg-gradient-to-br from-amber-100/80 via-amber-50/70 to-white px-6 py-4">
+            <div class="flex items-start justify-between gap-3 border-b border-amber-200/60 bg-gradient-to-br from-amber-100/80 via-amber-50/70 to-white px-5 py-3 sm:px-6 sm:py-3.5">
               <div>
                 <span class="inline-block rounded bg-[#F59E0B]/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
                   Flota Urbana &amp; Aeropuerto
                 </span>
-                <h2 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]">
+                <h2 class="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]">
                   TAXI
                 </h2>
               </div>
@@ -491,7 +479,7 @@
             </div>
 
             <!-- Imagen lateral protagonista pegada al bloque cuadrado de placa -->
-            <div id="home-img-wrap-taxi" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-4 sm:px-5 sm:py-5 transition-transform duration-300 group-hover:scale-[1.015]">
+            <div id="home-img-wrap-taxi" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-2.5 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.015]">
               <div class="vl-pair vl-pair-hero">
                 <div class="vl-crop-box vl-crop-box-taxi">
                   <img src="./taxi-lado.png" alt="Taxi amarillo visto de costado" class="vl-img vl-crop-img vl-crop-img-taxi" onerror="handleVehicleImgError(this, 'taxi')" />
@@ -504,13 +492,13 @@
             </div>
 
             <!-- Pie ejecutivo con contador en tiempo real y botón de acción -->
-            <div class="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div class="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:px-6 sm:py-3.5">
               <div class="min-w-0">
                 <p id="home-taxi-stats" class="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
                   4 placas · 2 en ruta
                 </p>
               </div>
-              <span class="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] transition-colors group-hover:bg-amber-400 whitespace-nowrap">
+              <span class="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] transition-colors group-hover:bg-amber-400 whitespace-nowrap">
                 <span id="home-taxi-cta">Gestionar flota</span>
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m9 18 6-6-6-6"></path>
@@ -526,12 +514,12 @@
             class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-[0_8px_24px_-12px_rgba(11,25,44,0.14)] transition-all duration-200 hover:-translate-y-1 hover:border-[#0D9488] hover:shadow-[0_18px_36px_-18px_rgba(11,25,44,0.22)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0D9488]/40 cursor-pointer"
           >
             <!-- Cabecera degradada sutil -->
-            <div class="flex items-start justify-between gap-3 border-b border-teal-200/60 bg-gradient-to-br from-teal-100/80 via-teal-50/70 to-white px-6 py-4">
+            <div class="flex items-start justify-between gap-3 border-b border-teal-200/60 bg-gradient-to-br from-teal-100/80 via-teal-50/70 to-white px-5 py-3 sm:px-6 sm:py-3.5">
               <div>
                 <span class="inline-block rounded bg-[#0D9488]/15 px-2.5 py-0.5 text-[11px] font-bold text-teal-900">
                   Transporte Ejecutivo &amp; Campo
                 </span>
-                <h2 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]">
+                <h2 class="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]">
                   CAMIONETA BLANCA
                 </h2>
               </div>
@@ -541,7 +529,7 @@
             </div>
 
             <!-- Imagen lateral protagonista pegada al bloque cuadrado de placa -->
-            <div id="home-img-wrap-camioneta" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-4 sm:px-5 sm:py-5 transition-transform duration-300 group-hover:scale-[1.015]">
+            <div id="home-img-wrap-camioneta" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-2.5 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.015]">
               <div class="vl-pair vl-pair-hero">
                 <div class="vl-crop-box vl-crop-box-camioneta">
                   <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" class="vl-img vl-crop-img vl-crop-img-camioneta" onerror="handleVehicleImgError(this, 'camioneta')" />
@@ -554,13 +542,13 @@
             </div>
 
             <!-- Pie ejecutivo con contador en tiempo real y botón de acción -->
-            <div class="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div class="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:px-6 sm:py-3.5">
               <div class="min-w-0">
                 <p id="home-van-stats" class="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
                   4 placas · 2 en ruta
                 </p>
               </div>
-              <span class="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-extrabold text-white transition-colors group-hover:bg-teal-700 whitespace-nowrap">
+              <span class="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-extrabold text-white transition-colors group-hover:bg-teal-700 whitespace-nowrap">
                 <span id="home-van-cta">Gestionar flota</span>
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m9 18 6-6-6-6"></path>
@@ -829,25 +817,41 @@
             <button id="db-tab-routes" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Rutas fijas</button>
           </div>
 
-          <!-- Buscador en vivo + Exportar / Importar JSON + Pegar CSV -->
+          <!-- Buscador en vivo + Pegar desde Excel / CSV -->
           <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <input id="db-search" type="search" placeholder="Buscar por placa, móvil o nombre…" class="block min-h-[42px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button id="db-export-json" type="button" class="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Exportar JSON</button>
-              <button id="db-import-json" type="button" class="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Importar JSON</button>
-              <input id="db-import-file" type="file" accept=".json,application/json" class="hidden" />
-              <button id="db-toggle-csv" type="button" class="min-h-[38px] rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Pegar CSV rápido</button>
+              <button id="db-toggle-csv" type="button" class="min-h-[38px] rounded-lg bg-[#0D9488] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Pegar desde Excel / CSV</button>
             </div>
           </div>
 
-          <!-- Panel desplegable: Pegar CSV / Excel rápido -->
+          <!-- Resumen visible tras cargar filas desde Excel / CSV -->
+          <div id="db-csv-summary" class="hidden rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold">
+            <span id="db-csv-summary-text" class="leading-snug"></span>
+            <button id="db-csv-summary-close" type="button" aria-label="Cerrar aviso" class="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold underline underline-offset-2 cursor-pointer">Ocultar</button>
+          </div>
+
+          <!-- Panel desplegable: Pegar desde Excel / CSV (con drag & drop en escritorio y carga opcional) -->
           <div id="db-csv-panel" class="hidden rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
-              <p id="db-csv-hint" class="text-xs font-semibold text-teal-950 leading-snug"></p>
+              <div class="space-y-0.5">
+                <p class="text-xs font-extrabold text-teal-950">Pegar desde Excel / CSV</p>
+                <p id="db-csv-hint" class="text-[11px] font-semibold text-teal-900 leading-snug"></p>
+              </div>
               <button id="db-close-csv" type="button" class="text-xs font-bold text-teal-800 hover:underline shrink-0 cursor-pointer">Cerrar</button>
             </div>
-            <textarea id="db-csv-textarea" rows="4" placeholder="Pega aquí las filas copiadas desde Excel o CSV (separadas por tabulación, ; o ,)" class="block w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-mono-plate text-[#0B192C] focus:border-[#0D9488] focus:outline-none"></textarea>
-            <div class="flex items-center justify-end gap-2">
+            <div id="db-csv-dropzone" class="rounded-xl border-2 border-dashed border-teal-300 bg-white/90 p-2.5 transition-colors space-y-1.5">
+              <p class="text-[11px] font-semibold text-teal-800 text-center">
+                <span class="hidden sm:inline">Arrastra y suelta un archivo .csv aquí, o pega las filas copiadas desde Excel.</span>
+                <span class="sm:hidden">Pega las filas copiadas desde Excel o usa el botón Subir .CSV.</span>
+              </p>
+              <textarea id="db-csv-textarea" rows="4" placeholder="Pega aquí las filas copiadas desde Excel o CSV (separadas por tabulación, ; o ,). Si incluyes encabezados, se ignoran automáticamente." class="block w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs font-mono-plate text-[#0B192C] focus:border-[#0D9488] focus:outline-none"></textarea>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <input id="db-csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" class="hidden" />
+                <button id="db-csv-upload-btn" type="button" class="min-h-[36px] rounded-lg border border-teal-400 bg-white px-3 py-1.5 text-xs font-bold text-teal-900 hover:bg-teal-100/70 cursor-pointer whitespace-nowrap">Subir .CSV</button>
+              </div>
               <button id="db-import-csv-btn" type="button" class="min-h-[36px] rounded-lg bg-[#0B192C] px-4 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Cargar filas</button>
             </div>
           </div>
@@ -2781,15 +2785,35 @@
       }
 
       function parseQuickCsv(rawText) {
-        const lines = String(rawText || "")
+        const cleaned = String(rawText || "").replace(/^\uFEFF/, "");
+        const lines = cleaned
           .replace(/\r\n/g, "\n")
           .replace(/\r/g, "\n")
           .split("\n")
-          .map((l) => l.trim())
-          .filter(Boolean);
+          .map((l) => l.replace(/\uFEFF/g, "").trimEnd())
+          .filter((l) => l.trim().length > 0);
         if (lines.length === 0) return [];
         const sample = lines[0];
-        const delimiter = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : ",";
+        const countOutsideQuotes = (str, ch) => {
+          let count = 0;
+          let inQ = false;
+          for (let i = 0; i < str.length; i += 1) {
+            const c = str[i];
+            if (c === '"') {
+              if (inQ && str[i + 1] === '"') i += 1;
+              else inQ = !inQ;
+            } else if (c === ch && !inQ) {
+              count += 1;
+            }
+          }
+          return count;
+        };
+        const tabCount = countOutsideQuotes(sample, "\t");
+        const semiCount = countOutsideQuotes(sample, ";");
+        const commaCount = countOutsideQuotes(sample, ",");
+        let delimiter = ",";
+        if (tabCount > 0 && tabCount >= semiCount && tabCount >= commaCount) delimiter = "\t";
+        else if (semiCount > 0 && semiCount >= commaCount) delimiter = ";";
         return lines.map((line) => splitCsvLine(line, delimiter));
       }
 
@@ -5022,6 +5046,8 @@
         dbRouteModeDraft = "express";
         document.getElementById("db-search").value = "";
         document.getElementById("db-csv-panel").classList.add("hidden");
+        const elCsvSummary = document.getElementById("db-csv-summary");
+        if (elCsvSummary) elCsvSummary.classList.add("hidden");
         renderDatabasesModal();
         openModal("databases-modal");
       }
@@ -5492,12 +5518,14 @@
         dbActiveTab = "drivers";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        hideCsvImportSummary();
         renderDatabasesModal();
       });
       document.getElementById("db-tab-staff").addEventListener("click", () => {
         dbActiveTab = "staff";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        hideCsvImportSummary();
         renderDatabasesModal();
       });
       const elDbTabRoutes = document.getElementById("db-tab-routes");
@@ -5508,6 +5536,7 @@
           dbConfirmDeleteId = null;
           dbRouteModeDraft = "express";
           dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
+          hideCsvImportSummary();
           renderDatabasesModal();
         });
       }
@@ -5622,74 +5651,66 @@
         renderApp();
       });
 
-      document.getElementById("db-export-json").addEventListener("click", () => {
-        const isDrivers = dbActiveTab === "drivers";
-        const isRoutes = dbActiveTab === "routes";
-        const payload = isDrivers ? driversDB : isRoutes ? fixedRoutesDB : staffDB;
-        const filename = isDrivers
-          ? "petrosantander-conductores.json"
-          : isRoutes
-          ? "petrosantander-rutas-fijas.json"
-          : "petrosantander-personal.json";
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        downloadBlob(blob, filename);
-        showToast("JSON exportado");
-      });
+      function normalizeHeaderToken(val) {
+        return String(val || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim();
+      }
 
-      const elImportFile = document.getElementById("db-import-file");
-      document.getElementById("db-import-json").addEventListener("click", () => {
-        elImportFile.value = "";
-        elImportFile.click();
-      });
-      elImportFile.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result || "[]"));
-            if (!Array.isArray(parsed)) throw new Error("Formato inválido");
-            if (dbActiveTab === "drivers") {
-              driversDB = parsed.map(normalizeDriverRecord).filter((d) => d.plate && d.fullName);
-              saveDriversDB();
-            } else if (dbActiveTab === "routes") {
-              fixedRoutesDB = parsed.map(normalizeFixedRouteRecord).filter((r) => r.origin || r.destination);
-              saveFixedRoutesDB();
-            } else {
-              staffDB = parsed.map(normalizeStaffRecord).filter((s) => s.fullName);
-              saveStaffDB();
-            }
-            renderDatabasesModal();
-            renderApp();
-            showToast("JSON importado correctamente");
-          } catch (_err) {
-            showToast("Archivo JSON inválido");
-          }
-        };
-        reader.readAsText(file);
-      });
+      function showCsvImportSummary(message, tone) {
+        const box = document.getElementById("db-csv-summary");
+        const txt = document.getElementById("db-csv-summary-text");
+        if (!box || !txt) return;
+        const toneCls = tone === "error"
+          ? "border-red-200 bg-red-50 text-red-800"
+          : tone === "warn"
+          ? "border-amber-200 bg-amber-50 text-amber-900"
+          : "border-emerald-200 bg-emerald-50 text-emerald-900";
+        box.className = "rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold " + toneCls;
+        txt.textContent = message;
+      }
 
-      document.getElementById("db-toggle-csv").addEventListener("click", () => {
-        document.getElementById("db-csv-panel").classList.toggle("hidden");
-      });
-      document.getElementById("db-close-csv").addEventListener("click", () => {
-        document.getElementById("db-csv-panel").classList.add("hidden");
-      });
-      document.getElementById("db-import-csv-btn").addEventListener("click", () => {
-        const ta = document.getElementById("db-csv-textarea");
-        const rows = parseQuickCsv(ta.value);
+      function hideCsvImportSummary() {
+        const box = document.getElementById("db-csv-summary");
+        if (box) box.classList.add("hidden");
+      }
+
+      function importRowsFromText(rawText) {
+        const rows = parseQuickCsv(rawText);
         if (rows.length === 0) {
-          showToast("Pega al menos una fila CSV o de Excel");
+          showCsvImportSummary("No se encontraron filas válidas. Pega filas desde Excel o sube un archivo .csv.", "error");
+          showToast("Pega al menos una fila de Excel o CSV");
           return;
         }
+        const activeTab = dbActiveTab;
         let added = 0;
-        if (dbActiveTab === "drivers") {
-          rows.forEach((cols) => {
-            const first = String(cols[0] || "").toLowerCase();
-            if (first === "placa" || first === "plate") return;
+        let skippedNoPlate = 0;
+        let skippedNoName = 0;
+        let ignoredHeader = false;
+
+        if (activeTab === "drivers") {
+          rows.forEach((cols, idx) => {
+            const first = normalizeHeaderToken(cols[0]);
+            const fourth = normalizeHeaderToken(cols[3]);
+            if (
+              idx === 0 &&
+              (first === "placa" || first === "plate" || first === "n. placa" || first === "nro placa" || fourth === "nombre completo" || fourth === "nombre")
+            ) {
+              ignoredHeader = true;
+              return;
+            }
             const plate = normalizePlate(cols[0] || "");
             const fullName = String(cols[3] || "").trim();
-            if (!plate || !fullName) return;
+            if (!plate) {
+              skippedNoPlate += 1;
+              return;
+            }
+            if (!fullName) {
+              skippedNoName += 1;
+              return;
+            }
             driversDB.unshift(
               normalizeDriverRecord({
                 plate: plate,
@@ -5702,13 +5723,23 @@
             );
             added += 1;
           });
-          saveDriversDB();
-        } else {
-          rows.forEach((cols) => {
-            const first = String(cols[0] || "").toLowerCase();
-            if (first === "titulo" || first === "título" || first === "title") return;
+          if (added > 0) saveDriversDB();
+        } else if (activeTab === "staff") {
+          rows.forEach((cols, idx) => {
+            const first = normalizeHeaderToken(cols[0]);
+            const second = normalizeHeaderToken(cols[1]);
+            if (
+              idx === 0 &&
+              (first === "titulo" || first === "title" || second === "nombre completo" || second === "nombre" || first === "nombre completo")
+            ) {
+              ignoredHeader = true;
+              return;
+            }
             const fullName = String(cols[1] || cols[0] || "").trim();
-            if (!fullName) return;
+            if (!fullName) {
+              skippedNoName += 1;
+              return;
+            }
             staffDB.unshift(
               normalizeStaffRecord({
                 title: cols[1] ? cols[0] : "Ninguno",
@@ -5721,14 +5752,136 @@
             );
             added += 1;
           });
-          saveStaffDB();
+          if (added > 0) saveStaffDB();
+        } else {
+          showCsvImportSummary("Abre Base Conductores o Base Usuarios Petrosantander para cargar filas desde Excel o CSV.", "warn");
+          return;
         }
-        ta.value = "";
-        document.getElementById("db-csv-panel").classList.add("hidden");
+
+        const totalSkipped = skippedNoPlate + skippedNoName;
+        const reasons = [];
+        if (skippedNoPlate > 0) {
+          reasons.push(skippedNoPlate === 1 ? "1 por placa vacía" : skippedNoPlate + " por placa vacía");
+        }
+        if (skippedNoName > 0) {
+          reasons.push(skippedNoName === 1 ? "1 por nombre vacío" : skippedNoName + " por nombre vacío");
+        }
+        let summary = added === 1 ? "Se cargó 1 fila" : "Se cargaron " + added + " filas";
+        if (totalSkipped > 0) {
+          summary += "; " + totalSkipped + (totalSkipped === 1 ? " omitida" : " omitidas") + " (" + reasons.join(", ") + ")";
+        }
+        if (ignoredHeader) {
+          summary += ". Encabezado ignorado";
+        }
+        summary += ".";
+
+        const ta = document.getElementById("db-csv-textarea");
+        const fi = document.getElementById("db-csv-file");
+        if (added > 0) {
+          if (ta) ta.value = "";
+          if (fi) fi.value = "";
+          document.getElementById("db-csv-panel").classList.add("hidden");
+        }
+        dbActiveTab = activeTab;
+        showCsvImportSummary(summary, added === 0 ? "error" : totalSkipped > 0 ? "warn" : "ok");
         renderDatabasesModal();
         renderApp();
-        showToast(added + (added === 1 ? " registro cargado" : " registros cargados"));
+        showToast(added === 1 ? "Se cargó 1 fila" : "Se cargaron " + added + " filas");
+      }
+
+      function readCsvFileAndImport(file) {
+        if (!file) return;
+        const nameLower = String(file.name || "").toLowerCase();
+        const isAllowed =
+          nameLower.endsWith(".csv") ||
+          nameLower.endsWith(".tsv") ||
+          nameLower.endsWith(".txt") ||
+          file.type === "text/csv" ||
+          file.type === "text/tab-separated-values" ||
+          file.type === "text/plain";
+        if (!isAllowed) {
+          showCsvImportSummary("Archivo no compatible. Sube un archivo .csv o pega las filas desde Excel.", "error");
+          showToast("Sube un archivo .csv válido");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          importRowsFromText(String(reader.result || ""));
+        };
+        reader.onerror = () => {
+          showCsvImportSummary("No se pudo leer el archivo. Intenta pegar las filas directamente desde Excel.", "error");
+        };
+        reader.readAsText(file, "UTF-8");
+      }
+
+      document.getElementById("db-toggle-csv").addEventListener("click", () => {
+        document.getElementById("db-csv-panel").classList.toggle("hidden");
       });
+      document.getElementById("db-close-csv").addEventListener("click", () => {
+        document.getElementById("db-csv-panel").classList.add("hidden");
+      });
+      document.getElementById("db-csv-summary-close").addEventListener("click", hideCsvImportSummary);
+      document.getElementById("db-import-csv-btn").addEventListener("click", () => {
+        const ta = document.getElementById("db-csv-textarea");
+        importRowsFromText(ta ? ta.value : "");
+      });
+
+      const elCsvFile = document.getElementById("db-csv-file");
+      const elCsvUploadBtn = document.getElementById("db-csv-upload-btn");
+      if (elCsvUploadBtn && elCsvFile) {
+        elCsvUploadBtn.addEventListener("click", () => {
+          elCsvFile.value = "";
+          elCsvFile.click();
+        });
+        elCsvFile.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) readCsvFileAndImport(file);
+        });
+      }
+
+      const elCsvDropzone = document.getElementById("db-csv-dropzone");
+      if (elCsvDropzone) {
+        let dragCounter = 0;
+        const setDropActive = (active) => {
+          elCsvDropzone.classList.toggle("border-[#0D9488]", active);
+          elCsvDropzone.classList.toggle("bg-teal-100/80", active);
+          elCsvDropzone.classList.toggle("border-teal-300", !active);
+          elCsvDropzone.classList.toggle("bg-white/90", !active);
+        };
+        ["dragenter", "dragover"].forEach((evt) => {
+          elCsvDropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (evt === "dragenter") dragCounter += 1;
+            setDropActive(true);
+          });
+        });
+        ["dragleave", "dragend"].forEach((evt) => {
+          elCsvDropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (evt === "dragleave") dragCounter = Math.max(0, dragCounter - 1);
+            if (evt === "dragend" || dragCounter === 0) setDropActive(false);
+          });
+        });
+        elCsvDropzone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragCounter = 0;
+          setDropActive(false);
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) {
+            readCsvFileAndImport(file);
+          } else {
+            const pastedText = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+            if (pastedText) {
+              const ta = document.getElementById("db-csv-textarea");
+              if (ta) ta.value = pastedText;
+              importRowsFromText(pastedText);
+            }
+          }
+        });
+      }
 
       document.addEventListener("click", (e) => {
         const trigger = e.target.closest("[data-close-modal]");
