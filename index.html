@@ -546,6 +546,67 @@
       </div>
     </div>
 
+    <!-- MODAL: VISTA PREVIA DE TARJETA CON TELÉFONOS EDITABLES -->
+    <div id="card-preview-modal" class="hidden fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="card-preview-title">
+      <div data-close-modal="card-preview-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-[#0B192C] px-4 py-3 text-white sm:px-5">
+          <div class="min-w-0">
+            <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C]">TARJETA DE DESPACHO</span>
+            <h2 id="card-preview-title" class="mt-0.5 font-display text-base sm:text-lg font-extrabold leading-tight whitespace-nowrap truncate">Vista previa lista para WhatsApp</h2>
+          </div>
+          <button type="button" data-close-modal="card-preview-modal" aria-label="Cerrar vista previa" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-4">
+          <!-- Selector de modo de tarjeta: Usuario / Conductor -->
+          <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1">
+            <button id="cp-tab-user" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Usuario</button>
+            <button id="cp-tab-driver" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>
+          </div>
+
+          <!-- Imagen renderizada en Canvas -->
+          <div class="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-xs aspect-[1080/580] flex items-center justify-center">
+            <img id="cp-preview-img" alt="Vista previa tarjeta de despacho Petrosantander" class="h-full w-full object-contain" />
+            <div id="cp-preview-loading" class="hidden absolute inset-0 flex items-center justify-center bg-white/80 text-xs font-bold text-[#0B192C]">Generando tarjeta…</div>
+          </div>
+
+          <!-- Teléfonos editables con Copia rápida y Llamar / WA -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <label for="cp-driver-phone" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-600">Teléfono del conductor</label>
+              <input id="cp-driver-phone" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="block min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
+              <div class="flex items-center gap-1.5">
+                <button id="cp-copy-driver-phone" type="button" class="flex-1 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
+                <a id="cp-call-driver" href="#" class="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap">Llamar</a>
+                <a id="cp-wa-driver-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WA</a>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <label for="cp-user-phone" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-600">Teléfono del usuario</label>
+              <input id="cp-user-phone" type="tel" inputmode="tel" placeholder="Ej: 3209876543" class="block min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
+              <div class="flex items-center gap-1.5">
+                <button id="cp-copy-user-phone" type="button" class="flex-1 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
+                <a id="cp-call-user" href="#" class="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap">Llamar</a>
+                <a id="cp-wa-user-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WA</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button id="cp-send-driver" type="button" class="inline-flex min-h-[46px] items-center justify-center rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white hover:bg-emerald-700 transition-colors cursor-pointer whitespace-nowrap">Enviar a Conductor</button>
+          <button id="cp-send-user" type="button" class="inline-flex min-h-[46px] items-center justify-center rounded-xl bg-[#0B192C] px-4 py-2 text-sm font-extrabold text-white hover:bg-[#162A45] transition-colors cursor-pointer whitespace-nowrap">Enviar a Usuario</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL: GUÍA INSTALACIÓN iOS -->
     <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
       <div data-close-modal="ios-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
@@ -637,6 +698,8 @@
         finalizado: "bg-slate-100 text-slate-700 border border-slate-200",
       };
 
+      const PASSENGER_TITLES = ["Ninguno", "Ing.", "Dr.", "Lic.", "Tec."];
+
       const INITIAL_UNITS = [
         {
           id: "tx-1",
@@ -647,6 +710,9 @@
           origin: "",
           destination: "",
           pickupTime: "Ahora",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
           passengerPhone: "",
           note: "Sector Cabecera",
           status: "libre",
@@ -661,6 +727,9 @@
           origin: "Torre Espinosa",
           destination: "Aeropuerto Palonegro",
           pickupTime: "06:30",
+          passengerTitle: "Ing.",
+          passengerName: "Alejandro Torres",
+          passengerRole: "Geólogo",
           passengerPhone: "",
           note: "Vuelo Avianca, 1 maleta grande",
           status: "en_ruta",
@@ -675,6 +744,9 @@
           origin: "Bucaramanga",
           destination: "Interno Bucaramanga",
           pickupTime: "Ahora",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
           passengerPhone: "",
           note: "Recogida en Parque Santander",
           status: "en_ruta",
@@ -689,6 +761,9 @@
           origin: "Aeropuerto Palonegro",
           destination: "Torre Espinosa",
           pickupTime: "16:15",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
           passengerPhone: "",
           note: "Servicio completado",
           status: "finalizado",
@@ -703,6 +778,9 @@
           origin: "Torre Espinosa",
           destination: "Natura (Anillo Vial)",
           pickupTime: "07:00",
+          passengerTitle: "Ing.",
+          passengerName: "Marcela Suárez",
+          passengerRole: "Interventora",
           passengerPhone: "",
           note: "3 ingenieros con equipaje",
           status: "en_ruta",
@@ -717,6 +795,9 @@
           origin: "",
           destination: "",
           pickupTime: "Ahora",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
           passengerPhone: "",
           note: "Disponible en Torre Espinosa",
           status: "libre",
@@ -731,6 +812,9 @@
           origin: "Torre Espinosa",
           destination: "Base Valladol (Sabana de Torres)",
           pickupTime: "06:00",
+          passengerTitle: "Ing.",
+          passengerName: "Jorge Ramírez",
+          passengerRole: "Operaciones",
           passengerPhone: "",
           note: "Turno mañana · lobby hotel",
           status: "en_ruta",
@@ -745,6 +829,9 @@
           origin: "Natura (Anillo Vial)",
           destination: "Torre Espinosa",
           pickupTime: "15:40",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
           passengerPhone: "",
           note: "Recorrido finalizado",
           status: "finalizado",
@@ -869,9 +956,22 @@
           copy.destination = split.destination;
         }
         if (typeof copy.destination !== "string") copy.destination = "";
+        if (typeof copy.driver !== "string") copy.driver = copy.driverName || "";
+        if (typeof copy.passengerTitle !== "string" || copy.passengerTitle === "Ninguno") copy.passengerTitle = "";
+        if (typeof copy.passengerName !== "string") copy.passengerName = "";
+        if (typeof copy.passengerRole !== "string") copy.passengerRole = "";
         copy.driverPhone = normalizePhoneColombia(copy.driverPhone);
         copy.passengerPhone = normalizePhoneColombia(copy.passengerPhone);
         return copy;
+      }
+
+      function formatPassengerDisplay(service) {
+        const data = service || {};
+        const title = String(data.passengerTitle || "").trim();
+        const name = String(data.passengerName || "").trim();
+        const cleanTitle = title && title !== "Ninguno" ? title : "";
+        if (!name) return "Por confirmar";
+        return cleanTitle ? cleanTitle + " " + name : name;
       }
 
       function formatRouteSummary(origin, destination) {
@@ -893,16 +993,22 @@
         const hora = String(data.pickupTime || "").trim() || "Ahora";
         const origen = String(data.origin || "").trim() || "Por confirmar";
         const destino = String(data.destination || "").trim() || "Por confirmar";
+        const pasajero = formatPassengerDisplay(data);
+        const cargo = String(data.passengerRole || "").trim();
         const telUsuario = formatPhoneDisplay(data.passengerPhone);
         const obs = String(data.note || "").trim();
         const lines = [
-          "*ORDEN DE SERVICIO*",
+          "*ORDEN DE SERVICIO · PETROSANTANDER*",
           "Hora de recogida: " + hora,
           "Origen: " + origen,
           "Destino: " + destino,
-          "Teléfono del usuario: " + telUsuario,
-          "Vehículo / Placa: " + tipo + " · " + (data.plate || "Sin placa"),
+          "Pasajero: " + pasajero,
         ];
+        if (cargo) {
+          lines.push("Cargo / Área: " + cargo);
+        }
+        lines.push("Teléfono del usuario: " + telUsuario);
+        lines.push("Vehículo: " + tipo);
         if (obs) {
           lines.push("Observación: " + obs);
         }
@@ -915,13 +1021,13 @@
         const hora = String(data.pickupTime || "").trim() || "Ahora";
         const origen = String(data.origin || "").trim() || "Por confirmar";
         const destino = String(data.destination || "").trim() || "Por confirmar";
+        const conductor = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const telConductor = formatPhoneDisplay(data.driverPhone);
-        const telUsuario = formatPhoneDisplay(data.passengerPhone);
         const obs = String(data.note || "").trim();
         const lines = [
-          "*CONFIRMACIÓN DE SERVICIO*",
-          "Vehículo / Placa: " + tipo + " · " + (data.plate || "Sin placa"),
-          "Conductor: " + (String(data.driver || "").trim() || "Por asignar"),
+          "*CONFIRMACIÓN DE SERVICIO · PETROSANTANDER*",
+          "Adjunto tarjeta con la placa y detalles del vehículo (" + tipo + ").",
+          "Conductor: " + conductor,
           "Teléfono del conductor: " + telConductor,
           "Origen: " + origen,
           "Destino: " + destino,
@@ -930,8 +1036,45 @@
         if (obs) {
           lines.push("Observación: " + obs);
         }
-        lines.push("Teléfono del usuario: " + telUsuario);
         return lines.join("\n");
+      }
+
+      function openExternalSafe(href) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      function copyWithButtonFeedback(btnEl, text, okMessage) {
+        const applyFeedback = () => {
+          showToast(okMessage);
+          if (!btnEl) return;
+          const prevText = btnEl.getAttribute("data-orig-label") || btnEl.textContent;
+          btnEl.setAttribute("data-orig-label", prevText);
+          btnEl.textContent = "Copiado";
+          btnEl.classList.add("border-emerald-500", "text-emerald-700", "bg-emerald-50");
+          setTimeout(() => {
+            btnEl.textContent = prevText;
+            btnEl.classList.remove("border-emerald-500", "text-emerald-700", "bg-emerald-50");
+          }, 1500);
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard
+            .writeText(text)
+            .then(applyFeedback)
+            .catch(() => {
+              fallbackCopy(text, okMessage);
+              applyFeedback();
+            });
+        } else {
+          fallbackCopy(text, okMessage);
+          applyFeedback();
+        }
       }
 
       function copyTextSafe(text, okMessage) {
@@ -1192,21 +1335,26 @@
         ctx.fillText(out + "…", x, y);
       }
 
-      async function generateDispatchCardBlob(service) {
+      async function generateDispatchCardBlob(service, mode) {
         const data = service || {};
+        const cardMode = mode === "driver" ? "driver" : "user";
         const isTaxi = data.type !== "camioneta";
         const accent = isTaxi ? "#F59E0B" : "#0D9488";
         const plateBg = isTaxi ? "#FACC15" : "#FFFFFF";
         const typeLabel = isTaxi ? "TAXI" : "CAMIONETA BLANCA";
-        const statusText = STATUS_LABELS[data.status] || "En ruta";
+        const modeBadge = cardMode === "driver" ? "ORDEN CONDUCTOR" : "CONFIRMACIÓN USUARIO";
         const plate = String(data.plate || "SIN PLACA").toUpperCase();
         const origin = String(data.origin || "").trim() || "Por confirmar";
         const dest = String(data.destination || "").trim() || "Por confirmar";
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
-        const driver = String(data.driver || "").trim() || "Por asignar";
+        const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
+        const driverPhone = formatPhoneDisplay(data.driverPhone);
+        const passenger = formatPassengerDisplay(data);
+        const passengerRole = String(data.passengerRole || "").trim() || "No especificado";
+        const passengerPhone = formatPhoneDisplay(data.passengerPhone);
 
         const W = 1080;
-        const H = 560;
+        const H = 580;
         const canvas = document.createElement("canvas");
         canvas.width = W;
         canvas.height = H;
@@ -1247,18 +1395,18 @@
         ctx.font = '700 22px "Outfit", system-ui, sans-serif';
         ctx.fillText("Control de Flota & Rutas", 248, 59);
 
-        // Badge estado arriba derecha
-        ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
-        const stW = Math.max(110, ctx.measureText(statusText).width + 36);
+        // Badge modo arriba derecha
+        ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
+        const stW = Math.max(150, ctx.measureText(modeBadge).width + 34);
         drawRoundedRect(ctx, W - 50 - stW, 44, stW, 38, 10);
         ctx.fillStyle = accent;
         ctx.fill();
         ctx.fillStyle = isTaxi ? "#0B192C" : "#FFFFFF";
         ctx.textAlign = "center";
-        ctx.fillText(statusText, W - 50 - stW / 2, 64);
+        ctx.fillText(modeBadge, W - 50 - stW / 2, 64);
 
-        // Panel izquierdo: vehículo lateral por defecto + respaldo SVG
-        drawRoundedRect(ctx, 48, 146, 470, 326, 18);
+        // Panel izquierdo: vehículo lateral por defecto + respaldo SVG + placa en UNA SOLA LÍNEA
+        drawRoundedRect(ctx, 48, 140, 456, 392, 18);
         ctx.fillStyle = "#F8FAFC";
         ctx.fill();
         ctx.lineWidth = 1.5;
@@ -1274,9 +1422,9 @@
         }
         if (vImg) {
           const boxX = 62;
-          const boxY = 172;
-          const boxW = 442;
-          const boxH = 248;
+          const boxY = 160;
+          const boxW = 428;
+          const boxH = 236;
           const ratio = Math.min(boxW / (vImg.naturalWidth || boxW), boxH / (vImg.naturalHeight || boxH));
           const drawW = (vImg.naturalWidth || boxW) * ratio;
           const drawH = (vImg.naturalHeight || boxH) * ratio;
@@ -1285,57 +1433,76 @@
           ctx.drawImage(vImg, dx, dy, drawW, drawH);
         }
 
-        // Etiqueta tipo vehículo bajo el carro
-        ctx.fillStyle = "#475569";
-        ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.textAlign = "center";
-        ctx.fillText(typeLabel + " · CONDUCTOR: " + driver.toUpperCase(), 283, 444);
-
-        // Panel derecho: Placa grande en UNA SOLA LÍNEA + Origen + Destino + Hora
-        const rx = 550;
-        const rw = W - 50 - rx;
-
-        // Placa colombiana grande
-        drawRoundedRect(ctx, rx, 146, rw, 98, 14);
+        // Placa colombiana grande en UNA SOLA LÍNEA centrada bajo el vehículo
+        const px = 86;
+        const pw = 380;
+        const py = 408;
+        const ph = 82;
+        drawRoundedRect(ctx, px, py, pw, ph, 12);
         ctx.fillStyle = plateBg;
         ctx.fill();
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.strokeStyle = "#0B192C";
         ctx.stroke();
 
-        // Texto placa auto-escalado para UNA SOLA LÍNEA
-        let pFont = 52;
+        let pFont = 46;
         ctx.textAlign = "center";
         ctx.fillStyle = "#0B192C";
-        while (pFont > 26) {
+        while (pFont > 22) {
           ctx.font = "800 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
-          if (ctx.measureText(plate).width <= rw - 44) break;
+          if (ctx.measureText(plate).width <= pw - 36) break;
           pFont -= 2;
         }
-        ctx.fillText(plate, rx + rw / 2, 189);
-        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(plate, px + pw / 2, py + 34);
+        ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.fillStyle = "#334155";
-        ctx.fillText("C O L O M B I A", rx + rw / 2, 226);
+        ctx.fillText("C O L O M B I A", px + pw / 2, py + 66);
 
-        // Campos estructurados: Origen, Destino, Hora de recogida
+        // Etiqueta tipo vehículo al pie del panel izquierdo
+        ctx.fillStyle = "#475569";
+        ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(typeLabel, 276, 512);
+
+        // Panel derecho: datos ejecutivos según modo (user vs driver)
+        const rx = 534;
+        const rw = W - 50 - rx;
         ctx.textAlign = "left";
-        const rows = [
-          { label: "ORIGEN", value: origin, y: 274 },
-          { label: "DESTINO", value: dest, y: 348 },
-          { label: "HORA DE RECOGIDA", value: pickup, y: 422 },
-        ];
-        rows.forEach((row) => {
+
+        const rows =
+          cardMode === "driver"
+            ? [
+                { label: "HORA DE RECOGIDA", value: pickup, mono: true },
+                { label: "ORIGEN", value: origin, mono: false },
+                { label: "DESTINO", value: dest, mono: false },
+                { label: "PASAJERO", value: passenger, mono: false },
+                { label: "CARGO / ÁREA", value: passengerRole, mono: false },
+                { label: "TELÉFONO DEL USUARIO", value: passengerPhone, mono: true },
+              ]
+            : [
+                { label: "CONDUCTOR", value: driver, mono: false },
+                { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true },
+                { label: "ORIGEN", value: origin, mono: false },
+                { label: "DESTINO", value: dest, mono: false },
+                { label: "HORA DE RECOGIDA", value: pickup, mono: true },
+              ];
+
+        const startY = cardMode === "driver" ? 156 : 166;
+        const rowGap = cardMode === "driver" ? 64 : 74;
+
+        rows.forEach((row, idx) => {
+          const y = startY + idx * rowGap;
           ctx.fillStyle = "#64748B";
-          ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText(row.label, rx, row.y);
+          ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(row.label, rx, y);
           ctx.fillStyle = "#0B192C";
-          ctx.font = row.label === "HORA DE RECOGIDA"
-            ? '800 28px "JetBrains Mono", ui-monospace, monospace'
-            : '700 25px "Outfit", system-ui, sans-serif';
-          drawTruncatedLine(ctx, row.value, rx, row.y + 30, rw);
-          if (row.label !== "HORA DE RECOGIDA") {
+          ctx.font = row.mono
+            ? '800 22px "JetBrains Mono", ui-monospace, monospace'
+            : '700 22px "Outfit", system-ui, sans-serif';
+          drawTruncatedLine(ctx, row.value, rx, y + 26, rw);
+          if (idx < rows.length - 1) {
             ctx.fillStyle = "#E2E8F0";
-            ctx.fillRect(rx, row.y + 52, rw, 1.5);
+            ctx.fillRect(rx, y + 44, rw, 1.5);
           }
         });
 
@@ -1359,6 +1526,52 @@
         });
       }
       window.generateDispatchCardBlob = generateDispatchCardBlob;
+
+      async function buildDispatchCardFile(service, mode) {
+        const cardMode = mode === "driver" ? "driver" : "user";
+        const safePlate = String((service && service.plate) || "placa")
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, "");
+        const fileName = "despacho-" + cardMode + "-" + safePlate + ".png";
+        const blob = await generateDispatchCardBlob(service, cardMode);
+        if (typeof File === "function") {
+          return new File([blob], fileName, { type: "image/png" });
+        }
+        return blob;
+      }
+      window.buildDispatchCardFile = buildDispatchCardFile;
+
+      async function shareDispatchCard(service, mode) {
+        const cardMode = mode === "driver" ? "driver" : "user";
+        const text = cardMode === "driver" ? buildDriverMessage(service) : buildUserMessage(service);
+        const targetPhone = cardMode === "driver" ? service.driverPhone : service.passengerPhone;
+        const waHref = buildWaHref(targetPhone, text);
+        const safePlate = String((service && service.plate) || "placa")
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, "");
+        const fileName = "despacho-" + cardMode + "-" + safePlate + ".png";
+
+        try {
+          const cardFile = await buildDispatchCardFile(service, cardMode);
+          const isRealFile = typeof File === "function" && cardFile instanceof File;
+          if (isRealFile && navigator.share && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
+            await navigator.share({
+              files: [cardFile],
+              title: (cardMode === "driver" ? "Orden de servicio " : "Confirmación ") + (service.plate || ""),
+              text: text,
+            });
+            showToast(cardMode === "driver" ? "Orden enviada al conductor" : "Confirmación enviada al usuario");
+            return;
+          }
+          downloadBlob(cardFile, fileName);
+          openExternalSafe(waHref);
+          showToast("PNG descargado y WhatsApp abierto");
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          openExternalSafe(waHref);
+          showToast("WhatsApp abierto con el mensaje");
+        }
+      }
 
       function downloadBlob(blob, filename) {
         const url = URL.createObjectURL(blob);
@@ -1829,38 +2042,52 @@
           '<div><label for="d-time" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Hora de recogida</label>' +
           '<div class="mt-1.5 flex flex-wrap gap-1.5">' + quickTimeButtons + "</div>" +
           '<input id="d-time" type="text" value="' + escapeHtml(unit.pickupTime || "Ahora") + '" placeholder="Ej: Ahora o 06:30" class="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
-          // WhatsApp del usuario + Observación
-          '<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">' +
-          '<div><label for="d-user-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp del usuario</label>' +
+          // Datos ejecutivos del pasajero
+          '<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">' +
+          '<span class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Datos del pasajero / usuario</span>' +
+          '<div><span class="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Título</span>' +
+          '<div id="d-title-chips" class="mt-1.5 flex flex-wrap gap-1.5">' +
+          PASSENGER_TITLES.map((t) => {
+            return '<button type="button" data-pick-title="' + escapeHtml(t) + '" class="title-chip min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap">' + escapeHtml(t) + "</button>";
+          }).join("") +
+          "</div></div>" +
+          '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
+          '<div><label for="d-passenger-name" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del usuario</label>' +
+          '<input id="d-passenger-name" type="text" value="' + escapeHtml(unit.passengerName || "") + '" placeholder="Ej: Alejandro Torres" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          '<div><label for="d-passenger-role" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Cargo / área</label>' +
+          '<input id="d-passenger-role" type="text" value="' + escapeHtml(unit.passengerRole || "") + '" placeholder="Ej: Geólogo, Interventor" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          "</div>" +
+          '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
+          '<div><label for="d-user-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Teléfono / WhatsApp usuario</label>' +
           '<input id="d-user-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.passengerPhone || "") + '" placeholder="Ej: 3209876543" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           '<div><label for="d-note" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Observación</label>' +
           '<input id="d-note" type="text" value="' + escapeHtml(unit.note || "") + '" placeholder="Ej: vuelo, hotel, equipaje" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
-          "</div>" +
+          "</div></div>" +
           // Eliminar placa
           '<div class="border-t border-slate-100 pt-2.5" id="delete-zone">' +
           '<button id="btn-ask-delete" type="button" class="min-h-[36px] text-xs font-semibold text-slate-400 hover:text-red-700 cursor-pointer">Eliminar esta placa</button>' +
           "</div></div>" +
-          // Acciones fijas abajo: Guardar + WhatsApp/Copiar/Llamar Conductor & Usuario + Compartir imagen
+          // Acciones fijas abajo: Guardar + WhatsApp (con tarjeta PNG) + Vista previa editable
           '<div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 space-y-2">' +
           '<button type="submit" class="min-h-[44px] w-full rounded-xl px-5 py-2 text-sm font-extrabold cursor-pointer transition-colors ' +
           (isTaxi ? "bg-[#F59E0B] text-[#0B192C] hover:bg-amber-400" : "bg-[#0D9488] text-white hover:bg-teal-700") +
           '">Guardar y despachar</button>' +
           // Fila Conductor
           '<div class="flex items-center gap-1.5">' +
-          '<a id="btn-wa-driver" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap">Enviar a Conductor</a>' +
+          '<button id="btn-wa-driver" type="button" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap cursor-pointer">Enviar a Conductor</button>' +
           '<button id="btn-copy-driver" type="button" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
           '<a id="btn-call-driver" href="#" class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">Llamar</a>' +
           "</div>" +
           // Fila Usuario
           '<div class="flex items-center gap-1.5">' +
-          '<a id="btn-wa-user" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] transition-colors whitespace-nowrap">Enviar a Usuario</a>' +
+          '<button id="btn-wa-user" type="button" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] transition-colors whitespace-nowrap cursor-pointer">Enviar a Usuario</button>' +
           '<button id="btn-copy-user" type="button" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
           '<a id="btn-call-user" href="#" class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">Llamar</a>' +
           "</div>" +
-          // Compartir tarjeta visual PNG + texto
-          '<button id="btn-share-card" type="button" class="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0B192C] bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">' +
-          '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>' +
-          '<span id="btn-share-card-label">Compartir imagen + texto</span>' +
+          // Vista previa de tarjeta con edición directa de teléfonos
+          '<button id="btn-preview-card" type="button" class="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0B192C] bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">' +
+          '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>' +
+          "<span>Vista previa de tarjeta</span>" +
           "</button></div></form>";
 
         const elDriver = document.getElementById("d-driver");
@@ -1868,6 +2095,8 @@
         const elOrigin = document.getElementById("d-origin");
         const elDest = document.getElementById("d-dest");
         const elTime = document.getElementById("d-time");
+        const elPassName = document.getElementById("d-passenger-name");
+        const elPassRole = document.getElementById("d-passenger-role");
         const elUserPhone = document.getElementById("d-user-phone");
         const elNote = document.getElementById("d-note");
         const elErr = document.getElementById("d-error");
@@ -1875,18 +2104,26 @@
         const elWaUser = document.getElementById("btn-wa-user");
         const elCallDriver = document.getElementById("btn-call-driver");
         const elCallUser = document.getElementById("btn-call-user");
-        const elShareCard = document.getElementById("btn-share-card");
-        const elShareLabel = document.getElementById("btn-share-card-label");
+        const elCopyDriver = document.getElementById("btn-copy-driver");
+        const elCopyUser = document.getElementById("btn-copy-user");
+        const elPreviewBtn = document.getElementById("btn-preview-card");
+
+        let selectedTitle = unit.passengerTitle && unit.passengerTitle !== "Ninguno" ? unit.passengerTitle : "";
 
         function getDraftPayload() {
+          const cleanDriver = elDriver.value.trim() || unit.driver;
           return {
             type: unit.type,
             plate: unit.plate,
-            driver: elDriver.value.trim() || unit.driver,
+            driver: cleanDriver,
+            driverName: cleanDriver,
             driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
             origin: draftStatus === "libre" ? "" : elOrigin.value.trim(),
             destination: draftStatus === "libre" ? "" : elDest.value.trim(),
             pickupTime: elTime.value.trim() || "Ahora",
+            passengerTitle: selectedTitle,
+            passengerName: elPassName.value.trim(),
+            passengerRole: elPassRole.value.trim(),
             passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
             note: elNote.value.trim(),
             status: draftStatus,
@@ -1920,6 +2157,16 @@
             }
           });
 
+          modalBody.querySelectorAll(".title-chip").forEach((b) => {
+            const val = b.getAttribute("data-pick-title");
+            const active = val === "Ninguno" ? selectedTitle === "" : val === selectedTitle;
+            b.className =
+              "title-chip min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap " +
+              (active
+                ? "border-[#0B192C] bg-[#0B192C] text-white"
+                : "border-slate-300 bg-white text-slate-700 hover:border-[#0B192C]");
+          });
+
           modalBody.querySelectorAll(".dest-btn").forEach((b) => {
             const val = b.getAttribute("data-pick-preset");
             const active = val === activePresetLabel;
@@ -1946,8 +2193,6 @@
 
           const draft = getDraftPayload();
           modalMeta.textContent = (isTaxi ? "Taxi" : "Camioneta") + " · " + (draft.pickupTime || "Ahora");
-          elWaDriver.href = buildWaHref(draft.driverPhone, buildDriverMessage(draft));
-          elWaUser.href = buildWaHref(draft.passengerPhone, buildUserMessage(draft));
 
           const dCall = buildCallHref(draft.driverPhone);
           elCallDriver.href = dCall || "#";
@@ -1974,6 +2219,9 @@
                   origin: cleanOrigin,
                   destination: cleanDest,
                   pickupTime: elTime.value.trim() || "Ahora",
+                  passengerTitle: selectedTitle,
+                  passengerName: elPassName.value.trim(),
+                  passengerRole: elPassRole.value.trim(),
                   passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
                   note: elNote.value.trim(),
                   status: draftStatus,
@@ -1991,6 +2239,14 @@
               elOrigin.value = "";
               elDest.value = "";
             }
+            syncModalUI();
+          };
+        });
+
+        modalBody.querySelectorAll(".title-chip").forEach((btn) => {
+          btn.onclick = () => {
+            const val = btn.getAttribute("data-pick-title");
+            selectedTitle = val === "Ninguno" ? "" : val;
             syncModalUI();
           };
         });
@@ -2047,11 +2303,36 @@
           syncModalUI();
         };
         elTime.oninput = syncModalUI;
+        elPassName.oninput = syncModalUI;
+        elPassRole.oninput = syncModalUI;
         elUserPhone.oninput = syncModalUI;
         elNote.oninput = syncModalUI;
 
-        elWaDriver.addEventListener("click", persistDraftSilently);
-        elWaUser.addEventListener("click", persistDraftSilently);
+        elWaDriver.onclick = async () => {
+          persistDraftSilently();
+          elWaDriver.disabled = true;
+          const prev = elWaDriver.textContent;
+          elWaDriver.textContent = "Generando…";
+          try {
+            await shareDispatchCard(getDraftPayload(), "driver");
+          } finally {
+            elWaDriver.disabled = false;
+            elWaDriver.textContent = prev;
+          }
+        };
+
+        elWaUser.onclick = async () => {
+          persistDraftSilently();
+          elWaUser.disabled = true;
+          const prev = elWaUser.textContent;
+          elWaUser.textContent = "Generando…";
+          try {
+            await shareDispatchCard(getDraftPayload(), "user");
+          } finally {
+            elWaUser.disabled = false;
+            elWaUser.textContent = prev;
+          }
+        };
 
         elCallDriver.addEventListener("click", (e) => {
           if (!buildCallHref(elDriverPhone.value)) {
@@ -2068,46 +2349,24 @@
           }
         });
 
-        document.getElementById("btn-copy-driver").onclick = () => {
+        elCopyDriver.onclick = () => {
           persistDraftSilently();
-          copyTextSafe(buildDriverMessage(getDraftPayload()), "Mensaje para conductor copiado");
+          copyWithButtonFeedback(elCopyDriver, buildDriverMessage(getDraftPayload()), "Mensaje para conductor copiado");
         };
-        document.getElementById("btn-copy-user").onclick = () => {
+        elCopyUser.onclick = () => {
           persistDraftSilently();
-          copyTextSafe(buildUserMessage(getDraftPayload()), "Mensaje para usuario copiado");
+          copyWithButtonFeedback(elCopyUser, buildUserMessage(getDraftPayload()), "Mensaje para usuario copiado");
         };
 
-        elShareCard.onclick = async () => {
+        elPreviewBtn.onclick = () => {
           persistDraftSilently();
-          const draft = getDraftPayload();
-          const shareText = buildUserMessage(draft);
-          const fileName = "despacho-" + draft.plate.toLowerCase().replace(/[^a-z0-9-]+/g, "") + ".png";
-          elShareCard.disabled = true;
-          elShareLabel.textContent = "Generando imagen...";
-          try {
-            const blob = await generateDispatchCardBlob(draft);
-            const file = typeof File === "function"
-              ? new File([blob], fileName, { type: "image/png" })
-              : null;
-            if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                files: [file],
-                title: "Despacho " + draft.plate,
-                text: shareText,
-              });
-              showToast("Tarjeta compartida");
-            } else {
-              downloadBlob(blob, fileName);
-              copyTextSafe(shareText, "PNG descargado y texto copiado para WhatsApp");
-            }
-          } catch (err) {
-            if (!err || err.name !== "AbortError") {
-              showToast("No se pudo generar la imagen");
-            }
-          } finally {
-            elShareCard.disabled = false;
-            elShareLabel.textContent = "Compartir imagen + texto";
-          }
+          openCardPreviewModal(unit.id, getDraftPayload(), {
+            onPhonesChange: (nextDriverPhone, nextUserPhone) => {
+              elDriverPhone.value = nextDriverPhone;
+              elUserPhone.value = nextUserPhone;
+              syncModalUI();
+            },
+          });
         };
 
         document.getElementById("btn-ask-delete").onclick = () => {
@@ -2150,6 +2409,9 @@
                   origin: finalStatus === "libre" ? "" : cleanOrigin,
                   destination: finalStatus === "libre" ? "" : cleanDest,
                   pickupTime: elTime.value.trim() || "Ahora",
+                  passengerTitle: selectedTitle,
+                  passengerName: elPassName.value.trim(),
+                  passengerRole: elPassRole.value.trim(),
                   passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
                   note: elNote.value.trim(),
                   status: finalStatus,
@@ -2171,6 +2433,154 @@
 
         syncModalUI();
         openModal("dispatch-modal");
+      }
+
+      // Modal interactivo de vista previa de tarjeta + edición rápida de teléfonos
+      let cpPreviewUrl = null;
+      let cpRenderTimer = null;
+
+      function openCardPreviewModal(unitId, initialDraft, hooks) {
+        let previewMode = "user";
+        let draft = Object.assign({}, initialDraft);
+
+        const elTabUser = document.getElementById("cp-tab-user");
+        const elTabDriver = document.getElementById("cp-tab-driver");
+        const elImg = document.getElementById("cp-preview-img");
+        const elLoading = document.getElementById("cp-preview-loading");
+        const elDriverPh = document.getElementById("cp-driver-phone");
+        const elUserPh = document.getElementById("cp-user-phone");
+        const elCopyDriverPh = document.getElementById("cp-copy-driver-phone");
+        const elCopyUserPh = document.getElementById("cp-copy-user-phone");
+        const elCallDriver = document.getElementById("cp-call-driver");
+        const elCallUser = document.getElementById("cp-call-user");
+        const elWaDriverLink = document.getElementById("cp-wa-driver-link");
+        const elWaUserLink = document.getElementById("cp-wa-user-link");
+        const elSendDriver = document.getElementById("cp-send-driver");
+        const elSendUser = document.getElementById("cp-send-user");
+
+        elDriverPh.value = draft.driverPhone || "";
+        elUserPh.value = draft.passengerPhone || "";
+
+        function syncLinksAndTabs() {
+          elTabUser.className =
+            "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+            (previewMode === "user" ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+          elTabDriver.className =
+            "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+            (previewMode === "driver" ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+
+          const dCall = buildCallHref(draft.driverPhone);
+          elCallDriver.href = dCall || "#";
+          const uCall = buildCallHref(draft.passengerPhone);
+          elCallUser.href = uCall || "#";
+
+          elWaDriverLink.href = buildWaHref(draft.driverPhone, buildDriverMessage(draft));
+          elWaUserLink.href = buildWaHref(draft.passengerPhone, buildUserMessage(draft));
+        }
+
+        async function refreshPreviewImage() {
+          elLoading.classList.remove("hidden");
+          try {
+            const blob = await generateDispatchCardBlob(draft, previewMode);
+            if (cpPreviewUrl) URL.revokeObjectURL(cpPreviewUrl);
+            cpPreviewUrl = URL.createObjectURL(blob);
+            elImg.src = cpPreviewUrl;
+          } catch (_err) {
+            showToast("No se pudo actualizar la vista previa");
+          } finally {
+            elLoading.classList.add("hidden");
+          }
+        }
+
+        function persistPhonesFromPreview() {
+          const normDriver = normalizePhoneColombia(elDriverPh.value.trim());
+          const normUser = normalizePhoneColombia(elUserPh.value.trim());
+          draft.driverPhone = normDriver;
+          draft.passengerPhone = normUser;
+          state.units = state.units.map((u) =>
+            u.id === unitId
+              ? Object.assign({}, u, { driverPhone: normDriver, passengerPhone: normUser })
+              : u
+          );
+          saveState();
+          if (hooks && typeof hooks.onPhonesChange === "function") {
+            hooks.onPhonesChange(normDriver, normUser);
+          }
+          syncLinksAndTabs();
+          if (cpRenderTimer) clearTimeout(cpRenderTimer);
+          cpRenderTimer = setTimeout(refreshPreviewImage, 180);
+        }
+
+        elTabUser.onclick = () => {
+          previewMode = "user";
+          syncLinksAndTabs();
+          refreshPreviewImage();
+        };
+        elTabDriver.onclick = () => {
+          previewMode = "driver";
+          syncLinksAndTabs();
+          refreshPreviewImage();
+        };
+
+        elDriverPh.oninput = persistPhonesFromPreview;
+        elUserPh.oninput = persistPhonesFromPreview;
+
+        elCopyDriverPh.onclick = () => {
+          const val = formatPhoneDisplay(draft.driverPhone);
+          if (!draft.driverPhone) {
+            showToast("No hay teléfono de conductor");
+            return;
+          }
+          copyWithButtonFeedback(elCopyDriverPh, val, "Teléfono del conductor copiado");
+        };
+        elCopyUserPh.onclick = () => {
+          const val = formatPhoneDisplay(draft.passengerPhone);
+          if (!draft.passengerPhone) {
+            showToast("No hay teléfono del usuario");
+            return;
+          }
+          copyWithButtonFeedback(elCopyUserPh, val, "Teléfono del usuario copiado");
+        };
+
+        elCallDriver.onclick = (e) => {
+          if (!buildCallHref(draft.driverPhone)) {
+            e.preventDefault();
+            showToast("Escribe el teléfono del conductor");
+            elDriverPh.focus();
+          }
+        };
+        elCallUser.onclick = (e) => {
+          if (!buildCallHref(draft.passengerPhone)) {
+            e.preventDefault();
+            showToast("Escribe el teléfono del usuario");
+            elUserPh.focus();
+          }
+        };
+
+        elSendDriver.onclick = async () => {
+          elSendDriver.disabled = true;
+          elSendDriver.textContent = "Generando…";
+          try {
+            await shareDispatchCard(draft, "driver");
+          } finally {
+            elSendDriver.disabled = false;
+            elSendDriver.textContent = "Enviar a Conductor";
+          }
+        };
+        elSendUser.onclick = async () => {
+          elSendUser.disabled = true;
+          elSendUser.textContent = "Generando…";
+          try {
+            await shareDispatchCard(draft, "user");
+          } finally {
+            elSendUser.disabled = false;
+            elSendUser.textContent = "Enviar a Usuario";
+          }
+        };
+
+        syncLinksAndTabs();
+        openModal("card-preview-modal");
+        refreshPreviewImage();
       }
 
       function updateUnitStatus(unitId, nextStatus) {
@@ -2306,6 +2716,9 @@
           origin: split.origin,
           destination: split.destination,
           pickupTime: "Ahora",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
           passengerPhone: "",
           note: "",
           status: split.origin || split.destination ? "en_ruta" : "libre",
@@ -2326,6 +2739,11 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const previewEl = document.getElementById("card-preview-modal");
+          if (previewEl && !previewEl.classList.contains("hidden")) {
+            closeModal("card-preview-modal");
+            return;
+          }
           closeModal("dispatch-modal");
           closeModal("add-plate-modal");
           closeModal("pin-modal");
