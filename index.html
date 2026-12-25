@@ -1516,6 +1516,27 @@
         return { stops: stops, index: idx, stop: stops[idx] };
       }
 
+      function isStopLoaded(stop) {
+        if (!stop || typeof stop !== "object") return false;
+        return Boolean(
+          String(stop.fullName || stop.name || "").trim() ||
+          String(stop.address || stop.pickup || "").trim() ||
+          normalizePhoneLocal(stop.phone)
+        );
+      }
+
+      function getLoadedStops(service) {
+        const info = getSelectedStop(service);
+        return info.stops.filter(isStopLoaded).slice(0, 3);
+      }
+
+      function buildGoogleMapsSearchUrl(query) {
+        const clean = String(query || "").trim();
+        return clean
+          ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(clean)
+          : "";
+      }
+
       function normalizeUnitRecord(u) {
         const copy = Object.assign({}, u);
         if (typeof copy.origin !== "string" || (copy.origin.trim() === "" && String(copy.destination || "").includes("→"))) {
@@ -2136,12 +2157,14 @@
         const longPlateClass = plate.length >= 8 ? " vl-plate-text-long" : "";
 
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
+        const loadedStops = svcMode === "colectivo" ? getLoadedStops(data) : [];
+        const displayStops = loadedStops.length > 0 ? loadedStops : (stopInfo ? stopInfo.stops : []);
         const groupLabel = formatExpressGroupLabel(data.passengerCount);
 
         let modeBadge = cardMode === "driver" ? "EXPRESS · CONDUCTOR" : "EXPRESS · USUARIO";
         if (svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
-            ? "COLECTIVO · " + stopInfo.stops.length + " USUARIOS"
+            ? "COLECTIVO · " + displayStops.length + (displayStops.length === 1 ? " USUARIO" : " USUARIOS")
             : "COLECTIVO · PARADA " + (stopInfo.index + 1);
         }
 
@@ -2176,12 +2199,12 @@
         let rightRowsHtml;
 
         if (svcMode === "colectivo" && cardMode === "driver") {
-          const paxCount = stopInfo.stops.length;
+          const paxCount = displayStops.length;
           leftPanelHtml =
             '<div class="flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 gap-2.5 text-center">' +
             '<div class="flex flex-col items-center gap-1">' +
             '<span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0B192C] font-display text-3xl font-black text-[#F59E0B] shadow-sm">' + paxCount + "</span>" +
-            '<span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B192C]">' + paxCount + " usuarios</span>" +
+            '<span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B192C]">' + paxCount + (paxCount === 1 ? " usuario" : " usuarios") + "</span>" +
             '<span class="text-[10px] font-bold text-[#0D9488] uppercase tracking-wider">Colectivo</span>' +
             "</div>" +
             '<div class="w-full space-y-1.5 border-t border-slate-200 pt-2">' +
@@ -2196,7 +2219,7 @@
 
           rightRowsHtml =
             '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">Paradas / Usuarios en orden</p>' +
-            stopInfo.stops
+            displayStops
               .map((st, i) => {
                 const titleRole = formatStopTitleAndRole(st);
                 const dir = st.address || "Dirección por confirmar";
@@ -2262,15 +2285,22 @@
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
         }
 
-        const footerUserRaw = svcMode === "colectivo"
-          ? normalizePhoneColombia((stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone)
-          : passengerPhoneRaw;
-        const footerPhoneRaw = cardMode === "driver" ? footerUserRaw : driverPhoneRaw;
-        const footerPhoneLocal = normalizePhoneLocal(footerPhoneRaw);
-        const footerLabel = cardMode === "driver" ? "LLAMAR AL USUARIO: " : "LLAMAR AL CONDUCTOR: ";
-        const footerPhoneHtml = footerPhoneRaw
-          ? '<a href="tel:+' + escapeHtml(footerPhoneRaw) + '" class="font-mono-plate font-black text-blue-600 underline underline-offset-2 hover:text-blue-800 tabular-nums">' + escapeHtml(footerPhoneLocal) + "</a>"
-          : '<span class="font-mono-plate font-black text-slate-500">NO REGISTRADO</span>';
+        let footerInnerHtml;
+        if (svcMode === "colectivo" && cardMode === "driver" && displayStops.length > 1) {
+          footerInnerHtml =
+            escapeHtml("COLECTIVO · " + displayStops.length + " USUARIOS · " + plate);
+        } else {
+          const footerUserRaw = svcMode === "colectivo"
+            ? normalizePhoneColombia((displayStops[0] && displayStops[0].phone) || data.passengerPhone)
+            : passengerPhoneRaw;
+          const footerPhoneRaw = cardMode === "driver" ? footerUserRaw : driverPhoneRaw;
+          const footerPhoneLocal = normalizePhoneLocal(footerPhoneRaw);
+          const footerLabel = cardMode === "driver" ? "LLAMAR AL USUARIO: " : "LLAMAR AL CONDUCTOR: ";
+          const footerPhoneHtml = footerPhoneRaw
+            ? '<a href="tel:+' + escapeHtml(footerPhoneRaw) + '" class="font-mono-plate font-black text-blue-600 underline underline-offset-2 hover:text-blue-800 tabular-nums">' + escapeHtml(footerPhoneLocal) + "</a>"
+            : '<span class="font-mono-plate font-black text-slate-500">NO REGISTRADO</span>';
+          footerInnerHtml = escapeHtml(footerLabel) + footerPhoneHtml;
+        }
 
         return (
           '<article class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">' +
@@ -2286,7 +2316,7 @@
           '<div class="flex flex-col justify-center gap-2 min-w-0">' + rightRowsHtml + "</div>" +
           "</div>" +
           '<div class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-center text-xs sm:text-sm font-black uppercase tracking-wide text-[#0B192C]">' +
-          escapeHtml(footerLabel) + footerPhoneHtml +
+          footerInnerHtml +
           "</div>" +
           '<div class="h-2 w-full ' + stripeBg + '"></div>' +
           "</article>"
@@ -2314,11 +2344,13 @@
         const passengerPhone = formatPhoneDisplay(data.passengerPhone);
         const groupLabel = formatExpressGroupLabel(data.passengerCount);
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
+        const loadedStops = svcMode === "colectivo" ? getLoadedStops(data) : [];
+        const displayStops = loadedStops.length > 0 ? loadedStops : (stopInfo ? stopInfo.stops : []);
 
         let modeBadge = cardMode === "driver" ? "EXPRESS · CONDUCTOR" : "EXPRESS · USUARIO";
         if (svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
-            ? "COLECTIVO · " + stopInfo.stops.length + " USUARIOS"
+            ? "COLECTIVO · " + displayStops.length + (displayStops.length === 1 ? " USUARIO" : " USUARIOS")
             : "COLECTIVO · PARADA " + (stopInfo.index + 1);
         }
 
@@ -2509,7 +2541,7 @@
         const rw = W - 50 - rx;
 
         if (svcMode === "colectivo" && cardMode === "driver") {
-          const paxCount = stopInfo.stops.length;
+          const paxCount = displayStops.length;
           // Resumen numérico izquierdo de colectivo
           drawRoundedRect(ctx, 218, 154, 116, 102, 20);
           ctx.fillStyle = "#0B192C";
@@ -2522,7 +2554,7 @@
 
           ctx.fillStyle = "#0B192C";
           ctx.font = '800 17px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText(paxCount + " USUARIOS", 276, 278);
+          ctx.fillText(paxCount + (paxCount === 1 ? " USUARIO" : " USUARIOS"), 276, 278);
           ctx.fillStyle = "#0D9488";
           ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.fillText("COLECTIVO", 276, 298);
@@ -2567,8 +2599,9 @@
 
           const cardGap = 114;
           const cardH = 98;
-          stopInfo.stops.forEach((st, i) => {
-            const cy = 182 + i * cardGap;
+          const listStartY = displayStops.length === 1 ? 242 : displayStops.length === 2 ? 210 : 182;
+          displayStops.forEach((st, i) => {
+            const cy = listStartY + i * cardGap;
             drawRoundedRect(ctx, rx, cy, rw, cardH, 14);
             ctx.fillStyle = "#F8FAFC";
             ctx.fill();
@@ -2688,40 +2721,47 @@
         }
 
         // Pie en MAYÚSCULAS y negrilla: llamada directa al contacto opuesto (sin prefijo 57 visible)
-        const footerPrefix = cardMode === "driver" ? "LLAMAR AL USUARIO: " : "LLAMAR AL CONDUCTOR: ";
-        const footerPhoneRaw = cardMode === "driver"
-          ? (svcMode === "colectivo"
-              ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
-              : data.passengerPhone)
-          : data.driverPhone;
-        const footerPhoneLocal = normalizePhoneLocal(footerPhoneRaw);
-        const footerPhoneValue = footerPhoneLocal || "NO REGISTRADO";
-
         ctx.fillStyle = "#F8FAFC";
         ctx.fillRect(21, H - 84, W - 42, 48);
         ctx.fillStyle = "#CBD5E1";
         ctx.fillRect(21, H - 84, W - 42, 1.5);
-
         ctx.textBaseline = "middle";
-        ctx.textAlign = "left";
-        const footerLabelFont = '900 21px "Plus Jakarta Sans", system-ui, sans-serif';
-        const footerNumFont = '900 22px "JetBrains Mono", ui-monospace, monospace';
-        ctx.font = footerLabelFont;
-        const fLabelW = ctx.measureText(footerPrefix).width;
-        ctx.font = footerNumFont;
-        const fNumW = ctx.measureText(footerPhoneValue).width;
-        const fStartX = (W - (fLabelW + fNumW)) / 2;
         const fMidY = H - 59;
 
-        ctx.font = footerLabelFont;
-        ctx.fillStyle = "#0B192C";
-        ctx.fillText(footerPrefix, fStartX, fMidY);
+        if (svcMode === "colectivo" && cardMode === "driver" && displayStops.length > 1) {
+          ctx.textAlign = "center";
+          ctx.font = '900 21px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillStyle = "#0B192C";
+          ctx.fillText("COLECTIVO · " + displayStops.length + " USUARIOS · " + plate, W / 2, fMidY);
+        } else {
+          const footerPrefix = cardMode === "driver" ? "LLAMAR AL USUARIO: " : "LLAMAR AL CONDUCTOR: ";
+          const footerPhoneRaw = cardMode === "driver"
+            ? (svcMode === "colectivo"
+                ? (displayStops[0] && displayStops[0].phone) || data.passengerPhone
+                : data.passengerPhone)
+            : data.driverPhone;
+          const footerPhoneLocal = normalizePhoneLocal(footerPhoneRaw);
+          const footerPhoneValue = footerPhoneLocal || "NO REGISTRADO";
 
-        ctx.font = footerNumFont;
-        ctx.fillStyle = footerPhoneLocal ? "#2563EB" : "#64748B";
-        ctx.fillText(footerPhoneValue, fStartX + fLabelW, fMidY);
-        if (footerPhoneLocal) {
-          ctx.fillRect(fStartX + fLabelW, fMidY + 12, fNumW, 2.5);
+          ctx.textAlign = "left";
+          const footerLabelFont = '900 21px "Plus Jakarta Sans", system-ui, sans-serif';
+          const footerNumFont = '900 22px "JetBrains Mono", ui-monospace, monospace';
+          ctx.font = footerLabelFont;
+          const fLabelW = ctx.measureText(footerPrefix).width;
+          ctx.font = footerNumFont;
+          const fNumW = ctx.measureText(footerPhoneValue).width;
+          const fStartX = (W - (fLabelW + fNumW)) / 2;
+
+          ctx.font = footerLabelFont;
+          ctx.fillStyle = "#0B192C";
+          ctx.fillText(footerPrefix, fStartX, fMidY);
+
+          ctx.font = footerNumFont;
+          ctx.fillStyle = footerPhoneLocal ? "#2563EB" : "#64748B";
+          ctx.fillText(footerPhoneValue, fStartX + fLabelW, fMidY);
+          if (footerPhoneLocal) {
+            ctx.fillRect(fStartX + fLabelW, fMidY + 12, fNumW, 2.5);
+          }
         }
 
         // Franja inferior corporativa
@@ -2813,9 +2853,34 @@
           return { ok: false, missingPhone: true };
         }
 
-        const waMessage = cardMode === "driver"
-          ? "Servicio asignado - " + plate + "\n*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*"
-          : "Tu vehículo asignado - " + plate + "\n*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*";
+        let waMessage;
+        if (cardMode === "driver") {
+          if (svcMode === "colectivo") {
+            const loadedStops = getLoadedStops(data);
+            const lines = ["Colectivo - " + plate];
+            loadedStops.forEach((st, idx) => {
+              const telLocal = normalizePhoneLocal(st.phone) || "NO REGISTRADO";
+              const addr = String(st.address || data.origin || "").trim();
+              const mapUrl = buildGoogleMapsSearchUrl(addr);
+              lines.push(
+                (idx + 1) + ". *LLAMAR: " + telLocal + "*" + (mapUrl ? " | Map: " + mapUrl : "")
+              );
+            });
+            waMessage = lines.join("\n");
+          } else {
+            const originMapUrl = buildGoogleMapsSearchUrl(data.origin);
+            const lines = [
+              "Servicio asignado - " + plate,
+              "*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*",
+            ];
+            if (originMapUrl) {
+              lines.push("Mapa: " + originMapUrl);
+            }
+            waMessage = lines.join("\n");
+          }
+        } else {
+          waMessage = "Tu vehículo asignado - " + plate + "\n*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*";
+        }
         const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
 
         if (opts.forceTextOnly) {
