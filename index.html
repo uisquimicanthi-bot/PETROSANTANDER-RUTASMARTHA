@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Rutas Santander — Petrosantander</title>
+    <title>PETROSANTANDER — Control de Flota &amp; Rutas</title>
     <meta
       name="description"
-      content="Despacho rápido de Taxis y Camionetas Blancas para Rutas Santander — Petrosantander."
+      content="Control ejecutivo de flota y despacho rápido de Taxis y Camionetas Blancas para Petrosantander."
     />
-    <meta property="og:title" content="Rutas Santander — Petrosantander" />
+    <meta property="og:title" content="PETROSANTANDER — Control de Flota &amp; Rutas" />
     <meta
       property="og:description"
       content="Control y despacho rápido por placas: Torre Espinosa, Aeropuerto Palonegro, Natura (Anillo Vial), Base Valladol e Interno Bucaramanga."
     />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#0B192C" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -34,9 +34,16 @@
         tailwind.config = {
           theme: {
             extend: {
+              colors: {
+                petro: "#0B192C",
+                "petro-soft": "#162A45",
+                "taxi-amber": "#F59E0B",
+                "van-teal": "#0D9488",
+              },
               fontFamily: {
                 display: ['"Outfit"', "system-ui", "-apple-system", "sans-serif"],
                 sans: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "sans-serif"],
+                mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
               },
             },
           },
@@ -48,48 +55,76 @@
       body {
         margin: 0;
         padding: 0;
-        background-color: #f8fafc;
-        color: #0f172a;
+        background-color: #f1f5f9;
+        color: #0b192c;
         font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
         -webkit-tap-highlight-color: transparent;
       }
       .font-display {
         font-family: "Outfit", system-ui, -apple-system, sans-serif;
       }
+      .font-mono-plate {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      /* Placa colombiana realista — SIEMPRE en UNA sola línea horizontal */
       .plate-badge {
         display: inline-flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        border-radius: 0.375rem;
-        border: 2px solid #020617;
-        background-color: #facc15;
-        color: #020617;
-        font-family: "Outfit", system-ui, sans-serif;
-        font-weight: 800;
+        flex-shrink: 0;
+        white-space: nowrap;
+        min-width: 118px;
+        border-radius: 6px;
+        border: 2.5px solid #0b192c;
+        padding: 5px 12px 3px 12px;
         line-height: 1;
-        letter-spacing: 0.12em;
-        padding: 0.35rem 0.75rem;
+        box-shadow: inset 0 0 0 1.5px rgba(11, 25, 44, 0.14), 0 1px 2px rgba(11, 25, 44, 0.12);
+      }
+      .plate-badge-taxi {
+        background-color: #facc15;
+        color: #0b192c;
+      }
+      .plate-badge-van {
+        background-color: #ffffff;
+        color: #0b192c;
+      }
+      .plate-text {
+        display: block;
+        white-space: nowrap;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 800;
+        font-size: 1.08rem;
+        letter-spacing: 0.08em;
         font-variant-numeric: tabular-nums;
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
       }
       .plate-sub {
-        font-size: 8px;
-        font-weight: 700;
-        letter-spacing: 0.22em;
-        margin-top: 2px;
+        display: block;
+        white-space: nowrap;
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        font-size: 7.5px;
+        font-weight: 800;
+        letter-spacing: 0.24em;
+        margin-top: 3px;
+        color: #0b192c;
         opacity: 0.85;
+      }
+      .plate-badge-modal {
+        min-width: 118px;
+        padding: 4px 10px 3px 10px;
+      }
+      .plate-badge-modal .plate-text {
+        font-size: 1rem;
       }
       .vehicle-img {
         mix-blend-mode: multiply;
         object-fit: contain;
       }
-      /* Respaldo inmediato en caso de que el CDN de Tailwind tarde en cargar */
       .fallback-grid {
         display: grid;
         gap: 1.25rem;
       }
-      @media (min-width: 640px) {
+      @media (min-width: 768px) {
         .fallback-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
@@ -99,20 +134,27 @@
       }
     </style>
   </head>
-  <body class="min-h-screen flex flex-col bg-slate-50 text-slate-950 antialiased">
-    <!-- Encabezado compacto -->
-    <header class="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white">
-      <div class="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
-        <div class="min-w-0 flex items-center">
-          <h1 id="header-title" class="font-display text-sm sm:text-lg font-extrabold tracking-tight text-slate-950 truncate">
-            Rutas Santander — Petrosantander
-          </h1>
+  <body class="min-h-screen flex flex-col bg-[#F1F5F9] text-[#0B192C] antialiased">
+    <!-- Encabezado corporativo azul petróleo oscuro -->
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-[#0B192C] text-white shadow-sm">
+      <div class="mx-auto flex min-h-[68px] max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        <!-- Izquierda: Marca corporativa o Botón Volver -->
+        <div class="min-w-0 flex items-center gap-3">
+          <div id="header-brand" class="min-w-0">
+            <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-[#0B192C] leading-tight">
+              PETROSANTANDER
+            </span>
+            <h1 class="mt-0.5 font-display text-base sm:text-xl font-bold tracking-tight text-white leading-tight whitespace-nowrap">
+              Control de Flota &amp; Rutas
+            </h1>
+          </div>
+
           <button
             id="btn-back"
             type="button"
-            class="hidden inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 -ml-1.5 text-sm font-bold text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            class="hidden inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 12H5"></path>
               <path d="m12 19-7-7 7-7"></path>
             </svg>
@@ -120,13 +162,14 @@
           </button>
         </div>
 
+        <!-- Derecha: Botones compactos y bien alineados -->
         <div class="flex items-center gap-2 shrink-0">
           <button
             id="btn-install-pwa"
             type="button"
-            class="hidden inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+            class="hidden inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -137,9 +180,9 @@
           <button
             id="btn-mode-toggle"
             type="button"
-            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span id="mode-icon" aria-hidden="true"></span>
+            <span id="mode-icon" aria-hidden="true" class="shrink-0"></span>
             <span id="mode-label">Modo Operador</span>
           </button>
         </div>
@@ -147,58 +190,98 @@
     </header>
 
     <!-- Contenido principal -->
-    <main class="flex-1 mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-      <!-- VISTA 1: PANTALLA PRINCIPAL (RENDERIZADA DE INMEDIATO) -->
-      <section id="view-home" aria-label="Seleccionar tipo de vehículo" class="flex min-h-[calc(100vh-8rem)] flex-col justify-center">
-        <div class="fallback-grid grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 items-stretch">
-          <!-- Tarjeta TAXI -->
+    <main class="flex-1 mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <!-- VISTA 1: DASHBOARD EJECUTIVO PRINCIPAL -->
+      <section id="view-home" aria-label="Seleccionar tipo de flota" class="flex min-h-[calc(100vh-9.5rem)] flex-col justify-center">
+        <div class="fallback-grid grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-7 items-stretch">
+          <!-- Tarjeta Ejecutiva TAXI -->
           <button
             type="button"
             data-open-vehicle="taxi"
-            class="group flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-slate-950 bg-white p-5 sm:p-7 text-left shadow-sm transition-transform duration-150 hover:-translate-y-1 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 cursor-pointer"
+            class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-[0_8px_24px_-12px_rgba(11,25,44,0.14)] transition-all duration-200 hover:-translate-y-1 hover:border-[#F59E0B] hover:shadow-[0_18px_36px_-18px_rgba(11,25,44,0.22)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F59E0B]/40 cursor-pointer"
           >
-            <div id="home-img-wrap-taxi" class="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-amber-50 p-4">
+            <!-- Cabecera degradada sutil -->
+            <div class="flex items-start justify-between gap-3 border-b border-amber-200/60 bg-gradient-to-br from-amber-100/80 via-amber-50/70 to-white px-6 py-4">
+              <div>
+                <span class="inline-block rounded bg-[#F59E0B]/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                  Flota Urbana &amp; Aeropuerto
+                </span>
+                <h2 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]">
+                  TAXI
+                </h2>
+              </div>
+              <span id="home-taxi-free-pill" class="shrink-0 whitespace-nowrap rounded-lg bg-white border border-amber-300 px-3 py-1.5 text-xs font-extrabold text-[#0B192C] tabular-nums shadow-xs">
+                1 libre
+              </span>
+            </div>
+
+            <!-- Imagen protagonista -->
+            <div id="home-img-wrap-taxi" class="flex aspect-[16/9] w-full items-center justify-center bg-gradient-to-b from-white to-slate-50 px-6 py-5">
               <img
                 src="./taxi.png"
                 alt="Taxi amarillo de servicio público"
-                class="vehicle-img h-full w-full max-w-xs transition-transform duration-200 group-hover:scale-[1.04]"
+                class="vehicle-img h-full w-full max-w-sm transition-transform duration-300 group-hover:scale-[1.04]"
                 onerror="handleVehicleImgError(this, 'taxi')"
               />
             </div>
-            <div class="mt-5 flex items-end justify-between gap-4">
-              <div>
-                <span class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 block">TAXI</span>
-                <span id="home-taxi-count" class="mt-1 block text-sm font-medium text-slate-600 tabular-nums">4 placas registradas</span>
+
+            <!-- Pie ejecutivo con contador en tiempo real y botón de acción -->
+            <div class="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+              <div class="min-w-0">
+                <p id="home-taxi-stats" class="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
+                  4 placas · 2 en ruta
+                </p>
               </div>
-              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-slate-950 group-hover:bg-amber-500 transition-colors">
-                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <span class="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] transition-colors group-hover:bg-amber-400 whitespace-nowrap">
+                <span id="home-taxi-cta">Gestionar flota</span>
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m9 18 6-6-6-6"></path>
                 </svg>
               </span>
             </div>
           </button>
 
-          <!-- Tarjeta CAMIONETA BLANCA -->
+          <!-- Tarjeta Ejecutiva CAMIONETA BLANCA -->
           <button
             type="button"
             data-open-vehicle="camioneta"
-            class="group flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-slate-950 bg-white p-5 sm:p-7 text-left shadow-sm transition-transform duration-150 hover:-translate-y-1 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600 cursor-pointer"
+            class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-[0_8px_24px_-12px_rgba(11,25,44,0.14)] transition-all duration-200 hover:-translate-y-1 hover:border-[#0D9488] hover:shadow-[0_18px_36px_-18px_rgba(11,25,44,0.22)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0D9488]/40 cursor-pointer"
           >
-            <div id="home-img-wrap-camioneta" class="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-emerald-50 p-4">
+            <!-- Cabecera degradada sutil -->
+            <div class="flex items-start justify-between gap-3 border-b border-teal-200/60 bg-gradient-to-br from-teal-100/80 via-teal-50/70 to-white px-6 py-4">
+              <div>
+                <span class="inline-block rounded bg-[#0D9488]/15 px-2.5 py-0.5 text-[11px] font-bold text-teal-900">
+                  Transporte Ejecutivo &amp; Campo
+                </span>
+                <h2 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]">
+                  CAMIONETA BLANCA
+                </h2>
+              </div>
+              <span id="home-van-free-pill" class="shrink-0 whitespace-nowrap rounded-lg bg-white border border-teal-300 px-3 py-1.5 text-xs font-extrabold text-[#0B192C] tabular-nums shadow-xs">
+                1 libre
+              </span>
+            </div>
+
+            <!-- Imagen protagonista -->
+            <div id="home-img-wrap-camioneta" class="flex aspect-[16/9] w-full items-center justify-center bg-gradient-to-b from-white to-slate-50 px-6 py-5">
               <img
                 src="./camioneta.png"
                 alt="Camioneta blanca cerrada de servicio público"
-                class="vehicle-img h-full w-full max-w-xs transition-transform duration-200 group-hover:scale-[1.04]"
+                class="vehicle-img h-full w-full max-w-sm transition-transform duration-300 group-hover:scale-[1.04]"
                 onerror="handleVehicleImgError(this, 'camioneta')"
               />
             </div>
-            <div class="mt-5 flex items-end justify-between gap-4">
-              <div>
-                <span class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 block">CAMIONETA BLANCA</span>
-                <span id="home-camioneta-count" class="mt-1 block text-sm font-medium text-slate-600 tabular-nums">4 placas registradas</span>
+
+            <!-- Pie ejecutivo con contador en tiempo real y botón de acción -->
+            <div class="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+              <div class="min-w-0">
+                <p id="home-van-stats" class="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
+                  4 placas · 2 en ruta
+                </p>
               </div>
-              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white group-hover:bg-emerald-700 transition-colors">
-                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <span class="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-extrabold text-white transition-colors group-hover:bg-teal-700 whitespace-nowrap">
+                <span id="home-van-cta">Gestionar flota</span>
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m9 18 6-6-6-6"></path>
                 </svg>
               </span>
@@ -211,13 +294,14 @@
       <section id="view-list" class="hidden" aria-live="polite">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
-            <h2 id="list-title" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950"></h2>
+            <p id="list-kicker" class="text-xs font-bold tracking-wider uppercase text-slate-500"></p>
+            <h2 id="list-title" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]"></h2>
             <p id="list-subtitle" class="hidden mt-0.5 text-xs font-semibold text-slate-600"></p>
           </div>
           <button
             id="btn-open-add-plate"
             type="button"
-            class="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-500 transition-colors whitespace-nowrap cursor-pointer"
+            class="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14"></path>
@@ -227,13 +311,13 @@
           </button>
         </div>
 
-        <div id="filters-bar" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
-          <div id="status-counts" class="text-sm font-medium text-slate-600 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1"></div>
-          <div class="inline-flex w-full sm:w-auto items-center gap-1 rounded-xl bg-slate-200/80 p-1 overflow-x-auto">
-            <button type="button" data-filter="todas" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">Todas</button>
-            <button type="button" data-filter="libre" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">Libres</button>
-            <button type="button" data-filter="en_ruta" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">En ruta</button>
-            <button type="button" data-filter="finalizado" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">Finalizados</button>
+        <div id="filters-bar" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+          <div id="status-counts" class="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1"></div>
+          <div class="inline-flex w-full sm:w-auto items-center gap-1 rounded-lg bg-slate-100 p-1 overflow-x-auto">
+            <button type="button" data-filter="todas" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Todas</button>
+            <button type="button" data-filter="libre" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Libres</button>
+            <button type="button" data-filter="en_ruta" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En ruta</button>
+            <button type="button" data-filter="finalizado" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Finalizados</button>
           </div>
         </div>
 
@@ -242,21 +326,20 @@
     </main>
 
     <!-- MODAL: CUADRAR SERVICIO / CONDUCTOR / SOLO CONSULTA -->
-    <div id="dispatch-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div data-close-modal="dispatch-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+    <div id="dispatch-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="dispatch-modal-title">
+      <div data-close-modal="dispatch-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
       <div class="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
         <div class="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
           <div class="h-1.5 w-11 rounded-full bg-slate-300"></div>
         </div>
-        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
-          <div class="flex items-center gap-3">
-            <span id="modal-plate-badge" class="plate-badge text-lg"></span>
-            <div>
-              <h2 id="dispatch-modal-title" class="font-display text-lg font-bold text-slate-950"></h2>
-              <p id="dispatch-modal-meta" class="text-xs text-slate-500"></p>
-            </div>
+        <!-- Encabezado modal: placa en 1 línea izquierda + título en 1 línea centro + X derecha -->
+        <div class="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3.5 sm:px-5">
+          <span id="modal-plate-badge" class="plate-badge plate-badge-modal plate-badge-taxi shrink-0"></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="dispatch-modal-title" class="font-display text-base sm:text-lg font-extrabold text-[#0B192C] leading-tight whitespace-nowrap truncate"></h2>
+            <p id="dispatch-modal-meta" class="text-xs font-medium text-slate-500 whitespace-nowrap truncate"></p>
           </div>
-          <button type="button" data-close-modal="dispatch-modal" aria-label="Cerrar panel" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <button type="button" data-close-modal="dispatch-modal" aria-label="Cerrar panel" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#0B192C] transition-colors cursor-pointer">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18"></path>
               <path d="m6 6 12 12"></path>
@@ -268,18 +351,18 @@
     </div>
 
     <!-- MODAL: AGREGAR PLACA NUEVA -->
-    <div id="add-plate-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div data-close-modal="add-plate-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+    <div id="add-plate-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="add-plate-title">
+      <div data-close-modal="add-plate-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
       <div class="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
         <div class="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
           <div class="h-1.5 w-11 rounded-full bg-slate-300"></div>
         </div>
-        <div class="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
-          <div>
-            <h2 class="font-display text-lg font-bold text-slate-950">Agregar placa nueva</h2>
-            <p id="add-plate-subtitle" class="text-xs text-slate-500"></p>
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
+          <div class="min-w-0">
+            <h2 id="add-plate-title" class="font-display text-lg font-extrabold text-[#0B192C] whitespace-nowrap">Agregar placa nueva</h2>
+            <p id="add-plate-subtitle" class="text-xs font-medium text-slate-500"></p>
           </div>
-          <button type="button" data-close-modal="add-plate-modal" aria-label="Cerrar" class="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <button type="button" data-close-modal="add-plate-modal" aria-label="Cerrar" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18"></path>
               <path d="m6 6 12 12"></path>
@@ -288,40 +371,41 @@
         </div>
         <form id="add-plate-form" class="space-y-4 px-5 py-5 sm:px-6">
           <div>
-            <label for="new-plate-input" class="block text-sm font-bold text-slate-900">Número de placa</label>
-            <input id="new-plate-input" type="text" maxlength="8" placeholder="Ej: ABC-123" class="mt-1.5 block min-h-[50px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 font-display text-xl font-bold uppercase tracking-[0.12em] text-slate-950 focus:border-slate-950 focus:outline-none" />
+            <label for="new-plate-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Número de placa</label>
+            <input id="new-plate-input" type="text" maxlength="8" placeholder="Ej: ABC-123" class="mt-1.5 block min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono-plate text-xl font-extrabold uppercase tracking-[0.12em] text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
           </div>
           <div>
-            <label for="new-driver-input" class="block text-sm font-bold text-slate-900">Nombre del conductor</label>
-            <input id="new-driver-input" type="text" placeholder="Ej: Pedro Martínez" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base font-medium text-slate-950 focus:border-slate-950 focus:outline-none" />
+            <label for="new-driver-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del conductor</label>
+            <input id="new-driver-input" type="text" placeholder="Ej: Pedro Martínez" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
           </div>
           <div>
-            <label for="new-driver-phone-input" class="block text-sm font-bold text-slate-900">WhatsApp del conductor <span class="font-normal text-slate-500">(opcional)</span></label>
-            <input id="new-driver-phone-input" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base text-slate-950 tabular-nums focus:border-slate-950 focus:outline-none" />
+            <label for="new-driver-phone-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp del conductor <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
+            <input id="new-driver-phone-input" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
           </div>
           <div>
-            <label for="new-destination-input" class="block text-sm font-bold text-slate-900">Ruta inicial <span class="font-normal text-slate-500">(opcional — vacío = Libre)</span></label>
-            <input id="new-destination-input" type="text" placeholder="Ej: Torre Espinosa → Aeropuerto Palonegro" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base text-slate-950 focus:border-slate-950 focus:outline-none" />
+            <label for="new-destination-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Ruta asignada <span class="font-normal normal-case text-slate-400">(vacío = Libre)</span></label>
+            <input id="new-destination-input" type="text" placeholder="Ej: Torre Espinosa → Aeropuerto Palonegro" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
           </div>
           <p id="add-plate-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"></p>
           <div class="pt-2 flex flex-col gap-2 sm:flex-row-reverse">
-            <button id="add-plate-submit" type="submit" class="min-h-[50px] flex-1 rounded-xl bg-amber-400 px-5 py-3 text-base font-bold text-slate-950 hover:bg-amber-500 cursor-pointer">Guardar placa</button>
-            <button type="button" data-close-modal="add-plate-modal" class="min-h-[50px] rounded-xl border-2 border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50 cursor-pointer">Cancelar</button>
+            <button id="add-plate-submit" type="submit" class="min-h-[48px] flex-1 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer">Guardar placa</button>
+            <button type="button" data-close-modal="add-plate-modal" class="min-h-[48px] rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancelar</button>
           </div>
         </form>
       </div>
     </div>
 
     <!-- MODAL: PIN DE MODO OPERADOR -->
-    <div id="pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div data-close-modal="pin-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+    <div id="pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+      <div data-close-modal="pin-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
       <div class="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h2 class="font-display text-lg font-bold text-slate-950">Modo Operador</h2>
+            <span class="inline-block rounded bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">Acceso autorizado</span>
+            <h2 id="pin-modal-title" class="mt-1 font-display text-lg font-extrabold text-[#0B192C]">Modo Operador</h2>
             <p class="text-xs text-slate-500">Ingresa el PIN para editar y despachar</p>
           </div>
-          <button type="button" data-close-modal="pin-modal" aria-label="Cerrar" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+          <button type="button" data-close-modal="pin-modal" aria-label="Cerrar" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 cursor-pointer">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18"></path>
               <path d="m6 6 12 12"></path>
@@ -329,42 +413,40 @@
           </button>
         </div>
         <form id="pin-form" class="mt-5 space-y-4">
-          <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="block min-h-[54px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-center font-display text-2xl font-bold tracking-[0.45em] text-slate-950 focus:border-slate-950 focus:outline-none tabular-nums" />
+          <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="block min-h-[54px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-center font-mono-plate text-2xl font-extrabold tracking-[0.45em] text-[#0B192C] focus:border-[#0B192C] focus:outline-none tabular-nums" />
           <p id="pin-error" class="hidden text-xs font-semibold text-red-600 text-center">PIN incorrecto. Verifica e intenta de nuevo.</p>
-          <button type="submit" class="min-h-[50px] w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 cursor-pointer">Activar Modo Operador</button>
+          <button type="submit" class="min-h-[48px] w-full rounded-xl bg-[#0B192C] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Activar Modo Operador</button>
         </form>
       </div>
     </div>
 
     <!-- MODAL: GUÍA INSTALACIÓN iOS -->
-    <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div data-close-modal="ios-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+    <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
+      <div data-close-modal="ios-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
       <div class="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-        <h2 class="font-display text-lg font-bold text-slate-950">Instalar en iPhone / iPad</h2>
+        <h2 id="ios-modal-title" class="font-display text-lg font-extrabold text-[#0B192C]">Instalar en iPhone / iPad</h2>
         <ol class="mt-3 space-y-2 text-sm text-slate-700 list-decimal list-inside leading-relaxed">
           <li>Toca el botón <strong>Compartir</strong> en la barra de Safari.</li>
           <li>Desliza y elige <strong>Agregar a inicio</strong>.</li>
         </ol>
-        <button type="button" data-close-modal="ios-modal" class="mt-5 min-h-[46px] w-full rounded-xl bg-slate-950 py-2.5 text-sm font-bold text-white hover:bg-slate-800 cursor-pointer">Entendido</button>
+        <button type="button" data-close-modal="ios-modal" class="mt-5 min-h-[46px] w-full rounded-xl bg-[#0B192C] py-2.5 text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Entendido</button>
       </div>
     </div>
 
     <!-- Aviso sin conexión -->
-    <div id="offline-banner" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto z-50 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+    <div id="offline-banner" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto z-50 rounded-xl bg-[#0B192C] px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
       Sin conexión — los cambios se guardan localmente
     </div>
 
     <!-- Notificación breve -->
-    <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-xl whitespace-nowrap"></div>
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#0B192C] px-4 py-3 text-sm font-bold text-white shadow-xl whitespace-nowrap"></div>
 
     <script>
       // =======================================================================
       // 1. CONFIGURACIÓN PRINCIPAL (EDITABLE)
       // =======================================================================
       const OPERATOR_PIN = "1234";
-      const WHATSAPP_NUMBER = "573000000000"; // Código país + número, sin '+' ni espacios
-      const BRAND_NAME = "Rutas Santander — Petrosantander";
-      const STORAGE_KEY = "petrosantander_rutas_standalone_v2";
+      const STORAGE_KEY = "petrosantander_rutas_standalone_v3";
 
       // Sincronización opcional con Firebase Realtime Database:
       // Si está vacío o con valores de ejemplo, la app funciona en modo localStorage sin errores.
@@ -395,10 +477,10 @@
         finalizado: "Finalizado",
       };
 
-      const STATUS_COLORS = {
-        libre: "text-emerald-700",
-        en_ruta: "text-orange-700",
-        finalizado: "text-slate-600",
+      const STATUS_BADGE_CLASSES = {
+        libre: "bg-teal-50 text-teal-800 border border-teal-200",
+        en_ruta: "bg-amber-50 text-amber-900 border border-amber-300",
+        finalizado: "bg-slate-100 text-slate-700 border border-slate-200",
       };
 
       const INITIAL_UNITS = [
@@ -540,6 +622,22 @@
         return cleaned;
       }
 
+      function plateVariantClass(type) {
+        return type === "taxi" ? "plate-badge-taxi" : "plate-badge-van";
+      }
+
+      function renderPlateMarkup(plate, type, extraClass) {
+        return (
+          '<span class="plate-badge ' +
+          plateVariantClass(type) +
+          (extraClass ? " " + extraClass : "") +
+          '">' +
+          '<span class="plate-text">' + escapeHtml(plate) + "</span>" +
+          '<span class="plate-sub">COLOMBIA</span>' +
+          "</span>"
+        );
+      }
+
       function formatShortTime(iso) {
         try {
           const d = new Date(iso);
@@ -637,18 +735,20 @@
         const isTaxi = type === "taxi";
         const wrap = imgEl.parentElement;
         if (!wrap) return;
-        const bgClass = isTaxi ? "bg-amber-400 text-slate-950" : "bg-white text-emerald-700 border border-emerald-200";
-        const title = isTaxi ? "Taxi de Servicio Público" : "Camioneta Blanca Especial";
+        const badgeStyle = isTaxi
+          ? "bg-[#F59E0B] text-[#0B192C]"
+          : "bg-[#0D9488] text-white";
+        const title = isTaxi ? "Flota Urbana & Aeropuerto" : "Transporte Ejecutivo & Campo";
         const fileName = isTaxi ? "taxi.png" : "camioneta.png";
         wrap.innerHTML =
           '<div class="flex flex-col items-center justify-center text-center px-4 py-6">' +
-          '<div class="flex h-16 w-16 items-center justify-center rounded-full mb-3 ' + bgClass + '">' +
+          '<div class="flex h-16 w-16 items-center justify-center rounded-2xl mb-3 shadow-sm ' + badgeStyle + '">' +
           '<svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
           '<path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"></path>' +
           '<circle cx="6.5" cy="16.5" r="2.5"></circle><circle cx="16.5" cy="16.5" r="2.5"></circle>' +
           "</svg></div>" +
-          '<p class="font-display text-sm font-bold text-slate-900">' + title + "</p>" +
-          '<p class="mt-1 text-xs text-slate-600">' + fileName + "</p></div>";
+          '<p class="font-display text-sm font-bold text-[#0B192C]">' + title + "</p>" +
+          '<p class="mt-1 text-xs font-medium text-slate-500">' + fileName + "</p></div>";
       }
       window.handleVehicleImgError = handleVehicleImgError;
 
@@ -673,7 +773,6 @@
         } catch (_err) {
           // Modo seguro si localStorage no está disponible
         }
-        // Espacio listo para sincronizar con Firebase cuando FIREBASE_READY sea true
         if (FIREBASE_READY && window.__firebaseSyncSave) {
           try {
             window.__firebaseSyncSave(state.units);
@@ -687,21 +786,26 @@
       // 3. ESTADO EN MEMORIA Y REFERENCIAS DOM
       // =======================================================================
       let state = loadState();
-      let currentScreen = "home"; // "home" | "taxi" | "camioneta"
-      let statusFilter = "todas"; // "todas" | "libre" | "en_ruta" | "finalizado"
+      let currentScreen = "home";
+      let statusFilter = "todas";
       let activeUnitId = null;
       let toastTimer = null;
       let deferredInstallPrompt = null;
 
-      const elHeaderTitle = document.getElementById("header-title");
+      const elHeaderBrand = document.getElementById("header-brand");
       const elBtnBack = document.getElementById("btn-back");
       const elBtnMode = document.getElementById("btn-mode-toggle");
       const elModeIcon = document.getElementById("mode-icon");
       const elModeLabel = document.getElementById("mode-label");
       const elViewHome = document.getElementById("view-home");
       const elViewList = document.getElementById("view-list");
-      const elHomeTaxiCount = document.getElementById("home-taxi-count");
-      const elHomeCamionetaCount = document.getElementById("home-camioneta-count");
+      const elHomeTaxiFree = document.getElementById("home-taxi-free-pill");
+      const elHomeTaxiStats = document.getElementById("home-taxi-stats");
+      const elHomeTaxiCta = document.getElementById("home-taxi-cta");
+      const elHomeVanFree = document.getElementById("home-van-free-pill");
+      const elHomeVanStats = document.getElementById("home-van-stats");
+      const elHomeVanCta = document.getElementById("home-van-cta");
+      const elListKicker = document.getElementById("list-kicker");
       const elListTitle = document.getElementById("list-title");
       const elListSubtitle = document.getElementById("list-subtitle");
       const elBtnAddPlate = document.getElementById("btn-open-add-plate");
@@ -757,41 +861,55 @@
       // =======================================================================
       function renderHeader() {
         if (currentScreen === "home") {
-          elHeaderTitle.classList.remove("hidden");
+          elHeaderBrand.classList.remove("hidden");
           elBtnBack.classList.add("hidden");
         } else {
-          elHeaderTitle.classList.add("hidden");
+          elHeaderBrand.classList.add("hidden");
           elBtnBack.classList.remove("hidden");
         }
 
         if (isOperator()) {
           elBtnMode.className =
-            "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer";
+            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
           elModeIcon.innerHTML =
-            '<svg class="h-3.5 w-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>';
+            '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>';
           elModeLabel.textContent = "Modo Operador";
         } else {
           elBtnMode.className =
-            "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap cursor-pointer";
+            "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
           elModeIcon.innerHTML =
-            '<svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+            '<svg class="h-3.5 w-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
           elModeLabel.textContent = "Modo Conductor";
         }
       }
 
       function renderHome() {
-        const taxiTotal = getAllOfType("taxi").length;
+        const taxis = getAllOfType("taxi");
+        const taxiFree = taxis.filter((u) => u.status === "libre").length;
+        const taxiRuta = taxis.filter((u) => u.status === "en_ruta").length;
         const taxiPending = getTaxiAssignedCount();
-        const camTotal = getAllOfType("camioneta").length;
+
+        const vans = getAllOfType("camioneta");
+        const vanFree = vans.filter((u) => u.status === "libre").length;
+        const vanRuta = vans.filter((u) => u.status === "en_ruta").length;
+
+        elHomeTaxiFree.textContent = taxiFree + (taxiFree === 1 ? " disponible" : " disponibles");
+        elHomeVanFree.textContent = vanFree + (vanFree === 1 ? " disponible" : " disponibles");
 
         if (isOperator()) {
-          elHomeTaxiCount.textContent = taxiTotal + (taxiTotal === 1 ? " placa registrada" : " placas registradas");
-          elHomeCamionetaCount.textContent = camTotal + (camTotal === 1 ? " placa registrada" : " placas registradas");
+          elHomeTaxiStats.textContent =
+            taxis.length + (taxis.length === 1 ? " placa" : " placas") + " · " + taxiRuta + " en ruta";
+          elHomeVanStats.textContent =
+            vans.length + (vans.length === 1 ? " placa" : " placas") + " · " + vanRuta + " en ruta";
+          elHomeTaxiCta.textContent = "Gestionar flota";
+          elHomeVanCta.textContent = "Gestionar flota";
         } else {
-          elHomeTaxiCount.textContent =
-            taxiPending + (taxiPending === 1 ? " servicio pendiente" : " servicios pendientes");
-          elHomeCamionetaCount.textContent =
-            camTotal + (camTotal === 1 ? " placa registrada" : " placas registradas") + " · solo consulta";
+          elHomeTaxiStats.textContent =
+            taxiPending + (taxiPending === 1 ? " servicio asignado" : " servicios asignados");
+          elHomeVanStats.textContent =
+            vans.length + " placas · solo consulta";
+          elHomeTaxiCta.textContent = "Ver servicios";
+          elHomeVanCta.textContent = "Consultar rutas";
         }
       }
 
@@ -799,6 +917,12 @@
         const isTaxi = currentScreen === "taxi";
         const all = getAllOfType(currentScreen);
 
+        elListKicker.textContent = isTaxi
+          ? "Flota Urbana & Aeropuerto"
+          : "Transporte Ejecutivo & Campo";
+        elListKicker.className = isTaxi
+          ? "text-xs font-extrabold uppercase tracking-wider text-amber-700"
+          : "text-xs font-extrabold uppercase tracking-wider text-[#0D9488]";
         elListTitle.textContent = isTaxi ? "Taxis" : "Camionetas Blancas";
 
         if (!isOperator()) {
@@ -811,8 +935,8 @@
           elListSubtitle.classList.add("hidden");
           elBtnAddPlate.classList.remove("hidden");
           elBtnAddPlate.className = isTaxi
-            ? "inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-500 transition-colors whitespace-nowrap cursor-pointer"
-            : "inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap cursor-pointer";
+            ? "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            : "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-extrabold text-white hover:bg-teal-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs";
         }
 
         const showFilters = isOperator() || !isTaxi;
@@ -822,17 +946,17 @@
           const rutaCount = all.filter((u) => u.status === "en_ruta").length;
           const doneCount = all.filter((u) => u.status === "finalizado").length;
           elStatusCounts.innerHTML =
-            '<span class="font-semibold text-emerald-700">' + freeCount + (freeCount === 1 ? " libre" : " libres") + "</span>" +
+            '<span class="text-teal-700">' + freeCount + (freeCount === 1 ? " libre" : " libres") + "</span>" +
             '<span aria-hidden="true" class="text-slate-300">·</span>' +
-            '<span class="font-semibold text-orange-700">' + rutaCount + " en ruta</span>" +
+            '<span class="text-amber-700">' + rutaCount + " en ruta</span>" +
             '<span aria-hidden="true" class="text-slate-300">·</span>' +
-            '<span class="font-semibold text-slate-700">' + doneCount + (doneCount === 1 ? " finalizado" : " finalizados") + "</span>";
+            '<span class="text-slate-600">' + doneCount + (doneCount === 1 ? " finalizado" : " finalizados") + "</span>";
 
           document.querySelectorAll(".filter-btn").forEach((btn) => {
             const active = btn.getAttribute("data-filter") === statusFilter;
             btn.className = active
-              ? "filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer bg-white text-slate-950 shadow-sm"
-              : "filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-950";
+              ? "filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer bg-[#0B192C] text-white shadow-xs"
+              : "filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:text-[#0B192C]";
           });
         } else {
           elFiltersBar.classList.add("hidden");
@@ -856,7 +980,7 @@
               : "Cambia el filtro o agrega una placa nueva.";
           elPlatesContainer.innerHTML =
             '<div class="md:col-span-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">' +
-            '<p class="font-display text-lg font-bold text-slate-900">' + emptyTitle + "</p>" +
+            '<p class="font-display text-lg font-bold text-[#0B192C]">' + emptyTitle + "</p>" +
             '<p class="mt-1 text-sm text-slate-500">' + emptyDesc + "</p></div>";
           return;
         }
@@ -864,40 +988,45 @@
         elPlatesContainer.innerHTML = visible
           .map((unit) => {
             const statusText = STATUS_LABELS[unit.status] || "Libre";
-            const statusColor = STATUS_COLORS[unit.status] || "text-emerald-700";
+            const statusBadgeClass = STATUS_BADGE_CLASSES[unit.status] || STATUS_BADGE_CLASSES.libre;
             const destText = String(unit.destination || "").trim() || "Disponible";
-            const destClass = unit.destination ? "text-slate-950" : "text-emerald-700";
+            const destColor = unit.destination ? "text-[#0B192C]" : "text-[#0D9488]";
+            const pickupText = String(unit.pickupTime || "").trim() || "—";
+            const hoverBorder = isTaxi ? "hover:border-[#F59E0B]" : "hover:border-[#0D9488]";
             const actionHint = isOperator()
-              ? "Tocar para cuadrar servicio"
+              ? "Cuadrar servicio"
               : isTaxi
-              ? "Tocar para marcar en ruta o finalizar"
-              : "Ver ficha (solo consulta)";
+              ? "Marcar en ruta / finalizar"
+              : "Ver ficha";
 
             return (
               '<button type="button" data-open-unit="' + escapeHtml(unit.id) + '" ' +
-              'class="group flex flex-col justify-between gap-4 rounded-2xl border-2 border-slate-200 bg-white p-5 text-left transition-all duration-150 hover:border-slate-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/20 cursor-pointer">' +
-              '<div class="flex items-start justify-between gap-3 w-full">' +
-              '<span class="plate-badge text-lg sm:text-xl"><span>' + escapeHtml(unit.plate) + '</span><span class="plate-sub">COLOMBIA</span></span>' +
-              '<span class="text-sm font-extrabold whitespace-nowrap ' + statusColor + '">' + escapeHtml(statusText) + "</span>" +
+              'class="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
+              // Fila superior: Placa en 1 línea (izq) + Estado (der)
+              '<div class="flex items-center justify-between gap-3 w-full">' +
+              renderPlateMarkup(unit.plate, unit.type, "") +
+              '<span class="inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ' + statusBadgeClass + '">' +
+              escapeHtml(statusText) + "</span>" +
               "</div>" +
-              '<div class="w-full space-y-2 border-t border-slate-100 pt-3.5">' +
+              // Cuadrícula limpia de datos
+              '<dl class="grid grid-cols-1 gap-2.5 border-t border-slate-100 pt-3.5 w-full">' +
               '<div class="flex items-baseline justify-between gap-3">' +
-              '<span class="text-xs font-medium text-slate-500 shrink-0">Conductor</span>' +
-              '<span class="font-display text-base font-bold text-slate-950 text-right truncate">' + escapeHtml(unit.driver) + "</span>" +
+              '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Conductor</dt>' +
+              '<dd class="font-display text-sm sm:text-base font-bold text-[#0B192C] text-right truncate">' + escapeHtml(unit.driver) + "</dd>" +
               "</div>" +
               '<div class="flex items-start justify-between gap-3">' +
-              '<span class="text-xs font-medium text-slate-500 shrink-0 pt-0.5">Ruta</span>' +
-              '<span class="font-display text-sm sm:text-base font-bold text-right leading-snug ' + destClass + '">' + escapeHtml(destText) + "</span>" +
+              '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0 pt-0.5">Ruta asignada</dt>' +
+              '<dd class="font-display text-sm font-bold text-right leading-snug ' + destColor + '">' + escapeHtml(destText) + "</dd>" +
               "</div>" +
-              (unit.pickupTime
-                ? '<div class="flex items-baseline justify-between gap-3">' +
-                  '<span class="text-xs font-medium text-slate-500 shrink-0">Recogida</span>' +
-                  '<span class="text-xs font-bold text-slate-800 text-right tabular-nums">' + escapeHtml(unit.pickupTime) + "</span></div>"
-                : "") +
+              '<div class="flex items-baseline justify-between gap-3">' +
+              '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Hora de recogida</dt>' +
+              '<dd class="font-mono-plate text-xs font-bold text-slate-700 text-right tabular-nums">' + escapeHtml(pickupText) + "</dd>" +
               "</div>" +
-              '<div class="flex items-center justify-between gap-2 w-full text-xs font-semibold text-slate-500 group-hover:text-slate-950 transition-colors">' +
+              "</dl>" +
+              // Pie de acción discreto
+              '<div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 w-full text-xs font-bold text-slate-500 group-hover:text-[#0B192C] transition-colors">' +
               "<span>" + actionHint + "</span>" +
-              '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
+              '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
               "</div></button>"
             );
           })
@@ -931,7 +1060,11 @@
         const modalMeta = document.getElementById("dispatch-modal-meta");
         const modalBody = document.getElementById("dispatch-modal-body");
 
-        plateBadge.innerHTML = "<span>" + escapeHtml(unit.plate) + '</span><span class="plate-sub">COLOMBIA</span>';
+        plateBadge.className = "plate-badge plate-badge-modal shrink-0 " + plateVariantClass(unit.type);
+        plateBadge.innerHTML =
+          '<span class="plate-text">' + escapeHtml(unit.plate) + "</span>" +
+          '<span class="plate-sub">COLOMBIA</span>';
+
         const timeText = formatShortTime(unit.updatedAt);
         modalMeta.textContent = (isTaxi ? "Taxi" : "Camioneta Blanca") + (timeText ? " · Act. " + timeText : "");
 
@@ -942,22 +1075,21 @@
             '<div class="flex-1 overflow-y-auto px-5 py-5 sm:px-6">' +
             '<dl class="divide-y divide-slate-200 border-y border-slate-200">' +
             '<div class="py-3.5 flex items-center justify-between gap-4">' +
-            '<dt class="text-sm font-medium text-slate-500">Estado</dt>' +
-            '<dd class="text-sm font-extrabold ' + STATUS_COLORS[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</dd></div>" +
-            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Conductor</dt>' +
-            '<dd class="mt-1 font-display text-xl font-bold text-slate-950">' + escapeHtml(unit.driver) + "</dd></div>" +
-            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Ruta asignada</dt>' +
-            '<dd class="mt-1 font-display text-xl font-bold leading-snug text-slate-950">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
-            (unit.pickupTime
-              ? '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-sm font-medium text-slate-500">Hora de recogida</dt><dd class="text-base font-bold text-slate-950 tabular-nums">' + escapeHtml(unit.pickupTime) + "</dd></div>"
-              : "") +
+            '<dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Estado</dt>' +
+            '<dd><span class="inline-flex rounded-lg px-2.5 py-1 text-xs font-extrabold ' + STATUS_BADGE_CLASSES[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</span></dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Conductor</dt>' +
+            '<dd class="mt-1 font-display text-lg font-bold text-[#0B192C]">' + escapeHtml(unit.driver) + "</dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada</dt>' +
+            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
+            '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Hora de recogida</dt>' +
+            '<dd class="font-mono-plate text-sm font-bold text-[#0B192C] tabular-nums">' + escapeHtml(unit.pickupTime || "Ahora") + "</dd></div>" +
             (unit.note
-              ? '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Observación</dt><dd class="mt-1 text-base text-slate-800">' + escapeHtml(unit.note) + "</dd></div>"
+              ? '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Observación</dt><dd class="mt-1 text-sm text-slate-700">' + escapeHtml(unit.note) + "</dd></div>"
               : "") +
             "</dl>" +
             '<div class="mt-6 flex flex-col gap-3">' +
-            '<button id="btn-quick-ruta" type="button" class="min-h-[56px] w-full rounded-2xl bg-amber-400 px-5 py-3.5 text-base font-extrabold text-slate-950 hover:bg-amber-500 active:scale-[0.99] cursor-pointer">Marcar en ruta</button>' +
-            '<button id="btn-quick-fin" type="button" class="min-h-[56px] w-full rounded-2xl bg-slate-950 px-5 py-3.5 text-base font-extrabold text-white hover:bg-slate-800 active:scale-[0.99] cursor-pointer">Finalizar</button>' +
+            '<button id="btn-quick-ruta" type="button" class="min-h-[54px] w-full rounded-xl bg-[#F59E0B] px-5 py-3 text-base font-extrabold text-[#0B192C] hover:bg-amber-400 active:scale-[0.99] cursor-pointer">Marcar en ruta</button>' +
+            '<button id="btn-quick-fin" type="button" class="min-h-[54px] w-full rounded-xl bg-[#0B192C] px-5 py-3 text-base font-extrabold text-white hover:bg-[#162A45] active:scale-[0.99] cursor-pointer">Finalizar</button>' +
             "</div></div>";
 
           document.getElementById("btn-quick-ruta").onclick = () => updateUnitStatus(unit.id, "en_ruta");
@@ -968,35 +1100,34 @@
 
         // MODO CONDUCTOR — CAMIONETA BLANCA (Solo consulta)
         if (!isOperator() && !isTaxi) {
-          modalTitle.textContent = "Ficha del vehículo";
+          modalTitle.textContent = "Ficha de vehículo";
           modalBody.innerHTML =
             '<div class="flex-1 overflow-y-auto px-5 py-5 sm:px-6">' +
-            '<div class="flex items-center gap-2.5 rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-900">' +
-            '<svg class="h-4 w-4 shrink-0 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' +
+            '<div class="flex items-center gap-2.5 rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-sm font-bold text-[#0B192C]">' +
+            '<svg class="h-4 w-4 shrink-0 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' +
             "<span>Asignado por operador — solo consulta</span></div>" +
             '<dl class="mt-5 divide-y divide-slate-200 border-y border-slate-200">' +
             '<div class="py-3.5 flex items-center justify-between gap-4">' +
-            '<dt class="text-sm font-medium text-slate-500">Estado</dt>' +
-            '<dd class="text-sm font-extrabold ' + STATUS_COLORS[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</dd></div>" +
-            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Conductor asignado</dt>' +
-            '<dd class="mt-1 font-display text-xl font-bold text-slate-950">' + escapeHtml(unit.driver) + "</dd></div>" +
-            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Ruta asignada</dt>' +
-            '<dd class="mt-1 font-display text-xl font-bold leading-snug text-slate-950">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
-            (unit.pickupTime
-              ? '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-sm font-medium text-slate-500">Hora de recogida</dt><dd class="text-base font-bold text-slate-950 tabular-nums">' + escapeHtml(unit.pickupTime) + "</dd></div>"
-              : "") +
+            '<dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Estado</dt>' +
+            '<dd><span class="inline-flex rounded-lg px-2.5 py-1 text-xs font-extrabold ' + STATUS_BADGE_CLASSES[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</span></dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Conductor asignado</dt>' +
+            '<dd class="mt-1 font-display text-lg font-bold text-[#0B192C]">' + escapeHtml(unit.driver) + "</dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada</dt>' +
+            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
+            '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Hora de recogida</dt>' +
+            '<dd class="font-mono-plate text-sm font-bold text-[#0B192C] tabular-nums">' + escapeHtml(unit.pickupTime || "Ahora") + "</dd></div>" +
             (unit.note
-              ? '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Observación</dt><dd class="mt-1 text-base text-slate-800">' + escapeHtml(unit.note) + "</dd></div>"
+              ? '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Observación</dt><dd class="mt-1 text-sm text-slate-700">' + escapeHtml(unit.note) + "</dd></div>"
               : "") +
             "</dl>" +
-            '<button type="button" data-close-modal="dispatch-modal" class="mt-6 min-h-[52px] w-full rounded-xl border-2 border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-950 hover:bg-slate-50 cursor-pointer">Cerrar</button>' +
+            '<button type="button" data-close-modal="dispatch-modal" class="mt-6 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-[#0B192C] hover:bg-slate-50 cursor-pointer">Cerrar</button>' +
             "</div>";
 
           openModal("dispatch-modal");
           return;
         }
 
-        // MODO OPERADOR — FORMULARIO COMPLETO CON WHATSAPP SEPARADO
+        // MODO OPERADOR — FORMULARIO EJECUTIVO COMPLETO
         modalTitle.textContent = "Cuadrar servicio";
         let draftStatus = unit.status;
         const initialDest = String(unit.destination || "").trim();
@@ -1012,7 +1143,7 @@
         const quickDestButtons = FREQUENT_DESTINATIONS.map((dest) => {
           return (
             '<button type="button" data-pick-dest="' + escapeHtml(dest) + '" ' +
-            'class="dest-btn min-h-[44px] w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold leading-snug transition-colors cursor-pointer">' +
+            'class="dest-btn min-h-[42px] w-full rounded-xl border px-3.5 py-2 text-left text-sm font-semibold leading-snug transition-colors cursor-pointer">' +
             escapeHtml(dest) + "</button>"
           );
         }).join("");
@@ -1020,69 +1151,70 @@
         const quickTimeButtons = QUICK_TIMES.map((t) => {
           return (
             '<button type="button" data-pick-time="' + escapeHtml(t) + '" ' +
-            'class="time-btn min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap">' +
+            'class="time-btn min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap">' +
             escapeHtml(t) + "</button>"
           );
         }).join("");
 
         modalBody.innerHTML =
           '<form id="dispatch-form" class="flex flex-1 flex-col overflow-hidden">' +
-          '<div class="flex-1 overflow-y-auto px-5 py-5 sm:px-6 space-y-5">' +
+          '<div class="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-4">' +
           // Estado
-          '<div><span class="block text-sm font-bold text-slate-900">Estado actual</span>' +
-          '<div class="mt-2 grid grid-cols-3 gap-2">' +
-          '<button type="button" data-set-status="libre" class="st-btn min-h-[44px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer">Libre</button>' +
-          '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[44px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer">En ruta</button>' +
-          '<button type="button" data-set-status="finalizado" class="st-btn min-h-[44px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer">Finalizado</button>' +
+          '<div><span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Estado actual</span>' +
+          '<div class="mt-1.5 grid grid-cols-3 gap-2">' +
+          '<button type="button" data-set-status="libre" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">Libre</button>' +
+          '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">En ruta</button>' +
+          '<button type="button" data-set-status="finalizado" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">Finalizado</button>' +
           "</div></div>" +
-          // Conductor + WhatsApp del conductor (guardado por placa)
-          '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' +
-          '<div><label for="d-driver" class="block text-sm font-bold text-slate-900">Conductor</label>' +
-          '<input id="d-driver" type="text" list="drivers-dl" value="' + escapeHtml(unit.driver) + '" placeholder="Nombre del conductor" class="mt-1.5 block min-h-[46px] w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-950 focus:border-slate-950 focus:outline-none" />' +
+          // Nombre del conductor & WhatsApp del conductor
+          '<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">' +
+          '<div><label for="d-driver" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del conductor</label>' +
+          '<input id="d-driver" type="text" list="drivers-dl" value="' + escapeHtml(unit.driver) + '" placeholder="Nombre completo" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
           '<datalist id="drivers-dl">' + driversList + "</datalist>" +
           '<p id="d-error" class="hidden mt-1 text-xs font-semibold text-red-600"></p></div>' +
-          '<div><label for="d-driver-phone" class="block text-sm font-bold text-slate-900">WhatsApp conductor <span class="font-normal text-slate-500">(por placa)</span></label>' +
-          '<input id="d-driver-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.driverPhone || "") + '" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[46px] w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 tabular-nums focus:border-slate-950 focus:outline-none" /></div>' +
+          '<div><label for="d-driver-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp del conductor</label>' +
+          '<input id="d-driver-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.driverPhone || "") + '" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
-          // Rutas rápidas + Otro (campo visible SOLO al tocar "Otro")
-          '<div><div class="flex items-center justify-between gap-2 mb-2">' +
-          '<span class="block text-sm font-bold text-slate-900">Ruta del servicio</span>' +
-          '<button id="btn-clear-dest" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2 cursor-pointer">Dejar Disponible</button>' +
+          // Rutas rápidas + Otro
+          '<div><div class="flex items-center justify-between gap-2 mb-1.5">' +
+          '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Ruta asignada</span>' +
+          '<button id="btn-clear-dest" type="button" class="text-xs font-bold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer">Dejar Disponible</button>' +
           "</div>" +
-          '<div class="flex flex-col gap-2">' + quickDestButtons +
-          '<button type="button" data-pick-dest="__otro__" class="dest-btn min-h-[44px] w-full rounded-xl border border-dashed px-3.5 py-2.5 text-left text-sm font-bold transition-colors cursor-pointer">Otro (escribir ruta)</button>' +
+          '<div class="flex flex-col gap-1.5">' + quickDestButtons +
+          '<button type="button" data-pick-dest="__otro__" class="dest-btn min-h-[42px] w-full rounded-xl border border-dashed px-3.5 py-2 text-left text-sm font-bold transition-colors cursor-pointer">Otro</button>' +
           "</div>" +
-          '<div id="custom-dest-wrap" class="hidden mt-2.5">' +
-          '<label for="d-dest-custom" class="block text-xs font-semibold text-slate-600 mb-1">Escribe origen → destino</label>' +
-          '<input id="d-dest-custom" type="text" value="' + escapeHtml(customRouteValue) + '" placeholder="Ej: Hotel Holiday → Clínica Foscal" class="block min-h-[46px] w-full rounded-xl border-2 border-slate-950 bg-white px-3.5 py-2 text-sm font-medium text-slate-950 focus:outline-none" />' +
+          '<div id="custom-dest-wrap" class="hidden mt-2">' +
+          '<label for="d-dest-custom" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Otra ruta (origen → destino)</label>' +
+          '<input id="d-dest-custom" type="text" value="' + escapeHtml(customRouteValue) + '" placeholder="Ej: Hotel Holiday → Clínica Foscal" class="block min-h-[44px] w-full rounded-xl border-2 border-[#0B192C] bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] focus:outline-none" />' +
           "</div></div>" +
           // Hora de recogida
-          '<div><label for="d-time" class="block text-sm font-bold text-slate-900">Hora de recogida</label>' +
-          '<div class="mt-2 flex flex-wrap gap-1.5">' + quickTimeButtons + "</div>" +
-          '<input id="d-time" type="text" value="' + escapeHtml(unit.pickupTime || "Ahora") + '" placeholder="Ej: Ahora o 06:30" class="mt-2 block min-h-[46px] w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-950 tabular-nums focus:border-slate-950 focus:outline-none" /></div>' +
-          // WhatsApp usuario / pasajero
-          '<div><label for="d-user-phone" class="block text-sm font-bold text-slate-900">WhatsApp del usuario / pasajero <span class="font-normal text-slate-500">(opcional)</span></label>' +
-          '<input id="d-user-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.passengerPhone || "") + '" placeholder="Ej: 3209876543" class="mt-1.5 block min-h-[46px] w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 tabular-nums focus:border-slate-950 focus:outline-none" /></div>' +
-          // Observación corta
-          '<div><label for="d-note" class="block text-sm font-bold text-slate-900">Observación corta <span class="font-normal text-slate-500">(opcional)</span></label>' +
-          '<input id="d-note" type="text" value="' + escapeHtml(unit.note || "") + '" placeholder="Ej: vuelo, hotel, equipaje" class="mt-1.5 block min-h-[46px] w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-950 focus:border-slate-950 focus:outline-none" /></div>' +
+          '<div><label for="d-time" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Hora de recogida</label>' +
+          '<div class="mt-1.5 flex flex-wrap gap-1.5">' + quickTimeButtons + "</div>" +
+          '<input id="d-time" type="text" value="' + escapeHtml(unit.pickupTime || "Ahora") + '" placeholder="Ej: Ahora o 06:30" class="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          // WhatsApp del usuario + Observación
+          '<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">' +
+          '<div><label for="d-user-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp del usuario</label>' +
+          '<input id="d-user-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.passengerPhone || "") + '" placeholder="Ej: 3209876543" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          '<div><label for="d-note" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Observación</label>' +
+          '<input id="d-note" type="text" value="' + escapeHtml(unit.note || "") + '" placeholder="Ej: vuelo, hotel, equipaje" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          "</div>" +
           // Eliminar placa
-          '<div class="border-t border-slate-100 pt-3" id="delete-zone">' +
-          '<button id="btn-ask-delete" type="button" class="min-h-[40px] text-xs font-semibold text-slate-500 hover:text-red-700 cursor-pointer">Eliminar esta placa</button>' +
+          '<div class="border-t border-slate-100 pt-2.5" id="delete-zone">' +
+          '<button id="btn-ask-delete" type="button" class="min-h-[36px] text-xs font-semibold text-slate-400 hover:text-red-700 cursor-pointer">Eliminar esta placa</button>' +
           "</div></div>" +
-          // Acciones fijas abajo: Guardar + 2 WhatsApp separados + Copiar mensaje
-          '<div class="border-t border-slate-200 bg-slate-50 px-4 py-3.5 sm:px-6 space-y-2.5">' +
-          '<button type="submit" class="min-h-[48px] w-full rounded-xl px-5 py-2.5 text-sm sm:text-base font-bold cursor-pointer ' +
-          (isTaxi ? "bg-amber-400 text-slate-950 hover:bg-amber-500" : "bg-slate-950 text-white hover:bg-slate-800") +
+          // Acciones fijas abajo: Guardar + 2 WhatsApp separados + Copiar
+          '<div class="border-t border-slate-200 bg-slate-50 px-4 py-3.5 sm:px-5 space-y-2">' +
+          '<button type="submit" class="min-h-[46px] w-full rounded-xl px-5 py-2.5 text-sm font-extrabold cursor-pointer transition-colors ' +
+          (isTaxi ? "bg-[#F59E0B] text-[#0B192C] hover:bg-amber-400" : "bg-[#0D9488] text-white hover:bg-teal-700") +
           '">Guardar y despachar</button>' +
           '<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">' +
           '<div class="flex gap-1.5">' +
-          '<a id="btn-wa-driver" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[46px] items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap">Enviar a Conductor</a>' +
-          '<button id="btn-copy-driver" type="button" title="Copiar mensaje para conductor" aria-label="Copiar mensaje para conductor" class="min-h-[46px] min-w-[46px] inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer">Copiar</button>' +
+          '<a id="btn-wa-driver" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap">Enviar a Conductor</a>' +
+          '<button id="btn-copy-driver" type="button" title="Copiar mensaje para conductor" aria-label="Copiar mensaje para conductor" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
           "</div>" +
           '<div class="flex gap-1.5">' +
-          '<a id="btn-wa-user" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[46px] items-center justify-center rounded-xl bg-slate-900 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-slate-800 transition-colors whitespace-nowrap">Enviar a Usuario</a>' +
-          '<button id="btn-copy-user" type="button" title="Copiar mensaje para usuario" aria-label="Copiar mensaje para usuario" class="min-h-[46px] min-w-[46px] inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer">Copiar</button>' +
+          '<a id="btn-wa-user" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0B192C] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] transition-colors whitespace-nowrap">Enviar a Usuario</a>' +
+          '<button id="btn-copy-user" type="button" title="Copiar mensaje para usuario" aria-label="Copiar mensaje para usuario" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
           "</div></div></div></form>";
 
         const elDriver = document.getElementById("d-driver");
@@ -1122,14 +1254,14 @@
             const st = b.getAttribute("data-set-status");
             const active = st === draftStatus;
             if (st === "libre") {
-              b.className = "st-btn min-h-[44px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer " +
-                (active ? "border-emerald-600 bg-emerald-50 text-emerald-900" : "border-slate-200 bg-white text-slate-600");
+              b.className = "st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer " +
+                (active ? "border-[#0D9488] bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-500");
             } else if (st === "en_ruta") {
-              b.className = "st-btn min-h-[44px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer " +
-                (active ? "border-orange-600 bg-orange-50 text-orange-900" : "border-slate-200 bg-white text-slate-600");
+              b.className = "st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer " +
+                (active ? "border-[#F59E0B] bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-500");
             } else {
-              b.className = "st-btn min-h-[44px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer " +
-                (active ? "border-slate-950 bg-slate-100 text-slate-950" : "border-slate-200 bg-white text-slate-600");
+              b.className = "st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer " +
+                (active ? "border-[#0B192C] bg-slate-100 text-[#0B192C]" : "border-slate-200 bg-white text-slate-500");
             }
           });
 
@@ -1144,22 +1276,22 @@
             const active = val === selectedRouteChoice;
             const isOtro = val === "__otro__";
             b.className =
-              "dest-btn min-h-[44px] w-full rounded-xl border px-3.5 py-2.5 text-left text-sm leading-snug transition-colors cursor-pointer " +
+              "dest-btn min-h-[42px] w-full rounded-xl border px-3.5 py-2 text-left text-sm leading-snug transition-colors cursor-pointer " +
               (isOtro ? "font-bold " : "font-semibold ") +
               (active
-                ? "border-slate-950 bg-slate-950 text-white"
+                ? "border-[#0B192C] bg-[#0B192C] text-white"
                 : isOtro
-                ? "border-dashed border-slate-400 bg-white text-slate-800 hover:border-slate-950"
-                : "border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-400 hover:bg-slate-100");
+                ? "border-dashed border-slate-400 bg-white text-slate-700 hover:border-[#0B192C]"
+                : "border-slate-200 bg-slate-50 text-[#0B192C] hover:border-slate-400 hover:bg-slate-100");
           });
 
           const timeVal = elTime.value.trim();
           modalBody.querySelectorAll(".time-btn").forEach((b) => {
             const active = b.getAttribute("data-pick-time") === timeVal;
             b.className =
-              "time-btn min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap " +
+              "time-btn min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap " +
               (active
-                ? "border-slate-950 bg-slate-950 text-white"
+                ? "border-[#0B192C] bg-[#0B192C] text-white"
                 : "border-slate-200 bg-white text-slate-700 hover:border-slate-400");
           });
 
@@ -1190,9 +1322,7 @@
         modalBody.querySelectorAll(".st-btn").forEach((btn) => {
           btn.onclick = () => {
             draftStatus = btn.getAttribute("data-set-status");
-            if (draftStatus === "libre") {
-              selectedRouteChoice = "";
-            }
+            if (draftStatus === "libre") selectedRouteChoice = "";
             syncModalUI();
           };
         });
@@ -1238,13 +1368,8 @@
         elUserPhone.oninput = syncModalUI;
         elNote.oninput = syncModalUI;
 
-        // Al tocar enviar a WhatsApp, también guarda teléfono de conductor y campos en localStorage
-        elWaDriver.addEventListener("click", () => {
-          persistDraftSilently();
-        });
-        elWaUser.addEventListener("click", () => {
-          persistDraftSilently();
-        });
+        elWaDriver.addEventListener("click", persistDraftSilently);
+        elWaUser.addEventListener("click", persistDraftSilently);
 
         document.getElementById("btn-copy-driver").onclick = () => {
           persistDraftSilently();
@@ -1259,10 +1384,10 @@
           const dz = document.getElementById("delete-zone");
           dz.innerHTML =
             '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5">' +
-            '<span class="text-xs font-semibold text-red-900">¿Eliminar la placa ' + escapeHtml(unit.plate) + "?</span>" +
+            '<span class="text-xs font-bold text-red-900">¿Eliminar la placa ' + escapeHtml(unit.plate) + "?</span>" +
             '<div class="flex items-center gap-2">' +
-            '<button id="btn-cancel-del" type="button" class="min-h-[36px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 cursor-pointer">Cancelar</button>' +
-            '<button id="btn-confirm-del" type="button" class="min-h-[36px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700 cursor-pointer">Sí, eliminar</button>' +
+            '<button id="btn-cancel-del" type="button" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 cursor-pointer">Cancelar</button>' +
+            '<button id="btn-confirm-del" type="button" class="min-h-[34px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700 cursor-pointer">Sí, eliminar</button>' +
             "</div></div>";
           document.getElementById("btn-cancel-del").onclick = () => openUnitModal(unit.id);
           document.getElementById("btn-confirm-del").onclick = () => {
@@ -1398,8 +1523,8 @@
         if (!isOperator() || currentScreen === "home") return;
         const isTaxi = currentScreen === "taxi";
         document.getElementById("add-plate-subtitle").textContent = isTaxi
-          ? "Taxi de servicio público"
-          : "Camioneta Blanca";
+          ? "Flota Urbana & Aeropuerto (Taxi)"
+          : "Transporte Ejecutivo & Campo (Camioneta Blanca)";
         document.getElementById("new-plate-input").value = "";
         document.getElementById("new-driver-input").value = "";
         document.getElementById("new-driver-phone-input").value = "";
@@ -1407,8 +1532,8 @@
         document.getElementById("add-plate-error").classList.add("hidden");
         const submitBtn = document.getElementById("add-plate-submit");
         submitBtn.className = isTaxi
-          ? "min-h-[50px] flex-1 rounded-xl bg-amber-400 px-5 py-3 text-base font-bold text-slate-950 hover:bg-amber-500 cursor-pointer"
-          : "min-h-[50px] flex-1 rounded-xl bg-emerald-600 px-5 py-3 text-base font-bold text-white hover:bg-emerald-700 cursor-pointer";
+          ? "min-h-[48px] flex-1 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer"
+          : "min-h-[48px] flex-1 rounded-xl bg-[#0D9488] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-teal-700 cursor-pointer";
         openModal("add-plate-modal");
         setTimeout(() => document.getElementById("new-plate-input").focus(), 50);
       });
@@ -1459,7 +1584,6 @@
         showToast("Placa " + normalized + " agregada");
       });
 
-      // Delegación para cerrar cualquier modal
       document.addEventListener("click", (e) => {
         const trigger = e.target.closest("[data-close-modal]");
         if (!trigger) return;
@@ -1525,7 +1649,6 @@
       window.addEventListener("offline", updateOnlineUI);
       updateOnlineUI();
 
-      // Registrar Service Worker con ruta relativa segura
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
           navigator.serviceWorker.register("./sw.js").catch(() => {
@@ -1534,7 +1657,6 @@
         });
       }
 
-      // Render inicial inmediato
       renderApp();
     </script>
   </body>
