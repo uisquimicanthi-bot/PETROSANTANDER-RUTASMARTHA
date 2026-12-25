@@ -66,7 +66,7 @@
       .font-mono-plate {
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       }
-      /* Placa colombiana realista — SIEMPRE en UNA sola línea horizontal */
+      /* Placa colombiana cuadrada/compacta de alto peso — SIEMPRE en UNA sola línea horizontal */
       .plate-badge {
         display: inline-flex;
         flex-direction: column;
@@ -74,12 +74,15 @@
         justify-content: center;
         flex-shrink: 0;
         white-space: nowrap;
-        min-width: 118px;
-        border-radius: 6px;
-        border: 2.5px solid #0b192c;
-        padding: 5px 12px 3px 12px;
+        min-width: 104px;
+        max-width: 138px;
+        aspect-ratio: 4 / 3;
+        border-radius: 0.625rem;
+        border: 3px solid #0b192c;
+        padding: 4px 7px;
+        box-sizing: border-box;
         line-height: 1;
-        box-shadow: inset 0 0 0 1.5px rgba(11, 25, 44, 0.14), 0 1px 2px rgba(11, 25, 44, 0.12);
+        box-shadow: 0 3px 10px rgba(11, 25, 44, 0.18), inset 0 0 0 1.5px rgba(11, 25, 44, 0.12);
       }
       .plate-badge-taxi {
         background-color: #facc15;
@@ -92,150 +95,227 @@
       .plate-text {
         display: block;
         white-space: nowrap;
+        flex-shrink: 0;
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-weight: 800;
-        font-size: 1.08rem;
-        letter-spacing: 0.08em;
+        font-weight: 900;
+        font-size: 1.28rem;
+        letter-spacing: -0.025em;
+        line-height: 1;
         font-variant-numeric: tabular-nums;
       }
       .plate-sub {
         display: block;
         white-space: nowrap;
         font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-        font-size: 7.5px;
-        font-weight: 800;
-        letter-spacing: 0.24em;
-        margin-top: 3px;
+        font-size: 8.5px;
+        font-weight: 900;
+        letter-spacing: 0.2em;
+        margin-top: 7px;
         color: #0b192c;
-        opacity: 0.85;
+        opacity: 0.88;
+        line-height: 1;
       }
       .plate-badge-modal {
-        min-width: 118px;
-        padding: 4px 10px 3px 10px;
+        min-width: 104px;
+        max-width: 132px;
+        border-width: 2.5px;
+        padding: 4px 6px;
       }
       .plate-badge-modal .plate-text {
-        font-size: 1rem;
+        font-size: 1.2rem;
       }
-      /* Escenario lateral: contenedor 21:9 sin desborde + imagen 16:9 exacta con placa fijada a las puertas */
-      .vl-frame {
+      /* Bloque compacto vehículo lateral recortado + placa cuadrada pegada (sin huecos vacíos) */
+      .vl-pair {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: 100%;
+        user-select: none;
+      }
+      .vl-pair-hero {
+        gap: 0.65rem;
+      }
+      .vl-pair-card {
+        gap: 0.625rem;
+      }
+      .vl-pair-modal {
+        width: auto;
+        justify-content: flex-start;
+        gap: 0.5rem;
+      }
+      .vl-crop-box {
         position: relative;
         display: block;
-        width: 100%;
-        aspect-ratio: 21 / 9;
         overflow: hidden;
-        user-select: none;
         flex-shrink: 0;
       }
-      .vl-frame-modal {
-        width: 138px;
-        border-radius: 0.65rem;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
+      .vl-crop-box-taxi {
+        aspect-ratio: 2.4 / 1;
+      }
+      .vl-crop-box-camioneta {
+        aspect-ratio: 2.36 / 1;
+      }
+      .vl-pair-hero .vl-crop-box {
+        flex: 1 1 0%;
+        min-width: 0;
+        max-width: 340px;
+      }
+      .vl-pair-card .vl-crop-box {
+        flex: 1 1 0%;
+        min-width: 0;
+        max-width: 255px;
+      }
+      .vl-pair-modal .vl-crop-box {
+        width: 112px;
       }
       @media (min-width: 640px) {
-        .vl-frame-modal {
-          width: 186px;
+        .vl-pair-modal .vl-crop-box {
+          width: 136px;
         }
       }
-      .vl-stage {
+      .vl-crop-img {
         position: absolute;
-        left: 0;
-        right: 0;
-        top: 50%;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        container-type: inline-size;
-      }
-      .vl-stage-taxi {
-        transform: translateY(-54.25%);
-      }
-      .vl-stage-camioneta {
-        transform: translateY(-57.7%);
-      }
-      .vl-img {
         display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
+        max-width: none !important;
+        height: auto !important;
         pointer-events: none;
         user-select: none;
         -webkit-user-drag: none;
       }
-      /* Placa grande montada entre las dos puertas (coordenadas exactas 1344x756) */
-      .vl-plate {
+      .vl-crop-img-taxi {
+        width: 112.4%;
+        left: -6.2%;
+        top: -32.6%;
+      }
+      .vl-crop-img-camioneta {
+        width: 114.9%;
+        left: -7.8%;
+        top: -38.1%;
+      }
+      .vl-svg-fallback {
         position: absolute;
+        inset: 0;
         display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+      }
+      /* Lámina de placa cuadrada (aspect 4/3) emparejada al vehículo */
+      .vl-plate-block {
+        display: inline-flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        transform: translateY(-50%);
-        border-radius: clamp(3px, 1.1cqw, 8px);
-        border: clamp(1.2px, 0.42cqw, 2.5px) solid #0b192c;
-        padding: 0 2%;
+        flex-shrink: 0;
+        white-space: nowrap;
+        min-width: 104px;
+        max-width: 138px;
+        width: 118px;
+        aspect-ratio: 4 / 3;
+        border-radius: 0.625rem;
+        border: 3px solid #0b192c;
+        padding: 4px 6px;
         box-sizing: border-box;
         overflow: hidden;
-        white-space: nowrap;
-        flex-shrink: 0;
         line-height: 1;
-        box-shadow: 0 3px 10px rgba(11, 25, 44, 0.24), inset 0 0 0 1px rgba(11, 25, 44, 0.14);
+        box-shadow: 0 4px 12px rgba(11, 25, 44, 0.18), inset 0 0 0 1.5px rgba(11, 25, 44, 0.12);
       }
-      .vl-plate-taxi {
-        left: 33.8%;
-        width: 34.4%;
-        top: 59.2%;
-        height: 14.5%;
+      .vl-plate-block-taxi {
         background-color: #facc15;
         color: #0b192c;
       }
-      .vl-plate-camioneta {
-        left: 34.4%;
-        width: 31.2%;
-        top: 59.8%;
-        height: 13.8%;
+      .vl-plate-block-camioneta {
         background-color: #ffffff;
         color: #0b192c;
       }
+      .vl-pair-hero .vl-plate-block {
+        width: 122px;
+      }
+      @media (min-width: 640px) {
+        .vl-pair-hero .vl-plate-block {
+          width: 134px;
+        }
+      }
+      .vl-pair-card .vl-plate-block {
+        width: 118px;
+      }
+      @media (min-width: 640px) {
+        .vl-pair-card .vl-plate-block {
+          width: 128px;
+        }
+      }
+      .vl-pair-modal .vl-plate-block {
+        width: 106px;
+        border-width: 2.5px;
+      }
+      @media (min-width: 640px) {
+        .vl-pair-modal .vl-plate-block {
+          width: 122px;
+          border-width: 3px;
+        }
+      }
       .vl-plate-text {
         display: block;
-        width: 100%;
         white-space: nowrap;
         flex-shrink: 0;
-        overflow: hidden;
         text-align: center;
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-weight: 800;
-        letter-spacing: 0.08em;
+        font-weight: 900;
+        letter-spacing: -0.025em;
         line-height: 1;
         font-variant-numeric: tabular-nums;
       }
-      .vl-plate-taxi .vl-plate-text {
-        font-size: clamp(0.5rem, 5.2cqw, 1.55rem);
+      .vl-pair-hero .vl-plate-text {
+        font-size: 1.7rem;
       }
-      .vl-plate-camioneta .vl-plate-text {
-        font-size: clamp(0.46rem, 4.7cqw, 1.45rem);
+      @media (min-width: 640px) {
+        .vl-pair-hero .vl-plate-text {
+          font-size: 1.9rem;
+        }
+      }
+      .vl-pair-card .vl-plate-text {
+        font-size: 1.32rem;
+      }
+      @media (min-width: 640px) {
+        .vl-pair-card .vl-plate-text {
+          font-size: 1.44rem;
+        }
+      }
+      .vl-pair-modal .vl-plate-text {
+        font-size: 1.18rem;
+      }
+      @media (min-width: 640px) {
+        .vl-pair-modal .vl-plate-text {
+          font-size: 1.36rem;
+        }
+      }
+      .vl-plate-text-long {
+        font-size: 1.04rem !important;
+      }
+      @media (min-width: 640px) {
+        .vl-plate-text-long {
+          font-size: 1.16rem !important;
+        }
       }
       .vl-plate-sub {
         display: block;
         white-space: nowrap;
         font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-        font-weight: 800;
-        font-size: clamp(4px, 1.35cqw, 8px);
-        letter-spacing: 0.22em;
-        margin-top: 0.35cqw;
+        font-weight: 900;
+        font-size: 8.5px;
+        letter-spacing: 0.2em;
+        margin-top: 8px;
         color: #0b192c;
-        opacity: 0.82;
+        opacity: 0.88;
         line-height: 1;
       }
-      .vl-size-modal .vl-plate-sub {
-        display: none;
-      }
-      .vl-size-modal .vl-plate-taxi .vl-plate-text {
-        font-size: clamp(0.48rem, 5.3cqw, 0.9rem);
-        letter-spacing: 0.04em;
-      }
-      .vl-size-modal .vl-plate-camioneta .vl-plate-text {
-        font-size: clamp(0.44rem, 4.85cqw, 0.82rem);
-        letter-spacing: 0.04em;
+      .vl-pair-modal .vl-plate-sub {
+        font-size: 7.5px;
+        margin-top: 6px;
+        letter-spacing: 0.16em;
       }
       .vehicle-img {
         object-fit: contain;
@@ -335,16 +415,16 @@
               </span>
             </div>
 
-            <!-- Imagen lateral protagonista con placa montada -->
-            <div id="home-img-wrap-taxi" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-3 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.02]">
-              <div class="vl-frame">
-                <div class="vl-stage vl-stage-taxi">
-                  <img src="./taxi-lado.png" alt="Taxi amarillo visto de costado" class="vl-img vehicle-img" onerror="handleVehicleImgError(this, 'taxi')" />
-                  <span class="vl-plate vl-plate-taxi whitespace-nowrap shrink-0">
-                    <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-extrabold tracking-widest leading-none text-center">TAXI</span>
-                    <span class="vl-plate-sub">COLOMBIA</span>
-                  </span>
+            <!-- Imagen lateral protagonista pegada al bloque cuadrado de placa -->
+            <div id="home-img-wrap-taxi" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-4 sm:px-5 sm:py-5 transition-transform duration-300 group-hover:scale-[1.015]">
+              <div class="vl-pair vl-pair-hero">
+                <div class="vl-crop-box vl-crop-box-taxi">
+                  <img src="./taxi-lado.png" alt="Taxi amarillo visto de costado" class="vl-img vl-crop-img vl-crop-img-taxi" onerror="handleVehicleImgError(this, 'taxi')" />
                 </div>
+                <span class="vl-plate-block vl-plate-block-taxi whitespace-nowrap shrink-0">
+                  <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">TAXI</span>
+                  <span class="vl-plate-sub">COLOMBIA</span>
+                </span>
               </div>
             </div>
 
@@ -385,16 +465,16 @@
               </span>
             </div>
 
-            <!-- Imagen lateral protagonista con placa montada -->
-            <div id="home-img-wrap-camioneta" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-3 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.02]">
-              <div class="vl-frame">
-                <div class="vl-stage vl-stage-camioneta">
-                  <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" class="vl-img vehicle-img" onerror="handleVehicleImgError(this, 'camioneta')" />
-                  <span class="vl-plate vl-plate-camioneta whitespace-nowrap shrink-0">
-                    <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-extrabold tracking-widest leading-none text-center">FLOTA</span>
-                    <span class="vl-plate-sub">COLOMBIA</span>
-                  </span>
+            <!-- Imagen lateral protagonista pegada al bloque cuadrado de placa -->
+            <div id="home-img-wrap-camioneta" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-4 sm:px-5 sm:py-5 transition-transform duration-300 group-hover:scale-[1.015]">
+              <div class="vl-pair vl-pair-hero">
+                <div class="vl-crop-box vl-crop-box-camioneta">
+                  <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" class="vl-img vl-crop-img vl-crop-img-camioneta" onerror="handleVehicleImgError(this, 'camioneta')" />
                 </div>
+                <span class="vl-plate-block vl-plate-block-camioneta whitespace-nowrap shrink-0">
+                  <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">FLOTA</span>
+                  <span class="vl-plate-sub">COLOMBIA</span>
+                </span>
               </div>
             </div>
 
@@ -454,18 +534,18 @@
     <!-- MODAL: CUADRAR SERVICIO / CONDUCTOR / SOLO CONSULTA -->
     <div id="dispatch-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="dispatch-modal-title">
       <div data-close-modal="dispatch-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-lg sm:max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
         <div class="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
           <div class="h-1.5 w-11 rounded-full bg-slate-300"></div>
         </div>
-        <!-- Encabezado modal: vehículo lateral + placa izquierda + título/hora centro + X derecha -->
-        <div class="flex items-center justify-between gap-2.5 border-b border-slate-200 bg-slate-50 px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
-          <div id="modal-plate-badge" class="shrink-0"></div>
-          <div class="min-w-0 flex-1 text-center">
+        <!-- Encabezado modal: vehículo lateral + placa cuadrada compacta + título/hora + X -->
+        <div class="grid grid-cols-[1fr_auto] items-center gap-x-2.5 gap-y-2 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:grid-cols-[auto_1fr_auto] sm:gap-x-3.5 sm:gap-y-0 sm:px-5 sm:py-3.5">
+          <div id="modal-plate-badge" class="col-start-1 row-start-1 shrink-0"></div>
+          <div class="col-span-2 row-start-2 flex items-baseline justify-between gap-2 border-t border-slate-200/70 pt-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:block sm:min-w-0 sm:border-t-0 sm:pt-0">
             <h2 id="dispatch-modal-title" class="font-display text-sm sm:text-lg font-extrabold text-[#0B192C] leading-tight whitespace-nowrap truncate"></h2>
-            <p id="dispatch-modal-meta" class="mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-500 whitespace-nowrap truncate tabular-nums"></p>
+            <p id="dispatch-modal-meta" class="sm:mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-500 whitespace-nowrap shrink-0 sm:truncate tabular-nums"></p>
           </div>
-          <button type="button" data-close-modal="dispatch-modal" aria-label="Cerrar panel" class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#0B192C] transition-colors cursor-pointer">
+          <button type="button" data-close-modal="dispatch-modal" aria-label="Cerrar panel" class="col-start-2 row-start-1 sm:col-start-3 flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#0B192C] transition-colors cursor-pointer">
             <svg class="h-4.5 w-4.5 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18"></path>
               <path d="m6 6 12 12"></path>
@@ -637,6 +717,11 @@
       const VEHICLE_ASSETS = {
         taxi: "./taxi-lado.png",
         camioneta: "./camioneta-lado.png",
+      };
+      // Recorte exacto del área opaca de las imágenes 1344x756 para eliminar bordes vacíos
+      const VEHICLE_CROP_BOXES = {
+        taxi: { sx: 0.055, sy: 0.215, sw: 0.89, sh: 0.66 },
+        camioneta: { sx: 0.068, sy: 0.25, sw: 0.87, sh: 0.655 },
       };
 
       // Sincronización opcional con Firebase Realtime Database:
@@ -1247,21 +1332,29 @@
         const size = opts.size || "card";
         const isTaxi = type === "taxi";
         const imgSrc = VEHICLE_ASSETS[type];
-        const frameClass =
+        const pairClass =
           size === "modal"
-            ? "vl-frame vl-frame-modal vl-size-modal shrink-0"
+            ? "vl-pair vl-pair-modal shrink-0"
             : size === "hero"
-            ? "vl-frame vl-size-hero"
-            : "vl-frame vl-size-card";
-        const stageClass = isTaxi ? "vl-stage vl-stage-taxi" : "vl-stage vl-stage-camioneta";
+            ? "vl-pair vl-pair-hero"
+            : "vl-pair vl-pair-card";
+        const cropBoxClass = isTaxi
+          ? "vl-crop-box vl-crop-box-taxi"
+          : "vl-crop-box vl-crop-box-camioneta";
+        const cropImgClass = isTaxi
+          ? "vl-img vl-crop-img vl-crop-img-taxi"
+          : "vl-img vl-crop-img vl-crop-img-camioneta";
         const altText = isTaxi
           ? "Taxi amarillo vista lateral"
           : "Camioneta blanca cerrada vista lateral";
+        const longPlateClass = plate.length >= 8 ? " vl-plate-text-long" : "";
         const plateHtml = plate
-          ? '<span class="vl-plate ' +
-            (isTaxi ? "vl-plate-taxi" : "vl-plate-camioneta") +
+          ? '<span class="vl-plate-block ' +
+            (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") +
             ' whitespace-nowrap shrink-0">' +
-            '<span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-extrabold tracking-widest leading-none text-center">' +
+            '<span class="vl-plate-text' +
+            longPlateClass +
+            ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">' +
             escapeHtml(plate) +
             "</span>" +
             '<span class="vl-plate-sub">COLOMBIA</span>' +
@@ -1269,20 +1362,23 @@
           : "";
         return (
           '<span class="' +
-          frameClass +
+          pairClass +
           '">' +
           '<span class="' +
-          stageClass +
+          cropBoxClass +
           '">' +
           '<img src="' +
           escapeHtml(imgSrc) +
           '" alt="' +
           escapeHtml(altText) +
-          '" class="vl-img vehicle-img" onerror="handleVehicleImgError(this, \'' +
+          '" class="' +
+          cropImgClass +
+          '" onerror="handleVehicleImgError(this, \'' +
           type +
           '\')" />' +
+          "</span>" +
           plateHtml +
-          "</span></span>"
+          "</span>"
         );
       }
       window.VehicleSideBadge = VehicleSideBadge;
@@ -1295,7 +1391,7 @@
         const isTaxi = type === "taxi";
         const svgMarkup = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
         const wrapper = document.createElement("span");
-        wrapper.className = "vl-img flex items-center justify-center";
+        wrapper.className = "vl-svg-fallback";
         wrapper.setAttribute("data-fallback-applied", "1");
         wrapper.innerHTML = svgMarkup;
         parent.replaceChild(wrapper, imgEl);
@@ -1405,7 +1501,7 @@
         ctx.textAlign = "center";
         ctx.fillText(modeBadge, W - 50 - stW / 2, 64);
 
-        // Panel izquierdo: vehículo lateral por defecto + respaldo SVG + placa en UNA SOLA LÍNEA
+        // Panel izquierdo: vehículo lateral recortado pegado al bloque cuadrado de placa
         drawRoundedRect(ctx, 48, 140, 456, 392, 18);
         ctx.fillStyle = "#F8FAFC";
         ctx.fill();
@@ -1413,56 +1509,85 @@
         ctx.strokeStyle = "#E2E8F0";
         ctx.stroke();
 
-        const vehicleSrc = VEHICLE_ASSETS[isTaxi ? "taxi" : "camioneta"];
+        const vehicleKey = isTaxi ? "taxi" : "camioneta";
+        const vehicleSrc = VEHICLE_ASSETS[vehicleKey];
+        let usedSvgFallback = false;
         let vImg = await loadCanvasImage(vehicleSrc);
         if (!vImg) {
+          usedSvgFallback = true;
           vsbCounter += 1;
           const svgStr = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
           vImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr));
         }
         if (vImg) {
-          const boxX = 62;
-          const boxY = 160;
-          const boxW = 428;
-          const boxH = 236;
-          const ratio = Math.min(boxW / (vImg.naturalWidth || boxW), boxH / (vImg.naturalHeight || boxH));
-          const drawW = (vImg.naturalWidth || boxW) * ratio;
-          const drawH = (vImg.naturalHeight || boxH) * ratio;
+          const boxX = 58;
+          const boxY = 152;
+          const boxW = 436;
+          const boxH = 186;
+          const natW = vImg.naturalWidth || boxW;
+          const natH = vImg.naturalHeight || boxH;
+          const crop = !usedSvgFallback && VEHICLE_CROP_BOXES[vehicleKey]
+            ? VEHICLE_CROP_BOXES[vehicleKey]
+            : { sx: 0, sy: 0, sw: 1, sh: 1 };
+          const sx = Math.round(crop.sx * natW);
+          const sy = Math.round(crop.sy * natH);
+          const sw = Math.max(1, Math.round(crop.sw * natW));
+          const sh = Math.max(1, Math.round(crop.sh * natH));
+          const ratio = Math.min(boxW / sw, boxH / sh);
+          const drawW = sw * ratio;
+          const drawH = sh * ratio;
           const dx = boxX + (boxW - drawW) / 2;
-          const dy = boxY + (boxH - drawH) / 2;
-          ctx.drawImage(vImg, dx, dy, drawW, drawH);
+          const dy = boxY + (boxH - drawH);
+          ctx.drawImage(vImg, sx, sy, sw, sh, dx, dy, drawW, drawH);
         }
 
-        // Placa colombiana grande en UNA SOLA LÍNEA centrada bajo el vehículo
-        const px = 86;
-        const pw = 380;
-        const py = 408;
-        const ph = 82;
-        drawRoundedRect(ctx, px, py, pw, ph, 12);
+        // Placa colombiana más cuadrada (aprox. 4:3), borde grueso negro y tipografía de mayor peso en UNA línea
+        const pw = 224;
+        const ph = 156;
+        const px = 276 - pw / 2;
+        const py = 350;
+        drawRoundedRect(ctx, px, py, pw, ph, 16);
         ctx.fillStyle = plateBg;
         ctx.fill();
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 6;
         ctx.strokeStyle = "#0B192C";
         ctx.stroke();
 
-        let pFont = 46;
+        // Filete interior sutil de placa troquelada
+        drawRoundedRect(ctx, px + 7, py + 7, pw - 14, ph - 14, 11);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(11, 25, 44, 0.16)";
+        ctx.stroke();
+
+        ctx.save();
+        if ("letterSpacing" in ctx) ctx.letterSpacing = "-1.2px";
+        let pFont = 56;
         ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
         ctx.fillStyle = "#0B192C";
-        while (pFont > 22) {
-          ctx.font = "800 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
-          if (ctx.measureText(plate).width <= pw - 36) break;
+        while (pFont > 24) {
+          ctx.font = "900 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
+          if (ctx.measureText(plate).width <= pw - 28) break;
           pFont -= 2;
         }
-        ctx.fillText(plate, px + pw / 2, py + 34);
-        ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.fillStyle = "#334155";
-        ctx.fillText("C O L O M B I A", px + pw / 2, py + 66);
+        ctx.fillText(plate, px + pw / 2, py + 64);
+        ctx.restore();
 
-        // Etiqueta tipo vehículo al pie del panel izquierdo
-        ctx.fillStyle = "#475569";
-        ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.save();
+        if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
+        ctx.font = '900 15px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.textAlign = "center";
-        ctx.fillText(typeLabel, 276, 512);
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#0B192C";
+        ctx.globalAlpha = 0.85;
+        ctx.fillText("COLOMBIA", px + pw / 2 + 1.5, py + 124);
+        ctx.restore();
+
+        // Etiqueta tipo vehículo pegada al pie del bloque
+        ctx.fillStyle = "#475569";
+        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(typeLabel, 276, 520);
 
         // Panel derecho: datos ejecutivos según modo (user vs driver)
         const rx = 534;
@@ -1844,10 +1969,13 @@
             return (
               '<button type="button" data-open-unit="' + escapeHtml(unit.id) + '" ' +
               'class="group overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200 bg-white text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
-              // Encabezado visual ancho completo: vehículo lateral + placa grande entre ambas puertas + estado arriba derecha
-              '<div class="relative w-full bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60 px-2 pt-2.5 pb-1 sm:px-3 sm:pt-3">' +
-              '<span class="absolute top-2.5 right-2.5 z-10 inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-xs ' + statusBadgeClass + '">' +
+              // Encabezado visual compacto: etiqueta + estado arriba, vehículo lateral pegado al bloque cuadrado de placa
+              '<div class="w-full bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60 px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-3.5">' +
+              '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">' + (isTaxi ? "Taxi · Servicio Público" : "Camioneta Blanca · Flota") + "</span>" +
+              '<span class="inline-flex shrink-0 items-center rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap shadow-xs ' + statusBadgeClass + '">' +
               escapeHtml(statusText) + "</span>" +
+              "</div>" +
               VehicleSideBadge({ type: unit.type, plate: unit.plate, size: "card" }) +
               "</div>" +
               // Cuadrícula limpia de datos
