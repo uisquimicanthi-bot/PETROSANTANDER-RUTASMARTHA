@@ -6,31 +6,1289 @@
     <title>Rutas Santander — Petrosantander</title>
     <meta
       name="description"
-      content="Aplicación de despacho rápido para Taxis y Camionetas Blancas de Rutas Santander — Petrosantander."
+      content="Despacho rápido de Taxis y Camionetas Blancas para Rutas Santander — Petrosantander."
     />
     <meta property="og:title" content="Rutas Santander — Petrosantander" />
     <meta
       property="og:description"
-      content="Control y despacho rápido por placas para Taxis y Camionetas Blancas: Bucaramanga, Aeropuerto Palonegro, Torre Picasso, Natura y Base Valladol."
+      content="Control y despacho rápido por placas: Bucaramanga, Aeropuerto Palonegro, Torre Picasso, Natura y Base Valladol."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="PetroRutas" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      if (window.tailwind) {
+        tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: {
+                display: ['"Outfit"', "system-ui", "-apple-system", "sans-serif"],
+                sans: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "sans-serif"],
+              },
+            },
+          },
+        };
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #f8fafc;
+        color: #0f172a;
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .font-display {
+        font-family: "Outfit", system-ui, -apple-system, sans-serif;
+      }
+      .plate-badge {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.375rem;
+        border: 2px solid #020617;
+        background-color: #facc15;
+        color: #020617;
+        font-family: "Outfit", system-ui, sans-serif;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 0.12em;
+        padding: 0.35rem 0.75rem;
+        font-variant-numeric: tabular-nums;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+      }
+      .plate-sub {
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        margin-top: 2px;
+        opacity: 0.85;
+      }
+      .vehicle-img {
+        mix-blend-mode: multiply;
+        object-fit: contain;
+      }
+      /* Respaldo inmediato en caso de que el CDN de Tailwind tarde en cargar */
+      .fallback-grid {
+        display: grid;
+        gap: 1.25rem;
+      }
+      @media (min-width: 640px) {
+        .fallback-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
   </head>
-  <body class="bg-slate-50 text-slate-950 antialiased selection:bg-amber-200 selection:text-slate-950">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="min-h-screen flex flex-col bg-slate-50 text-slate-950 antialiased">
+    <!-- Encabezado compacto -->
+    <header class="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white">
+      <div class="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
+        <div class="min-w-0 flex items-center">
+          <h1 id="header-title" class="font-display text-sm sm:text-lg font-extrabold tracking-tight text-slate-950 truncate">
+            Rutas Santander — Petrosantander
+          </h1>
+          <button
+            id="btn-back"
+            type="button"
+            class="hidden inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 -ml-1.5 text-sm font-bold text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"></path>
+              <path d="m12 19-7-7 7-7"></path>
+            </svg>
+            <span>Volver</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="btn-install-pwa"
+            type="button"
+            class="hidden inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Instalar</span>
+          </button>
+
+          <button
+            id="btn-mode-toggle"
+            type="button"
+            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <span id="mode-icon" aria-hidden="true"></span>
+            <span id="mode-label">Modo Operador</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <!-- VISTA 1: PANTALLA PRINCIPAL (RENDERIZADA DE INMEDIATO) -->
+      <section id="view-home" aria-label="Seleccionar tipo de vehículo" class="flex min-h-[calc(100vh-8rem)] flex-col justify-center">
+        <div class="fallback-grid grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 items-stretch">
+          <!-- Tarjeta TAXI -->
+          <button
+            type="button"
+            data-open-vehicle="taxi"
+            class="group flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-slate-950 bg-white p-5 sm:p-7 text-left shadow-sm transition-transform duration-150 hover:-translate-y-1 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 cursor-pointer"
+          >
+            <div id="home-img-wrap-taxi" class="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-amber-50 p-4">
+              <img
+                src="./taxi.png"
+                alt="Taxi amarillo de servicio público"
+                class="vehicle-img h-full w-full max-w-xs transition-transform duration-200 group-hover:scale-[1.04]"
+                onerror="handleVehicleImgError(this, 'taxi')"
+              />
+            </div>
+            <div class="mt-5 flex items-end justify-between gap-4">
+              <div>
+                <span class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 block">TAXI</span>
+                <span id="home-taxi-count" class="mt-1 block text-sm font-medium text-slate-600 tabular-nums">4 placas registradas</span>
+              </div>
+              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-slate-950 group-hover:bg-amber-500 transition-colors">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6"></path>
+                </svg>
+              </span>
+            </div>
+          </button>
+
+          <!-- Tarjeta CAMIONETA BLANCA -->
+          <button
+            type="button"
+            data-open-vehicle="camioneta"
+            class="group flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-slate-950 bg-white p-5 sm:p-7 text-left shadow-sm transition-transform duration-150 hover:-translate-y-1 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600 cursor-pointer"
+          >
+            <div id="home-img-wrap-camioneta" class="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-emerald-50 p-4">
+              <img
+                src="./camioneta.png"
+                alt="Camioneta blanca cerrada de servicio público"
+                class="vehicle-img h-full w-full max-w-xs transition-transform duration-200 group-hover:scale-[1.04]"
+                onerror="handleVehicleImgError(this, 'camioneta')"
+              />
+            </div>
+            <div class="mt-5 flex items-end justify-between gap-4">
+              <div>
+                <span class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 block">CAMIONETA BLANCA</span>
+                <span id="home-camioneta-count" class="mt-1 block text-sm font-medium text-slate-600 tabular-nums">4 placas registradas</span>
+              </div>
+              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white group-hover:bg-emerald-700 transition-colors">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6"></path>
+                </svg>
+              </span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- VISTA 2: LISTA DE PLACAS -->
+      <section id="view-list" class="hidden" aria-live="polite">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 id="list-title" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950"></h2>
+            <p id="list-subtitle" class="hidden mt-0.5 text-xs font-semibold text-slate-600"></p>
+          </div>
+          <button
+            id="btn-open-add-plate"
+            type="button"
+            class="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-500 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="M12 5v14"></path>
+            </svg>
+            <span>Agregar placa</span>
+          </button>
+        </div>
+
+        <div id="filters-bar" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+          <div id="status-counts" class="text-sm font-medium text-slate-600 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1"></div>
+          <div class="inline-flex w-full sm:w-auto items-center gap-1 rounded-xl bg-slate-200/80 p-1 overflow-x-auto">
+            <button type="button" data-filter="todas" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">Todas</button>
+            <button type="button" data-filter="libre" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">Libres</button>
+            <button type="button" data-filter="en_ruta" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">En ruta</button>
+            <button type="button" data-filter="finalizado" class="filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">Finalizados</button>
+          </div>
+        </div>
+
+        <div id="plates-container" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+      </section>
+    </main>
+
+    <!-- MODAL: CUADRAR SERVICIO / CONDUCTOR / SOLO CONSULTA -->
+    <div id="dispatch-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div data-close-modal="dispatch-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+        <div class="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+          <div class="h-1.5 w-11 rounded-full bg-slate-300"></div>
+        </div>
+        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div class="flex items-center gap-3">
+            <span id="modal-plate-badge" class="plate-badge text-lg"></span>
+            <div>
+              <h2 id="dispatch-modal-title" class="font-display text-lg font-bold text-slate-950"></h2>
+              <p id="dispatch-modal-meta" class="text-xs text-slate-500"></p>
+            </div>
+          </div>
+          <button type="button" data-close-modal="dispatch-modal" aria-label="Cerrar panel" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div id="dispatch-modal-body" class="flex flex-1 flex-col overflow-hidden"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: AGREGAR PLACA NUEVA -->
+    <div id="add-plate-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div data-close-modal="add-plate-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+        <div class="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+          <div class="h-1.5 w-11 rounded-full bg-slate-300"></div>
+        </div>
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div>
+            <h2 class="font-display text-lg font-bold text-slate-950">Agregar placa nueva</h2>
+            <p id="add-plate-subtitle" class="text-xs text-slate-500"></p>
+          </div>
+          <button type="button" data-close-modal="add-plate-modal" aria-label="Cerrar" class="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <form id="add-plate-form" class="space-y-4 px-5 py-5 sm:px-6">
+          <div>
+            <label for="new-plate-input" class="block text-sm font-bold text-slate-900">Número de placa</label>
+            <input id="new-plate-input" type="text" maxlength="8" placeholder="Ej: ABC-123" class="mt-1.5 block min-h-[50px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 font-display text-xl font-bold uppercase tracking-[0.12em] text-slate-950 focus:border-slate-950 focus:outline-none" />
+          </div>
+          <div>
+            <label for="new-driver-input" class="block text-sm font-bold text-slate-900">Nombre del conductor</label>
+            <input id="new-driver-input" type="text" placeholder="Ej: Pedro Martínez" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base font-medium text-slate-950 focus:border-slate-950 focus:outline-none" />
+          </div>
+          <div>
+            <label for="new-destination-input" class="block text-sm font-bold text-slate-900">Destino inicial <span class="font-normal text-slate-500">(opcional — vacío = Libre)</span></label>
+            <input id="new-destination-input" type="text" placeholder="Ej: Aeropuerto Palonegro ↔ Bucaramanga" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base text-slate-950 focus:border-slate-950 focus:outline-none" />
+          </div>
+          <p id="add-plate-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"></p>
+          <div class="pt-2 flex flex-col gap-2 sm:flex-row-reverse">
+            <button id="add-plate-submit" type="submit" class="min-h-[50px] flex-1 rounded-xl bg-amber-400 px-5 py-3 text-base font-bold text-slate-950 hover:bg-amber-500 cursor-pointer">Guardar placa</button>
+            <button type="button" data-close-modal="add-plate-modal" class="min-h-[50px] rounded-xl border-2 border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50 cursor-pointer">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: PIN DE MODO OPERADOR -->
+    <div id="pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div data-close-modal="pin-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg font-bold text-slate-950">Modo Operador</h2>
+            <p class="text-xs text-slate-500">Ingresa el PIN para editar y despachar</p>
+          </div>
+          <button type="button" data-close-modal="pin-modal" aria-label="Cerrar" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <form id="pin-form" class="mt-5 space-y-4">
+          <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="block min-h-[54px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-center font-display text-2xl font-bold tracking-[0.45em] text-slate-950 focus:border-slate-950 focus:outline-none tabular-nums" />
+          <p id="pin-error" class="hidden text-xs font-semibold text-red-600 text-center">PIN incorrecto. Verifica e intenta de nuevo.</p>
+          <button type="submit" class="min-h-[50px] w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 cursor-pointer">Activar Modo Operador</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: GUÍA INSTALACIÓN iOS -->
+    <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div data-close-modal="ios-modal" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+        <h2 class="font-display text-lg font-bold text-slate-950">Instalar en iPhone / iPad</h2>
+        <ol class="mt-3 space-y-2 text-sm text-slate-700 list-decimal list-inside leading-relaxed">
+          <li>Toca el botón <strong>Compartir</strong> en la barra de Safari.</li>
+          <li>Desliza y elige <strong>Agregar a inicio</strong>.</li>
+        </ol>
+        <button type="button" data-close-modal="ios-modal" class="mt-5 min-h-[46px] w-full rounded-xl bg-slate-950 py-2.5 text-sm font-bold text-white hover:bg-slate-800 cursor-pointer">Entendido</button>
+      </div>
+    </div>
+
+    <!-- Aviso sin conexión -->
+    <div id="offline-banner" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto z-50 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+      Sin conexión — los cambios se guardan localmente
+    </div>
+
+    <!-- Notificación breve -->
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-xl whitespace-nowrap"></div>
+
+    <script>
+      // =======================================================================
+      // 1. CONFIGURACIÓN PRINCIPAL (EDITABLE)
+      // =======================================================================
+      const OPERATOR_PIN = "1234";
+      const WHATSAPP_NUMBER = "573000000000"; // Código país + número, sin '+' ni espacios
+      const BRAND_NAME = "Rutas Santander — Petrosantander";
+      const STORAGE_KEY = "petrosantander_rutas_standalone_v1";
+
+      // Sincronización opcional con Firebase Realtime Database:
+      // Si está vacío o con valores de ejemplo, la app funciona en modo localStorage sin errores.
+      const firebaseConfig = {
+        // apiKey: "TU_API_KEY",
+        // authDomain: "tu-proyecto.firebaseapp.com",
+        // databaseURL: "https://tu-proyecto-default-rtdb.firebaseio.com",
+        // projectId: "tu-proyecto",
+        // storageBucket: "tu-proyecto.appspot.com",
+        // messagingSenderId: "000000000000",
+        // appId: "1:000000000000:web:xxxxxxxxxxxxxxxx",
+      };
+
+      const FREQUENT_DESTINATIONS = [
+        "Interno Bucaramanga",
+        "Aeropuerto Palonegro ↔ Bucaramanga",
+        "Aeropuerto Palonegro ↔ Torre Picasso (Hoteles)",
+        "Torre Picasso (Hoteles) ↔ Natura (Anillo Vial - Central Petrosantander)",
+        "Base Valladol (Sabana de Torres, Santander)",
+      ];
+
+      const STATUS_LABELS = {
+        libre: "Libre",
+        en_ruta: "En ruta",
+        finalizado: "Finalizado",
+      };
+
+      const STATUS_COLORS = {
+        libre: "text-emerald-700",
+        en_ruta: "text-orange-700",
+        finalizado: "text-slate-600",
+      };
+
+      const INITIAL_UNITS = [
+        {
+          id: "tx-1",
+          type: "taxi",
+          plate: "WLU-421",
+          driver: "Carlos Méndez",
+          destination: "",
+          note: "Sector Cabecera",
+          status: "libre",
+          updatedAt: "2026-12-24T17:40:00.000Z",
+        },
+        {
+          id: "tx-2",
+          type: "taxi",
+          plate: "SXT-809",
+          driver: "Luis Fernando Pérez",
+          destination: "Aeropuerto Palonegro ↔ Torre Picasso (Hoteles)",
+          note: "Vuelo Avianca 6:30 p. m.",
+          status: "en_ruta",
+          updatedAt: "2026-12-24T17:55:00.000Z",
+        },
+        {
+          id: "tx-3",
+          type: "taxi",
+          plate: "KTR-154",
+          driver: "Javier Gómez",
+          destination: "Interno Bucaramanga",
+          note: "Recogida en Parque Santander",
+          status: "en_ruta",
+          updatedAt: "2026-12-24T18:02:00.000Z",
+        },
+        {
+          id: "tx-4",
+          type: "taxi",
+          plate: "MNY-632",
+          driver: "Andrés Rojas",
+          destination: "Aeropuerto Palonegro ↔ Bucaramanga",
+          note: "Servicio completado 4:15 p. m.",
+          status: "finalizado",
+          updatedAt: "2026-12-24T16:15:00.000Z",
+        },
+        {
+          id: "cm-1",
+          type: "camioneta",
+          plate: "WNA-310",
+          driver: "Hernán Quintero",
+          destination: "Torre Picasso (Hoteles) ↔ Natura (Anillo Vial - Central Petrosantander)",
+          note: "Salida 7:00 a. m. · 3 ingenieros",
+          status: "en_ruta",
+          updatedAt: "2026-12-24T17:20:00.000Z",
+        },
+        {
+          id: "cm-2",
+          type: "camioneta",
+          plate: "SQV-745",
+          driver: "Mauricio Díaz",
+          destination: "",
+          note: "Disponible en Torre Picasso",
+          status: "libre",
+          updatedAt: "2026-12-24T17:45:00.000Z",
+        },
+        {
+          id: "cm-3",
+          type: "camioneta",
+          plate: "TPZ-518",
+          driver: "Diego Contreras",
+          destination: "Base Valladol (Sabana de Torres, Santander)",
+          note: "Turno mañana · recogida Hotel Holiday",
+          status: "en_ruta",
+          updatedAt: "2026-12-24T16:50:00.000Z",
+        },
+        {
+          id: "cm-4",
+          type: "camioneta",
+          plate: "LCR-902",
+          driver: "Ricardo Vera",
+          destination: "Aeropuerto Palonegro ↔ Bucaramanga",
+          note: "Llegada vuelo 3:40 p. m.",
+          status: "finalizado",
+          updatedAt: "2026-12-24T15:40:00.000Z",
+        },
+      ];
+
+      // =======================================================================
+      // 2. UTILIDADES SEGURAS Y PERSISTENCIA
+      // =======================================================================
+      function hasValidFirebaseConfig(cfg) {
+        if (!cfg || typeof cfg !== "object") return false;
+        const dbUrl = String(cfg.databaseURL || "").trim();
+        const apiKey = String(cfg.apiKey || "").trim();
+        if (!dbUrl || !apiKey) return false;
+        if (apiKey.includes("TU_API_KEY") || dbUrl.includes("tu-proyecto")) return false;
+        return /^https?:\/\//i.test(dbUrl);
+      }
+
+      const FIREBASE_READY = hasValidFirebaseConfig(firebaseConfig);
+
+      function escapeHtml(text) {
+        return String(text || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function normalizePlate(raw) {
+        const cleaned = String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").trim();
+        const compact = cleaned.replace(/-/g, "");
+        if (/^[A-Z]{3}\d{3}$/.test(compact)) {
+          return compact.slice(0, 3) + "-" + compact.slice(3);
+        }
+        return cleaned;
+      }
+
+      function formatShortTime(iso) {
+        try {
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return "";
+          return d.toLocaleTimeString("es-CO", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          });
+        } catch (_err) {
+          return "";
+        }
+      }
+
+      function buildWhatsAppUrl(unit) {
+        const cleanNumber = String(WHATSAPP_NUMBER || "").replace(/\D/g, "");
+        const tipo = unit.type === "taxi" ? "TAXI" : "CAMIONETA BLANCA";
+        const estado = (STATUS_LABELS[unit.status] || "Libre").toUpperCase();
+        const destino = String(unit.destination || "").trim() || "Disponible";
+        const lines = [
+          "*" + BRAND_NAME + "*",
+          "Servicio: " + tipo,
+          "Placa: " + unit.plate,
+          "Conductor: " + (unit.driver || "Por asignar"),
+          "Destino: " + destino,
+          "Estado: " + estado,
+        ];
+        if (String(unit.note || "").trim()) {
+          lines.push("Observación: " + String(unit.note).trim());
+        }
+        return "https://wa.me/" + cleanNumber + "?text=" + encodeURIComponent(lines.join("\n"));
+      }
+
+      function handleVehicleImgError(imgEl, type) {
+        const isTaxi = type === "taxi";
+        const wrap = imgEl.parentElement;
+        if (!wrap) return;
+        const bgClass = isTaxi ? "bg-amber-400 text-slate-950" : "bg-white text-emerald-700 border border-emerald-200";
+        const title = isTaxi ? "Taxi de Servicio Público" : "Camioneta Blanca Especial";
+        const fileName = isTaxi ? "taxi.png" : "camioneta.png";
+        wrap.innerHTML =
+          '<div class="flex flex-col items-center justify-center text-center px-4 py-6">' +
+          '<div class="flex h-16 w-16 items-center justify-center rounded-full mb-3 ' + bgClass + '">' +
+          '<svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"></path>' +
+          '<circle cx="6.5" cy="16.5" r="2.5"></circle><circle cx="16.5" cy="16.5" r="2.5"></circle>' +
+          "</svg></div>" +
+          '<p class="font-display text-sm font-bold text-slate-900">' + title + "</p>" +
+          '<p class="mt-1 text-xs text-slate-600">' + fileName + "</p></div>";
+      }
+      window.handleVehicleImgError = handleVehicleImgError;
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return { units: INITIAL_UNITS.slice(), appMode: "operador" };
+          }
+          const parsed = JSON.parse(raw);
+          const units = Array.isArray(parsed && parsed.units) ? parsed.units : INITIAL_UNITS.slice();
+          const appMode = parsed && parsed.appMode === "conductor" ? "conductor" : "operador";
+          return { units: units, appMode: appMode };
+        } catch (_err) {
+          return { units: INITIAL_UNITS.slice(), appMode: "operador" };
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_err) {
+          // Modo seguro si localStorage no está disponible
+        }
+        // Espacio listo para sincronizar con Firebase cuando FIREBASE_READY sea true
+        if (FIREBASE_READY && window.__firebaseSyncSave) {
+          try {
+            window.__firebaseSyncSave(state.units);
+          } catch (_err) {
+            // Nunca interrumpir el uso local si falla la red
+          }
+        }
+      }
+
+      // =======================================================================
+      // 3. ESTADO EN MEMORIA Y REFERENCIAS DOM
+      // =======================================================================
+      let state = loadState();
+      let currentScreen = "home"; // "home" | "taxi" | "camioneta"
+      let statusFilter = "todas"; // "todas" | "libre" | "en_ruta" | "finalizado"
+      let activeUnitId = null;
+      let toastTimer = null;
+      let deferredInstallPrompt = null;
+
+      const elHeaderTitle = document.getElementById("header-title");
+      const elBtnBack = document.getElementById("btn-back");
+      const elBtnMode = document.getElementById("btn-mode-toggle");
+      const elModeIcon = document.getElementById("mode-icon");
+      const elModeLabel = document.getElementById("mode-label");
+      const elViewHome = document.getElementById("view-home");
+      const elViewList = document.getElementById("view-list");
+      const elHomeTaxiCount = document.getElementById("home-taxi-count");
+      const elHomeCamionetaCount = document.getElementById("home-camioneta-count");
+      const elListTitle = document.getElementById("list-title");
+      const elListSubtitle = document.getElementById("list-subtitle");
+      const elBtnAddPlate = document.getElementById("btn-open-add-plate");
+      const elFiltersBar = document.getElementById("filters-bar");
+      const elStatusCounts = document.getElementById("status-counts");
+      const elPlatesContainer = document.getElementById("plates-container");
+      const elToast = document.getElementById("toast");
+
+      function isOperator() {
+        return state.appMode === "operador";
+      }
+
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.remove("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          elToast.classList.add("hidden");
+        }, 2500);
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+        if (id === "dispatch-modal") activeUnitId = null;
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("hidden");
+      }
+
+      function getAllOfType(type) {
+        return state.units.filter((u) => u.type === type);
+      }
+
+      function getTaxiAssignedCount() {
+        return state.units.filter(
+          (u) => u.type === "taxi" && String(u.destination || "").trim().length > 0 && u.status !== "finalizado"
+        ).length;
+      }
+
+      function getDriverSuggestions() {
+        const set = new Set();
+        state.units.forEach((u) => {
+          if (u.driver && u.driver.trim()) set.add(u.driver.trim());
+        });
+        return Array.from(set).sort();
+      }
+
+      // =======================================================================
+      // 4. RENDERIZADO DE VISTAS
+      // =======================================================================
+      function renderHeader() {
+        if (currentScreen === "home") {
+          elHeaderTitle.classList.remove("hidden");
+          elBtnBack.classList.add("hidden");
+        } else {
+          elHeaderTitle.classList.add("hidden");
+          elBtnBack.classList.remove("hidden");
+        }
+
+        if (isOperator()) {
+          elBtnMode.className =
+            "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer";
+          elModeIcon.innerHTML =
+            '<svg class="h-3.5 w-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>';
+          elModeLabel.textContent = "Modo Operador";
+        } else {
+          elBtnMode.className =
+            "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap cursor-pointer";
+          elModeIcon.innerHTML =
+            '<svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+          elModeLabel.textContent = "Modo Conductor";
+        }
+      }
+
+      function renderHome() {
+        const taxiTotal = getAllOfType("taxi").length;
+        const taxiPending = getTaxiAssignedCount();
+        const camTotal = getAllOfType("camioneta").length;
+
+        if (isOperator()) {
+          elHomeTaxiCount.textContent = taxiTotal + (taxiTotal === 1 ? " placa registrada" : " placas registradas");
+          elHomeCamionetaCount.textContent = camTotal + (camTotal === 1 ? " placa registrada" : " placas registradas");
+        } else {
+          elHomeTaxiCount.textContent =
+            taxiPending + (taxiPending === 1 ? " servicio pendiente" : " servicios pendientes");
+          elHomeCamionetaCount.textContent =
+            camTotal + (camTotal === 1 ? " placa registrada" : " placas registradas") + " · solo consulta";
+        }
+      }
+
+      function renderList() {
+        const isTaxi = currentScreen === "taxi";
+        const all = getAllOfType(currentScreen);
+
+        elListTitle.textContent = isTaxi ? "Taxis" : "Camionetas Blancas";
+
+        if (!isOperator()) {
+          elListSubtitle.classList.remove("hidden");
+          elListSubtitle.textContent = isTaxi
+            ? "Servicios asignados y pendientes"
+            : "Asignado por operador — solo consulta";
+          elBtnAddPlate.classList.add("hidden");
+        } else {
+          elListSubtitle.classList.add("hidden");
+          elBtnAddPlate.classList.remove("hidden");
+          elBtnAddPlate.className = isTaxi
+            ? "inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-500 transition-colors whitespace-nowrap cursor-pointer"
+            : "inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap cursor-pointer";
+        }
+
+        const showFilters = isOperator() || !isTaxi;
+        if (showFilters) {
+          elFiltersBar.classList.remove("hidden");
+          const freeCount = all.filter((u) => u.status === "libre").length;
+          const rutaCount = all.filter((u) => u.status === "en_ruta").length;
+          const doneCount = all.filter((u) => u.status === "finalizado").length;
+          elStatusCounts.innerHTML =
+            '<span class="font-semibold text-emerald-700">' + freeCount + (freeCount === 1 ? " libre" : " libres") + "</span>" +
+            '<span aria-hidden="true" class="text-slate-300">·</span>' +
+            '<span class="font-semibold text-orange-700">' + rutaCount + " en ruta</span>" +
+            '<span aria-hidden="true" class="text-slate-300">·</span>' +
+            '<span class="font-semibold text-slate-700">' + doneCount + (doneCount === 1 ? " finalizado" : " finalizados") + "</span>";
+
+          document.querySelectorAll(".filter-btn").forEach((btn) => {
+            const active = btn.getAttribute("data-filter") === statusFilter;
+            btn.className = active
+              ? "filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer bg-white text-slate-950 shadow-sm"
+              : "filter-btn min-h-[38px] flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-950";
+          });
+        } else {
+          elFiltersBar.classList.add("hidden");
+        }
+
+        let visible;
+        if (isTaxi && !isOperator()) {
+          visible = all.filter((u) => String(u.destination || "").trim().length > 0 && u.status !== "finalizado");
+        } else if (statusFilter === "todas") {
+          visible = all;
+        } else {
+          visible = all.filter((u) => u.status === statusFilter);
+        }
+
+        if (visible.length === 0) {
+          const emptyTitle =
+            isTaxi && !isOperator ? "No hay servicios asignados pendientes" : "No hay placas en esta vista";
+          const emptyDesc =
+            isTaxi && !isOperator
+              ? "Cuando el operador despache un servicio, aparecerá aquí."
+              : "Cambia el filtro o agrega una placa nueva.";
+          elPlatesContainer.innerHTML =
+            '<div class="md:col-span-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">' +
+            '<p class="font-display text-lg font-bold text-slate-900">' + emptyTitle + "</p>" +
+            '<p class="mt-1 text-sm text-slate-500">' + emptyDesc + "</p></div>";
+          return;
+        }
+
+        elPlatesContainer.innerHTML = visible
+          .map((unit) => {
+            const statusText = STATUS_LABELS[unit.status] || "Libre";
+            const statusColor = STATUS_COLORS[unit.status] || "text-emerald-700";
+            const destText = String(unit.destination || "").trim() || "Disponible";
+            const destClass = unit.destination ? "text-slate-950" : "text-emerald-700";
+            const actionHint = isOperator()
+              ? "Tocar para cuadrar servicio"
+              : isTaxi
+              ? "Tocar para marcar en ruta o finalizar"
+              : "Ver ficha (solo consulta)";
+
+            return (
+              '<button type="button" data-open-unit="' + escapeHtml(unit.id) + '" ' +
+              'class="group flex flex-col justify-between gap-4 rounded-2xl border-2 border-slate-200 bg-white p-5 text-left transition-all duration-150 hover:border-slate-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/20 cursor-pointer">' +
+              '<div class="flex items-start justify-between gap-3 w-full">' +
+              '<span class="plate-badge text-lg sm:text-xl"><span>' + escapeHtml(unit.plate) + '</span><span class="plate-sub">COLOMBIA</span></span>' +
+              '<span class="text-sm font-extrabold whitespace-nowrap ' + statusColor + '">' + escapeHtml(statusText) + "</span>" +
+              "</div>" +
+              '<div class="w-full space-y-2 border-t border-slate-100 pt-3.5">' +
+              '<div class="flex items-baseline justify-between gap-3">' +
+              '<span class="text-xs font-medium text-slate-500 shrink-0">Conductor</span>' +
+              '<span class="font-display text-base font-bold text-slate-950 text-right truncate">' + escapeHtml(unit.driver) + "</span>" +
+              "</div>" +
+              '<div class="flex items-start justify-between gap-3">' +
+              '<span class="text-xs font-medium text-slate-500 shrink-0 pt-0.5">Destino</span>' +
+              '<span class="font-display text-sm sm:text-base font-bold text-right leading-snug ' + destClass + '">' + escapeHtml(destText) + "</span>" +
+              "</div></div>" +
+              '<div class="flex items-center justify-between gap-2 w-full text-xs font-semibold text-slate-500 group-hover:text-slate-950 transition-colors">' +
+              "<span>" + actionHint + "</span>" +
+              '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
+              "</div></button>"
+            );
+          })
+          .join("");
+      }
+
+      function renderApp() {
+        renderHeader();
+        if (currentScreen === "home") {
+          elViewHome.classList.remove("hidden");
+          elViewList.classList.add("hidden");
+          renderHome();
+        } else {
+          elViewHome.classList.add("hidden");
+          elViewList.classList.remove("hidden");
+          renderList();
+        }
+      }
+
+      // =======================================================================
+      // 5. MODAL DE DESPACHO / DETALLE
+      // =======================================================================
+      function openUnitModal(unitId) {
+        const unit = state.units.find((u) => u.id === unitId);
+        if (!unit) return;
+        activeUnitId = unit.id;
+
+        const isTaxi = unit.type === "taxi";
+        const plateBadge = document.getElementById("modal-plate-badge");
+        const modalTitle = document.getElementById("dispatch-modal-title");
+        const modalMeta = document.getElementById("dispatch-modal-meta");
+        const modalBody = document.getElementById("dispatch-modal-body");
+
+        plateBadge.innerHTML = "<span>" + escapeHtml(unit.plate) + '</span><span class="plate-sub">COLOMBIA</span>';
+        const timeText = formatShortTime(unit.updatedAt);
+        modalMeta.textContent = (isTaxi ? "Taxi" : "Camioneta Blanca") + (timeText ? " · Act. " + timeText : "");
+
+        // MODO CONDUCTOR — TAXI (2 botones grandes: Marcar en ruta / Finalizar)
+        if (!isOperator() && isTaxi) {
+          modalTitle.textContent = "Servicio asignado";
+          modalBody.innerHTML =
+            '<div class="flex-1 overflow-y-auto px-5 py-5 sm:px-6">' +
+            '<dl class="divide-y divide-slate-200 border-y border-slate-200">' +
+            '<div class="py-3.5 flex items-center justify-between gap-4">' +
+            '<dt class="text-sm font-medium text-slate-500">Estado</dt>' +
+            '<dd class="text-sm font-extrabold ' + STATUS_COLORS[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Conductor</dt>' +
+            '<dd class="mt-1 font-display text-xl font-bold text-slate-950">' + escapeHtml(unit.driver) + "</dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Destino asignado</dt>' +
+            '<dd class="mt-1 font-display text-xl font-bold leading-snug text-slate-950">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
+            (unit.note
+              ? '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Observación</dt><dd class="mt-1 text-base text-slate-800">' + escapeHtml(unit.note) + "</dd></div>"
+              : "") +
+            "</dl>" +
+            '<div class="mt-6 flex flex-col gap-3">' +
+            '<button id="btn-quick-ruta" type="button" class="min-h-[56px] w-full rounded-2xl bg-amber-400 px-5 py-3.5 text-base font-extrabold text-slate-950 hover:bg-amber-500 active:scale-[0.99] cursor-pointer">Marcar en ruta</button>' +
+            '<button id="btn-quick-fin" type="button" class="min-h-[56px] w-full rounded-2xl bg-slate-950 px-5 py-3.5 text-base font-extrabold text-white hover:bg-slate-800 active:scale-[0.99] cursor-pointer">Finalizar</button>' +
+            "</div></div>";
+
+          document.getElementById("btn-quick-ruta").onclick = () => updateUnitStatus(unit.id, "en_ruta");
+          document.getElementById("btn-quick-fin").onclick = () => updateUnitStatus(unit.id, "finalizado");
+          openModal("dispatch-modal");
+          return;
+        }
+
+        // MODO CONDUCTOR — CAMIONETA BLANCA (Solo consulta)
+        if (!isOperator() && !isTaxi) {
+          modalTitle.textContent = "Ficha del vehículo";
+          modalBody.innerHTML =
+            '<div class="flex-1 overflow-y-auto px-5 py-5 sm:px-6">' +
+            '<div class="flex items-center gap-2.5 rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-900">' +
+            '<svg class="h-4 w-4 shrink-0 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' +
+            "<span>Asignado por operador — solo consulta</span></div>" +
+            '<dl class="mt-5 divide-y divide-slate-200 border-y border-slate-200">' +
+            '<div class="py-3.5 flex items-center justify-between gap-4">' +
+            '<dt class="text-sm font-medium text-slate-500">Estado</dt>' +
+            '<dd class="text-sm font-extrabold ' + STATUS_COLORS[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Conductor asignado</dt>' +
+            '<dd class="mt-1 font-display text-xl font-bold text-slate-950">' + escapeHtml(unit.driver) + "</dd></div>" +
+            '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Destino asignado</dt>' +
+            '<dd class="mt-1 font-display text-xl font-bold leading-snug text-slate-950">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
+            (unit.note
+              ? '<div class="py-3.5"><dt class="text-xs font-semibold text-slate-500">Observación</dt><dd class="mt-1 text-base text-slate-800">' + escapeHtml(unit.note) + "</dd></div>"
+              : "") +
+            "</dl>" +
+            '<button type="button" data-close-modal="dispatch-modal" class="mt-6 min-h-[52px] w-full rounded-xl border-2 border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-950 hover:bg-slate-50 cursor-pointer">Cerrar</button>' +
+            "</div>";
+
+          openModal("dispatch-modal");
+          return;
+        }
+
+        // MODO OPERADOR — FORMULARIO COMPLETO
+        modalTitle.textContent = "Cuadrar servicio";
+        let draftStatus = unit.status;
+        const driversList = getDriverSuggestions()
+          .map((n) => '<option value="' + escapeHtml(n) + '"></option>')
+          .join("");
+
+        const quickDestButtons = FREQUENT_DESTINATIONS.map((dest) => {
+          return (
+            '<button type="button" data-pick-dest="' + escapeHtml(dest) + '" ' +
+            'class="dest-btn min-h-[44px] w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold leading-snug transition-colors cursor-pointer">' +
+            escapeHtml(dest) + "</button>"
+          );
+        }).join("");
+
+        modalBody.innerHTML =
+          '<form id="dispatch-form" class="flex flex-1 flex-col overflow-hidden">' +
+          '<div class="flex-1 overflow-y-auto px-5 py-5 sm:px-6 space-y-5">' +
+          '<div><span class="block text-sm font-bold text-slate-900">Estado actual</span>' +
+          '<div class="mt-2 grid grid-cols-3 gap-2">' +
+          '<button type="button" data-set-status="libre" class="st-btn min-h-[46px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer">Libre</button>' +
+          '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[46px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer">En ruta</button>' +
+          '<button type="button" data-set-status="finalizado" class="st-btn min-h-[46px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer">Finalizado</button>' +
+          "</div></div>" +
+          '<div><label for="d-driver" class="block text-sm font-bold text-slate-900">Conductor</label>' +
+          '<input id="d-driver" type="text" list="drivers-dl" value="' + escapeHtml(unit.driver) + '" placeholder="Nombre del conductor" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base font-medium text-slate-950 focus:border-slate-950 focus:outline-none" />' +
+          '<datalist id="drivers-dl">' + driversList + "</datalist>" +
+          '<p id="d-error" class="hidden mt-1.5 text-xs font-semibold text-red-600"></p></div>' +
+          '<div><div class="flex items-center justify-between gap-2">' +
+          '<label for="d-dest" class="block text-sm font-bold text-slate-900">Destino</label>' +
+          '<button id="btn-clear-dest" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2 cursor-pointer">Dejar Disponible</button>' +
+          "</div>" +
+          '<input id="d-dest" type="text" value="' + escapeHtml(unit.destination) + '" placeholder="Elige abajo o escribe otro destino" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base font-medium text-slate-950 focus:border-slate-950 focus:outline-none" />' +
+          '<div class="mt-3"><span class="block text-xs font-semibold text-slate-500 mb-2">Destinos frecuentes (un toque)</span>' +
+          '<div class="flex flex-col gap-2">' + quickDestButtons + "</div></div></div>" +
+          '<div><label for="d-note" class="block text-sm font-bold text-slate-900">Observación <span class="font-normal text-slate-500">(opcional)</span></label>' +
+          '<input id="d-note" type="text" value="' + escapeHtml(unit.note) + '" placeholder="Ej: hotel, hora, vuelo" class="mt-1.5 block min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base text-slate-950 focus:border-slate-950 focus:outline-none" /></div>' +
+          '<div class="border-t border-slate-100 pt-3" id="delete-zone">' +
+          '<button id="btn-ask-delete" type="button" class="min-h-[40px] text-xs font-semibold text-slate-500 hover:text-red-700 cursor-pointer">Eliminar esta placa</button>' +
+          "</div></div>" +
+          '<div class="border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-6 flex flex-col gap-2.5">' +
+          '<button type="submit" class="min-h-[52px] w-full rounded-xl px-5 py-3 text-base font-bold cursor-pointer ' +
+          (isTaxi ? "bg-amber-400 text-slate-950 hover:bg-amber-500" : "bg-slate-950 text-white hover:bg-slate-800") +
+          '">Guardar y despachar</button>' +
+          '<a id="btn-wa-link" href="' + escapeHtml(buildWhatsAppUrl(unit)) + '" target="_blank" rel="noopener noreferrer" ' +
+          'class="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 transition-colors">' +
+          '<span>Enviar por WhatsApp</span></a></div></form>';
+
+        const elDriver = document.getElementById("d-driver");
+        const elDest = document.getElementById("d-dest");
+        const elNote = document.getElementById("d-note");
+        const elErr = document.getElementById("d-error");
+        const elWa = document.getElementById("btn-wa-link");
+
+        function syncModalUI() {
+          modalBody.querySelectorAll(".st-btn").forEach((b) => {
+            const st = b.getAttribute("data-set-status");
+            const active = st === draftStatus;
+            if (st === "libre") {
+              b.className = "st-btn min-h-[46px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer " +
+                (active ? "border-emerald-600 bg-emerald-50 text-emerald-900" : "border-slate-200 bg-white text-slate-600");
+            } else if (st === "en_ruta") {
+              b.className = "st-btn min-h-[46px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer " +
+                (active ? "border-orange-600 bg-orange-50 text-orange-900" : "border-slate-200 bg-white text-slate-600");
+            } else {
+              b.className = "st-btn min-h-[46px] rounded-xl border-2 px-2 text-xs sm:text-sm font-bold cursor-pointer " +
+                (active ? "border-slate-950 bg-slate-100 text-slate-950" : "border-slate-200 bg-white text-slate-600");
+            }
+          });
+
+          const currentDest = elDest.value.trim();
+          modalBody.querySelectorAll(".dest-btn").forEach((b) => {
+            const active = b.getAttribute("data-pick-dest") === currentDest;
+            b.className = "dest-btn min-h-[44px] w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold leading-snug transition-colors cursor-pointer " +
+              (active ? "border-slate-950 bg-slate-950 text-white" : "border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-400 hover:bg-slate-100");
+          });
+
+          elWa.href = buildWhatsAppUrl({
+            type: unit.type,
+            plate: unit.plate,
+            driver: elDriver.value.trim() || unit.driver,
+            destination: draftStatus === "libre" ? "" : elDest.value.trim(),
+            note: elNote.value.trim(),
+            status: draftStatus,
+          });
+        }
+
+        modalBody.querySelectorAll(".st-btn").forEach((btn) => {
+          btn.onclick = () => {
+            draftStatus = btn.getAttribute("data-set-status");
+            if (draftStatus === "libre") elDest.value = "";
+            syncModalUI();
+          };
+        });
+
+        modalBody.querySelectorAll(".dest-btn").forEach((btn) => {
+          btn.onclick = () => {
+            elDest.value = btn.getAttribute("data-pick-dest");
+            draftStatus = "en_ruta";
+            syncModalUI();
+          };
+        });
+
+        document.getElementById("btn-clear-dest").onclick = () => {
+          elDest.value = "";
+          draftStatus = "libre";
+          syncModalUI();
+        };
+
+        elDriver.oninput = () => {
+          elErr.classList.add("hidden");
+          syncModalUI();
+        };
+        elDest.oninput = () => {
+          if (elDest.value.trim().length > 0 && draftStatus === "libre") {
+            draftStatus = "en_ruta";
+          } else if (elDest.value.trim().length === 0) {
+            draftStatus = "libre";
+          }
+          syncModalUI();
+        };
+        elNote.oninput = syncModalUI;
+
+        document.getElementById("btn-ask-delete").onclick = () => {
+          const dz = document.getElementById("delete-zone");
+          dz.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5">' +
+            '<span class="text-xs font-semibold text-red-900">¿Eliminar la placa ' + escapeHtml(unit.plate) + "?</span>" +
+            '<div class="flex items-center gap-2">' +
+            '<button id="btn-cancel-del" type="button" class="min-h-[36px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 cursor-pointer">Cancelar</button>' +
+            '<button id="btn-confirm-del" type="button" class="min-h-[36px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700 cursor-pointer">Sí, eliminar</button>' +
+            "</div></div>";
+          document.getElementById("btn-cancel-del").onclick = () => openUnitModal(unit.id);
+          document.getElementById("btn-confirm-del").onclick = () => {
+            state.units = state.units.filter((u) => u.id !== unit.id);
+            saveState();
+            closeModal("dispatch-modal");
+            renderApp();
+            showToast("Placa " + unit.plate + " eliminada");
+          };
+        };
+
+        document.getElementById("dispatch-form").onsubmit = (e) => {
+          e.preventDefault();
+          const cleanDriver = elDriver.value.trim();
+          if (!cleanDriver) {
+            elErr.textContent = "Escribe el nombre del conductor.";
+            elErr.classList.remove("hidden");
+            elDriver.focus();
+            return;
+          }
+          const cleanDest = elDest.value.trim();
+          const finalStatus = cleanDest.length === 0 && draftStatus === "en_ruta" ? "libre" : draftStatus;
+          state.units = state.units.map((u) =>
+            u.id === unit.id
+              ? Object.assign({}, u, {
+                  driver: cleanDriver,
+                  destination: finalStatus === "libre" ? "" : cleanDest,
+                  note: elNote.value.trim(),
+                  status: finalStatus,
+                  updatedAt: new Date().toISOString(),
+                })
+              : u
+          );
+          saveState();
+          closeModal("dispatch-modal");
+          renderApp();
+          showToast(
+            finalStatus === "libre"
+              ? unit.plate + " marcada como Libre"
+              : finalStatus === "finalizado"
+              ? unit.plate + " marcada como Finalizado"
+              : unit.plate + " despachada"
+          );
+        };
+
+        syncModalUI();
+        openModal("dispatch-modal");
+      }
+
+      function updateUnitStatus(unitId, nextStatus) {
+        let plate = "";
+        state.units = state.units.map((u) => {
+          if (u.id !== unitId) return u;
+          plate = u.plate;
+          return Object.assign({}, u, {
+            status: nextStatus,
+            updatedAt: new Date().toISOString(),
+          });
+        });
+        saveState();
+        closeModal("dispatch-modal");
+        renderApp();
+        showToast(nextStatus === "en_ruta" ? plate + " marcada En ruta" : plate + " finalizada");
+      }
+
+      // =======================================================================
+      // 6. EVENTOS GLOBALES
+      // =======================================================================
+      document.querySelectorAll("[data-open-vehicle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentScreen = btn.getAttribute("data-open-vehicle");
+          statusFilter = "todas";
+          renderApp();
+          window.scrollTo(0, 0);
+        });
+      });
+
+      elBtnBack.addEventListener("click", () => {
+        currentScreen = "home";
+        statusFilter = "todas";
+        renderApp();
+        window.scrollTo(0, 0);
+      });
+
+      elBtnMode.addEventListener("click", () => {
+        if (isOperator()) {
+          state.appMode = "conductor";
+          saveState();
+          closeModal("dispatch-modal");
+          closeModal("add-plate-modal");
+          renderApp();
+          showToast("Modo Conductor activado");
+        } else {
+          document.getElementById("pin-input").value = "";
+          document.getElementById("pin-error").classList.add("hidden");
+          openModal("pin-modal");
+          setTimeout(() => document.getElementById("pin-input").focus(), 50);
+        }
+      });
+
+      document.getElementById("pin-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const entered = document.getElementById("pin-input").value.trim();
+        if (entered === String(OPERATOR_PIN)) {
+          state.appMode = "operador";
+          saveState();
+          closeModal("pin-modal");
+          renderApp();
+          showToast("Modo Operador activado");
+        } else {
+          document.getElementById("pin-error").classList.remove("hidden");
+          document.getElementById("pin-input").value = "";
+        }
+      });
+
+      elPlatesContainer.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-open-unit]");
+        if (!card) return;
+        openUnitModal(card.getAttribute("data-open-unit"));
+      });
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          statusFilter = btn.getAttribute("data-filter");
+          renderList();
+        });
+      });
+
+      elBtnAddPlate.addEventListener("click", () => {
+        if (!isOperator() || currentScreen === "home") return;
+        const isTaxi = currentScreen === "taxi";
+        document.getElementById("add-plate-subtitle").textContent = isTaxi
+          ? "Taxi de servicio público"
+          : "Camioneta Blanca";
+        document.getElementById("new-plate-input").value = "";
+        document.getElementById("new-driver-input").value = "";
+        document.getElementById("new-destination-input").value = "";
+        document.getElementById("add-plate-error").classList.add("hidden");
+        const submitBtn = document.getElementById("add-plate-submit");
+        submitBtn.className = isTaxi
+          ? "min-h-[50px] flex-1 rounded-xl bg-amber-400 px-5 py-3 text-base font-bold text-slate-950 hover:bg-amber-500 cursor-pointer"
+          : "min-h-[50px] flex-1 rounded-xl bg-emerald-600 px-5 py-3 text-base font-bold text-white hover:bg-emerald-700 cursor-pointer";
+        openModal("add-plate-modal");
+        setTimeout(() => document.getElementById("new-plate-input").focus(), 50);
+      });
+
+      document.getElementById("add-plate-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const plateEl = document.getElementById("new-plate-input");
+        const driverEl = document.getElementById("new-driver-input");
+        const destEl = document.getElementById("new-destination-input");
+        const errEl = document.getElementById("add-plate-error");
+
+        const normalized = normalizePlate(plateEl.value);
+        if (normalized.replace(/-/g, "").length < 5) {
+          errEl.textContent = "Ingresa un número de placa válido (ej: WLU-421).";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (state.units.some((u) => normalizePlate(u.plate) === normalized)) {
+          errEl.textContent = "La placa " + normalized + " ya está registrada.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const driver = driverEl.value.trim();
+        if (!driver) {
+          errEl.textContent = "Escribe el nombre del conductor.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const dest = destEl.value.trim();
+        state.units.unshift({
+          id: currentScreen + "-" + Date.now(),
+          type: currentScreen,
+          plate: normalized,
+          driver: driver,
+          destination: dest,
+          note: "",
+          status: dest ? "en_ruta" : "libre",
+          updatedAt: new Date().toISOString(),
+        });
+        saveState();
+        closeModal("add-plate-modal");
+        statusFilter = "todas";
+        renderApp();
+        showToast("Placa " + normalized + " agregada");
+      });
+
+      // Delegación para cerrar cualquier modal
+      document.addEventListener("click", (e) => {
+        const trigger = e.target.closest("[data-close-modal]");
+        if (!trigger) return;
+        closeModal(trigger.getAttribute("data-close-modal"));
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal("dispatch-modal");
+          closeModal("add-plate-modal");
+          closeModal("pin-modal");
+          closeModal("ios-modal");
+        }
+      });
+
+      // =======================================================================
+      // 7. PWA: INSTALACIÓN, OFFLINE Y SERVICE WORKER (RUTAS RELATIVAS ./)
+      // =======================================================================
+      const elBtnInstall = document.getElementById("btn-install-pwa");
+      const elOfflineBanner = document.getElementById("offline-banner");
+
+      const isStandalone =
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true;
+      const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || "");
+
+      if (!isStandalone && isIOS) {
+        elBtnInstall.classList.remove("hidden");
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (!isStandalone) elBtnInstall.classList.remove("hidden");
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        elBtnInstall.classList.add("hidden");
+      });
+
+      elBtnInstall.addEventListener("click", async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") {
+            elBtnInstall.classList.add("hidden");
+          }
+          deferredInstallPrompt = null;
+        } else if (isIOS) {
+          openModal("ios-modal");
+        }
+      });
+
+      function updateOnlineUI() {
+        if (navigator.onLine === false) {
+          elOfflineBanner.classList.remove("hidden");
+        } else {
+          elOfflineBanner.classList.add("hidden");
+        }
+      }
+      window.addEventListener("online", updateOnlineUI);
+      window.addEventListener("offline", updateOnlineUI);
+      updateOnlineUI();
+
+      // Registrar Service Worker con ruta relativa segura
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {
+            // Ignorar silenciosamente si el entorno no permite SW
+          });
+        });
+      }
+
+      // Render inicial inmediato
+      renderApp();
+    </script>
   </body>
 </html>
