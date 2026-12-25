@@ -1,17 +1,18 @@
-const CACHE_NAME = "petrosantander-rutas-v2";
+const CACHE_NAME = "petrosantander-rutas-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json",
+  "./manifest.json?v=3",
+  "./petrorutas-logo.png?v=3",
+  "./favicon-32x32.png?v=3",
   "./taxi-lado.png",
   "./camioneta-lado.png",
   "./taxi.png",
   "./camioneta.png",
-  "./icon.svg",
-  "./apple-touch-icon.png",
-  "./pwa-192x192.png",
-  "./pwa-512x512.png",
-  "./pwa-maskable-512x512.png",
+  "./apple-touch-icon.png?v=3",
+  "./pwa-192x192.png?v=3",
+  "./pwa-512x512.png?v=3",
+  "./pwa-maskable-512x512.png?v=3",
 ];
 
 self.addEventListener("install", (event) => {
@@ -46,19 +47,16 @@ self.addEventListener("fetch", (event) => {
   if (reqUrl.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches
-              .open(CACHE_NAME)
-              .then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
