@@ -744,7 +744,7 @@
             <button id="cp-tab-driver" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>
           </div>
 
-          <!-- Selector rápido de género ejecutivo (solo visible en Trayecto + modo Conductor) -->
+          <!-- Selector rápido de género ejecutivo (visible en Express + modo Conductor) -->
           <div id="cp-gender-bar" class="hidden flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
             <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600 shrink-0">Avatar pasajero</span>
             <div class="flex items-center gap-1.5">
@@ -754,14 +754,14 @@
             </div>
           </div>
 
-          <!-- Selector rápido de parada/pasajero (solo visible en Recorrido / Ruta + modo Usuario) -->
+          <!-- Selector rápido de usuario/parada (visible en Colectivo + modo Usuario) -->
           <div id="cp-stop-bar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2">
-            <span class="text-[11px] font-extrabold uppercase tracking-wide text-[#0D9488] shrink-0">Pasajero destino</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-[#0D9488] shrink-0">Usuario destino</span>
             <div id="cp-stop-chips" class="flex flex-wrap items-center gap-1.5"></div>
           </div>
 
-          <!-- Opción de adjuntar tarjeta en Servicio normal -->
-          <label id="cp-normal-bar" class="hidden flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#0B192C] cursor-pointer select-none">
+          <!-- Contenedor legado oculto para compatibilidad -->
+          <label id="cp-normal-bar" class="hidden items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#0B192C] cursor-pointer select-none">
             <input id="cp-normal-attach-toggle" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-[#0D9488] focus:ring-[#0D9488]" />
             <span>Adjuntar tarjeta PNG al enviar por WhatsApp</span>
           </label>
@@ -926,30 +926,59 @@
         // appId: "1:000000000000:web:xxxxxxxxxxxxxxxx",
       };
 
+      const KEY_POINTS = [
+        { label: "Bahía Bomberos (Girón)", short: "Bahía Bomberos", category: "Punto" },
+        { label: "Centro Comercial Cañaveral", short: "C.C. Cañaveral", category: "Buseta campo" },
+        { label: "Centro Empresarial Natura", short: "Natura (Sede)", category: "Sede empresa" },
+        { label: "Campo Payón", short: "Campo Payón", category: "Campo" },
+        { label: "Torre Espinosa (Cañaveral)", short: "Torre Espinosa", category: "Sede" },
+        { label: "Hotel Sonesta (C.C. Cañaveral / Caracolí)", short: "Hotel Sonesta", category: "Hotel" },
+        { label: "Hotel Rosales (Parque La Pera, Cañaveral)", short: "Hotel Rosales", category: "Hotel" },
+        { label: "Restaurante El Republicano", short: "El Republicano", category: "Restaurante" },
+        { label: "Aeropuerto Palonegro", short: "Aeropuerto", category: "Aeropuerto" },
+        { label: "Base Valladol (Sabana de Torres)", short: "Base Valladol", category: "Base" },
+        { label: "Interno Bucaramanga", short: "Interno BGA", category: "Urbano" },
+      ];
+
       const ROUTE_PRESETS = [
         {
-          label: "Torre Espinosa → Aeropuerto Palonegro",
-          origin: "Torre Espinosa",
+          label: "Torre Espinosa (Cañaveral) → Centro Empresarial Natura",
+          origin: "Torre Espinosa (Cañaveral)",
+          destination: "Centro Empresarial Natura",
+        },
+        {
+          label: "Centro Comercial Cañaveral → Campo Payón",
+          origin: "Centro Comercial Cañaveral",
+          destination: "Campo Payón",
+        },
+        {
+          label: "Bahía Bomberos (Girón) → Campo Payón",
+          origin: "Bahía Bomberos (Girón)",
+          destination: "Campo Payón",
+        },
+        {
+          label: "Hotel Sonesta → Centro Empresarial Natura",
+          origin: "Hotel Sonesta (C.C. Cañaveral / Caracolí)",
+          destination: "Centro Empresarial Natura",
+        },
+        {
+          label: "Hotel Rosales → Centro Empresarial Natura",
+          origin: "Hotel Rosales (Parque La Pera, Cañaveral)",
+          destination: "Centro Empresarial Natura",
+        },
+        {
+          label: "Torre Espinosa (Cañaveral) → Aeropuerto Palonegro",
+          origin: "Torre Espinosa (Cañaveral)",
           destination: "Aeropuerto Palonegro",
         },
         {
-          label: "Aeropuerto Palonegro → Torre Espinosa",
+          label: "Aeropuerto Palonegro → Torre Espinosa (Cañaveral)",
           origin: "Aeropuerto Palonegro",
-          destination: "Torre Espinosa",
-        },
-        {
-          label: "Torre Espinosa → Natura (Anillo Vial)",
-          origin: "Torre Espinosa",
-          destination: "Natura (Anillo Vial)",
-        },
-        {
-          label: "Natura (Anillo Vial) → Torre Espinosa",
-          origin: "Natura (Anillo Vial)",
-          destination: "Torre Espinosa",
+          destination: "Torre Espinosa (Cañaveral)",
         },
         {
           label: "Base Valladol (Sabana de Torres)",
-          origin: "Torre Espinosa",
+          origin: "Torre Espinosa (Cañaveral)",
           destination: "Base Valladol (Sabana de Torres)",
         },
         {
@@ -979,10 +1008,15 @@
         { key: "mujer", label: "Mujer" },
         { key: "neutro", label: "Neutro" },
       ];
+      const EXPRESS_GROUP_OPTIONS = [
+        { key: "1", label: "1 pasajero" },
+        { key: "2", label: "2 pax (grupo)" },
+        { key: "3", label: "3 pax (grupo)" },
+        { key: "4+", label: "4+ grupo" },
+      ];
       const SERVICE_MODES = [
-        { key: "trayecto", label: "Trayecto" },
-        { key: "ruta", label: "Recorrido / Ruta" },
-        { key: "normal", label: "Servicio normal" },
+        { key: "express", label: "Express", hint: "Punto A → B (1 pasajero o grupo)" },
+        { key: "colectivo", label: "Colectivo", hint: "Múltiples puntos (2 a 3 usuarios)" },
       ];
 
       const INITIAL_DRIVERS_DB = [
@@ -1258,8 +1292,21 @@
 
       function normalizeServiceMode(raw) {
         const val = String(raw || "").trim().toLowerCase();
-        if (val === "ruta" || val === "normal" || val === "trayecto") return val;
-        return "trayecto";
+        if (val === "colectivo" || val === "ruta") return "colectivo";
+        return "express";
+      }
+
+      function normalizePassengerCount(raw) {
+        const val = String(raw || "").trim();
+        if (val === "2" || val === "3" || val === "4+") return val;
+        return "1";
+      }
+
+      function formatExpressGroupLabel(count) {
+        const c = normalizePassengerCount(count);
+        if (c === "4+") return "Grupo (4+ pasajeros)";
+        if (c === "2" || c === "3") return "Grupo (" + c + " pasajeros)";
+        return "";
       }
 
       function createEmptyStop(idx) {
@@ -1321,6 +1368,14 @@
         return cleanTitle ? cleanTitle + " " + name : name;
       }
 
+      function formatStopTitleAndRole(stop) {
+        const s = stop || {};
+        const name = formatStopDisplay(s);
+        const role = String(s.role || "").trim();
+        if (name === "Por confirmar" && role) return role;
+        return role ? name + " · " + role : name;
+      }
+
       function getSelectedStop(service, stopIndex) {
         const data = service || {};
         const stops = normalizeRouteStops(data.routeStops, data);
@@ -1350,6 +1405,7 @@
         copy.driverPhone = normalizePhoneColombia(copy.driverPhone);
         copy.passengerPhone = normalizePhoneColombia(copy.passengerPhone);
         copy.serviceMode = normalizeServiceMode(copy.serviceMode);
+        copy.passengerCount = normalizePassengerCount(copy.passengerCount);
         copy.routeStops = Array.isArray(copy.routeStops)
           ? copy.routeStops.slice(0, 3).map((s, i) => normalizeRouteStop(s, i))
           : [];
@@ -1398,37 +1454,25 @@
         const destino = String(data.destination || "").trim() || "Por confirmar";
         const obs = String(data.note || "").trim();
 
-        if (svcMode === "ruta") {
+        if (svcMode === "colectivo") {
           const stopsInfo = getSelectedStop(data);
           const lines = [
-            "*RECORRIDO / RUTA · PETROSANTANDER*",
-            "Pasajeros: " + stopsInfo.stops.length + " pasajeros",
-            "Hora de recogida: " + hora,
-            "Paradas de recogida:",
-          ];
-          stopsInfo.stops.forEach((st, i) => {
-            const nombre = formatStopDisplay(st);
-            const dir = st.address || "Dirección por confirmar";
-            const tel = st.phone ? formatPhoneDisplay(st.phone) : "Sin teléfono";
-            lines.push((i + 1) + ". " + nombre + " — " + dir + " — " + tel);
-          });
-          lines.push("Destino final: " + destino);
-          lines.push("Vehículo: " + tipo);
-          if (obs) lines.push("Observación: " + obs);
-          return lines.join("\n");
-        }
-
-        if (svcMode === "normal") {
-          const telUsuario = formatPhoneDisplay(data.passengerPhone);
-          const lines = [
-            "*SERVICIO NORMAL · PETROSANTANDER*",
+            "*SERVICIO COLECTIVO · PETROSANTANDER*",
+            "Modalidad: Colectivo (" + stopsInfo.stops.length + " usuarios)",
             "Hora de recogida: " + hora,
             "Origen: " + origen,
-            "Destino: " + destino,
+            "",
+            "*Paradas / Usuarios:*",
           ];
-          if (data.passengerPhone) {
-            lines.push("Teléfono del usuario: " + telUsuario);
-          }
+          stopsInfo.stops.forEach((st, i) => {
+            const nombreCargo = formatStopTitleAndRole(st);
+            const dir = st.address || "Dirección por confirmar";
+            const tel = st.phone ? formatPhoneDisplay(st.phone) : "";
+            lines.push((i + 1) + ". *" + nombreCargo + "*");
+            lines.push("   Dirección: " + dir + (tel ? " · Tel: " + tel : ""));
+          });
+          lines.push("");
+          lines.push("Destino: " + destino);
           lines.push("Vehículo: " + tipo);
           if (obs) lines.push("Observación: " + obs);
           return lines.join("\n");
@@ -1436,9 +1480,11 @@
 
         const pasajero = formatPassengerDisplay(data);
         const cargo = String(data.passengerRole || "").trim();
+        const groupLabel = formatExpressGroupLabel(data.passengerCount);
         const telUsuario = formatPhoneDisplay(data.passengerPhone);
         const lines = [
-          "*ORDEN DE SERVICIO · PETROSANTANDER*",
+          "*SERVICIO EXPRESS · PETROSANTANDER*",
+          "Modalidad: Express (Punto A → B)",
           "Hora de recogida: " + hora,
           "Origen: " + origen,
           "Destino: " + destino,
@@ -1446,6 +1492,9 @@
         ];
         if (cargo) {
           lines.push("Cargo / Área: " + cargo);
+        }
+        if (groupLabel) {
+          lines.push("Ocupación: " + groupLabel);
         }
         lines.push("Teléfono del usuario: " + telUsuario);
         lines.push("Vehículo: " + tipo);
@@ -1466,49 +1515,39 @@
         const telConductor = formatPhoneDisplay(data.driverPhone);
         const obs = String(data.note || "").trim();
 
-        if (svcMode === "ruta") {
+        if (svcMode === "colectivo") {
           const info = getSelectedStop(data, stopIndex);
           const stop = info.stop;
           const recogida = stop.address || origen;
           const lines = [
-            "*CONFIRMACIÓN DE RECORRIDO · PETROSANTANDER*",
+            "*CONFIRMACIÓN COLECTIVO · PETROSANTANDER*",
             "Adjunto tarjeta con la placa y detalles del vehículo (" + tipo + ").",
-          ];
-          if (stop.fullName) {
-            lines.push("Pasajero: " + formatStopDisplay(stop));
-          }
-          lines.push("Conductor: " + conductor);
-          lines.push("Teléfono del conductor: " + telConductor);
-          lines.push("Recogida (Parada " + (info.index + 1) + "): " + recogida);
-          lines.push("Destino: " + destino);
-          lines.push("Hora de recogida: " + hora);
-          if (obs) lines.push("Observación: " + obs);
-          return lines.join("\n");
-        }
-
-        if (svcMode === "normal") {
-          const lines = [
-            "*SERVICIO · PETROSANTANDER*",
+            "Pasajero (Parada " + (info.index + 1) + "): " + formatStopTitleAndRole(stop),
             "Conductor: " + conductor,
             "Teléfono del conductor: " + telConductor,
             "Origen: " + origen,
+            "Tu dirección de recogida: " + recogida,
             "Destino: " + destino,
             "Hora de recogida: " + hora,
-            "Vehículo: " + tipo,
           ];
           if (obs) lines.push("Observación: " + obs);
           return lines.join("\n");
         }
 
+        const groupLabel = formatExpressGroupLabel(data.passengerCount);
         const lines = [
-          "*CONFIRMACIÓN DE SERVICIO · PETROSANTANDER*",
+          "*CONFIRMACIÓN EXPRESS · PETROSANTANDER*",
           "Adjunto tarjeta con la placa y detalles del vehículo (" + tipo + ").",
+          "Modalidad: Express (Punto A → B)",
           "Conductor: " + conductor,
           "Teléfono del conductor: " + telConductor,
           "Origen: " + origen,
           "Destino: " + destino,
           "Hora de recogida: " + hora,
         ];
+        if (groupLabel) {
+          lines.push("Ocupación: " + groupLabel);
+        }
         if (obs) {
           lines.push("Observación: " + obs);
         }
@@ -1926,15 +1965,14 @@
         const passengerPhoneText = formatPhoneDisplay(passengerPhoneRaw);
         const longPlateClass = plate.length >= 8 ? " vl-plate-text-long" : "";
 
-        const stopInfo = svcMode === "ruta" ? getSelectedStop(data, opts.stopIndex) : null;
+        const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
+        const groupLabel = formatExpressGroupLabel(data.passengerCount);
 
-        let modeBadge = cardMode === "driver" ? "ORDEN CONDUCTOR" : "CONFIRMACIÓN USUARIO";
-        if (svcMode === "ruta") {
+        let modeBadge = cardMode === "driver" ? "EXPRESS · CONDUCTOR" : "EXPRESS · USUARIO";
+        if (svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
-            ? "RUTA · " + stopInfo.stops.length + " PASAJEROS"
-            : "RECORRIDO · PARADA " + (stopInfo.index + 1);
-        } else if (svcMode === "normal") {
-          modeBadge = cardMode === "driver" ? "SERVICIO NORMAL · COND." : "SERVICIO NORMAL";
+            ? "COLECTIVO · " + stopInfo.stops.length + " USUARIOS"
+            : "COLECTIVO · PARADA " + (stopInfo.index + 1);
         }
 
         function rowHtml(label, valueHtml, isLast) {
@@ -1966,69 +2004,59 @@
         let leftPanelHtml;
         let rightRowsHtml;
 
-        if (svcMode === "ruta" && cardMode === "driver") {
+        if (svcMode === "colectivo" && cardMode === "driver") {
           const paxCount = stopInfo.stops.length;
           leftPanelHtml =
-            '<div class="flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 gap-3 text-center">' +
+            '<div class="flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 gap-2.5 text-center">' +
             '<div class="flex flex-col items-center gap-1">' +
-            '<span class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#0B192C] font-display text-3xl font-black text-[#F59E0B] shadow-sm">' + paxCount + "</span>" +
-            '<span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B192C]">' + paxCount + " pasajeros</span>" +
-            '<span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Recorrido / Ruta</span>' +
+            '<span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0B192C] font-display text-3xl font-black text-[#F59E0B] shadow-sm">' + paxCount + "</span>" +
+            '<span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B192C]">' + paxCount + " usuarios</span>" +
+            '<span class="text-[10px] font-bold text-[#0D9488] uppercase tracking-wider">Colectivo</span>' +
             "</div>" +
-            '<div class="w-full space-y-1.5 border-t border-slate-200 pt-2.5">' +
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Destino final</p>' +
+            '<div class="w-full space-y-1.5 border-t border-slate-200 pt-2">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Origen</p>' +
+            '<p class="text-xs font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(origin) + "</p>" +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 pt-1">Destino</p>' +
             '<p class="text-xs font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(dest) + "</p>" +
-            '<p class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums">Hora: ' + escapeHtml(pickup) + "</p>" +
+            '<p class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums pt-0.5">Hora: ' + escapeHtml(pickup) + "</p>" +
             "</div>" +
             '<span class="inline-flex items-center rounded-lg border-2 border-[#0B192C] px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0 ' + (isTaxi ? "bg-[#FACC15]" : "bg-white") + '">' + escapeHtml(plate) + "</span>" +
             "</div>";
 
           rightRowsHtml =
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">Lista numerada de paradas</p>' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">Paradas / Usuarios en orden</p>' +
             stopInfo.stops
               .map((st, i) => {
-                const display = formatStopDisplay(st);
+                const titleRole = formatStopTitleAndRole(st);
                 const dir = st.address || "Dirección por confirmar";
                 const phoneText = formatPhoneDisplay(st.phone);
                 return (
                   '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-start gap-2.5">' +
                   '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
-                  '<p class="text-xs sm:text-sm font-extrabold text-[#0B192C] leading-tight truncate">' + escapeHtml(display) + "</p>" +
+                  '<p class="text-xs sm:text-sm font-extrabold text-[#0B192C] leading-tight break-words">' + escapeHtml(titleRole) + "</p>" +
                   '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(dir) + "</p>" +
-                  '<div class="mt-0.5 text-[11px] font-bold">' + phoneLinkHtml(st.phone, phoneText) + "</div>" +
+                  (st.phone ? '<div class="mt-0.5 text-[11px] font-bold">' + phoneLinkHtml(st.phone, phoneText) + "</div>" : "") +
                   "</div></div>"
                 );
               })
               .join("");
-        } else if (svcMode === "ruta" && cardMode === "user") {
+        } else if (svcMode === "colectivo" && cardMode === "user") {
           const stop = stopInfo.stop;
           const recogida = stop.address || origin;
           leftPanelHtml = vehicleLeftHtml;
           rightRowsHtml =
             rowHtml("Conductor", escapeHtml(driver), false) +
             rowHtml("Teléfono del conductor", phoneLinkHtml(driverPhoneRaw, driverPhoneText), false) +
+            rowHtml("Origen", escapeHtml(origin), false) +
             rowHtml(
               "Recogida (Parada " + (stopInfo.index + 1) + ")",
-              escapeHtml(recogida) + (stop.fullName ? '<span class="block text-xs font-bold text-[#0D9488] mt-0.5">' + escapeHtml(formatStopDisplay(stop)) + "</span>" : ""),
+              '<span class="block text-xs font-extrabold text-[#0D9488]">' + escapeHtml(formatStopTitleAndRole(stop)) + "</span>" +
+              '<span class="block mt-0.5 text-sm font-bold text-[#0B192C]">' + escapeHtml(recogida) + "</span>",
               false
             ) +
             rowHtml("Destino", escapeHtml(dest), false) +
             rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
-        } else if (svcMode === "normal") {
-          leftPanelHtml = vehicleLeftHtml;
-          rightRowsHtml =
-            cardMode === "driver"
-              ? rowHtml("Servicio", "Despacho estándar", false) +
-                rowHtml("Teléfono del usuario", phoneLinkHtml(passengerPhoneRaw, passengerPhoneText), false) +
-                rowHtml("Origen", escapeHtml(origin), false) +
-                rowHtml("Destino", escapeHtml(dest), false) +
-                rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
-              : rowHtml("Conductor", escapeHtml(driver), false) +
-                rowHtml("Teléfono del conductor", phoneLinkHtml(driverPhoneRaw, driverPhoneText), false) +
-                rowHtml("Origen", escapeHtml(origin), false) +
-                rowHtml("Destino", escapeHtml(dest), false) +
-                rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
         } else {
           leftPanelHtml =
             cardMode === "driver"
@@ -2037,7 +2065,7 @@
                 renderExecutiveAvatarSvg(data.passengerGender) +
                 "</div>" +
                 '<div class="text-center min-w-0 w-full">' +
-                '<p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">Pasajero</p>' +
+                '<p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">' + (groupLabel ? escapeHtml(groupLabel) : "Pasajero Express") + "</p>" +
                 '<p class="font-display text-sm font-extrabold text-[#0B192C] truncate">' + escapeHtml(passenger) + "</p>" +
                 (passengerRole
                   ? '<p class="text-xs font-bold text-[#0D9488] truncate">' + escapeHtml(passengerRole) + "</p>"
@@ -2048,7 +2076,7 @@
           rightRowsHtml =
             cardMode === "driver"
               ? rowHtml(
-                  "Pasajero",
+                  "Pasajero" + (groupLabel ? " · " + groupLabel : ""),
                   escapeHtml(passenger) + (passengerRole ? ' <span class="text-xs font-bold text-slate-500">· ' + escapeHtml(passengerRole) + "</span>" : ""),
                   false
                 ) +
@@ -2058,7 +2086,7 @@
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
               : rowHtml("Conductor", escapeHtml(driver), false) +
                 rowHtml("Teléfono del conductor", phoneLinkHtml(driverPhoneRaw, driverPhoneText), false) +
-                rowHtml("Origen", escapeHtml(origin), false) +
+                rowHtml("Origen", escapeHtml(origin) + (groupLabel ? ' <span class="text-xs font-bold text-[#0D9488]">· ' + escapeHtml(groupLabel) + "</span>" : ""), false) +
                 rowHtml("Destino", escapeHtml(dest), false) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
         }
@@ -2100,15 +2128,14 @@
         const passenger = formatPassengerDisplay(data);
         const passengerRole = String(data.passengerRole || "").trim();
         const passengerPhone = formatPhoneDisplay(data.passengerPhone);
-        const stopInfo = svcMode === "ruta" ? getSelectedStop(data, opts.stopIndex) : null;
+        const groupLabel = formatExpressGroupLabel(data.passengerCount);
+        const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
 
-        let modeBadge = cardMode === "driver" ? "ORDEN CONDUCTOR" : "CONFIRMACIÓN USUARIO";
-        if (svcMode === "ruta") {
+        let modeBadge = cardMode === "driver" ? "EXPRESS · CONDUCTOR" : "EXPRESS · USUARIO";
+        if (svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
-            ? "RUTA · " + stopInfo.stops.length + " PASAJEROS"
-            : "RECORRIDO · PARADA " + (stopInfo.index + 1);
-        } else if (svcMode === "normal") {
-          modeBadge = cardMode === "driver" ? "SERVICIO NORMAL · COND." : "SERVICIO NORMAL";
+            ? "COLECTIVO · " + stopInfo.stops.length + " USUARIOS"
+            : "COLECTIVO · PARADA " + (stopInfo.index + 1);
         }
 
         const W = 1080;
@@ -2254,41 +2281,48 @@
         const rx = 534;
         const rw = W - 50 - rx;
 
-        if (svcMode === "ruta" && cardMode === "driver") {
+        if (svcMode === "colectivo" && cardMode === "driver") {
           const paxCount = stopInfo.stops.length;
-          // Resumen numérico izquierdo de ruta
-          drawRoundedRect(ctx, 212, 168, 128, 118, 22);
+          // Resumen numérico izquierdo de colectivo
+          drawRoundedRect(ctx, 218, 154, 116, 102, 20);
           ctx.fillStyle = "#0B192C";
           ctx.fill();
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillStyle = "#F59E0B";
-          ctx.font = '900 66px "Outfit", system-ui, sans-serif';
-          ctx.fillText(String(paxCount), 276, 228);
+          ctx.font = '900 58px "Outfit", system-ui, sans-serif';
+          ctx.fillText(String(paxCount), 276, 206);
 
           ctx.fillStyle = "#0B192C";
-          ctx.font = '800 18px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText(paxCount + " PASAJEROS", 276, 316);
-          ctx.fillStyle = "#64748B";
-          ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText("RECORRIDO / RUTA", 276, 340);
+          ctx.font = '800 17px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(paxCount + " USUARIOS", 276, 278);
+          ctx.fillStyle = "#0D9488";
+          ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText("COLECTIVO", 276, 298);
 
           ctx.fillStyle = "#E2E8F0";
-          ctx.fillRect(88, 362, 376, 1.5);
+          ctx.fillRect(88, 314, 376, 1.5);
 
           ctx.fillStyle = "#64748B";
-          ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText("DESTINO FINAL", 276, 386);
+          ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText("ORIGEN", 276, 334);
           ctx.fillStyle = "#0B192C";
-          ctx.font = '800 19px "Outfit", system-ui, sans-serif';
-          drawTruncatedLine(ctx, dest, 276, 412, 410);
+          ctx.font = '700 15px "Outfit", system-ui, sans-serif';
+          drawTruncatedLine(ctx, origin, 276, 354, 410);
+
+          ctx.fillStyle = "#64748B";
+          ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText("DESTINO", 276, 384);
+          ctx.fillStyle = "#0B192C";
+          ctx.font = '800 17px "Outfit", system-ui, sans-serif';
+          drawTruncatedLine(ctx, dest, 276, 406, 410);
 
           ctx.fillStyle = "#0D9488";
-          ctx.font = '800 18px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillText("HORA: " + pickup, 276, 448);
+          ctx.font = '800 17px "JetBrains Mono", ui-monospace, monospace';
+          ctx.fillText("HORA: " + pickup, 276, 440);
 
           // Placa compacta abajo del resumen
-          drawRoundedRect(ctx, 198, 470, 156, 46, 10);
+          drawRoundedRect(ctx, 198, 466, 156, 46, 10);
           ctx.fillStyle = plateBg;
           ctx.fill();
           ctx.lineWidth = 4;
@@ -2296,13 +2330,13 @@
           ctx.stroke();
           ctx.fillStyle = "#0B192C";
           ctx.font = '900 22px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillText(plate, 276, 494);
+          ctx.fillText(plate, 276, 490);
 
-          // Panel derecho: lista numerada de 2-3 paradas
+          // Panel derecho: bloques ordenados de 2-3 usuarios (nombre/cargo arriba, dirección abajo)
           ctx.textAlign = "left";
           ctx.fillStyle = "#64748B";
           ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText("LISTA NUMERADA DE PARADAS", rx, 160);
+          ctx.fillText("PARADAS / USUARIOS EN ORDEN", rx, 160);
 
           const cardGap = 114;
           const cardH = 98;
@@ -2327,8 +2361,8 @@
 
             ctx.textAlign = "left";
             ctx.fillStyle = "#0B192C";
-            ctx.font = '800 19px "Outfit", system-ui, sans-serif';
-            drawTruncatedLine(ctx, formatStopDisplay(st), rx + 70, cy + 26, rw - 86);
+            ctx.font = '800 18px "Outfit", system-ui, sans-serif';
+            drawTruncatedLine(ctx, formatStopTitleAndRole(st), rx + 70, cy + 26, rw - 86);
 
             ctx.fillStyle = "#475569";
             ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -2339,7 +2373,7 @@
             drawTruncatedLine(ctx, formatPhoneDisplay(st.phone), rx + 70, cy + 76, rw - 86);
           });
         } else {
-          if (svcMode === "trayecto" && cardMode === "driver") {
+          if (svcMode === "express" && cardMode === "driver") {
             const avatarSvg = renderExecutiveAvatarSvg(data.passengerGender);
             const avImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(avatarSvg));
             if (avImg) {
@@ -2349,7 +2383,7 @@
             ctx.textBaseline = "middle";
             ctx.fillStyle = "#64748B";
             ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
-            ctx.fillText("PASAJERO EJECUTIVO", 276, 420);
+            ctx.fillText(groupLabel ? groupLabel.toUpperCase() : "PASAJERO EXPRESS", 276, 420);
             ctx.fillStyle = "#0B192C";
             ctx.font = '800 24px "Outfit", system-ui, sans-serif';
             drawTruncatedLine(ctx, passenger, 276, 452, 412);
@@ -2365,36 +2399,20 @@
 
           ctx.textAlign = "left";
           let rows;
-          if (svcMode === "ruta" && cardMode === "user") {
+          if (svcMode === "colectivo" && cardMode === "user") {
             const stop = stopInfo.stop;
             const recogida = stop.address || origin;
             rows = [
               { label: "CONDUCTOR", value: driver, mono: false },
               { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true },
-              { label: "RECOGIDA (PARADA " + (stopInfo.index + 1) + ")", value: recogida, mono: false },
+              { label: "PARADA " + (stopInfo.index + 1) + " · " + formatStopTitleAndRole(stop), value: recogida, mono: false },
               { label: "DESTINO", value: dest, mono: false },
               { label: "HORA DE RECOGIDA", value: pickup, mono: true },
             ];
-          } else if (svcMode === "normal") {
-            rows = cardMode === "driver"
-              ? [
-                  { label: "SERVICIO", value: "Despacho estándar", mono: false },
-                  { label: "TELÉFONO DEL USUARIO", value: passengerPhone, mono: true },
-                  { label: "ORIGEN", value: origin, mono: false },
-                  { label: "DESTINO", value: dest, mono: false },
-                  { label: "HORA DE RECOGIDA", value: pickup, mono: true },
-                ]
-              : [
-                  { label: "CONDUCTOR", value: driver, mono: false },
-                  { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true },
-                  { label: "ORIGEN", value: origin, mono: false },
-                  { label: "DESTINO", value: dest, mono: false },
-                  { label: "HORA DE RECOGIDA", value: pickup, mono: true },
-                ];
           } else {
             rows = cardMode === "driver"
               ? [
-                  { label: "PASAJERO", value: passengerRole ? passenger + " · " + passengerRole : passenger, mono: false },
+                  { label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: passengerRole ? passenger + " · " + passengerRole : passenger, mono: false },
                   { label: "TELÉFONO DEL USUARIO", value: passengerPhone, mono: true },
                   { label: "ORIGEN", value: origin, mono: false },
                   { label: "DESTINO", value: dest, mono: false },
@@ -2403,7 +2421,7 @@
               : [
                   { label: "CONDUCTOR", value: driver, mono: false },
                   { label: "TELÉFONO DEL CONDUCTOR", value: driverPhone, mono: true },
-                  { label: "ORIGEN", value: origin, mono: false },
+                  { label: "ORIGEN" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: origin, mono: false },
                   { label: "DESTINO", value: dest, mono: false },
                   { label: "HORA DE RECOGIDA", value: pickup, mono: true },
                 ];
@@ -2457,7 +2475,7 @@
           .toLowerCase()
           .replace(/[^a-z0-9-]+/g, "");
         let suffix = "";
-        if (svcMode === "ruta" && cardMode === "user") {
+        if (svcMode === "colectivo" && cardMode === "user") {
           const info = getSelectedStop(service, options && options.stopIndex);
           suffix = "-p" + (info.index + 1);
         }
@@ -2475,23 +2493,19 @@
         const opts = options && typeof options === "object" ? options : {};
         const cardMode = mode === "driver" ? "driver" : "user";
         const svcMode = normalizeServiceMode(data.serviceMode);
-        const stopInfo = svcMode === "ruta" ? getSelectedStop(data, opts.stopIndex) : null;
+        const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
         const text = cardMode === "driver"
           ? buildDriverMessage(data)
           : buildUserMessage(data, stopInfo ? stopInfo.index : undefined);
 
         const targetPhone = cardMode === "driver"
           ? data.driverPhone
-          : svcMode === "ruta"
+          : svcMode === "colectivo"
           ? (stopInfo.stop.phone || data.passengerPhone)
           : data.passengerPhone;
 
         const waHref = buildWaHref(targetPhone, text);
-        const shouldAttachCard = opts.forceTextOnly
-          ? false
-          : svcMode === "normal"
-          ? Boolean(opts.forceAttachCard || data.attachCardInNormal)
-          : true;
+        const shouldAttachCard = opts.forceTextOnly ? false : true;
 
         if (!shouldAttachCard) {
           openExternalSafe(waHref);
@@ -2502,7 +2516,7 @@
         const safePlate = String(data.plate || "placa")
           .toLowerCase()
           .replace(/[^a-z0-9-]+/g, "");
-        const suffix = svcMode === "ruta" && cardMode === "user" ? "-p" + (stopInfo.index + 1) : "";
+        const suffix = svcMode === "colectivo" && cardMode === "user" ? "-p" + (stopInfo.index + 1) : "";
         const fileName = "despacho-" + svcMode + "-" + cardMode + suffix + "-" + safePlate + ".png";
 
         try {
@@ -2945,7 +2959,7 @@
             (u) =>
               (String(u.origin || "").trim().length > 0 ||
                 String(u.destination || "").trim().length > 0 ||
-                (normalizeServiceMode(u.serviceMode) === "ruta" &&
+                (normalizeServiceMode(u.serviceMode) === "colectivo" &&
                   Array.isArray(u.routeStops) &&
                   u.routeStops.some((s) => String(s.address || "").trim() || String(s.fullName || "").trim()))) &&
               u.status !== "finalizado"
@@ -2975,18 +2989,17 @@
             const statusText = STATUS_LABELS[unit.status] || "Libre";
             const statusBadgeClass = STATUS_BADGE_CLASSES[unit.status] || STATUS_BADGE_CLASSES.libre;
             const svcMode = normalizeServiceMode(unit.serviceMode);
-            const stopCount = svcMode === "ruta" ? Math.max(2, Math.min(3, (unit.routeStops || []).length || 2)) : 0;
+            const stopCount = svcMode === "colectivo" ? Math.max(2, Math.min(3, (unit.routeStops || []).length || 2)) : 0;
+            const expressGroup = svcMode === "express" ? formatExpressGroupLabel(unit.passengerCount) : "";
             const modeTagHtml =
-              svcMode === "ruta"
-                ? '<span class="inline-flex shrink-0 items-center rounded-md border border-teal-300 bg-teal-50 px-1.5 py-0.5 text-[10px] font-extrabold text-[#0D9488] whitespace-nowrap">Ruta · ' + stopCount + " pax</span>"
-                : svcMode === "normal"
-                ? '<span class="inline-flex shrink-0 items-center rounded-md border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-600 whitespace-nowrap">Normal</span>'
-                : "";
+              svcMode === "colectivo"
+                ? '<span class="inline-flex shrink-0 items-center rounded-md border border-teal-300 bg-teal-50 px-1.5 py-0.5 text-[10px] font-extrabold text-[#0D9488] whitespace-nowrap">Colectivo · ' + stopCount + " pax</span>"
+                : '<span class="inline-flex shrink-0 items-center rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap">' + (expressGroup ? "Express · " + escapeHtml(unit.passengerCount) : "Express") + "</span>";
             const destText =
-              svcMode === "ruta" && unit.destination
-                ? "Ruta (" + stopCount + " pax) → " + unit.destination
+              svcMode === "colectivo" && unit.destination
+                ? (unit.origin ? unit.origin + " → " : "") + "Colectivo (" + stopCount + " usuarios) → " + unit.destination
                 : formatRouteSummary(unit.origin, unit.destination);
-            const hasRoute = Boolean(String(unit.origin || "").trim() || String(unit.destination || "").trim() || svcMode === "ruta");
+            const hasRoute = Boolean(String(unit.origin || "").trim() || String(unit.destination || "").trim() || svcMode === "colectivo");
             const destColor = hasRoute ? "text-[#0B192C]" : "text-[#0D9488]";
             const pickupText = String(unit.pickupTime || "").trim() || "—";
             const hoverBorder = isTaxi ? "hover:border-[#F59E0B]" : "hover:border-[#0D9488]";
@@ -3070,6 +3083,38 @@
         const pickupLabel = String(unit.pickupTime || "").trim() || "Ahora";
         modalMeta.textContent = (isTaxi ? "Taxi" : "Camioneta") + " · " + pickupLabel;
 
+        const buildDriverReadOnlyStopsHtml = (u) => {
+          const mode = normalizeServiceMode(u.serviceMode);
+          if (mode === "colectivo") {
+            return (
+              '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Origen</dt>' +
+              '<dd class="mt-0.5 font-display text-base font-bold text-[#0B192C]">' + escapeHtml(u.origin || "Por confirmar") + "</dd></div>" +
+              '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">Paradas / Usuarios (Colectivo)</dt><dd class="space-y-2">' +
+              getSelectedStop(u).stops
+                .map((st, idx) =>
+                  '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-start gap-2.5">' +
+                  '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
+                  '<div class="min-w-0 flex-1">' +
+                  '<p class="text-xs sm:text-sm font-extrabold text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopTitleAndRole(st)) + "</p>" +
+                  '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(st.address || "Dirección por confirmar") + "</p>" +
+                  (st.phone ? '<a href="tel:+' + escapeHtml(st.phone) + '" class="mt-0.5 inline-block font-mono-plate text-[11px] font-bold text-[#0D9488] underline">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</a>" : "") +
+                  "</div></div>"
+                )
+                .join("") +
+              "</dd></div>" +
+              '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Destino final</dt>' +
+              '<dd class="mt-0.5 font-display text-base font-bold text-[#0B192C]">' + escapeHtml(u.destination || "Por confirmar") + "</dd></div>"
+            );
+          }
+          const groupLabel = formatExpressGroupLabel(u.passengerCount);
+          return (
+            '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada (Express)</dt>' +
+            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(formatRouteSummary(u.origin, u.destination)) + "</dd>" +
+            (groupLabel ? '<dd class="mt-1 text-xs font-extrabold text-[#0D9488]">' + escapeHtml(groupLabel) + "</dd>" : "") +
+            "</div>"
+          );
+        };
+
         // MODO CONDUCTOR — TAXI (2 botones grandes: Marcar en ruta / Finalizar)
         if (!isOperator() && isTaxi) {
           modalTitle.textContent = "Servicio asignado";
@@ -3079,22 +3124,12 @@
             '<div class="py-3.5 flex items-center justify-between gap-4">' +
             '<dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Estado</dt>' +
             '<dd><span class="inline-flex rounded-lg px-2.5 py-1 text-xs font-extrabold ' + STATUS_BADGE_CLASSES[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</span></dd></div>" +
+            '<div class="py-3.5 flex items-center justify-between gap-4">' +
+            '<dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Modalidad</dt>' +
+            '<dd class="text-xs font-extrabold uppercase tracking-wide text-[#0D9488]">' + (normalizeServiceMode(unit.serviceMode) === "colectivo" ? "Colectivo" : "Express") + "</dd></div>" +
             '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Conductor</dt>' +
             '<dd class="mt-1 font-display text-lg font-bold text-[#0B192C]">' + escapeHtml(unit.driver) + "</dd></div>" +
-            '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada</dt>' +
-            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(formatRouteSummary(unit.origin, unit.destination)) + "</dd></div>" +
-            (normalizeServiceMode(unit.serviceMode) === "ruta"
-              ? '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">Paradas del recorrido</dt><dd class="space-y-1.5">' +
-                getSelectedStop(unit).stops
-                  .map((st, idx) =>
-                    '<div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#0B192C]">' +
-                    (idx + 1) + ". " + escapeHtml(formatStopDisplay(st)) + " — " + escapeHtml(st.address || "Dirección por confirmar") +
-                    (st.phone ? ' · <a href="tel:+' + escapeHtml(st.phone) + '" class="font-mono-plate text-[#0D9488] underline">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</a>" : "") +
-                    "</div>"
-                  )
-                  .join("") +
-                "</dd></div>"
-              : "") +
+            buildDriverReadOnlyStopsHtml(unit) +
             '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Hora de recogida</dt>' +
             '<dd class="font-mono-plate text-sm font-bold text-[#0B192C] tabular-nums">' + escapeHtml(unit.pickupTime || "Ahora") + "</dd></div>" +
             (unit.note
@@ -3124,22 +3159,12 @@
             '<div class="py-3.5 flex items-center justify-between gap-4">' +
             '<dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Estado</dt>' +
             '<dd><span class="inline-flex rounded-lg px-2.5 py-1 text-xs font-extrabold ' + STATUS_BADGE_CLASSES[unit.status] + '">' + escapeHtml(STATUS_LABELS[unit.status]) + "</span></dd></div>" +
+            '<div class="py-3.5 flex items-center justify-between gap-4">' +
+            '<dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Modalidad</dt>' +
+            '<dd class="text-xs font-extrabold uppercase tracking-wide text-[#0D9488]">' + (normalizeServiceMode(unit.serviceMode) === "colectivo" ? "Colectivo" : "Express") + "</dd></div>" +
             '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Conductor asignado</dt>' +
             '<dd class="mt-1 font-display text-lg font-bold text-[#0B192C]">' + escapeHtml(unit.driver) + "</dd></div>" +
-            '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada</dt>' +
-            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(formatRouteSummary(unit.origin, unit.destination)) + "</dd></div>" +
-            (normalizeServiceMode(unit.serviceMode) === "ruta"
-              ? '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">Paradas del recorrido</dt><dd class="space-y-1.5">' +
-                getSelectedStop(unit).stops
-                  .map((st, idx) =>
-                    '<div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#0B192C]">' +
-                    (idx + 1) + ". " + escapeHtml(formatStopDisplay(st)) + " — " + escapeHtml(st.address || "Dirección por confirmar") +
-                    (st.phone ? ' · <a href="tel:+' + escapeHtml(st.phone) + '" class="font-mono-plate text-[#0D9488] underline">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</a>" : "") +
-                    "</div>"
-                  )
-                  .join("") +
-                "</dd></div>"
-              : "") +
+            buildDriverReadOnlyStopsHtml(unit) +
             '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Hora de recogida</dt>' +
             '<dd class="font-mono-plate text-sm font-bold text-[#0B192C] tabular-nums">' + escapeHtml(unit.pickupTime || "Ahora") + "</dd></div>" +
             (unit.note
@@ -3190,8 +3215,30 @@
           );
         }).join("");
 
+        const keyPointsDatalist = KEY_POINTS.map((kp) =>
+          '<option value="' + escapeHtml(kp.label) + '">' + escapeHtml(kp.category) + "</option>"
+        ).join("");
+
+        const buildQuickPointChips = (targetAttr) =>
+          KEY_POINTS.map((kp) => {
+            const badgeCls =
+              kp.category === "Hotel"
+                ? "border-amber-200 bg-amber-50 text-amber-900 hover:border-[#F59E0B]"
+                : kp.category === "Restaurante"
+                ? "border-orange-200 bg-orange-50 text-orange-900 hover:border-orange-400"
+                : kp.category === "Sede empresa" || kp.category === "Sede"
+                ? "border-teal-200 bg-teal-50 text-teal-900 hover:border-[#0D9488]"
+                : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#0B192C]";
+            return (
+              '<button type="button" ' + targetAttr + '="' + escapeHtml(kp.label) + '" ' +
+              'class="kp-chip min-h-[28px] rounded-md border px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ' + badgeCls + '">' +
+              escapeHtml(kp.short) + "</button>"
+            );
+          }).join("");
+
         modalBody.innerHTML =
           '<form id="dispatch-form" class="flex flex-1 flex-col overflow-hidden">' +
+          '<datalist id="key-points-dl">' + keyPointsDatalist + "</datalist>" +
           '<div class="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-4">' +
           // Estado
           '<div><span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Estado actual</span>' +
@@ -3200,11 +3247,13 @@
           '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">En ruta</button>' +
           '<button type="button" data-set-status="finalizado" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">Finalizado</button>' +
           "</div></div>" +
-          // Modalidad de servicio (3 opciones: Trayecto / Recorrido / Ruta / Servicio normal)
-          '<div><span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Modalidad de despacho</span>' +
-          '<div id="d-service-modes" class="mt-1.5 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1">' +
+          // Modalidad de servicio (obligatoria: Express / Colectivo)
+          '<div><span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Modalidad de servicio <span class="text-[#0D9488]">(obligatoria)</span></span>' +
+          '<div id="d-service-modes" class="mt-1.5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5">' +
           SERVICE_MODES.map((m) =>
-            '<button type="button" data-pick-svc-mode="' + m.key + '" class="svc-mode-btn min-h-[38px] rounded-lg px-2 py-1 text-[11px] sm:text-xs font-extrabold transition-colors cursor-pointer leading-tight">' + escapeHtml(m.label) + "</button>"
+            '<button type="button" data-pick-svc-mode="' + m.key + '" class="svc-mode-btn min-h-[50px] rounded-lg px-3 py-1.5 text-left transition-colors cursor-pointer">' +
+            '<span class="block text-xs sm:text-sm font-extrabold leading-tight">' + escapeHtml(m.label) + "</span>" +
+            '<span class="block text-[10px] font-medium opacity-80 leading-tight mt-0.5">' + escapeHtml(m.hint) + "</span></button>"
           ).join("") +
           "</div></div>" +
           // Chips rápidos SOLO con la placa desde driversDB (autocompleta conductor, teléfono, móvil y tipo)
@@ -3235,30 +3284,40 @@
           '<div><label for="d-mobile-number" class="block text-xs font-bold uppercase tracking-wide text-slate-600">N.º móvil</label>' +
           '<input id="d-mobile-number" type="text" value="' + escapeHtml(unit.mobileNumber || "") + '" placeholder="Ej: M-101" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono-plate font-bold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
-          // Atajos rápidos de un toque + Campos separados Origen y Destino
-          '<div><div class="flex items-center justify-between gap-2 mb-1.5">' +
-          '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Atajos rápidos de ruta</span>' +
+          // Origen y Destino con puntos clave, hoteles, restaurante y autocompletado + texto libre
+          '<div class="space-y-3">' +
+          '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
+          '<div class="space-y-1.5"><label for="d-origin" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Origen (punto clave o dirección libre)</label>' +
+          '<input id="d-origin" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Bahía Bomberos, Hotel Sonesta o dirección…" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+          '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' + buildQuickPointChips("data-pick-origin") + "</div></div>" +
+          '<div class="space-y-1.5"><label for="d-dest" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Destino (punto clave o dirección libre)</label>' +
+          '<input id="d-dest" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Campo Payón, Natura, El Republicano…" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+          '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' + buildQuickPointChips("data-pick-dest") + "</div></div>" +
+          "</div>" +
+          '<details class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">' +
+          '<summary class="flex items-center justify-between gap-2 cursor-pointer text-xs font-bold text-[#0B192C] select-none">' +
+          '<span>Atajos rápidos de ruta completa</span>' +
           '<button id="btn-clear-dest" type="button" class="text-xs font-bold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer">Dejar Disponible</button>' +
-          "</div>" +
-          '<div class="flex flex-col gap-1.5">' + quickDestButtons +
-          '<button type="button" data-pick-preset="__otro__" class="dest-btn min-h-[40px] w-full rounded-xl border border-dashed px-3.5 py-2 text-left text-xs sm:text-sm font-bold transition-colors cursor-pointer">Otro (editable)</button>' +
-          "</div>" +
-          '<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">' +
-          '<div><label for="d-origin" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Origen</label>' +
-          '<input id="d-origin" type="text" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Torre Espinosa" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
-          '<div><label for="d-dest" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Destino</label>' +
-          '<input id="d-dest" type="text" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Aeropuerto Palonegro" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
-          "</div></div>" +
+          "</summary>" +
+          '<div class="mt-2 flex flex-col gap-1.5">' + quickDestButtons +
+          '<button type="button" data-pick-preset="__otro__" class="dest-btn min-h-[38px] w-full rounded-xl border border-dashed px-3.5 py-1.5 text-left text-xs font-bold transition-colors cursor-pointer">Otro hotel o dirección puntual (editable)</button>' +
+          "</div></details></div>" +
           // Hora de recogida
           '<div><label for="d-time" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Hora de recogida</label>' +
           '<div class="mt-1.5 flex flex-wrap gap-1.5">' + quickTimeButtons + "</div>" +
           '<input id="d-time" type="text" value="' + escapeHtml(unit.pickupTime || "Ahora") + '" placeholder="Ej: Ahora o 06:30" class="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
-          // Bloque Trayecto: Datos ejecutivos del pasajero + buscador rápido en staffDB
-          '<div id="d-single-passenger-block" class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">' +
-          '<div class="flex items-center justify-between gap-2">' +
-          '<span class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Datos del pasajero / usuario</span>' +
+          // Bloque Express: 1 pasajero o grupo que viaja junto en el mismo trayecto A -> B
+          '<div id="d-single-passenger-block" class="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-3">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<span class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Pasajero o grupo · Express</span>' +
           '<span class="text-[10px] font-bold text-[#0D9488]">Autocompletar desde Personal</span>' +
           "</div>" +
+          '<div><span class="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Ocupación del mismo trayecto</span>' +
+          '<div id="d-group-chips" class="mt-1.5 flex flex-wrap gap-1.5">' +
+          EXPRESS_GROUP_OPTIONS.map((opt) =>
+            '<button type="button" data-pick-group="' + opt.key + '" class="group-chip min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap">' + escapeHtml(opt.label) + "</button>"
+          ).join("") +
+          "</div></div>" +
           '<div class="relative">' +
           '<input id="d-staff-search" type="search" placeholder="Buscar funcionario Petrosantander (nombre, cargo o correo)…" autocomplete="off" class="block min-h-[40px] w-full rounded-xl border border-teal-300 bg-white px-3.5 py-1.5 text-xs sm:text-sm text-[#0B192C] focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 focus:outline-none" />' +
           '<div id="d-staff-results" class="hidden mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100"></div>' +
@@ -3282,22 +3341,17 @@
           '<div><label for="d-passenger-role" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Cargo / área</label>' +
           '<input id="d-passenger-role" type="text" value="' + escapeHtml(unit.passengerRole || "") + '" placeholder="Ej: Geólogo, Interventor" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div></div>" +
-          // Bloque Recorrido / Ruta: 2 a 3 paradas dinámicas con selector staffDB
+          // Bloque Colectivo: 2 a 3 bloques de usuario con nombre/cargo arriba y dirección exacta abajo
           '<div id="d-ruta-stops-block" class="hidden rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 space-y-3">' +
           '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<span id="d-stops-heading" class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Paradas del recorrido (2/3)</span>' +
-          '<button id="btn-add-stop" type="button" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#0D9488] px-3 py-1 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">+ Agregar parada</button>' +
+          '<span id="d-stops-heading" class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Usuarios del Colectivo (2/3)</span>' +
+          '<button id="btn-add-stop" type="button" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#0D9488] px-3 py-1 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">+ Agregar usuario</button>' +
           "</div>" +
-          '<p class="text-[11px] font-medium text-slate-600">Entre 2 y 3 pasajeros. Marca «Usuario WA» en la parada que recibirá la confirmación.</p>' +
+          '<p class="text-[11px] font-medium text-slate-600">De 2 a 3 usuarios por ruta. Cada bloque muestra arriba nombre/cargo y debajo la dirección exacta. Marca «Usuario WA» para elegir a quién enviar la confirmación.</p>' +
           '<div id="d-route-stops-list" class="space-y-2.5"></div>' +
           "</div>" +
-          // Bloque Servicio normal: opción para adjuntar tarjeta PNG
-          '<div id="d-normal-block" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3.5">' +
-          '<label class="flex items-start gap-2.5 cursor-pointer select-none">' +
-          '<input id="d-normal-attach-card" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0D9488] focus:ring-[#0D9488]"' + (unit.attachCardInNormal ? " checked" : "") + " />" +
-          '<span><span class="block text-xs font-extrabold text-[#0B192C]">Adjuntar tarjeta PNG en WhatsApp</span>' +
-          '<span class="block text-[11px] text-slate-500">Desactivado por defecto para envío rápido con texto limpio.</span></span>' +
-          "</label></div>" +
+          // Compatibilidad oculta (ya no hay modo "normal" separado)
+          '<div id="d-normal-block" class="hidden"><input id="d-normal-attach-card" type="checkbox" class="hidden" /></div>' +
           // Teléfono usuario (Trayecto / Normal) y Observación compartida
           '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
           '<div id="d-user-phone-wrap"><label for="d-user-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Teléfono / WhatsApp usuario</label>' +
@@ -3367,11 +3421,12 @@
         let selectedServiceMode = normalizeServiceMode(unit.serviceMode);
         let selectedTitle = unit.passengerTitle && unit.passengerTitle !== "Ninguno" ? unit.passengerTitle : "";
         let selectedGender = normalizePassengerGender(unit.passengerGender);
+        let selectedPassengerCount = normalizePassengerCount(unit.passengerCount);
         let draftStops = normalizeRouteStops(unit.routeStops, unit);
         let selectedStopIdx = Math.max(0, Math.min(draftStops.length - 1, Number.isInteger(unit.selectedStopIndex) ? unit.selectedStopIndex : 0));
 
         function getActiveUserPhone() {
-          if (selectedServiceMode === "ruta") {
+          if (selectedServiceMode === "colectivo") {
             const st = draftStops[selectedStopIdx] || draftStops[0];
             return st ? normalizePhoneColombia(st.phone) : "";
           }
@@ -3396,6 +3451,7 @@
             passengerName: elPassName.value.trim(),
             passengerRole: elPassRole.value.trim(),
             passengerGender: selectedGender,
+            passengerCount: selectedPassengerCount,
             passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
             serviceMode: selectedServiceMode,
             routeStops: cleanStops,
@@ -3408,48 +3464,77 @@
 
         function renderRouteStopsEditor() {
           if (!elStopsList) return;
-          elStopsHeading.textContent = "Paradas del recorrido (" + draftStops.length + "/3)";
+          elStopsHeading.textContent = "Usuarios del Colectivo (" + draftStops.length + "/3)";
           if (elBtnAddStop) {
             elBtnAddStop.disabled = draftStops.length >= 3;
             elBtnAddStop.classList.toggle("hidden", draftStops.length >= 3);
           }
           const canRemove = draftStops.length > 2;
+          const quickPointOptionsHtml = (selectedAddr) =>
+            '<option value="">Elegir punto clave, hotel o restaurante…</option>' +
+            KEY_POINTS.map((kp) =>
+              '<option value="' + escapeHtml(kp.label) + '"' + (selectedAddr === kp.label ? " selected" : "") + ">" +
+              escapeHtml(kp.label) + " (" + escapeHtml(kp.category) + ")</option>"
+            ).join("");
+
           elStopsList.innerHTML = draftStops
             .map((st, idx) => {
               const isSelected = idx === selectedStopIdx;
               const titleVal = st.title && st.title !== "Ninguno" ? st.title : "Ninguno";
+              const topSummary = formatStopTitleAndRole(st);
+              const addrSummary = st.address || "Sin dirección asignada";
               return (
                 '<div data-stop-card="' + idx + '" class="rounded-xl border-2 p-3 bg-white space-y-2.5 ' + (isSelected ? "border-[#0D9488]" : "border-slate-200") + '">' +
-                '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                '<div class="flex items-center gap-2">' +
-                '<span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
-                '<span class="text-xs font-extrabold text-[#0B192C]">Parada ' + (idx + 1) + "</span>" +
-                "</div>" +
-                '<div class="flex items-center gap-1.5">' +
+                // Cabecera de bloque: resumen visual nombre/cargo arriba y dirección abajo
+                '<div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-slate-100">' +
+                '<div class="flex items-start gap-2 min-w-0 flex-1">' +
+                '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
+                '<div class="min-w-0">' +
+                '<p data-stop-summary-top="' + idx + '" class="text-xs sm:text-sm font-extrabold text-[#0B192C] leading-tight truncate">' + escapeHtml(topSummary) + "</p>" +
+                '<p data-stop-summary-addr="' + idx + '" class="text-[11px] font-semibold text-slate-500 leading-snug truncate">' + escapeHtml(addrSummary) + "</p>" +
+                "</div></div>" +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
                 '<button type="button" data-select-stop="' + idx + '" class="min-h-[30px] rounded-lg border px-2.5 py-0.5 text-[11px] font-extrabold cursor-pointer whitespace-nowrap ' +
                 (isSelected ? "border-[#0D9488] bg-[#0D9488] text-white" : "border-slate-300 bg-slate-50 text-slate-600 hover:border-[#0D9488]") +
-                '">' + (isSelected ? "Usuario WA ✓" : "Marcar Usuario WA") + "</button>" +
+                '">' + (isSelected ? "Usuario WA ✓" : "Usuario WA") + "</button>" +
                 (canRemove
                   ? '<button type="button" data-remove-stop="' + idx + '" class="min-h-[30px] rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer">Quitar</button>'
                   : "") +
                 "</div></div>" +
+                // Buscador en Base Usuarios Petrosantander
                 '<div class="relative">' +
                 '<input type="search" data-stop-search="' + idx + '" placeholder="Buscar en Base Usuarios Petrosantander…" autocomplete="off" class="block min-h-[36px] w-full rounded-lg border border-teal-200 bg-teal-50/40 px-3 py-1 text-xs text-[#0B192C] focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
                 '<div data-stop-results="' + idx + '" class="hidden mt-1 max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm divide-y divide-slate-100"></div>' +
                 "</div>" +
-                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[110px_1fr]">' +
+                // Fila superior: Título + Nombre + Cargo
+                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[98px_1fr_1fr]">' +
                 '<select data-stop-field="title" data-stop-idx="' + idx + '" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
                 PASSENGER_TITLES.map((t) => '<option value="' + escapeHtml(t) + '"' + (titleVal === t ? " selected" : "") + ">" + escapeHtml(t) + "</option>").join("") +
                 "</select>" +
                 '<input type="text" data-stop-field="fullName" data-stop-idx="' + idx + '" value="' + escapeHtml(st.fullName || "") + '" placeholder="Nombre del pasajero" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+                '<input type="text" data-stop-field="role" data-stop-idx="' + idx + '" value="' + escapeHtml(st.role || "") + '" placeholder="Cargo / área (ej. Geólogo)" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
                 "</div>" +
-                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">' +
-                '<input type="text" data-stop-field="address" data-stop-idx="' + idx + '" value="' + escapeHtml(st.address || "") + '" placeholder="Dirección de recogida" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
-                '<input type="tel" inputmode="tel" data-stop-field="phone" data-stop-idx="' + idx + '" value="' + escapeHtml(st.phone || "") + '" placeholder="Teléfono opcional (Ej: 310...)" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-mono-plate text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
-                "</div></div>"
+                // Fila inferior: Dirección exacta (con selector rápido de puntos clave/hoteles + texto libre) y teléfono
+                '<div class="space-y-1.5">' +
+                '<select data-stop-quick-point="' + idx + '" class="block min-h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 focus:border-[#0D9488] focus:bg-white focus:outline-none">' +
+                quickPointOptionsHtml(st.address || "") +
+                "</select>" +
+                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_160px]">' +
+                '<input type="text" list="key-points-dl" data-stop-field="address" data-stop-idx="' + idx + '" value="' + escapeHtml(st.address || "") + '" placeholder="Dirección exacta, hotel o punto de recogida" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+                '<input type="tel" inputmode="tel" data-stop-field="phone" data-stop-idx="' + idx + '" value="' + escapeHtml(st.phone || "") + '" placeholder="Tel. opcional" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-mono-plate text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
+                "</div></div></div>"
               );
             })
             .join("");
+
+          const updateStopSummaryDom = (idx) => {
+            const st = draftStops[idx];
+            if (!st) return;
+            const topEl = elStopsList.querySelector('[data-stop-summary-top="' + idx + '"]');
+            const addrEl = elStopsList.querySelector('[data-stop-summary-addr="' + idx + '"]');
+            if (topEl) topEl.textContent = formatStopTitleAndRole(st);
+            if (addrEl) addrEl.textContent = st.address || "Sin dirección asignada";
+          };
 
           elStopsList.querySelectorAll("[data-select-stop]").forEach((btn) => {
             btn.onclick = () => {
@@ -3470,6 +3555,18 @@
             };
           });
 
+          elStopsList.querySelectorAll("[data-stop-quick-point]").forEach((sel) => {
+            sel.onchange = () => {
+              const i = Number(sel.getAttribute("data-stop-quick-point"));
+              if (!draftStops[i] || !sel.value) return;
+              draftStops[i].address = sel.value;
+              const addrInput = elStopsList.querySelector('[data-stop-field="address"][data-stop-idx="' + i + '"]');
+              if (addrInput) addrInput.value = sel.value;
+              updateStopSummaryDom(i);
+              syncModalUI();
+            };
+          });
+
           elStopsList.querySelectorAll("[data-stop-field]").forEach((el) => {
             const evt = el.tagName === "SELECT" ? "change" : "input";
             el.addEventListener(evt, () => {
@@ -3483,6 +3580,7 @@
               } else {
                 draftStops[i][field] = el.value;
               }
+              updateStopSummaryDom(i);
               syncModalUI();
             });
           });
@@ -3571,17 +3669,26 @@
           modalBody.querySelectorAll(".svc-mode-btn").forEach((b) => {
             const active = b.getAttribute("data-pick-svc-mode") === selectedServiceMode;
             b.className =
-              "svc-mode-btn min-h-[38px] rounded-lg px-2 py-1 text-[11px] sm:text-xs font-extrabold transition-colors cursor-pointer leading-tight " +
-              (active ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+              "svc-mode-btn min-h-[50px] rounded-lg px-3 py-1.5 text-left transition-colors cursor-pointer " +
+              (active ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:bg-white/70 hover:text-[#0B192C]");
           });
 
-          const isRuta = selectedServiceMode === "ruta";
-          const isNormal = selectedServiceMode === "normal";
-          if (elSingleBlock) elSingleBlock.classList.toggle("hidden", isRuta || isNormal);
-          if (elRutaBlock) elRutaBlock.classList.toggle("hidden", !isRuta);
-          if (elNormalBlock) elNormalBlock.classList.toggle("hidden", !isNormal);
-          if (elUserPhoneWrap) elUserPhoneWrap.classList.toggle("hidden", isRuta);
-          if (elNoteWrap) elNoteWrap.className = isRuta ? "sm:col-span-2" : "";
+          const isColectivo = selectedServiceMode === "colectivo";
+          if (elSingleBlock) elSingleBlock.classList.toggle("hidden", isColectivo);
+          if (elRutaBlock) elRutaBlock.classList.toggle("hidden", !isColectivo);
+          if (elNormalBlock) elNormalBlock.classList.add("hidden");
+          if (elUserPhoneWrap) elUserPhoneWrap.classList.toggle("hidden", isColectivo);
+          if (elNoteWrap) elNoteWrap.className = isColectivo ? "sm:col-span-2" : "";
+
+          modalBody.querySelectorAll(".group-chip").forEach((b) => {
+            const val = b.getAttribute("data-pick-group");
+            const active = val === selectedPassengerCount;
+            b.className =
+              "group-chip min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap " +
+              (active
+                ? "border-[#F59E0B] bg-[#F59E0B] text-[#0B192C]"
+                : "border-slate-300 bg-white text-slate-700 hover:border-[#F59E0B]");
+          });
 
           modalBody.querySelectorAll(".title-chip").forEach((b) => {
             const val = b.getAttribute("data-pick-title");
@@ -3608,13 +3715,13 @@
             const active = val === activePresetLabel;
             const isOtro = val === "__otro__";
             b.className =
-              "dest-btn min-h-[40px] w-full rounded-xl border px-3.5 py-2 text-left text-xs sm:text-sm leading-snug transition-colors cursor-pointer " +
+              "dest-btn min-h-[38px] w-full rounded-xl border px-3.5 py-1.5 text-left text-xs leading-snug transition-colors cursor-pointer " +
               (isOtro ? "font-bold " : "font-semibold ") +
               (active
                 ? "border-[#0B192C] bg-[#0B192C] text-white"
                 : isOtro
                 ? "border-dashed border-slate-400 bg-white text-slate-700 hover:border-[#0B192C]"
-                : "border-slate-200 bg-slate-50 text-[#0B192C] hover:border-slate-400 hover:bg-slate-100");
+                : "border-slate-200 bg-white text-[#0B192C] hover:border-slate-400 hover:bg-slate-100");
           });
 
           const timeVal = elTime.value.trim();
@@ -3628,10 +3735,14 @@
           });
 
           const draft = getDraftPayload();
-          const modeLabel = isRuta ? "Ruta (" + draft.routeStops.length + " pax)" : isNormal ? "Normal" : "Trayecto";
+          const modeLabel = isColectivo
+            ? "Colectivo (" + draft.routeStops.length + " pax)"
+            : draft.passengerCount !== "1"
+            ? "Express (" + draft.passengerCount + " pax)"
+            : "Express";
           modalMeta.textContent = (selectedVehicleType === "taxi" ? "Taxi" : "Camioneta") + " · " + modeLabel + " · " + (draft.pickupTime || "Ahora");
 
-          elWaUser.textContent = isRuta ? "Enviar a Parada " + (selectedStopIdx + 1) : "Enviar a Usuario";
+          elWaUser.textContent = isColectivo ? "Enviar a Parada " + (selectedStopIdx + 1) : "Enviar a Usuario";
 
           const dCall = buildCallHref(draft.driverPhone);
           elCallDriver.href = dCall || "#";
@@ -3663,6 +3774,7 @@
                   passengerName: payload.passengerName,
                   passengerRole: payload.passengerRole,
                   passengerGender: payload.passengerGender,
+                  passengerCount: payload.passengerCount,
                   passengerPhone: payload.passengerPhone,
                   serviceMode: payload.serviceMode,
                   routeStops: payload.routeStops,
@@ -3679,10 +3791,32 @@
         modalBody.querySelectorAll(".svc-mode-btn").forEach((btn) => {
           btn.onclick = () => {
             selectedServiceMode = normalizeServiceMode(btn.getAttribute("data-pick-svc-mode"));
-            if (selectedServiceMode === "ruta") {
+            if (selectedServiceMode === "colectivo") {
               draftStops = normalizeRouteStops(draftStops, getDraftPayload());
               renderRouteStopsEditor();
             }
+            syncModalUI();
+          };
+        });
+        modalBody.querySelectorAll(".group-chip").forEach((btn) => {
+          btn.onclick = () => {
+            selectedPassengerCount = normalizePassengerCount(btn.getAttribute("data-pick-group"));
+            syncModalUI();
+          };
+        });
+        modalBody.querySelectorAll("[data-pick-origin]").forEach((btn) => {
+          btn.onclick = () => {
+            elOrigin.value = btn.getAttribute("data-pick-origin") || "";
+            if (draftStatus === "libre") draftStatus = "en_ruta";
+            syncPresetSelectionFromInputs();
+            syncModalUI();
+          };
+        });
+        modalBody.querySelectorAll("[data-pick-dest]").forEach((btn) => {
+          btn.onclick = () => {
+            elDest.value = btn.getAttribute("data-pick-dest") || "";
+            if (draftStatus === "libre") draftStatus = "en_ruta";
+            syncPresetSelectionFromInputs();
             syncModalUI();
           };
         });
@@ -3856,14 +3990,11 @@
         elWaDriver.onclick = async () => {
           persistDraftSilently();
           const payload = getDraftPayload();
-          const willAttach = payload.serviceMode !== "normal" || Boolean(payload.attachCardInNormal);
           elWaDriver.disabled = true;
           const prev = elWaDriver.textContent;
-          elWaDriver.textContent = willAttach ? "Generando…" : "Abriendo…";
+          elWaDriver.textContent = "Generando…";
           try {
-            await shareDispatchCard(payload, "driver", {
-              forceAttachCard: payload.serviceMode === "normal" ? payload.attachCardInNormal : undefined,
-            });
+            await shareDispatchCard(payload, "driver");
           } finally {
             elWaDriver.disabled = false;
             elWaDriver.textContent = prev;
@@ -3873,14 +4004,12 @@
         elWaUser.onclick = async () => {
           persistDraftSilently();
           const payload = getDraftPayload();
-          const willAttach = payload.serviceMode !== "normal" || Boolean(payload.attachCardInNormal);
           elWaUser.disabled = true;
           const prev = elWaUser.textContent;
-          elWaUser.textContent = willAttach ? "Generando…" : "Abriendo…";
+          elWaUser.textContent = "Generando…";
           try {
             await shareDispatchCard(payload, "user", {
-              stopIndex: payload.serviceMode === "ruta" ? selectedStopIdx : undefined,
-              forceAttachCard: payload.serviceMode === "normal" ? payload.attachCardInNormal : undefined,
+              stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
             });
           } finally {
             elWaUser.disabled = false;
@@ -3899,8 +4028,8 @@
           const raw = getActiveUserPhone();
           if (!buildCallHref(raw)) {
             e.preventDefault();
-            showToast(selectedServiceMode === "ruta" ? "Ingresa el teléfono de la Parada " + (selectedStopIdx + 1) : "Ingresa el WhatsApp/teléfono del usuario");
-            if (selectedServiceMode !== "ruta") elUserPhone.focus();
+            showToast(selectedServiceMode === "colectivo" ? "Ingresa el teléfono de la Parada " + (selectedStopIdx + 1) : "Ingresa el WhatsApp/teléfono del usuario");
+            if (selectedServiceMode !== "colectivo") elUserPhone.focus();
           }
         });
 
@@ -3927,10 +4056,7 @@
                 if (typeof extra.selectedStopIndex === "number") {
                   selectedStopIdx = Math.max(0, Math.min(draftStops.length - 1, extra.selectedStopIndex));
                 }
-                if (typeof extra.attachCardInNormal === "boolean" && elNormalAttach) {
-                  elNormalAttach.checked = extra.attachCardInNormal;
-                }
-                if (selectedServiceMode === "ruta") renderRouteStopsEditor();
+                if (selectedServiceMode === "colectivo") renderRouteStopsEditor();
               }
               syncModalUI();
             },
@@ -3968,7 +4094,7 @@
           const payload = getDraftPayload();
           const cleanOrigin = elOrigin.value.trim();
           const cleanDest = elDest.value.trim();
-          const hasRoute = cleanOrigin.length > 0 || cleanDest.length > 0 || (selectedServiceMode === "ruta" && draftStops.some((s) => s.address || s.fullName));
+          const hasRoute = cleanOrigin.length > 0 || cleanDest.length > 0 || (selectedServiceMode === "colectivo" && draftStops.some((s) => s.address || s.fullName));
           const finalStatus = !hasRoute && draftStatus === "en_ruta" ? "libre" : draftStatus;
           state.units = state.units.map((u) =>
             u.id === unit.id
@@ -3984,6 +4110,7 @@
                   passengerName: payload.passengerName,
                   passengerRole: payload.passengerRole,
                   passengerGender: selectedGender,
+                  passengerCount: payload.passengerCount,
                   passengerPhone: payload.passengerPhone,
                   serviceMode: payload.serviceMode,
                   routeStops: payload.routeStops,
@@ -4011,12 +4138,13 @@
         openModal("dispatch-modal");
       }
 
-      // Modal interactivo de vista previa dinámica (modo Usuario / Conductor) + paradas de Ruta + Servicio normal
+      // Modal interactivo de vista previa dinámica (modo Usuario / Conductor) + Express / Colectivo
       function openCardPreviewModal(unitId, initialDraft, hooks) {
         let previewMode = "user";
         const svcMode = normalizeServiceMode(initialDraft && initialDraft.serviceMode);
         let draft = Object.assign({}, initialDraft, {
           serviceMode: svcMode,
+          passengerCount: normalizePassengerCount(initialDraft && initialDraft.passengerCount),
           passengerGender: normalizePassengerGender(initialDraft && initialDraft.passengerGender),
           routeStops: normalizeRouteStops(initialDraft && initialDraft.routeStops, initialDraft),
           selectedStopIndex: Number.isInteger(initialDraft && initialDraft.selectedStopIndex)
@@ -4052,15 +4180,14 @@
         const elSendUser = document.getElementById("cp-send-user");
 
         function getActiveTargetPhone() {
-          if (svcMode === "ruta") {
-            if (previewMode === "driver") return draft.driverPhone;
+          if (svcMode === "colectivo") {
             return draft.driverPhone;
           }
           return previewMode === "driver" ? draft.passengerPhone : draft.driverPhone;
         }
 
         function getOtherTargetPhone() {
-          if (svcMode === "ruta") {
+          if (svcMode === "colectivo") {
             const st = draft.routeStops[draft.selectedStopIndex] || draft.routeStops[0];
             return st ? st.phone : "";
           }
@@ -4073,6 +4200,7 @@
               ? Object.assign({}, u, {
                   driverPhone: draft.driverPhone,
                   passengerPhone: draft.passengerPhone,
+                  passengerCount: draft.passengerCount,
                   passengerGender: draft.passengerGender,
                   routeStops: draft.routeStops,
                   selectedStopIndex: draft.selectedStopIndex,
@@ -4091,15 +4219,15 @@
         }
 
         function syncPhoneInputsForMode() {
-          if (svcMode === "ruta") {
+          if (svcMode === "colectivo") {
             const stopNum = draft.selectedStopIndex + 1;
             const st = draft.routeStops[draft.selectedStopIndex] || draft.routeStops[0];
             elActiveLabel.textContent = previewMode === "driver"
-              ? "Teléfono del conductor (destino de ruta)"
+              ? "Teléfono del conductor (Colectivo)"
               : "Teléfono del conductor (para Parada " + stopNum + ")";
             elActivePh.value = draft.driverPhone || "";
             elActivePh.placeholder = "Ej: 3101234567";
-            elOtherSummary.textContent = "Editar teléfono de Parada " + stopNum + " (" + formatStopDisplay(st) + ")";
+            elOtherSummary.textContent = "Editar teléfono de Parada " + stopNum + " (" + formatStopTitleAndRole(st) + ")";
             elOtherPh.value = st ? st.phone || "" : "";
             elOtherPh.placeholder = "Ej: 3209876543";
           } else if (previewMode === "driver") {
@@ -4128,9 +4256,9 @@
             "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
             (isDriverMode ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
 
-          // Avatar género solo aplica en Trayecto + Conductor
+          // Avatar género solo aplica en Express + Conductor
           if (elGenderBar) {
-            elGenderBar.classList.toggle("hidden", !(svcMode === "trayecto" && isDriverMode));
+            elGenderBar.classList.toggle("hidden", !(svcMode === "express" && isDriverMode));
             elGenderBar.querySelectorAll(".cp-gender-chip").forEach((b) => {
               const active = b.getAttribute("data-cp-gender") === draft.passengerGender;
               b.className =
@@ -4141,9 +4269,9 @@
             });
           }
 
-          // Selector de parada solo aplica en Recorrido / Ruta + Usuario
+          // Selector de parada solo aplica en Colectivo + Usuario
           if (elStopBar && elStopChips) {
-            elStopBar.classList.toggle("hidden", !(svcMode === "ruta" && !isDriverMode));
+            elStopBar.classList.toggle("hidden", !(svcMode === "colectivo" && !isDriverMode));
             elStopChips.innerHTML = draft.routeStops
               .map((st, idx) => {
                 const active = idx === draft.selectedStopIndex;
@@ -4166,9 +4294,8 @@
             });
           }
 
-          if (elNormalBar && elNormalToggle) {
-            elNormalBar.classList.toggle("hidden", svcMode !== "normal");
-            elNormalToggle.checked = Boolean(draft.attachCardInNormal);
+          if (elNormalBar) {
+            elNormalBar.classList.add("hidden");
           }
 
           // Render tarjeta corporativa dinámica en pantalla
@@ -4182,7 +4309,7 @@
           });
 
           const activeRaw = getActiveTargetPhone();
-          const activeMsg = svcMode === "ruta"
+          const activeMsg = svcMode === "colectivo"
             ? (isDriverMode ? buildDriverMessage(draft) : buildUserMessage(draft, draft.selectedStopIndex))
             : (isDriverMode ? buildDriverMessage(draft) : buildUserMessage(draft));
           elActiveBadge.textContent = activeRaw ? formatPhoneDisplay(activeRaw) : "Sin número";
@@ -4190,13 +4317,13 @@
           elCallActive.href = buildCallHref(activeRaw) || "#";
 
           const otherRaw = getOtherTargetPhone();
-          const otherMsg = svcMode === "ruta"
+          const otherMsg = svcMode === "colectivo"
             ? buildUserMessage(draft, draft.selectedStopIndex)
             : (isDriverMode ? buildUserMessage(draft) : buildDriverMessage(draft));
           elWaOther.href = buildWaHref(otherRaw, otherMsg);
           elCallOther.href = buildCallHref(otherRaw) || "#";
 
-          elSendUser.textContent = svcMode === "ruta" ? "Enviar a Parada " + (draft.selectedStopIndex + 1) : "Enviar a Usuario";
+          elSendUser.textContent = svcMode === "colectivo" ? "Enviar a Parada " + (draft.selectedStopIndex + 1) : "Enviar a Usuario";
         }
 
         elTabUser.onclick = () => {
@@ -4230,7 +4357,7 @@
 
         elActivePh.oninput = () => {
           const norm = normalizePhoneColombia(elActivePh.value.trim());
-          if (svcMode === "ruta") {
+          if (svcMode === "colectivo") {
             draft.driverPhone = norm;
           } else if (previewMode === "driver") {
             draft.passengerPhone = norm;
@@ -4243,7 +4370,7 @@
 
         elOtherPh.oninput = () => {
           const norm = normalizePhoneColombia(elOtherPh.value.trim());
-          if (svcMode === "ruta") {
+          if (svcMode === "colectivo") {
             if (draft.routeStops[draft.selectedStopIndex]) {
               draft.routeStops[draft.selectedStopIndex].phone = norm;
             }
@@ -4296,9 +4423,7 @@
           elSendDriver.disabled = true;
           elSendDriver.textContent = "Generando…";
           try {
-            await shareDispatchCard(draft, "driver", {
-              forceAttachCard: svcMode === "normal" ? draft.attachCardInNormal : undefined,
-            });
+            await shareDispatchCard(draft, "driver");
           } finally {
             elSendDriver.disabled = false;
             elSendDriver.textContent = "Enviar a Conductor";
@@ -4311,8 +4436,7 @@
           elSendUser.textContent = "Generando…";
           try {
             await shareDispatchCard(draft, "user", {
-              stopIndex: svcMode === "ruta" ? draft.selectedStopIndex : undefined,
-              forceAttachCard: svcMode === "normal" ? draft.attachCardInNormal : undefined,
+              stopIndex: svcMode === "colectivo" ? draft.selectedStopIndex : undefined,
             });
           } finally {
             elSendUser.disabled = false;
