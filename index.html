@@ -1357,6 +1357,15 @@
         }
       }
 
+      function normalizePhoneLocal(raw) {
+        const digits = String(raw || "").replace(/\D/g, "");
+        if (!digits) return "";
+        if (digits.startsWith("57") && digits.length >= 12) {
+          return digits.slice(2);
+        }
+        return digits;
+      }
+
       function normalizePhoneColombia(raw) {
         const digits = String(raw || "").replace(/\D/g, "");
         if (!digits) return "";
@@ -1371,9 +1380,9 @@
       }
 
       function formatPhoneDisplay(raw) {
-        const norm = normalizePhoneColombia(raw);
-        if (!norm) return "No registrado";
-        return "+" + norm;
+        const local = normalizePhoneLocal(raw);
+        if (!local) return "No registrado";
+        return local;
       }
 
       function buildDirectWaLink(rawPhone) {
@@ -2160,7 +2169,7 @@
           '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center" style="font-size:1.38rem">' + escapeHtml(plate) + "</span>" +
           '<span class="vl-plate-sub">' + escapeHtml(DEFAULT_PLATE_CITY) + "</span>" +
           "</span>" +
-          '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + (isTaxi ? "TAXI" : "CAMIONETA BLANCA") + "</span>" +
+          '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + (isTaxi ? "TAXI" : "EJECUTIVO") + "</span>" +
           "</div>";
 
         let leftPanelHtml;
@@ -2253,6 +2262,16 @@
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
         }
 
+        const footerUserRaw = svcMode === "colectivo"
+          ? normalizePhoneColombia((stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone)
+          : passengerPhoneRaw;
+        const footerPhoneRaw = cardMode === "driver" ? footerUserRaw : driverPhoneRaw;
+        const footerPhoneLocal = normalizePhoneLocal(footerPhoneRaw);
+        const footerLabel = cardMode === "driver" ? "LLAMAR AL USUARIO: " : "LLAMAR AL CONDUCTOR: ";
+        const footerPhoneHtml = footerPhoneRaw
+          ? '<a href="tel:+' + escapeHtml(footerPhoneRaw) + '" class="font-mono-plate font-black text-blue-600 underline underline-offset-2 hover:text-blue-800 tabular-nums">' + escapeHtml(footerPhoneLocal) + "</a>"
+          : '<span class="font-mono-plate font-black text-slate-500">NO REGISTRADO</span>';
+
         return (
           '<article class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">' +
           '<div class="flex flex-wrap items-center justify-between gap-2 bg-[#0B192C] px-4 py-2.5 text-white">' +
@@ -2265,6 +2284,9 @@
           '<div class="grid grid-cols-1 gap-3.5 p-3.5 sm:grid-cols-[42%_1fr] sm:items-stretch">' +
           leftPanelHtml +
           '<div class="flex flex-col justify-center gap-2 min-w-0">' + rightRowsHtml + "</div>" +
+          "</div>" +
+          '<div class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-center text-xs sm:text-sm font-black uppercase tracking-wide text-[#0B192C]">' +
+          escapeHtml(footerLabel) + footerPhoneHtml +
           "</div>" +
           '<div class="h-2 w-full ' + stripeBg + '"></div>' +
           "</article>"
@@ -2280,7 +2302,7 @@
         const isTaxi = data.type !== "camioneta";
         const accent = isTaxi ? "#F59E0B" : "#0D9488";
         const plateBg = "#FFFFFF";
-        const typeLabel = isTaxi ? "TAXI" : "CAMIONETA BLANCA";
+        const typeLabel = isTaxi ? "TAXI" : "EJECUTIVO";
         const plate = resolveDoorPlate(data.plate);
         const origin = String(data.origin || "").trim() || "Por confirmar";
         const dest = String(data.destination || "").trim() || "Por confirmar";
@@ -2301,7 +2323,7 @@
         }
 
         const W = 1080;
-        const H = 580;
+        const H = 628;
         const canvas = document.createElement("canvas");
         canvas.width = W;
         canvas.height = H;
@@ -2665,6 +2687,43 @@
           });
         }
 
+        // Pie en MAYÚSCULAS y negrilla: llamada directa al contacto opuesto (sin prefijo 57 visible)
+        const footerPrefix = cardMode === "driver" ? "LLAMAR AL USUARIO: " : "LLAMAR AL CONDUCTOR: ";
+        const footerPhoneRaw = cardMode === "driver"
+          ? (svcMode === "colectivo"
+              ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
+              : data.passengerPhone)
+          : data.driverPhone;
+        const footerPhoneLocal = normalizePhoneLocal(footerPhoneRaw);
+        const footerPhoneValue = footerPhoneLocal || "NO REGISTRADO";
+
+        ctx.fillStyle = "#F8FAFC";
+        ctx.fillRect(21, H - 84, W - 42, 48);
+        ctx.fillStyle = "#CBD5E1";
+        ctx.fillRect(21, H - 84, W - 42, 1.5);
+
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        const footerLabelFont = '900 21px "Plus Jakarta Sans", system-ui, sans-serif';
+        const footerNumFont = '900 22px "JetBrains Mono", ui-monospace, monospace';
+        ctx.font = footerLabelFont;
+        const fLabelW = ctx.measureText(footerPrefix).width;
+        ctx.font = footerNumFont;
+        const fNumW = ctx.measureText(footerPhoneValue).width;
+        const fStartX = (W - (fLabelW + fNumW)) / 2;
+        const fMidY = H - 59;
+
+        ctx.font = footerLabelFont;
+        ctx.fillStyle = "#0B192C";
+        ctx.fillText(footerPrefix, fStartX, fMidY);
+
+        ctx.font = footerNumFont;
+        ctx.fillStyle = footerPhoneLocal ? "#2563EB" : "#64748B";
+        ctx.fillText(footerPhoneValue, fStartX + fLabelW, fMidY);
+        if (footerPhoneLocal) {
+          ctx.fillRect(fStartX + fLabelW, fMidY + 12, fNumW, 2.5);
+        }
+
         // Franja inferior corporativa
         ctx.save();
         drawRoundedRect(ctx, 20, H - 36, W - 40, 16, 12);
@@ -2706,6 +2765,24 @@
       }
       window.buildDispatchCardFile = buildDispatchCardFile;
 
+      async function copyImageBlobToClipboard(blob) {
+        if (
+          typeof navigator === "undefined" ||
+          !navigator.clipboard ||
+          typeof navigator.clipboard.write !== "function" ||
+          typeof ClipboardItem !== "function"
+        ) {
+          return false;
+        }
+        try {
+          const pngBlob = blob && blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+          return true;
+        } catch (_err) {
+          return false;
+        }
+      }
+
       async function shareDispatchCard(service, mode, options) {
         const data = service || {};
         const opts = options && typeof options === "object" ? options : {};
@@ -2713,65 +2790,68 @@
         const svcMode = normalizeServiceMode(data.serviceMode);
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
 
-        // Enrutamiento cruzado directo: destinatario y respaldo del contacto opuesto
-        const driverPhoneNorm = normalizePhoneColombia(data.driverPhone);
-        const userPhoneNorm = normalizePhoneColombia(
-          svcMode === "colectivo"
-            ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
-            : data.passengerPhone
-        );
-        const targetPhone = cardMode === "driver" ? driverPhoneNorm : userPhoneNorm;
-        const crossPhone = cardMode === "driver" ? userPhoneNorm : driverPhoneNorm;
-        const minimalCrossText = crossPhone
-          ? (cardMode === "driver" ? "Tel. usuario: +" : "Tel. conductor: +") + crossPhone
-          : "";
-        const waHref = targetPhone ? "https://wa.me/" + targetPhone : buildWaHref("", minimalCrossText);
+        const plate = resolveDoorPlate(data.plate);
+        const driverPhoneRaw = data.driverPhone;
+        const userPhoneRaw = svcMode === "colectivo"
+          ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
+          : data.passengerPhone;
 
-        if (opts.forceTextOnly) {
-          const fallbackText = cardMode === "driver"
-            ? buildDriverMessage(data)
-            : buildUserMessage(data, stopInfo ? stopInfo.index : undefined);
-          openExternalSafe(buildWaHref(targetPhone, fallbackText));
-          showToast("WhatsApp abierto");
-          return;
+        const driverPhoneWa = normalizePhoneColombia(driverPhoneRaw);
+        const userPhoneWa = normalizePhoneColombia(userPhoneRaw);
+        const driverPhoneLocal = normalizePhoneLocal(driverPhoneRaw);
+        const userPhoneLocal = normalizePhoneLocal(userPhoneRaw);
+
+        const targetPhoneWa = cardMode === "driver" ? driverPhoneWa : userPhoneWa;
+        if (!targetPhoneWa) {
+          const missingMsg = cardMode === "driver"
+            ? "Digita el teléfono del conductor antes de abrir WhatsApp"
+            : "Digita el teléfono del usuario antes de abrir WhatsApp";
+          showToast(missingMsg);
+          if (typeof opts.onMissingPhone === "function") {
+            opts.onMissingPhone(cardMode);
+          }
+          return { ok: false, missingPhone: true };
         }
 
-        const safePlate = resolveDoorPlate(data.plate)
-          .toLowerCase()
-          .replace(/[^a-z0-9-]+/g, "");
+        const waMessage = cardMode === "driver"
+          ? "Servicio asignado - " + plate + "\n*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*"
+          : "Tu vehículo asignado - " + plate + "\n*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*";
+        const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
+
+        if (opts.forceTextOnly) {
+          openExternalSafe(waHref);
+          showToast("WhatsApp abierto");
+          return { ok: true, copied: false };
+        }
+
+        const safePlate = plate.toLowerCase().replace(/[^a-z0-9-]+/g, "");
         const suffix = svcMode === "colectivo" && cardMode === "user" ? "-p" + (stopInfo.index + 1) : "";
         const fileName = "despacho-" + svcMode + "-" + cardMode + suffix + "-" + safePlate + ".png";
 
+        let copied = false;
+        let downloaded = false;
         try {
           const cardFile = await buildDispatchCardFile(data, cardMode, {
             stopIndex: stopInfo ? stopInfo.index : undefined,
           });
-          const isRealFile = typeof File === "function" && cardFile instanceof File;
-          if (isRealFile && navigator.share && (!navigator.canShare || navigator.canShare({ files: [cardFile] }))) {
-            try {
-              // Prioriza enviar únicamente la tarjeta limpia
-              await navigator.share({ files: [cardFile] });
-              showToast(cardMode === "driver" ? "Tarjeta enviada al conductor" : "Tarjeta enviada al usuario");
-              return;
-            } catch (shareErr) {
-              if (shareErr && shareErr.name === "AbortError") return;
-              // Si el navegador exige texto junto al archivo, envía el mínimo con el número cruzado
-              if (minimalCrossText) {
-                await navigator.share({ files: [cardFile], text: minimalCrossText });
-                showToast(cardMode === "driver" ? "Tarjeta enviada al conductor" : "Tarjeta enviada al usuario");
-                return;
-              }
-              throw shareErr;
-            }
+          copied = await copyImageBlobToClipboard(cardFile);
+          if (!copied) {
+            downloadBlob(cardFile, fileName);
+            downloaded = true;
           }
-          downloadBlob(cardFile, fileName);
-          openExternalSafe(waHref);
-          showToast(targetPhone ? "Tarjeta descargada · WhatsApp abierto" : "Tarjeta descargada");
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-          openExternalSafe(waHref);
+        } catch (_err) {
+          // Si falla la generación de imagen, igual abre WhatsApp directo con el mensaje exacto
+        }
+
+        openExternalSafe(waHref);
+        if (copied) {
+          showToast("Tarjeta copiada · pégala en WhatsApp");
+        } else if (downloaded) {
+          showToast("Tarjeta descargada · adjúntala en WhatsApp");
+        } else {
           showToast("WhatsApp abierto");
         }
+        return { ok: true, copied, downloaded };
       }
 
       function downloadBlob(blob, filename) {
@@ -3641,7 +3721,7 @@
           '<datalist id="drivers-dl">' + driversList + "</datalist>" +
           '<p id="d-error" class="hidden mt-1 text-xs font-semibold text-red-600"></p></div>' +
           '<div><label for="d-driver-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp conductor</label>' +
-          '<input id="d-driver-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.driverPhone || "") + '" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          '<input id="d-driver-phone" type="tel" inputmode="tel" value="' + escapeHtml(normalizePhoneLocal(unit.driverPhone || "")) + '" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           '<div><label for="d-mobile-number" class="block text-xs font-bold uppercase tracking-wide text-slate-600">N.º móvil</label>' +
           '<input id="d-mobile-number" type="text" value="' + escapeHtml(unit.mobileNumber || "") + '" placeholder="Ej: M-101" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono-plate font-bold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
@@ -3716,7 +3796,7 @@
           // Teléfono usuario (Trayecto / Normal) y Observación compartida
           '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
           '<div id="d-user-phone-wrap"><label for="d-user-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Teléfono / WhatsApp usuario</label>' +
-          '<input id="d-user-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.passengerPhone || "") + '" placeholder="Ej: 3209876543" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          '<input id="d-user-phone" type="tel" inputmode="tel" value="' + escapeHtml(normalizePhoneLocal(unit.passengerPhone || "")) + '" placeholder="Ej: 3209876543" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           '<div id="d-note-wrap"><label for="d-note" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Observación</label>' +
           '<input id="d-note" type="text" value="' + escapeHtml(unit.note || "") + '" placeholder="Ej: vuelo, hotel, equipaje" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
@@ -3895,7 +3975,7 @@
                 "</select>" +
                 '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_160px]">' +
                 '<input type="text" list="key-points-dl" data-stop-field="address" data-stop-idx="' + idx + '" value="' + escapeHtml(st.address || "") + '" placeholder="Dirección exacta, hotel o punto de recogida" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
-                '<input type="tel" inputmode="tel" data-stop-field="phone" data-stop-idx="' + idx + '" value="' + escapeHtml(st.phone || "") + '" placeholder="Tel. opcional" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-mono-plate text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
+                '<input type="tel" inputmode="tel" data-stop-field="phone" data-stop-idx="' + idx + '" value="' + escapeHtml(normalizePhoneLocal(st.phone || "")) + '" placeholder="Tel. opcional" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-mono-plate text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
                 "</div></div></div>"
               );
             })
@@ -3979,7 +4059,7 @@
                   return (
                     '<button type="button" data-pick-stop-staff="' + escapeHtml(s.id) + '" class="w-full px-3 py-1.5 text-left hover:bg-teal-50 flex items-center justify-between gap-2 cursor-pointer">' +
                     '<span class="text-xs font-bold text-[#0B192C] truncate">' + escapeHtml(display) + "</span>" +
-                    '<span class="font-mono-plate text-[10px] font-bold text-[#0D9488] shrink-0">' + escapeHtml(s.phone ? "+" + s.phone : "—") + "</span>" +
+                    '<span class="font-mono-plate text-[10px] font-bold text-[#0D9488] shrink-0">' + escapeHtml(s.phone ? formatPhoneDisplay(s.phone) : "—") + "</span>" +
                     "</button>"
                   );
                 })
@@ -4271,7 +4351,7 @@
             const drv = driversDB.find((x) => x.id === btn.getAttribute("data-pick-driver-db"));
             if (!drv) return;
             elDriver.value = drv.fullName || "";
-            elDriverPhone.value = drv.phone || "";
+            elDriverPhone.value = normalizePhoneLocal(drv.phone || "");
             if (elMobileNumber) elMobileNumber.value = drv.mobileNumber || "";
             if (elMobilePill) elMobilePill.textContent = drv.mobileNumber ? "Móvil " + drv.mobileNumber : "";
             selectedVehicleType = drv.vehicleType === "camioneta" ? "camioneta" : "taxi";
@@ -4325,7 +4405,7 @@
                 '<p class="text-xs font-extrabold text-[#0B192C] truncate">' + escapeHtml(display) + "</p>" +
                 '<p class="text-[11px] font-semibold text-slate-500 truncate">' + escapeHtml(s.role || "Petrosantander") + "</p>" +
                 "</div>" +
-                '<span class="font-mono-plate text-[11px] font-bold text-[#0D9488] shrink-0">' + escapeHtml(s.phone ? "+" + s.phone : "—") + "</span>" +
+                '<span class="font-mono-plate text-[11px] font-bold text-[#0D9488] shrink-0">' + escapeHtml(s.phone ? formatPhoneDisplay(s.phone) : "—") + "</span>" +
                 "</button>"
               );
             })
@@ -4337,7 +4417,7 @@
               selectedTitle = person.title && person.title !== "Ninguno" ? person.title : "";
               elPassName.value = person.fullName || "";
               elPassRole.value = person.role || "";
-              elUserPhone.value = person.phone || "";
+              elUserPhone.value = normalizePhoneLocal(person.phone || "");
               selectedGender = normalizePassengerGender(person.gender);
               elStaffSearch.value = "";
               elStaffResults.classList.add("hidden");
@@ -4448,7 +4528,15 @@
           const prev = elWaDriver.textContent;
           elWaDriver.textContent = "Generando…";
           try {
-            await shareDispatchCard(payload, "driver");
+            await shareDispatchCard(payload, "driver", {
+              stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
+              onMissingPhone: () => {
+                elDriverPhone.focus();
+                if (typeof elDriverPhone.scrollIntoView === "function") {
+                  elDriverPhone.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+              },
+            });
           } finally {
             elWaDriver.disabled = false;
             elWaDriver.textContent = prev;
@@ -4464,6 +4552,22 @@
           try {
             await shareDispatchCard(payload, "user", {
               stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
+              onMissingPhone: () => {
+                if (payload.serviceMode === "colectivo") {
+                  const stopInput = modalBody.querySelector('[data-stop-field="phone"][data-stop-idx="' + selectedStopIdx + '"]');
+                  if (stopInput) {
+                    stopInput.focus();
+                    if (typeof stopInput.scrollIntoView === "function") {
+                      stopInput.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                  }
+                } else {
+                  elUserPhone.focus();
+                  if (typeof elUserPhone.scrollIntoView === "function") {
+                    elUserPhone.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }
+                }
+              },
             });
           } finally {
             elWaUser.disabled = false;
@@ -4500,8 +4604,8 @@
           persistDraftSilently();
           openCardPreviewModal(unit.id, getDraftPayload(), {
             onSync: (nextDriverPhone, nextUserPhone, nextGender, extra) => {
-              elDriverPhone.value = nextDriverPhone;
-              elUserPhone.value = nextUserPhone;
+              elDriverPhone.value = normalizePhoneLocal(nextDriverPhone);
+              elUserPhone.value = normalizePhoneLocal(nextUserPhone);
               selectedGender = normalizePassengerGender(nextGender);
               if (extra) {
                 if (Array.isArray(extra.routeStops)) {
@@ -4554,7 +4658,7 @@
             selectedTitle = norm.passengerTitle || "";
             elPassName.value = norm.passengerName || "";
             elPassRole.value = norm.passengerRole || "";
-            elUserPhone.value = norm.passengerPhone || "";
+            elUserPhone.value = normalizePhoneLocal(norm.passengerPhone || "");
             selectedGender = normalizePassengerGender(norm.passengerGender);
           }
           if (draftStatus === "libre") draftStatus = "en_ruta";
@@ -5146,7 +5250,7 @@
                 const badgeCls = d.vehicleType === "taxi"
                   ? "bg-amber-100 text-amber-900 border border-amber-300"
                   : "bg-teal-100 text-teal-900 border border-teal-300";
-                const phoneDisplay = d.phone ? "+" + d.phone : "Sin teléfono";
+                const phoneDisplay = d.phone ? formatPhoneDisplay(d.phone) : "Sin teléfono";
                 const isConfirm = dbConfirmDeleteId === d.id;
                 return (
                   '<div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col gap-2.5 overflow-hidden sm:flex-row sm:items-center sm:justify-between">' +
@@ -5219,7 +5323,7 @@
             ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron usuarios.</div>'
             : filtered.map((s) => {
                 const display = (s.title && s.title !== "Ninguno" ? s.title + " " : "") + s.fullName;
-                const phoneDisplay = s.phone ? "+" + s.phone : "Sin teléfono";
+                const phoneDisplay = s.phone ? formatPhoneDisplay(s.phone) : "Sin teléfono";
                 const isConfirm = dbConfirmDeleteId === s.id;
                 return (
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border border-slate-200 bg-white overflow-hidden">' +
