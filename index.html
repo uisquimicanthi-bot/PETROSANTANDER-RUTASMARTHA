@@ -198,6 +198,26 @@
         left: -7.8%;
         top: -38.1%;
       }
+      .vl-door-plate-svg {
+        position: absolute;
+        display: block;
+        z-index: 2;
+        pointer-events: none;
+        user-select: none;
+        overflow: hidden;
+      }
+      .vl-door-plate-taxi {
+        left: 32.52%;
+        top: 48.49%;
+        width: 13.55%;
+        height: 17.26%;
+      }
+      .vl-door-plate-camioneta {
+        left: 52.98%;
+        top: 46.84%;
+        width: 11.28%;
+        height: 13.72%;
+      }
       .vl-svg-fallback {
         position: absolute;
         inset: 0;
@@ -482,7 +502,13 @@
             <div id="home-img-wrap-taxi" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-2.5 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.015]">
               <div class="vl-pair vl-pair-hero">
                 <div class="vl-crop-box vl-crop-box-taxi">
-                  <img src="./taxi-lado.png" alt="Taxi amarillo visto de costado" class="vl-img vl-crop-img vl-crop-img-taxi" onerror="handleVehicleImgError(this, 'taxi')" />
+                  <img src="./taxi-lado.png" alt="Taxi amarillo visto de costado" data-plate="TTX-381" class="vl-img vl-crop-img vl-crop-img-taxi" onerror="handleVehicleImgError(this, 'taxi')" />
+                  <svg class="vl-door-plate-svg vl-door-plate-taxi" viewBox="0 0 100 54" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                    <rect x="2" y="2" width="96" height="50" rx="8" fill="#FACC15" stroke="#0B192C" stroke-width="5" />
+                    <rect x="6.5" y="6.5" width="87" height="20" rx="4" fill="#FFFFFF" fill-opacity="0.22" />
+                    <rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0B192C" stroke-opacity="0.18" stroke-width="1.6" />
+                    <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0B192C">TTX-381</text>
+                  </svg>
                 </div>
                 <span class="vl-plate-block vl-plate-block-taxi whitespace-nowrap shrink-0">
                   <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">TAXI</span>
@@ -532,7 +558,12 @@
             <div id="home-img-wrap-camioneta" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-2.5 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.015]">
               <div class="vl-pair vl-pair-hero">
                 <div class="vl-crop-box vl-crop-box-camioneta">
-                  <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" class="vl-img vl-crop-img vl-crop-img-camioneta" onerror="handleVehicleImgError(this, 'camioneta')" />
+                  <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" data-plate="TTX-381" class="vl-img vl-crop-img vl-crop-img-camioneta" onerror="handleVehicleImgError(this, 'camioneta')" />
+                  <svg class="vl-door-plate-svg vl-door-plate-camioneta" viewBox="0 0 100 54" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                    <rect x="2" y="2" width="96" height="50" rx="8" fill="#FFFFFF" stroke="#0B192C" stroke-width="5" />
+                    <rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0B192C" stroke-opacity="0.18" stroke-width="1.6" />
+                    <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0B192C">TTX-381</text>
+                  </svg>
                 </div>
                 <span class="vl-plate-block vl-plate-block-camioneta whitespace-nowrap shrink-0">
                   <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">FLOTA</span>
@@ -968,11 +999,22 @@
         taxi: "./taxi-lado.png",
         camioneta: "./camioneta-lado.png",
       };
+      const DEFAULT_DOOR_PLATE = "TTX-381";
       // Recorte exacto del área opaca de las imágenes 1344x756 para eliminar bordes vacíos
       const VEHICLE_CROP_BOXES = {
         taxi: { sx: 0.055, sy: 0.215, sw: 0.89, sh: 0.66 },
         camioneta: { sx: 0.068, sy: 0.25, sw: 0.87, sh: 0.655 },
       };
+      // Coordenadas exactas (fracción del recorte visible) del panel lateral de la puerta en cada imagen
+      const VEHICLE_DOOR_BOXES = {
+        taxi: { x: 0.3253, y: 0.4839, w: 0.1354, h: 0.1724 },
+        camioneta: { x: 0.5299, y: 0.4685, w: 0.1129, h: 0.1373 },
+      };
+      function resolveDoorPlate(rawPlate) {
+        const clean = String(rawPlate || "").trim().toUpperCase();
+        if (!clean || clean === "SIN PLACA") return DEFAULT_DOOR_PLATE;
+        return clean;
+      }
 
       // Sincronización opcional con Firebase Realtime Database:
       // Si está vacío o con valores de ejemplo, la app funciona en modo localStorage sin errores.
@@ -1698,7 +1740,9 @@
         }
       }
 
-      function renderTaxiSideSvg(uid) {
+      function renderTaxiSideSvg(uid, doorPlate) {
+        const plateText = resolveDoorPlate(doorPlate);
+        const plateFontSize = plateText.length >= 9 ? 5.2 : plateText.length === 8 ? 5.9 : plateText.length <= 6 ? 7.1 : 6.5;
         return (
           '<svg class="h-full w-full block" viewBox="0 0 260 108" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Taxi amarillo vista lateral">' +
           '<defs>' +
@@ -1740,6 +1784,9 @@
           '<path d="M174 48 L178 65" stroke="#0B192C" stroke-width="1.1" stroke-opacity="0.3"/>' +
           '<rect x="116" y="53" width="10" height="2.6" rx="1.3" fill="#0B192C" fill-opacity="0.65"/>' +
           '<rect x="158" y="53" width="10" height="2.6" rx="1.3" fill="#0B192C" fill-opacity="0.65"/>' +
+          // Rotulado de placa en la puerta lateral
+          '<rect x="90" y="57.2" width="38" height="12.6" rx="2.4" fill="#FACC15" stroke="#0B192C" stroke-width="1.3"/>' +
+          '<text x="109" y="64" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + plateFontSize + '" fill="#0B192C">' + escapeHtml(plateText) + "</text>" +
           // Espejo retrovisor lateral
           '<rect x="172" y="45" width="9" height="5.5" rx="2.5" fill="#FACC15" stroke="#0B192C" stroke-width="1.5"/>' +
           // Luz trasera y faro delantero
@@ -1762,7 +1809,9 @@
         );
       }
 
-      function renderVanSideSvg(uid) {
+      function renderVanSideSvg(uid, doorPlate) {
+        const plateText = resolveDoorPlate(doorPlate);
+        const plateFontSize = plateText.length >= 9 ? 5.2 : plateText.length === 8 ? 5.9 : plateText.length <= 6 ? 7.1 : 6.5;
         return (
           '<svg class="h-full w-full block" viewBox="0 0 260 108" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Camioneta blanca cerrada vista lateral">' +
           '<defs>' +
@@ -1810,6 +1859,9 @@
           '<path d="M181 46 L184 62" stroke="#0B192C" stroke-width="1.1" stroke-opacity="0.3"/>' +
           '<rect x="115" y="49" width="11" height="2.8" rx="1.4" fill="#0B192C"/>' +
           '<rect x="163" y="49" width="11" height="2.8" rx="1.4" fill="#0B192C"/>' +
+          // Rotulado de placa en la puerta lateral
+          '<rect x="135" y="53.5" width="38" height="12.6" rx="2.4" fill="#FFFFFF" stroke="#0B192C" stroke-width="1.3"/>' +
+          '<text x="154" y="60.3" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + plateFontSize + '" fill="#0B192C">' + escapeHtml(plateText) + "</text>" +
           // Espejo retrovisor lateral
           '<rect x="172" y="42" width="10" height="6" rx="2.5" fill="#0B192C"/>' +
           // Luz trasera y faro delantero
@@ -1832,11 +1884,26 @@
         );
       }
 
+      function renderDoorPlateOverlay(type, rawPlate) {
+        const isTaxi = type !== "camioneta";
+        const plateText = resolveDoorPlate(rawPlate);
+        const fontSize = plateText.length >= 9 ? 14.5 : plateText.length === 8 ? 17 : plateText.length <= 6 ? 22 : 19.5;
+        return (
+          '<svg class="vl-door-plate-svg ' + (isTaxi ? "vl-door-plate-taxi" : "vl-door-plate-camioneta") + '" viewBox="0 0 100 54" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+          '<rect x="2" y="2" width="96" height="50" rx="8" fill="' + (isTaxi ? "#FACC15" : "#FFFFFF") + '" stroke="#0B192C" stroke-width="5" />' +
+          (isTaxi ? '<rect x="6.5" y="6.5" width="87" height="20" rx="4" fill="#FFFFFF" fill-opacity="0.22" />' : "") +
+          '<rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0B192C" stroke-opacity="0.18" stroke-width="1.6" />' +
+          '<text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + fontSize + '" fill="#0B192C">' + escapeHtml(plateText) + "</text>" +
+          "</svg>"
+        );
+      }
+
       let vsbCounter = 0;
       function VehicleSideBadge(options) {
         const opts = options || {};
         const type = opts.type === "camioneta" ? "camioneta" : "taxi";
         const plate = String(opts.plate || "").trim().toUpperCase();
+        const doorPlate = resolveDoorPlate(plate);
         const size = opts.size || "card";
         const isTaxi = type === "taxi";
         const imgSrc = VEHICLE_ASSETS[type];
@@ -1879,11 +1946,14 @@
           escapeHtml(imgSrc) +
           '" alt="' +
           escapeHtml(altText) +
+          '" data-plate="' +
+          escapeHtml(doorPlate) +
           '" class="' +
           cropImgClass +
           '" onerror="handleVehicleImgError(this, \'' +
           type +
           '\')" />' +
+          renderDoorPlateOverlay(type, doorPlate) +
           "</span>" +
           plateHtml +
           "</span>"
@@ -1897,7 +1967,9 @@
         if (!parent) return;
         vsbCounter += 1;
         const isTaxi = type === "taxi";
-        const svgMarkup = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
+        const doorPlate = resolveDoorPlate(imgEl.getAttribute("data-plate"));
+        const svgMarkup = isTaxi ? renderTaxiSideSvg(vsbCounter, doorPlate) : renderVanSideSvg(vsbCounter, doorPlate);
+        parent.querySelectorAll(".vl-door-plate-svg").forEach((el) => el.remove());
         const wrapper = document.createElement("span");
         wrapper.className = "vl-svg-fallback";
         wrapper.setAttribute("data-fallback-applied", "1");
@@ -2030,7 +2102,7 @@
         const isTaxi = data.type !== "camioneta";
         const accentBg = isTaxi ? "bg-[#F59E0B] text-[#0B192C]" : "bg-[#0D9488] text-white";
         const stripeBg = isTaxi ? "bg-[#F59E0B]" : "bg-[#0D9488]";
-        const plate = String(data.plate || "SIN PLACA").trim().toUpperCase();
+        const plate = resolveDoorPlate(data.plate);
         const origin = String(data.origin || "").trim() || "Por confirmar";
         const dest = String(data.destination || "").trim() || "Por confirmar";
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
@@ -2070,7 +2142,8 @@
         const vehicleLeftHtml =
           '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-3 gap-2">' +
           '<div class="w-full ' + (isTaxi ? "vl-crop-box vl-crop-box-taxi" : "vl-crop-box vl-crop-box-camioneta") + '">' +
-          '<img src="' + escapeHtml(VEHICLE_ASSETS[isTaxi ? "taxi" : "camioneta"]) + '" alt="' + (isTaxi ? "Taxi amarillo" : "Camioneta blanca") + '" class="' + (isTaxi ? "vl-img vl-crop-img vl-crop-img-taxi" : "vl-img vl-crop-img vl-crop-img-camioneta") + '" onerror="handleVehicleImgError(this, \'' + (isTaxi ? "taxi" : "camioneta") + '\')" />' +
+          '<img src="' + escapeHtml(VEHICLE_ASSETS[isTaxi ? "taxi" : "camioneta"]) + '" alt="' + (isTaxi ? "Taxi amarillo" : "Camioneta blanca") + '" data-plate="' + escapeHtml(plate) + '" class="' + (isTaxi ? "vl-img vl-crop-img vl-crop-img-taxi" : "vl-img vl-crop-img vl-crop-img-camioneta") + '" onerror="handleVehicleImgError(this, \'' + (isTaxi ? "taxi" : "camioneta") + '\')" />' +
+          renderDoorPlateOverlay(isTaxi ? "taxi" : "camioneta", plate) +
           "</div>" +
           '<span class="vl-plate-block ' + (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") + ' whitespace-nowrap shrink-0">' +
           '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center" style="font-size:1.38rem">' + escapeHtml(plate) + "</span>" +
@@ -2197,7 +2270,7 @@
         const accent = isTaxi ? "#F59E0B" : "#0D9488";
         const plateBg = isTaxi ? "#FACC15" : "#FFFFFF";
         const typeLabel = isTaxi ? "TAXI" : "CAMIONETA BLANCA";
-        const plate = String(data.plate || "SIN PLACA").toUpperCase();
+        const plate = resolveDoorPlate(data.plate);
         const origin = String(data.origin || "").trim() || "Por confirmar";
         const dest = String(data.destination || "").trim() || "Por confirmar";
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
@@ -2284,7 +2357,7 @@
           if (!vImg) {
             usedSvgFallback = true;
             vsbCounter += 1;
-            const svgStr = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
+            const svgStr = isTaxi ? renderTaxiSideSvg(vsbCounter, plate) : renderVanSideSvg(vsbCounter, plate);
             vImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr));
           }
           if (vImg) {
@@ -2307,6 +2380,52 @@
             const dx = boxX + (boxW - drawW) / 2;
             const dy = boxY + (boxH - drawH);
             ctx.drawImage(vImg, sx, sy, sw, sh, dx, dy, drawW, drawH);
+
+            // Rotulación de placa en la puerta lateral del vehículo PNG (evita el cuadro vacío)
+            if (!usedSvgFallback && VEHICLE_DOOR_BOXES[vehicleKey]) {
+              const db = VEHICLE_DOOR_BOXES[vehicleKey];
+              const rxDoor = dx + db.x * drawW;
+              const ryDoor = dy + db.y * drawH;
+              const rwDoor = db.w * drawW;
+              const rhDoor = db.h * drawH;
+              const doorR = Math.min(5, rwDoor * 0.09);
+
+              ctx.save();
+              drawRoundedRect(ctx, rxDoor, ryDoor, rwDoor, rhDoor, doorR);
+              if (isTaxi) {
+                const grad = ctx.createLinearGradient(rxDoor, ryDoor, rxDoor, ryDoor + rhDoor);
+                grad.addColorStop(0, "#FEF08A");
+                grad.addColorStop(0.55, "#FACC15");
+                grad.addColorStop(1, "#EAB308");
+                ctx.fillStyle = grad;
+              } else {
+                const grad = ctx.createLinearGradient(rxDoor, ryDoor, rxDoor, ryDoor + rhDoor);
+                grad.addColorStop(0, "#FFFFFF");
+                grad.addColorStop(1, "#F8FAFC");
+                ctx.fillStyle = grad;
+              }
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = "#0B192C";
+              ctx.stroke();
+
+              drawRoundedRect(ctx, rxDoor + 2, ryDoor + 2, rwDoor - 4, rhDoor - 4, Math.max(2, doorR - 1.5));
+              ctx.lineWidth = 0.8;
+              ctx.strokeStyle = "rgba(11, 25, 44, 0.16)";
+              ctx.stroke();
+
+              let dFont = Math.min(rhDoor * 0.48, rwDoor * 0.25);
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillStyle = "#0B192C";
+              while (dFont > 6.5) {
+                ctx.font = "900 " + dFont.toFixed(1) + 'px "JetBrains Mono", ui-monospace, monospace';
+                if (ctx.measureText(plate).width <= rwDoor - 7) break;
+                dFont -= 0.5;
+              }
+              ctx.fillText(plate, rxDoor + rwDoor / 2, ryDoor + rhDoor / 2 + 0.5);
+              ctx.restore();
+            }
           }
 
           // Placa colombiana cuadrada (aprox. 4:3), borde negro grueso y tipografía font-black en UNA línea
@@ -2552,7 +2671,7 @@
       async function buildDispatchCardFile(service, mode, options) {
         const cardMode = mode === "driver" ? "driver" : "user";
         const svcMode = normalizeServiceMode(service && service.serviceMode);
-        const safePlate = String((service && service.plate) || "placa")
+        const safePlate = resolveDoorPlate(service && service.plate)
           .toLowerCase()
           .replace(/[^a-z0-9-]+/g, "");
         let suffix = "";
@@ -3641,6 +3760,7 @@
         const elPreviewBtn = document.getElementById("btn-preview-card");
 
         let selectedVehicleType = unit.type === "camioneta" ? "camioneta" : "taxi";
+        let selectedPlate = resolveDoorPlate(unit.plate);
         let selectedServiceMode = normalizeServiceMode(unit.serviceMode);
         let selectedTitle = unit.passengerTitle && unit.passengerTitle !== "Ninguno" ? unit.passengerTitle : "";
         let selectedGender = normalizePassengerGender(unit.passengerGender);
@@ -3664,7 +3784,7 @@
           const clampedIdx = Math.max(0, Math.min(cleanStops.length - 1, selectedStopIdx));
           return {
             type: selectedVehicleType,
-            plate: unit.plate,
+            plate: selectedPlate,
             mobileNumber: elMobileNumber ? elMobileNumber.value.trim() : "",
             driver: cleanDriver,
             driverName: cleanDriver,
@@ -4116,7 +4236,7 @@
         if (elNormalAttach) elNormalAttach.onchange = syncModalUI;
         renderRouteStopsEditor();
 
-        // Autocompletar conductor/flota desde chips de driversDB (solo placa)
+        // Autocompletar conductor/flota desde chips de driversDB (actualiza lámina cuadrada y rotulado de puerta)
         modalBody.querySelectorAll("[data-pick-driver-db]").forEach((btn) => {
           btn.onclick = () => {
             const drv = driversDB.find((x) => x.id === btn.getAttribute("data-pick-driver-db"));
@@ -4126,10 +4246,22 @@
             if (elMobileNumber) elMobileNumber.value = drv.mobileNumber || "";
             if (elMobilePill) elMobilePill.textContent = drv.mobileNumber ? "Móvil " + drv.mobileNumber : "";
             selectedVehicleType = drv.vehicleType === "camioneta" ? "camioneta" : "taxi";
-            plateBadge.innerHTML = VehicleSideBadge({ type: selectedVehicleType, plate: unit.plate, size: "modal" });
+            selectedPlate = resolveDoorPlate(drv.plate || unit.plate);
+            plateBadge.innerHTML = VehicleSideBadge({ type: selectedVehicleType, plate: selectedPlate, size: "modal" });
+            modalBody.querySelectorAll("[data-pick-driver-db]").forEach((chip) => {
+              const chipDrv = driversDB.find((x) => x.id === chip.getAttribute("data-pick-driver-db"));
+              if (!chipDrv) return;
+              const isAct = normalizePlate(chipDrv.plate) === normalizePlate(selectedPlate);
+              const cls = isAct
+                ? "border-[#0B192C] bg-[#0B192C] text-white"
+                : chipDrv.vehicleType === "taxi"
+                ? "border-amber-300 bg-amber-50 text-[#0B192C] hover:bg-amber-200"
+                : "border-teal-300 bg-teal-50 text-[#0B192C] hover:bg-teal-200";
+              chip.className = "min-h-[32px] rounded-lg border px-2.5 py-1 font-mono-plate text-xs font-black tracking-tight whitespace-nowrap shrink-0 cursor-pointer " + cls;
+            });
             elErr.classList.add("hidden");
             syncModalUI();
-            showToast("Datos cargados de " + drv.plate);
+            showToast("Datos cargados de " + selectedPlate);
           };
         });
 
@@ -4515,10 +4647,15 @@
           const hasRoute = cleanOrigin.length > 0 || cleanDest.length > 0 || (selectedServiceMode === "colectivo" && draftStops.some((s) => s.address || s.fullName));
           const finalStatus = !hasRoute && draftStatus === "en_ruta" ? "libre" : draftStatus;
           draftStatus = finalStatus;
+          const canApplyPlate =
+            selectedPlate &&
+            (normalizePlate(selectedPlate) === normalizePlate(unit.plate) ||
+              !state.units.some((x) => x.id !== unit.id && normalizePlate(x.plate) === normalizePlate(selectedPlate)));
           state.units = state.units.map((u) =>
             u.id === unit.id
               ? Object.assign({}, u, {
                   type: selectedVehicleType,
+                  plate: canApplyPlate ? selectedPlate : u.plate,
                   mobileNumber: payload.mobileNumber,
                   driver: cleanDriver,
                   driverPhone: payload.driverPhone,
@@ -5569,7 +5706,29 @@
             email: document.getElementById("dbf-email").value.trim(),
           });
           if (dbEditingId) {
+            const prevRec = driversDB.find((x) => x.id === dbEditingId);
             driversDB = driversDB.map((x) => (x.id === dbEditingId ? rec : x));
+            // Sincronizar cambio de placa/conductor/tipo en las tarjetas activas si coincide la placa anterior
+            if (prevRec) {
+              const prevNorm = normalizePlate(prevRec.plate);
+              const nextNorm = normalizePlate(rec.plate);
+              const duplicateOther =
+                nextNorm !== prevNorm &&
+                state.units.some((u) => normalizePlate(u.plate) === nextNorm);
+              let unitsTouched = false;
+              state.units = state.units.map((u) => {
+                if (normalizePlate(u.plate) !== prevNorm) return u;
+                unitsTouched = true;
+                return Object.assign({}, u, {
+                  plate: duplicateOther ? u.plate : rec.plate,
+                  type: rec.vehicleType === "camioneta" ? "camioneta" : "taxi",
+                  mobileNumber: rec.mobileNumber,
+                  driver: rec.fullName,
+                  driverPhone: rec.phone,
+                });
+              });
+              if (unitsTouched) saveState();
+            }
             showToast("Conductor actualizado");
           } else {
             driversDB.unshift(rec);
