@@ -3050,19 +3050,20 @@
 
         let waMessage;
         if (cardMode === "driver") {
-          let driverUserTelText = userPhoneLocal;
           if (svcMode === "colectivo") {
             const loadedStops = getLoadedStops(data);
-            const stopTels = loadedStops
-              .map((st) => normalizePhoneLocal(st.phone))
-              .filter(Boolean);
-            if (stopTels.length > 0) {
-              driverUserTelText = stopTels.join(" · ");
+            if (loadedStops.length > 0) {
+              waMessage = loadedStops
+                .map((st, idx) => "*LLAMAR AL USUARIO " + (idx + 1) + ": " + (normalizePhoneLocal(st.phone) || "NO REGISTRADO") + "*")
+                .join("\n");
+            } else {
+              waMessage = "*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*";
             }
+          } else {
+            waMessage = "*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*";
           }
-          waMessage = "Servicio asignado - " + plate + "\n*LLAMAR AL USUARIO: " + (driverUserTelText || "NO REGISTRADO") + "*";
         } else {
-          waMessage = "Tu vehículo asignado - " + plate + "\n*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*";
+          waMessage = "*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*";
         }
         const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
 
