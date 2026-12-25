@@ -626,14 +626,14 @@
       </div>
     </div>
 
-    <!-- MODAL: VISTA PREVIA DE TARJETA CON TELÉFONOS EDITABLES -->
+    <!-- MODAL: VISTA PREVIA DE TARJETA DINÁMICA + TELÉFONOS EDITABLES Y TOCABLES -->
     <div id="card-preview-modal" class="hidden fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="card-preview-title">
       <div data-close-modal="card-preview-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
       <div class="relative z-10 flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
         <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-[#0B192C] px-4 py-3 text-white sm:px-5">
           <div class="min-w-0">
-            <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C]">TARJETA DE DESPACHO</span>
-            <h2 id="card-preview-title" class="mt-0.5 font-display text-base sm:text-lg font-extrabold leading-tight whitespace-nowrap truncate">Vista previa lista para WhatsApp</h2>
+            <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C]">PETROSANTANDER · DESPACHO</span>
+            <h2 id="card-preview-title" class="mt-0.5 font-display text-base sm:text-lg font-extrabold leading-tight whitespace-nowrap truncate">Tarjeta lista para WhatsApp</h2>
           </div>
           <button type="button" data-close-modal="card-preview-modal" aria-label="Cerrar vista previa" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -643,41 +643,52 @@
           </button>
         </div>
 
-        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-4">
-          <!-- Selector de modo de tarjeta: Usuario / Conductor -->
+        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-3.5">
+          <!-- Selector de destinatario: Usuario / Conductor -->
           <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1">
             <button id="cp-tab-user" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Usuario</button>
             <button id="cp-tab-driver" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>
           </div>
 
-          <!-- Imagen renderizada en Canvas -->
-          <div class="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-xs aspect-[1080/580] flex items-center justify-center">
-            <img id="cp-preview-img" alt="Vista previa tarjeta de despacho Petrosantander" class="h-full w-full object-contain" />
-            <div id="cp-preview-loading" class="hidden absolute inset-0 flex items-center justify-center bg-white/80 text-xs font-bold text-[#0B192C]">Generando tarjeta…</div>
-          </div>
-
-          <!-- Teléfonos editables con Copia rápida y Llamar / WA -->
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-              <label for="cp-driver-phone" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-600">Teléfono del conductor</label>
-              <input id="cp-driver-phone" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="block min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
-              <div class="flex items-center gap-1.5">
-                <button id="cp-copy-driver-phone" type="button" class="flex-1 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
-                <a id="cp-call-driver" href="#" class="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap">Llamar</a>
-                <a id="cp-wa-driver-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WA</a>
-              </div>
-            </div>
-
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-              <label for="cp-user-phone" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-600">Teléfono del usuario</label>
-              <input id="cp-user-phone" type="tel" inputmode="tel" placeholder="Ej: 3209876543" class="block min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
-              <div class="flex items-center gap-1.5">
-                <button id="cp-copy-user-phone" type="button" class="flex-1 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
-                <a id="cp-call-user" href="#" class="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap">Llamar</a>
-                <a id="cp-wa-user-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WA</a>
-              </div>
+          <!-- Selector rápido de género ejecutivo (solo visible en modo Conductor) -->
+          <div id="cp-gender-bar" class="hidden flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600 shrink-0">Avatar pasajero</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-cp-gender="hombre" class="cp-gender-chip min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap">Hombre</button>
+              <button type="button" data-cp-gender="mujer" class="cp-gender-chip min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap">Mujer</button>
+              <button type="button" data-cp-gender="neutro" class="cp-gender-chip min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap">Neutro</button>
             </div>
           </div>
+
+          <!-- Tarjeta corporativa dinámica en pantalla (renderDispatchCard) -->
+          <div id="cp-live-card" class="w-full"></div>
+
+          <!-- Bloque de teléfono activo según el modo (editable + Copiar + WhatsApp + Llamar) -->
+          <div class="rounded-xl border-2 border-[#0B192C]/15 bg-slate-50 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label id="cp-active-phone-label" for="cp-active-phone" class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Teléfono del conductor</label>
+              <span id="cp-active-phone-badge" class="font-mono-plate text-[11px] font-bold text-slate-500 tabular-nums">+57</span>
+            </div>
+            <input id="cp-active-phone" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm sm:text-base font-bold text-[#0B192C] font-mono-plate tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
+            <div class="grid grid-cols-3 gap-2">
+              <button id="cp-copy-active-phone" type="button" class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
+              <a id="cp-wa-active-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WhatsApp</a>
+              <a id="cp-call-active-link" href="#" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-2.5 text-xs font-extrabold text-white hover:bg-[#162A45] whitespace-nowrap">Llamar</a>
+            </div>
+          </div>
+
+          <!-- Acceso rápido discreto al otro teléfono (conductor/usuario) -->
+          <details class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+            <summary id="cp-other-phone-summary" class="cursor-pointer font-bold text-slate-600 select-none">Editar también teléfono del usuario</summary>
+            <div class="mt-2.5 space-y-2">
+              <input id="cp-other-phone" type="tel" inputmode="tel" placeholder="Ej: 3209876543" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-[#0B192C] font-mono-plate tabular-nums focus:border-[#0B192C] focus:bg-white focus:outline-none" />
+              <div class="flex items-center gap-1.5">
+                <button id="cp-copy-other-phone" type="button" class="flex-1 min-h-[34px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>
+                <a id="cp-wa-other-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-700 whitespace-nowrap">WhatsApp</a>
+                <a id="cp-call-other-link" href="#" class="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap">Llamar</a>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -784,6 +795,11 @@
       };
 
       const PASSENGER_TITLES = ["Ninguno", "Ing.", "Dr.", "Lic.", "Tec."];
+      const PASSENGER_GENDERS = [
+        { key: "hombre", label: "Hombre" },
+        { key: "mujer", label: "Mujer" },
+        { key: "neutro", label: "Neutro" },
+      ];
 
       const INITIAL_UNITS = [
         {
@@ -815,6 +831,7 @@
           passengerTitle: "Ing.",
           passengerName: "Alejandro Torres",
           passengerRole: "Geólogo",
+          passengerGender: "hombre",
           passengerPhone: "",
           note: "Vuelo Avianca, 1 maleta grande",
           status: "en_ruta",
@@ -866,6 +883,7 @@
           passengerTitle: "Ing.",
           passengerName: "Marcela Suárez",
           passengerRole: "Interventora",
+          passengerGender: "mujer",
           passengerPhone: "",
           note: "3 ingenieros con equipaje",
           status: "en_ruta",
@@ -900,6 +918,7 @@
           passengerTitle: "Ing.",
           passengerName: "Jorge Ramírez",
           passengerRole: "Operaciones",
+          passengerGender: "hombre",
           passengerPhone: "",
           note: "Turno mañana · lobby hotel",
           status: "en_ruta",
@@ -1045,9 +1064,16 @@
         if (typeof copy.passengerTitle !== "string" || copy.passengerTitle === "Ninguno") copy.passengerTitle = "";
         if (typeof copy.passengerName !== "string") copy.passengerName = "";
         if (typeof copy.passengerRole !== "string") copy.passengerRole = "";
+        copy.passengerGender = normalizePassengerGender(copy.passengerGender);
         copy.driverPhone = normalizePhoneColombia(copy.driverPhone);
         copy.passengerPhone = normalizePhoneColombia(copy.passengerPhone);
         return copy;
+      }
+
+      function normalizePassengerGender(raw) {
+        const val = String(raw || "").trim().toLowerCase();
+        if (val === "hombre" || val === "mujer" || val === "neutro") return val;
+        return "neutro";
       }
 
       function formatPassengerDisplay(service) {
@@ -1431,6 +1457,183 @@
         ctx.fillText(out + "…", x, y);
       }
 
+      function renderExecutiveAvatarSvg(gender) {
+        const g = normalizePassengerGender(gender);
+        const badgeBg = "#F1F5F9";
+        const navy = "#0B192C";
+        const navyLight = "#1E3A5F";
+        const amber = "#F59E0B";
+        const amberSoft = "#FCD34D";
+        const teal = "#0D9488";
+        const skin = "#F1C6A8";
+        const hair = "#1E293B";
+
+        if (g === "neutro") {
+          return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Ejecutivo o ingeniero Petrosantander">' +
+            '<circle cx="110" cy="110" r="102" fill="' + badgeBg + '" stroke="#CBD5E1" stroke-width="4"/>' +
+            '<circle cx="110" cy="110" r="88" fill="#E2E8F0" opacity="0.55"/>' +
+            '<path d="M40 198 C44 156 72 138 110 138 C148 138 176 156 180 198 Z" fill="' + navy + '"/>' +
+            '<path d="M94 138 L110 174 L126 138 Z" fill="#FFFFFF"/>' +
+            '<polygon points="106,144 114,144 117,172 110,180 103,172" fill="' + amber + '"/>' +
+            '<rect x="134" y="162" width="22" height="14" rx="3" fill="' + teal + '"/>' +
+            '<rect x="138" y="166" width="14" height="3" rx="1.5" fill="#FFFFFF" opacity="0.85"/>' +
+            '<circle cx="110" cy="96" r="30" fill="' + navyLight + '"/>' +
+            '<path d="M74 84 C74 56 90 42 110 42 C130 42 146 56 146 84 Z" fill="#FFFFFF" stroke="' + navy + '" stroke-width="3"/>' +
+            '<rect x="103" y="42" width="14" height="40" rx="5" fill="' + amber + '"/>' +
+            '<rect x="68" y="80" width="84" height="10" rx="5" fill="' + amber + '" stroke="' + navy + '" stroke-width="2.5"/>' +
+            "</svg>"
+          );
+        }
+
+        if (g === "mujer") {
+          return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Ejecutiva o ingeniera Petrosantander">' +
+            '<circle cx="110" cy="110" r="102" fill="' + badgeBg + '" stroke="#CBD5E1" stroke-width="4"/>' +
+            '<circle cx="110" cy="110" r="88" fill="#E2E8F0" opacity="0.5"/>' +
+            '<path d="M73 92 C70 120 71 146 79 162 L141 162 C149 146 150 120 147 92 Z" fill="' + hair + '"/>' +
+            '<path d="M42 198 C46 158 74 140 110 140 C146 140 174 158 178 198 Z" fill="' + navy + '"/>' +
+            '<path d="M90 140 L110 178 L130 140 Z" fill="#FFFFFF"/>' +
+            '<rect x="97" y="132" width="26" height="16" rx="8" fill="' + skin + '"/>' +
+            '<path d="M88 140 L102 174 L92 172 L80 146 Z" fill="' + navyLight + '"/>' +
+            '<path d="M132 140 L118 174 L128 172 L140 146 Z" fill="' + navyLight + '"/>' +
+            '<circle cx="110" cy="166" r="5" fill="' + amber + '"/>' +
+            '<rect x="132" y="164" width="22" height="15" rx="3" fill="' + teal + '"/>' +
+            '<circle cx="143" cy="171.5" r="3.2" fill="' + amberSoft + '"/>' +
+            '<ellipse cx="110" cy="100" rx="28" ry="31" fill="' + skin + '"/>' +
+            '<path d="M82 94 C86 80 134 80 138 94 C132 82 88 82 82 94 Z" fill="' + hair + '"/>' +
+            '<circle cx="99" cy="101" r="2.8" fill="' + navy + '"/>' +
+            '<circle cx="121" cy="101" r="2.8" fill="' + navy + '"/>' +
+            '<path d="M101 114 Q110 121 119 114" fill="none" stroke="#9F1239" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<path d="M74 84 C74 56 90 42 110 42 C130 42 146 56 146 84 Z" fill="#FFFFFF" stroke="' + navy + '" stroke-width="3"/>' +
+            '<rect x="103" y="42" width="14" height="40" rx="5" fill="' + amber + '"/>' +
+            '<rect x="68" y="80" width="84" height="10" rx="5" fill="' + amber + '" stroke="' + navy + '" stroke-width="2.5"/>' +
+            "</svg>"
+          );
+        }
+
+        // Hombre (default ejecutivo/ingeniero)
+        return (
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Ejecutivo o ingeniero Petrosantander">' +
+          '<circle cx="110" cy="110" r="102" fill="' + badgeBg + '" stroke="#CBD5E1" stroke-width="4"/>' +
+          '<circle cx="110" cy="110" r="88" fill="#E2E8F0" opacity="0.5"/>' +
+          '<path d="M38 198 C42 156 72 138 110 138 C148 138 178 156 182 198 Z" fill="' + navy + '"/>' +
+          '<rect x="96" y="130" width="28" height="18" rx="8" fill="' + skin + '"/>' +
+          '<path d="M90 138 L110 176 L130 138 Z" fill="#FFFFFF"/>' +
+          '<polygon points="105,144 115,144 118,176 110,185 102,176" fill="' + amber + '"/>' +
+          '<path d="M88 138 L104 176 L92 174 L76 146 Z" fill="' + navyLight + '"/>' +
+          '<path d="M132 138 L116 176 L128 174 L144 146 Z" fill="' + navyLight + '"/>' +
+          '<rect x="134" y="164" width="22" height="14" rx="3" fill="' + teal + '"/>' +
+          '<rect x="138" y="168" width="14" height="3" rx="1.5" fill="#FFFFFF" opacity="0.9"/>' +
+          '<ellipse cx="110" cy="99" rx="28" ry="30" fill="' + skin + '"/>' +
+          '<rect x="78" y="88" width="6" height="16" rx="3" fill="' + hair + '"/>' +
+          '<rect x="136" y="88" width="6" height="16" rx="3" fill="' + hair + '"/>' +
+          '<circle cx="99" cy="100" r="2.9" fill="' + navy + '"/>' +
+          '<circle cx="121" cy="100" r="2.9" fill="' + navy + '"/>' +
+          '<path d="M101 114 Q110 120 119 114" fill="none" stroke="' + navy + '" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<path d="M74 84 C74 56 90 42 110 42 C130 42 146 56 146 84 Z" fill="#FFFFFF" stroke="' + navy + '" stroke-width="3"/>' +
+          '<rect x="103" y="42" width="14" height="40" rx="5" fill="' + amber + '"/>' +
+          '<rect x="68" y="80" width="84" height="10" rx="5" fill="' + amber + '" stroke="' + navy + '" stroke-width="2.5"/>' +
+          "</svg>"
+        );
+      }
+      window.renderExecutiveAvatarSvg = renderExecutiveAvatarSvg;
+
+      // Renderiza la tarjeta corporativa horizontal en HTML dinámico según modo ('user' | 'driver')
+      function renderDispatchCard(service, mode) {
+        const data = service || {};
+        const cardMode = mode === "driver" ? "driver" : "user";
+        const isTaxi = data.type !== "camioneta";
+        const accentBg = isTaxi ? "bg-[#F59E0B] text-[#0B192C]" : "bg-[#0D9488] text-white";
+        const stripeBg = isTaxi ? "bg-[#F59E0B]" : "bg-[#0D9488]";
+        const modeBadge = cardMode === "driver" ? "ORDEN CONDUCTOR" : "CONFIRMACIÓN USUARIO";
+        const plate = String(data.plate || "SIN PLACA").trim().toUpperCase();
+        const origin = String(data.origin || "").trim() || "Por confirmar";
+        const dest = String(data.destination || "").trim() || "Por confirmar";
+        const pickup = String(data.pickupTime || "").trim() || "Ahora";
+        const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
+        const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
+        const driverPhoneText = formatPhoneDisplay(driverPhoneRaw);
+        const passenger = formatPassengerDisplay(data);
+        const passengerRole = String(data.passengerRole || "").trim();
+        const passengerPhoneRaw = normalizePhoneColombia(data.passengerPhone);
+        const passengerPhoneText = formatPhoneDisplay(passengerPhoneRaw);
+        const longPlateClass = plate.length >= 8 ? " vl-plate-text-long" : "";
+
+        const leftPanelHtml =
+          cardMode === "driver"
+            ? '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 gap-2">' +
+              '<div class="w-28 h-28 sm:w-36 sm:h-36 shrink-0">' +
+              renderExecutiveAvatarSvg(data.passengerGender) +
+              "</div>" +
+              '<div class="text-center min-w-0 w-full">' +
+              '<p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">Pasajero</p>' +
+              '<p class="font-display text-sm font-extrabold text-[#0B192C] truncate">' + escapeHtml(passenger) + "</p>" +
+              (passengerRole
+                ? '<p class="text-xs font-bold text-[#0D9488] truncate">' + escapeHtml(passengerRole) + "</p>"
+                : "") +
+              "</div></div>"
+            : '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-3 gap-2">' +
+              '<div class="w-full ' + (isTaxi ? "vl-crop-box vl-crop-box-taxi" : "vl-crop-box vl-crop-box-camioneta") + '">' +
+              '<img src="' + escapeHtml(VEHICLE_ASSETS[isTaxi ? "taxi" : "camioneta"]) + '" alt="' + (isTaxi ? "Taxi amarillo" : "Camioneta blanca") + '" class="' + (isTaxi ? "vl-img vl-crop-img vl-crop-img-taxi" : "vl-img vl-crop-img vl-crop-img-camioneta") + '" onerror="handleVehicleImgError(this, \'' + (isTaxi ? "taxi" : "camioneta") + '\')" />' +
+              "</div>" +
+              '<span class="vl-plate-block ' + (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") + ' whitespace-nowrap shrink-0">' +
+              '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center" style="font-size:1.38rem">' + escapeHtml(plate) + "</span>" +
+              '<span class="vl-plate-sub">COLOMBIA</span>' +
+              "</span>" +
+              '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + (isTaxi ? "TAXI" : "CAMIONETA BLANCA") + "</span>" +
+              "</div>";
+
+        function rowHtml(label, valueHtml, isLast) {
+          return (
+            '<div class="' + (isLast ? "" : "border-b border-slate-200 pb-2") + '">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(label) + "</p>" +
+            '<div class="mt-0.5 text-sm font-extrabold text-[#0B192C] leading-snug break-words">' + valueHtml + "</div>" +
+            "</div>"
+          );
+        }
+
+        const phoneLinkHtml = (raw, labelText) =>
+          raw
+            ? '<a href="tel:+' + escapeHtml(raw) + '" class="font-mono-plate text-[#0D9488] underline decoration-dotted underline-offset-2 hover:text-[#0B192C] tabular-nums">' + escapeHtml(labelText) + "</a>"
+            : '<span class="font-mono-plate text-slate-400">' + escapeHtml(labelText) + "</span>";
+
+        const rightRowsHtml =
+          cardMode === "driver"
+            ? rowHtml(
+                "Pasajero",
+                escapeHtml(passenger) + (passengerRole ? ' <span class="text-xs font-bold text-slate-500">· ' + escapeHtml(passengerRole) + "</span>" : ""),
+                false
+              ) +
+              rowHtml("Teléfono del usuario", phoneLinkHtml(passengerPhoneRaw, passengerPhoneText), false) +
+              rowHtml("Origen", escapeHtml(origin), false) +
+              rowHtml("Destino", escapeHtml(dest), false) +
+              rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
+            : rowHtml("Conductor", escapeHtml(driver), false) +
+              rowHtml("Teléfono del conductor", phoneLinkHtml(driverPhoneRaw, driverPhoneText), false) +
+              rowHtml("Origen", escapeHtml(origin), false) +
+              rowHtml("Destino", escapeHtml(dest), false) +
+              rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
+
+        return (
+          '<article class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2 bg-[#0B192C] px-4 py-2.5 text-white">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+          '<span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C] shrink-0">PETROSANTANDER</span>' +
+          '<span class="font-display text-xs sm:text-sm font-bold whitespace-nowrap truncate">Control de Flota &amp; Rutas</span>' +
+          "</div>" +
+          '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + modeBadge + "</span>" +
+          "</div>" +
+          '<div class="grid grid-cols-1 gap-3.5 p-3.5 sm:grid-cols-[42%_1fr] sm:items-stretch">' +
+          leftPanelHtml +
+          '<div class="flex flex-col justify-center gap-2 min-w-0">' + rightRowsHtml + "</div>" +
+          "</div>" +
+          '<div class="h-2 w-full ' + stripeBg + '"></div>' +
+          "</article>"
+        );
+      }
+      window.renderDispatchCard = renderDispatchCard;
+
       async function generateDispatchCardBlob(service, mode) {
         const data = service || {};
         const cardMode = mode === "driver" ? "driver" : "user";
@@ -1446,7 +1649,7 @@
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhone = formatPhoneDisplay(data.driverPhone);
         const passenger = formatPassengerDisplay(data);
-        const passengerRole = String(data.passengerRole || "").trim() || "No especificado";
+        const passengerRole = String(data.passengerRole || "").trim();
         const passengerPhone = formatPhoneDisplay(data.passengerPhone);
 
         const W = 1080;
@@ -1501,7 +1704,7 @@
         ctx.textAlign = "center";
         ctx.fillText(modeBadge, W - 50 - stW / 2, 64);
 
-        // Panel izquierdo: vehículo lateral recortado pegado al bloque cuadrado de placa
+        // Panel izquierdo dinámico: modo 'driver' = persona ejecutiva/ingeniero SVG; modo 'user' = vehículo + placa cuadrada
         drawRoundedRect(ctx, 48, 140, 456, 392, 18);
         ctx.fillStyle = "#F8FAFC";
         ctx.fill();
@@ -1509,85 +1712,105 @@
         ctx.strokeStyle = "#E2E8F0";
         ctx.stroke();
 
-        const vehicleKey = isTaxi ? "taxi" : "camioneta";
-        const vehicleSrc = VEHICLE_ASSETS[vehicleKey];
-        let usedSvgFallback = false;
-        let vImg = await loadCanvasImage(vehicleSrc);
-        if (!vImg) {
-          usedSvgFallback = true;
-          vsbCounter += 1;
-          const svgStr = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
-          vImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr));
+        if (cardMode === "driver") {
+          const avatarSvg = renderExecutiveAvatarSvg(data.passengerGender);
+          const avImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(avatarSvg));
+          if (avImg) {
+            ctx.drawImage(avImg, 276 - 118, 158, 236, 236);
+          }
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#64748B";
+          ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText("PASAJERO EJECUTIVO", 276, 420);
+          ctx.fillStyle = "#0B192C";
+          ctx.font = '800 24px "Outfit", system-ui, sans-serif';
+          drawTruncatedLine(ctx, passenger, 276, 452, 412);
+          ctx.fillStyle = "#0D9488";
+          ctx.font = '700 17px "Plus Jakarta Sans", system-ui, sans-serif';
+          drawTruncatedLine(ctx, passengerRole || "Equipo Petrosantander", 276, 484, 412);
+          ctx.fillStyle = "#475569";
+          ctx.font = '700 13px "JetBrains Mono", ui-monospace, monospace';
+          ctx.fillText(typeLabel + " · " + plate, 276, 514);
+        } else {
+          const vehicleKey = isTaxi ? "taxi" : "camioneta";
+          const vehicleSrc = VEHICLE_ASSETS[vehicleKey];
+          let usedSvgFallback = false;
+          let vImg = await loadCanvasImage(vehicleSrc);
+          if (!vImg) {
+            usedSvgFallback = true;
+            vsbCounter += 1;
+            const svgStr = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
+            vImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr));
+          }
+          if (vImg) {
+            const boxX = 58;
+            const boxY = 152;
+            const boxW = 436;
+            const boxH = 186;
+            const natW = vImg.naturalWidth || boxW;
+            const natH = vImg.naturalHeight || boxH;
+            const crop = !usedSvgFallback && VEHICLE_CROP_BOXES[vehicleKey]
+              ? VEHICLE_CROP_BOXES[vehicleKey]
+              : { sx: 0, sy: 0, sw: 1, sh: 1 };
+            const sx = Math.round(crop.sx * natW);
+            const sy = Math.round(crop.sy * natH);
+            const sw = Math.max(1, Math.round(crop.sw * natW));
+            const sh = Math.max(1, Math.round(crop.sh * natH));
+            const ratio = Math.min(boxW / sw, boxH / sh);
+            const drawW = sw * ratio;
+            const drawH = sh * ratio;
+            const dx = boxX + (boxW - drawW) / 2;
+            const dy = boxY + (boxH - drawH);
+            ctx.drawImage(vImg, sx, sy, sw, sh, dx, dy, drawW, drawH);
+          }
+
+          // Placa colombiana cuadrada (aprox. 4:3), borde negro grueso y tipografía font-black en UNA línea
+          const pw = 224;
+          const ph = 156;
+          const px = 276 - pw / 2;
+          const py = 350;
+          drawRoundedRect(ctx, px, py, pw, ph, 16);
+          ctx.fillStyle = plateBg;
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "#0B192C";
+          ctx.stroke();
+
+          drawRoundedRect(ctx, px + 7, py + 7, pw - 14, ph - 14, 11);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(11, 25, 44, 0.16)";
+          ctx.stroke();
+
+          ctx.save();
+          if ("letterSpacing" in ctx) ctx.letterSpacing = "-1.2px";
+          let pFont = 56;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#0B192C";
+          while (pFont > 24) {
+            ctx.font = "900 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
+            if (ctx.measureText(plate).width <= pw - 28) break;
+            pFont -= 2;
+          }
+          ctx.fillText(plate, px + pw / 2, py + 64);
+          ctx.restore();
+
+          ctx.save();
+          if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
+          ctx.font = '900 15px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#0B192C";
+          ctx.globalAlpha = 0.85;
+          ctx.fillText("COLOMBIA", px + pw / 2 + 1.5, py + 124);
+          ctx.restore();
+
+          ctx.fillStyle = "#475569";
+          ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = "center";
+          ctx.fillText(typeLabel, 276, 520);
         }
-        if (vImg) {
-          const boxX = 58;
-          const boxY = 152;
-          const boxW = 436;
-          const boxH = 186;
-          const natW = vImg.naturalWidth || boxW;
-          const natH = vImg.naturalHeight || boxH;
-          const crop = !usedSvgFallback && VEHICLE_CROP_BOXES[vehicleKey]
-            ? VEHICLE_CROP_BOXES[vehicleKey]
-            : { sx: 0, sy: 0, sw: 1, sh: 1 };
-          const sx = Math.round(crop.sx * natW);
-          const sy = Math.round(crop.sy * natH);
-          const sw = Math.max(1, Math.round(crop.sw * natW));
-          const sh = Math.max(1, Math.round(crop.sh * natH));
-          const ratio = Math.min(boxW / sw, boxH / sh);
-          const drawW = sw * ratio;
-          const drawH = sh * ratio;
-          const dx = boxX + (boxW - drawW) / 2;
-          const dy = boxY + (boxH - drawH);
-          ctx.drawImage(vImg, sx, sy, sw, sh, dx, dy, drawW, drawH);
-        }
-
-        // Placa colombiana más cuadrada (aprox. 4:3), borde grueso negro y tipografía de mayor peso en UNA línea
-        const pw = 224;
-        const ph = 156;
-        const px = 276 - pw / 2;
-        const py = 350;
-        drawRoundedRect(ctx, px, py, pw, ph, 16);
-        ctx.fillStyle = plateBg;
-        ctx.fill();
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = "#0B192C";
-        ctx.stroke();
-
-        // Filete interior sutil de placa troquelada
-        drawRoundedRect(ctx, px + 7, py + 7, pw - 14, ph - 14, 11);
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = "rgba(11, 25, 44, 0.16)";
-        ctx.stroke();
-
-        ctx.save();
-        if ("letterSpacing" in ctx) ctx.letterSpacing = "-1.2px";
-        let pFont = 56;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#0B192C";
-        while (pFont > 24) {
-          ctx.font = "900 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
-          if (ctx.measureText(plate).width <= pw - 28) break;
-          pFont -= 2;
-        }
-        ctx.fillText(plate, px + pw / 2, py + 64);
-        ctx.restore();
-
-        ctx.save();
-        if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
-        ctx.font = '900 15px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#0B192C";
-        ctx.globalAlpha = 0.85;
-        ctx.fillText("COLOMBIA", px + pw / 2 + 1.5, py + 124);
-        ctx.restore();
-
-        // Etiqueta tipo vehículo pegada al pie del bloque
-        ctx.fillStyle = "#475569";
-        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.textAlign = "center";
-        ctx.fillText(typeLabel, 276, 520);
 
         // Panel derecho: datos ejecutivos según modo (user vs driver)
         const rx = 534;
@@ -1597,12 +1820,11 @@
         const rows =
           cardMode === "driver"
             ? [
-                { label: "HORA DE RECOGIDA", value: pickup, mono: true },
+                { label: "PASAJERO", value: passengerRole ? passenger + " · " + passengerRole : passenger, mono: false },
+                { label: "TELÉFONO DEL USUARIO", value: passengerPhone, mono: true },
                 { label: "ORIGEN", value: origin, mono: false },
                 { label: "DESTINO", value: dest, mono: false },
-                { label: "PASAJERO", value: passenger, mono: false },
-                { label: "CARGO / ÁREA", value: passengerRole, mono: false },
-                { label: "TELÉFONO DEL USUARIO", value: passengerPhone, mono: true },
+                { label: "HORA DE RECOGIDA", value: pickup, mono: true },
               ]
             : [
                 { label: "CONDUCTOR", value: driver, mono: false },
@@ -1612,8 +1834,8 @@
                 { label: "HORA DE RECOGIDA", value: pickup, mono: true },
               ];
 
-        const startY = cardMode === "driver" ? 156 : 166;
-        const rowGap = cardMode === "driver" ? 64 : 74;
+        const startY = 166;
+        const rowGap = 74;
 
         rows.forEach((row, idx) => {
           const y = startY + idx * rowGap;
@@ -2173,12 +2395,19 @@
           // Datos ejecutivos del pasajero
           '<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">' +
           '<span class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Datos del pasajero / usuario</span>' +
+          '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
           '<div><span class="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Título</span>' +
           '<div id="d-title-chips" class="mt-1.5 flex flex-wrap gap-1.5">' +
           PASSENGER_TITLES.map((t) => {
             return '<button type="button" data-pick-title="' + escapeHtml(t) + '" class="title-chip min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap">' + escapeHtml(t) + "</button>";
           }).join("") +
           "</div></div>" +
+          '<div><span class="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Avatar tarjeta conductor</span>' +
+          '<div id="d-gender-chips" class="mt-1.5 flex flex-wrap gap-1.5">' +
+          PASSENGER_GENDERS.map((g) => {
+            return '<button type="button" data-pick-gender="' + g.key + '" class="gender-chip min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap">' + escapeHtml(g.label) + "</button>";
+          }).join("") +
+          "</div></div></div>" +
           '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
           '<div><label for="d-passenger-name" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del usuario</label>' +
           '<input id="d-passenger-name" type="text" value="' + escapeHtml(unit.passengerName || "") + '" placeholder="Ej: Alejandro Torres" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
@@ -2237,6 +2466,7 @@
         const elPreviewBtn = document.getElementById("btn-preview-card");
 
         let selectedTitle = unit.passengerTitle && unit.passengerTitle !== "Ninguno" ? unit.passengerTitle : "";
+        let selectedGender = normalizePassengerGender(unit.passengerGender);
 
         function getDraftPayload() {
           const cleanDriver = elDriver.value.trim() || unit.driver;
@@ -2252,6 +2482,7 @@
             passengerTitle: selectedTitle,
             passengerName: elPassName.value.trim(),
             passengerRole: elPassRole.value.trim(),
+            passengerGender: selectedGender,
             passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
             note: elNote.value.trim(),
             status: draftStatus,
@@ -2293,6 +2524,16 @@
               (active
                 ? "border-[#0B192C] bg-[#0B192C] text-white"
                 : "border-slate-300 bg-white text-slate-700 hover:border-[#0B192C]");
+          });
+
+          modalBody.querySelectorAll(".gender-chip").forEach((b) => {
+            const val = b.getAttribute("data-pick-gender");
+            const active = val === selectedGender;
+            b.className =
+              "gender-chip min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap " +
+              (active
+                ? "border-[#0D9488] bg-[#0D9488] text-white"
+                : "border-slate-300 bg-white text-slate-700 hover:border-[#0D9488]");
           });
 
           modalBody.querySelectorAll(".dest-btn").forEach((b) => {
@@ -2350,6 +2591,7 @@
                   passengerTitle: selectedTitle,
                   passengerName: elPassName.value.trim(),
                   passengerRole: elPassRole.value.trim(),
+                  passengerGender: selectedGender,
                   passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
                   note: elNote.value.trim(),
                   status: draftStatus,
@@ -2375,6 +2617,13 @@
           btn.onclick = () => {
             const val = btn.getAttribute("data-pick-title");
             selectedTitle = val === "Ninguno" ? "" : val;
+            syncModalUI();
+          };
+        });
+
+        modalBody.querySelectorAll(".gender-chip").forEach((btn) => {
+          btn.onclick = () => {
+            selectedGender = normalizePassengerGender(btn.getAttribute("data-pick-gender"));
             syncModalUI();
           };
         });
@@ -2489,9 +2738,10 @@
         elPreviewBtn.onclick = () => {
           persistDraftSilently();
           openCardPreviewModal(unit.id, getDraftPayload(), {
-            onPhonesChange: (nextDriverPhone, nextUserPhone) => {
+            onSync: (nextDriverPhone, nextUserPhone, nextGender) => {
               elDriverPhone.value = nextDriverPhone;
               elUserPhone.value = nextUserPhone;
+              selectedGender = normalizePassengerGender(nextGender);
               syncModalUI();
             },
           });
@@ -2540,6 +2790,7 @@
                   passengerTitle: selectedTitle,
                   passengerName: elPassName.value.trim(),
                   passengerRole: elPassRole.value.trim(),
+                  passengerGender: selectedGender,
                   passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
                   note: elNote.value.trim(),
                   status: finalStatus,
@@ -2563,125 +2814,177 @@
         openModal("dispatch-modal");
       }
 
-      // Modal interactivo de vista previa de tarjeta + edición rápida de teléfonos
-      let cpPreviewUrl = null;
-      let cpRenderTimer = null;
-
+      // Modal interactivo de vista previa dinámica (modo Usuario / Conductor) + edición y acceso rápido a teléfonos
       function openCardPreviewModal(unitId, initialDraft, hooks) {
         let previewMode = "user";
-        let draft = Object.assign({}, initialDraft);
+        let draft = Object.assign({}, initialDraft, {
+          passengerGender: normalizePassengerGender(initialDraft && initialDraft.passengerGender),
+        });
 
         const elTabUser = document.getElementById("cp-tab-user");
         const elTabDriver = document.getElementById("cp-tab-driver");
-        const elImg = document.getElementById("cp-preview-img");
-        const elLoading = document.getElementById("cp-preview-loading");
-        const elDriverPh = document.getElementById("cp-driver-phone");
-        const elUserPh = document.getElementById("cp-user-phone");
-        const elCopyDriverPh = document.getElementById("cp-copy-driver-phone");
-        const elCopyUserPh = document.getElementById("cp-copy-user-phone");
-        const elCallDriver = document.getElementById("cp-call-driver");
-        const elCallUser = document.getElementById("cp-call-user");
-        const elWaDriverLink = document.getElementById("cp-wa-driver-link");
-        const elWaUserLink = document.getElementById("cp-wa-user-link");
+        const elGenderBar = document.getElementById("cp-gender-bar");
+        const elLiveCard = document.getElementById("cp-live-card");
+
+        const elActiveLabel = document.getElementById("cp-active-phone-label");
+        const elActiveBadge = document.getElementById("cp-active-phone-badge");
+        const elActivePh = document.getElementById("cp-active-phone");
+        const elCopyActive = document.getElementById("cp-copy-active-phone");
+        const elWaActive = document.getElementById("cp-wa-active-link");
+        const elCallActive = document.getElementById("cp-call-active-link");
+
+        const elOtherSummary = document.getElementById("cp-other-phone-summary");
+        const elOtherPh = document.getElementById("cp-other-phone");
+        const elCopyOther = document.getElementById("cp-copy-other-phone");
+        const elWaOther = document.getElementById("cp-wa-other-link");
+        const elCallOther = document.getElementById("cp-call-other-link");
+
         const elSendDriver = document.getElementById("cp-send-driver");
         const elSendUser = document.getElementById("cp-send-user");
 
-        elDriverPh.value = draft.driverPhone || "";
-        elUserPh.value = draft.passengerPhone || "";
-
-        function syncLinksAndTabs() {
-          elTabUser.className =
-            "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
-            (previewMode === "user" ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
-          elTabDriver.className =
-            "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
-            (previewMode === "driver" ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
-
-          const dCall = buildCallHref(draft.driverPhone);
-          elCallDriver.href = dCall || "#";
-          const uCall = buildCallHref(draft.passengerPhone);
-          elCallUser.href = uCall || "#";
-
-          elWaDriverLink.href = buildWaHref(draft.driverPhone, buildDriverMessage(draft));
-          elWaUserLink.href = buildWaHref(draft.passengerPhone, buildUserMessage(draft));
-        }
-
-        async function refreshPreviewImage() {
-          elLoading.classList.remove("hidden");
-          try {
-            const blob = await generateDispatchCardBlob(draft, previewMode);
-            if (cpPreviewUrl) URL.revokeObjectURL(cpPreviewUrl);
-            cpPreviewUrl = URL.createObjectURL(blob);
-            elImg.src = cpPreviewUrl;
-          } catch (_err) {
-            showToast("No se pudo actualizar la vista previa");
-          } finally {
-            elLoading.classList.add("hidden");
-          }
-        }
-
-        function persistPhonesFromPreview() {
-          const normDriver = normalizePhoneColombia(elDriverPh.value.trim());
-          const normUser = normalizePhoneColombia(elUserPh.value.trim());
-          draft.driverPhone = normDriver;
-          draft.passengerPhone = normUser;
+        function persistDraftChanges() {
           state.units = state.units.map((u) =>
             u.id === unitId
-              ? Object.assign({}, u, { driverPhone: normDriver, passengerPhone: normUser })
+              ? Object.assign({}, u, {
+                  driverPhone: draft.driverPhone,
+                  passengerPhone: draft.passengerPhone,
+                  passengerGender: draft.passengerGender,
+                })
               : u
           );
           saveState();
-          if (hooks && typeof hooks.onPhonesChange === "function") {
-            hooks.onPhonesChange(normDriver, normUser);
+          if (hooks && typeof hooks.onSync === "function") {
+            hooks.onSync(draft.driverPhone, draft.passengerPhone, draft.passengerGender);
           }
-          syncLinksAndTabs();
-          if (cpRenderTimer) clearTimeout(cpRenderTimer);
-          cpRenderTimer = setTimeout(refreshPreviewImage, 180);
+        }
+
+        function syncPhoneInputsForMode() {
+          if (previewMode === "driver") {
+            elActiveLabel.textContent = "Teléfono del usuario (para el conductor)";
+            elActivePh.value = draft.passengerPhone || "";
+            elActivePh.placeholder = "Ej: 3209876543";
+            elOtherSummary.textContent = "Editar también teléfono del conductor";
+            elOtherPh.value = draft.driverPhone || "";
+            elOtherPh.placeholder = "Ej: 3101234567";
+          } else {
+            elActiveLabel.textContent = "Teléfono del conductor (para el usuario)";
+            elActivePh.value = draft.driverPhone || "";
+            elActivePh.placeholder = "Ej: 3101234567";
+            elOtherSummary.textContent = "Editar también teléfono del usuario";
+            elOtherPh.value = draft.passengerPhone || "";
+            elOtherPh.placeholder = "Ej: 3209876543";
+          }
+        }
+
+        function syncPreviewUI() {
+          const isDriverMode = previewMode === "driver";
+          elTabUser.className =
+            "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+            (!isDriverMode ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+          elTabDriver.className =
+            "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+            (isDriverMode ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+
+          elGenderBar.classList.toggle("hidden", !isDriverMode);
+          elGenderBar.querySelectorAll(".cp-gender-chip").forEach((b) => {
+            const active = b.getAttribute("data-cp-gender") === draft.passengerGender;
+            b.className =
+              "cp-gender-chip min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap " +
+              (active
+                ? "border-[#0D9488] bg-[#0D9488] text-white"
+                : "border-slate-300 bg-white text-slate-700 hover:border-[#0D9488]");
+          });
+
+          // Render tarjeta corporativa dinámica en pantalla
+          elLiveCard.innerHTML = renderDispatchCard(draft, previewMode);
+          elLiveCard.querySelectorAll("img.vl-img").forEach((img) => {
+            const src = img.getAttribute("src") || "";
+            const t = src.includes("camioneta") ? "camioneta" : "taxi";
+            if (img.complete && img.naturalWidth === 0) handleVehicleImgError(img, t);
+          });
+
+          const activeRaw = isDriverMode ? draft.passengerPhone : draft.driverPhone;
+          const activeMsg = isDriverMode ? buildDriverMessage(draft) : buildUserMessage(draft);
+          elActiveBadge.textContent = activeRaw ? formatPhoneDisplay(activeRaw) : "Sin número";
+          elWaActive.href = buildWaHref(activeRaw, activeMsg);
+          elCallActive.href = buildCallHref(activeRaw) || "#";
+
+          const otherRaw = isDriverMode ? draft.driverPhone : draft.passengerPhone;
+          const otherMsg = isDriverMode ? buildUserMessage(draft) : buildDriverMessage(draft);
+          elWaOther.href = buildWaHref(otherRaw, otherMsg);
+          elCallOther.href = buildCallHref(otherRaw) || "#";
         }
 
         elTabUser.onclick = () => {
           previewMode = "user";
-          syncLinksAndTabs();
-          refreshPreviewImage();
+          syncPhoneInputsForMode();
+          syncPreviewUI();
         };
         elTabDriver.onclick = () => {
           previewMode = "driver";
-          syncLinksAndTabs();
-          refreshPreviewImage();
+          syncPhoneInputsForMode();
+          syncPreviewUI();
         };
 
-        elDriverPh.oninput = persistPhonesFromPreview;
-        elUserPh.oninput = persistPhonesFromPreview;
+        elGenderBar.querySelectorAll(".cp-gender-chip").forEach((btn) => {
+          btn.onclick = () => {
+            draft.passengerGender = normalizePassengerGender(btn.getAttribute("data-cp-gender"));
+            persistDraftChanges();
+            syncPreviewUI();
+          };
+        });
 
-        elCopyDriverPh.onclick = () => {
-          const val = formatPhoneDisplay(draft.driverPhone);
-          if (!draft.driverPhone) {
-            showToast("No hay teléfono de conductor");
+        elActivePh.oninput = () => {
+          const norm = normalizePhoneColombia(elActivePh.value.trim());
+          if (previewMode === "driver") draft.passengerPhone = norm;
+          else draft.driverPhone = norm;
+          persistDraftChanges();
+          syncPreviewUI();
+        };
+
+        elOtherPh.oninput = () => {
+          const norm = normalizePhoneColombia(elOtherPh.value.trim());
+          if (previewMode === "driver") draft.driverPhone = norm;
+          else draft.passengerPhone = norm;
+          persistDraftChanges();
+          syncPreviewUI();
+        };
+
+        elCopyActive.onclick = () => {
+          const raw = previewMode === "driver" ? draft.passengerPhone : draft.driverPhone;
+          if (!raw) {
+            showToast(previewMode === "driver" ? "No hay teléfono del usuario" : "No hay teléfono del conductor");
+            elActivePh.focus();
             return;
           }
-          copyWithButtonFeedback(elCopyDriverPh, val, "Teléfono del conductor copiado");
-        };
-        elCopyUserPh.onclick = () => {
-          const val = formatPhoneDisplay(draft.passengerPhone);
-          if (!draft.passengerPhone) {
-            showToast("No hay teléfono del usuario");
-            return;
-          }
-          copyWithButtonFeedback(elCopyUserPh, val, "Teléfono del usuario copiado");
+          copyWithButtonFeedback(elCopyActive, formatPhoneDisplay(raw), "Teléfono copiado");
         };
 
-        elCallDriver.onclick = (e) => {
-          if (!buildCallHref(draft.driverPhone)) {
+        elCopyOther.onclick = () => {
+          const raw = previewMode === "driver" ? draft.driverPhone : draft.passengerPhone;
+          if (!raw) {
+            showToast(previewMode === "driver" ? "No hay teléfono del conductor" : "No hay teléfono del usuario");
+            elOtherPh.focus();
+            return;
+          }
+          copyWithButtonFeedback(elCopyOther, formatPhoneDisplay(raw), "Teléfono copiado");
+        };
+
+        elCallActive.onclick = (e) => {
+          const raw = previewMode === "driver" ? draft.passengerPhone : draft.driverPhone;
+          if (!buildCallHref(raw)) {
             e.preventDefault();
-            showToast("Escribe el teléfono del conductor");
-            elDriverPh.focus();
+            showToast(previewMode === "driver" ? "Escribe el teléfono del usuario" : "Escribe el teléfono del conductor");
+            elActivePh.focus();
           }
         };
-        elCallUser.onclick = (e) => {
-          if (!buildCallHref(draft.passengerPhone)) {
+
+        elCallOther.onclick = (e) => {
+          const raw = previewMode === "driver" ? draft.driverPhone : draft.passengerPhone;
+          if (!buildCallHref(raw)) {
             e.preventDefault();
-            showToast("Escribe el teléfono del usuario");
-            elUserPh.focus();
+            showToast(previewMode === "driver" ? "Escribe el teléfono del conductor" : "Escribe el teléfono del usuario");
+            elOtherPh.focus();
           }
         };
 
@@ -2695,6 +2998,7 @@
             elSendDriver.textContent = "Enviar a Conductor";
           }
         };
+
         elSendUser.onclick = async () => {
           elSendUser.disabled = true;
           elSendUser.textContent = "Generando…";
@@ -2706,9 +3010,9 @@
           }
         };
 
-        syncLinksAndTabs();
+        syncPhoneInputsForMode();
+        syncPreviewUI();
         openModal("card-preview-modal");
-        refreshPreviewImage();
       }
 
       function updateUnitStatus(unitId, nextStatus) {
