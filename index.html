@@ -116,145 +116,128 @@
       .plate-badge-modal .plate-text {
         font-size: 1rem;
       }
-      /* Insignia vehicular de perfil lateral con placa montada en una sola línea */
-      .vsb-wrap {
+      /* Escenario lateral: contenedor 21:9 sin desborde + imagen 16:9 exacta con placa fijada a las puertas */
+      .vl-frame {
         position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        user-select: none;
-      }
-      .vsb-wrap-card {
-        width: 186px;
-        aspect-ratio: 260 / 108;
-      }
-      @media (min-width: 640px) {
-        .vsb-wrap-card {
-          width: 212px;
-        }
-      }
-      .vsb-wrap-modal {
-        width: 132px;
-        aspect-ratio: 260 / 108;
-      }
-      @media (min-width: 640px) {
-        .vsb-wrap-modal {
-          width: 170px;
-        }
-      }
-      .vsb-wrap-hero {
+        display: block;
         width: 100%;
-        max-width: 340px;
-        aspect-ratio: 260 / 108;
+        aspect-ratio: 21 / 9;
+        overflow: hidden;
+        user-select: none;
+        flex-shrink: 0;
       }
-      .vsb-plate {
+      .vl-frame-modal {
+        width: 138px;
+        border-radius: 0.65rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+      }
+      @media (min-width: 640px) {
+        .vl-frame-modal {
+          width: 186px;
+        }
+      }
+      .vl-stage {
         position: absolute;
-        left: 48%;
-        top: 56%;
-        transform: translate(-50%, -50%);
-        display: inline-flex;
+        left: 0;
+        right: 0;
+        top: 50%;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        container-type: inline-size;
+      }
+      .vl-stage-taxi {
+        transform: translateY(-54.25%);
+      }
+      .vl-stage-camioneta {
+        transform: translateY(-57.7%);
+      }
+      .vl-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      /* Placa grande montada entre las dos puertas (coordenadas exactas 1344x756) */
+      .vl-plate {
+        position: absolute;
+        display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+        transform: translateY(-50%);
+        border-radius: clamp(3px, 1.1cqw, 8px);
+        border: clamp(1.2px, 0.42cqw, 2.5px) solid #0b192c;
+        padding: 0 2%;
+        box-sizing: border-box;
+        overflow: hidden;
         white-space: nowrap;
-        border-radius: 5px;
-        border: 2px solid #0b192c;
+        flex-shrink: 0;
         line-height: 1;
-        box-shadow: 0 3px 8px rgba(11, 25, 44, 0.28), inset 0 0 0 1px rgba(11, 25, 44, 0.14);
+        box-shadow: 0 3px 10px rgba(11, 25, 44, 0.24), inset 0 0 0 1px rgba(11, 25, 44, 0.14);
       }
-      .vsb-plate-taxi {
+      .vl-plate-taxi {
+        left: 33.8%;
+        width: 34.4%;
+        top: 59.2%;
+        height: 14.5%;
         background-color: #facc15;
         color: #0b192c;
       }
-      .vsb-plate-van {
+      .vl-plate-camioneta {
+        left: 34.4%;
+        width: 31.2%;
+        top: 59.8%;
+        height: 13.8%;
         background-color: #ffffff;
         color: #0b192c;
       }
-      .vsb-plate-card {
-        min-width: 82px;
-        padding: 3.5px 7px 2.5px 7px;
-      }
-      .vsb-plate-card .vsb-plate-text {
-        font-size: 13px;
-      }
-      .vsb-plate-card .vsb-plate-sub {
-        font-size: 5.5px;
-        letter-spacing: 0.18em;
-        margin-top: 1.5px;
-      }
-      @media (min-width: 640px) {
-        .vsb-plate-card {
-          min-width: 92px;
-          padding: 4px 8px 3px 8px;
-        }
-        .vsb-plate-card .vsb-plate-text {
-          font-size: 14.5px;
-        }
-        .vsb-plate-card .vsb-plate-sub {
-          font-size: 6px;
-        }
-      }
-      .vsb-plate-modal {
-        min-width: 68px;
-        padding: 2.5px 5.5px 2px 5.5px;
-        border-width: 1.6px;
-      }
-      .vsb-plate-modal .vsb-plate-text {
-        font-size: 10.5px;
-        letter-spacing: 0.04em;
-      }
-      .vsb-plate-modal .vsb-plate-sub {
-        font-size: 4.5px;
-        letter-spacing: 0.16em;
-        margin-top: 1px;
-      }
-      @media (min-width: 640px) {
-        .vsb-plate-modal {
-          min-width: 80px;
-          padding: 3px 7px 2px 7px;
-          border-width: 1.8px;
-        }
-        .vsb-plate-modal .vsb-plate-text {
-          font-size: 12.5px;
-          letter-spacing: 0.06em;
-        }
-        .vsb-plate-modal .vsb-plate-sub {
-          font-size: 5.2px;
-        }
-      }
-      .vsb-plate-hero {
-        min-width: 118px;
-        padding: 5px 10px 3.5px 10px;
-      }
-      .vsb-plate-hero .vsb-plate-text {
-        font-size: 17px;
-      }
-      .vsb-plate-hero .vsb-plate-sub {
-        font-size: 7px;
-        letter-spacing: 0.22em;
-        margin-top: 2px;
-      }
-      .vsb-plate-text {
+      .vl-plate-text {
         display: block;
+        width: 100%;
         white-space: nowrap;
         flex-shrink: 0;
+        overflow: hidden;
+        text-align: center;
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-weight: 800;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.08em;
+        line-height: 1;
         font-variant-numeric: tabular-nums;
       }
-      .vsb-plate-sub {
+      .vl-plate-taxi .vl-plate-text {
+        font-size: clamp(0.5rem, 5.2cqw, 1.55rem);
+      }
+      .vl-plate-camioneta .vl-plate-text {
+        font-size: clamp(0.46rem, 4.7cqw, 1.45rem);
+      }
+      .vl-plate-sub {
         display: block;
         white-space: nowrap;
         font-family: "Plus Jakarta Sans", system-ui, sans-serif;
         font-weight: 800;
+        font-size: clamp(4px, 1.35cqw, 8px);
+        letter-spacing: 0.22em;
+        margin-top: 0.35cqw;
         color: #0b192c;
-        opacity: 0.85;
+        opacity: 0.82;
+        line-height: 1;
+      }
+      .vl-size-modal .vl-plate-sub {
+        display: none;
+      }
+      .vl-size-modal .vl-plate-taxi .vl-plate-text {
+        font-size: clamp(0.48rem, 5.3cqw, 0.9rem);
+        letter-spacing: 0.04em;
+      }
+      .vl-size-modal .vl-plate-camioneta .vl-plate-text {
+        font-size: clamp(0.44rem, 4.85cqw, 0.82rem);
+        letter-spacing: 0.04em;
       }
       .vehicle-img {
-        mix-blend-mode: multiply;
         object-fit: contain;
       }
       .fallback-grid {
@@ -352,14 +335,17 @@
               </span>
             </div>
 
-            <!-- Imagen protagonista -->
-            <div id="home-img-wrap-taxi" class="flex aspect-[16/9] w-full items-center justify-center bg-gradient-to-b from-white to-slate-50 px-6 py-5">
-              <img
-                src="./taxi.png"
-                alt="Taxi amarillo de servicio público"
-                class="vehicle-img h-full w-full max-w-sm transition-transform duration-300 group-hover:scale-[1.04]"
-                onerror="handleVehicleImgError(this, 'taxi')"
-              />
+            <!-- Imagen lateral protagonista con placa montada -->
+            <div id="home-img-wrap-taxi" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-3 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.02]">
+              <div class="vl-frame">
+                <div class="vl-stage vl-stage-taxi">
+                  <img src="./taxi-lado.png" alt="Taxi amarillo visto de costado" class="vl-img vehicle-img" onerror="handleVehicleImgError(this, 'taxi')" />
+                  <span class="vl-plate vl-plate-taxi whitespace-nowrap shrink-0">
+                    <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-extrabold tracking-widest leading-none text-center">TAXI</span>
+                    <span class="vl-plate-sub">COLOMBIA</span>
+                  </span>
+                </div>
+              </div>
             </div>
 
             <!-- Pie ejecutivo con contador en tiempo real y botón de acción -->
@@ -399,14 +385,17 @@
               </span>
             </div>
 
-            <!-- Imagen protagonista -->
-            <div id="home-img-wrap-camioneta" class="flex aspect-[16/9] w-full items-center justify-center bg-gradient-to-b from-white to-slate-50 px-6 py-5">
-              <img
-                src="./camioneta.png"
-                alt="Camioneta blanca cerrada de servicio público"
-                class="vehicle-img h-full w-full max-w-sm transition-transform duration-300 group-hover:scale-[1.04]"
-                onerror="handleVehicleImgError(this, 'camioneta')"
-              />
+            <!-- Imagen lateral protagonista con placa montada -->
+            <div id="home-img-wrap-camioneta" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-3 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.02]">
+              <div class="vl-frame">
+                <div class="vl-stage vl-stage-camioneta">
+                  <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" class="vl-img vehicle-img" onerror="handleVehicleImgError(this, 'camioneta')" />
+                  <span class="vl-plate vl-plate-camioneta whitespace-nowrap shrink-0">
+                    <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-extrabold tracking-widest leading-none text-center">FLOTA</span>
+                    <span class="vl-plate-sub">COLOMBIA</span>
+                  </span>
+                </div>
+              </div>
             </div>
 
             <!-- Pie ejecutivo con contador en tiempo real y botón de acción -->
@@ -584,6 +573,10 @@
       // =======================================================================
       const OPERATOR_PIN = "1234";
       const STORAGE_KEY = "petrosantander_rutas_standalone_v3";
+      const VEHICLE_ASSETS = {
+        taxi: "./taxi-lado.png",
+        camioneta: "./camioneta-lado.png",
+      };
 
       // Sincronización opcional con Firebase Realtime Database:
       // Si está vacío o con valores de ejemplo, la app funciona en modo localStorage sin errores.
@@ -597,13 +590,37 @@
         // appId: "1:000000000000:web:xxxxxxxxxxxxxxxx",
       };
 
-      const FREQUENT_DESTINATIONS = [
-        "Torre Espinosa → Aeropuerto Palonegro",
-        "Aeropuerto Palonegro → Torre Espinosa",
-        "Torre Espinosa → Natura (Anillo Vial)",
-        "Natura (Anillo Vial) → Torre Espinosa",
-        "Base Valladol (Sabana de Torres)",
-        "Interno Bucaramanga",
+      const ROUTE_PRESETS = [
+        {
+          label: "Torre Espinosa → Aeropuerto Palonegro",
+          origin: "Torre Espinosa",
+          destination: "Aeropuerto Palonegro",
+        },
+        {
+          label: "Aeropuerto Palonegro → Torre Espinosa",
+          origin: "Aeropuerto Palonegro",
+          destination: "Torre Espinosa",
+        },
+        {
+          label: "Torre Espinosa → Natura (Anillo Vial)",
+          origin: "Torre Espinosa",
+          destination: "Natura (Anillo Vial)",
+        },
+        {
+          label: "Natura (Anillo Vial) → Torre Espinosa",
+          origin: "Natura (Anillo Vial)",
+          destination: "Torre Espinosa",
+        },
+        {
+          label: "Base Valladol (Sabana de Torres)",
+          origin: "Torre Espinosa",
+          destination: "Base Valladol (Sabana de Torres)",
+        },
+        {
+          label: "Interno Bucaramanga",
+          origin: "Bucaramanga",
+          destination: "Interno Bucaramanga",
+        },
       ];
 
       const QUICK_TIMES = ["Ahora", "06:00", "06:30", "07:00", "08:00", "12:00", "18:00"];
@@ -627,6 +644,7 @@
           plate: "WLU-421",
           driver: "Carlos Méndez",
           driverPhone: "",
+          origin: "",
           destination: "",
           pickupTime: "Ahora",
           passengerPhone: "",
@@ -640,7 +658,8 @@
           plate: "SXT-809",
           driver: "Luis Fernando Pérez",
           driverPhone: "",
-          destination: "Torre Espinosa → Aeropuerto Palonegro",
+          origin: "Torre Espinosa",
+          destination: "Aeropuerto Palonegro",
           pickupTime: "06:30",
           passengerPhone: "",
           note: "Vuelo Avianca, 1 maleta grande",
@@ -653,6 +672,7 @@
           plate: "KTR-154",
           driver: "Javier Gómez",
           driverPhone: "",
+          origin: "Bucaramanga",
           destination: "Interno Bucaramanga",
           pickupTime: "Ahora",
           passengerPhone: "",
@@ -666,7 +686,8 @@
           plate: "MNY-632",
           driver: "Andrés Rojas",
           driverPhone: "",
-          destination: "Aeropuerto Palonegro → Torre Espinosa",
+          origin: "Aeropuerto Palonegro",
+          destination: "Torre Espinosa",
           pickupTime: "16:15",
           passengerPhone: "",
           note: "Servicio completado",
@@ -679,7 +700,8 @@
           plate: "WNA-310",
           driver: "Hernán Quintero",
           driverPhone: "",
-          destination: "Torre Espinosa → Natura (Anillo Vial)",
+          origin: "Torre Espinosa",
+          destination: "Natura (Anillo Vial)",
           pickupTime: "07:00",
           passengerPhone: "",
           note: "3 ingenieros con equipaje",
@@ -692,6 +714,7 @@
           plate: "SQV-745",
           driver: "Mauricio Díaz",
           driverPhone: "",
+          origin: "",
           destination: "",
           pickupTime: "Ahora",
           passengerPhone: "",
@@ -705,6 +728,7 @@
           plate: "TPZ-518",
           driver: "Diego Contreras",
           driverPhone: "",
+          origin: "Torre Espinosa",
           destination: "Base Valladol (Sabana de Torres)",
           pickupTime: "06:00",
           passengerPhone: "",
@@ -718,7 +742,8 @@
           plate: "LCR-902",
           driver: "Ricardo Vera",
           driverPhone: "",
-          destination: "Natura (Anillo Vial) → Torre Espinosa",
+          origin: "Natura (Anillo Vial)",
+          destination: "Torre Espinosa",
           pickupTime: "15:40",
           passengerPhone: "",
           note: "Recorrido finalizado",
@@ -789,55 +814,124 @@
         }
       }
 
-      function normalizePhoneForWa(raw) {
+      function normalizePhoneColombia(raw) {
         const digits = String(raw || "").replace(/\D/g, "");
         if (!digits) return "";
-        if (digits.length === 10 && digits.startsWith("3")) {
+        if (digits.length === 10) {
           return "57" + digits;
         }
         return digits;
       }
 
+      function normalizePhoneForWa(raw) {
+        return normalizePhoneColombia(raw);
+      }
+
+      function formatPhoneDisplay(raw) {
+        const norm = normalizePhoneColombia(raw);
+        if (!norm) return "No registrado";
+        return "+" + norm;
+      }
+
       function buildWaHref(rawPhone, message) {
-        const phone = normalizePhoneForWa(rawPhone);
+        const phone = normalizePhoneColombia(rawPhone);
         const encoded = encodeURIComponent(message);
         return phone ? "https://wa.me/" + phone + "?text=" + encoded : "https://wa.me/?text=" + encoded;
       }
 
-      function formatRouteLine(destination) {
-        const clean = String(destination || "").trim();
-        return clean || "Disponible";
+      function buildCallHref(rawPhone) {
+        const phone = normalizePhoneColombia(rawPhone);
+        return phone ? "tel:+" + phone : "";
       }
 
-      function buildDriverMessage(data) {
+      function splitRouteString(raw) {
+        const clean = String(raw || "").trim();
+        if (!clean) return { origin: "", destination: "" };
+        const arrowParts = clean.split(/\s*(?:→|->)\s*/);
+        if (arrowParts.length >= 2) {
+          return {
+            origin: arrowParts[0].trim(),
+            destination: arrowParts.slice(1).join(" → ").trim(),
+          };
+        }
+        const preset = ROUTE_PRESETS.find((p) => p.destination === clean || p.label === clean);
+        if (preset) {
+          return { origin: preset.origin, destination: preset.destination };
+        }
+        return { origin: "", destination: clean };
+      }
+
+      function normalizeUnitRecord(u) {
+        const copy = Object.assign({}, u);
+        if (typeof copy.origin !== "string" || (copy.origin.trim() === "" && String(copy.destination || "").includes("→"))) {
+          const split = splitRouteString(copy.destination);
+          copy.origin = split.origin;
+          copy.destination = split.destination;
+        }
+        if (typeof copy.destination !== "string") copy.destination = "";
+        copy.driverPhone = normalizePhoneColombia(copy.driverPhone);
+        copy.passengerPhone = normalizePhoneColombia(copy.passengerPhone);
+        return copy;
+      }
+
+      function formatRouteSummary(origin, destination) {
+        const o = String(origin || "").trim();
+        const d = String(destination || "").trim();
+        if (o && d) return o + " → " + d;
+        if (d) return d;
+        if (o) return o;
+        return "Disponible";
+      }
+
+      function formatRouteLine(destination, origin) {
+        return formatRouteSummary(origin, destination);
+      }
+
+      function buildDriverMessage(service) {
+        const data = service || {};
         const tipo = data.type === "taxi" ? "Taxi" : "Camioneta Blanca";
         const hora = String(data.pickupTime || "").trim() || "Ahora";
-        const ruta = formatRouteLine(data.destination);
+        const origen = String(data.origin || "").trim() || "Por confirmar";
+        const destino = String(data.destination || "").trim() || "Por confirmar";
+        const telUsuario = formatPhoneDisplay(data.passengerPhone);
+        const obs = String(data.note || "").trim();
         const lines = [
           "*ORDEN DE SERVICIO*",
           "Hora de recogida: " + hora,
-          "Recoger en → Llevar a: " + ruta,
-          "Placa: " + data.plate,
-          "Vehículo: " + tipo,
+          "Origen: " + origen,
+          "Destino: " + destino,
+          "Teléfono del usuario: " + telUsuario,
+          "Vehículo / Placa: " + tipo + " · " + (data.plate || "Sin placa"),
         ];
-        if (String(data.note || "").trim()) {
-          lines.push("Observación: " + String(data.note).trim());
+        if (obs) {
+          lines.push("Observación: " + obs);
         }
         return lines.join("\n");
       }
 
-      function buildUserMessage(data) {
+      function buildUserMessage(service) {
+        const data = service || {};
         const tipo = data.type === "taxi" ? "Taxi" : "Camioneta Blanca";
         const hora = String(data.pickupTime || "").trim() || "Ahora";
-        const ruta = formatRouteLine(data.destination);
-        return [
-          "*CONFIRMACIÓN DE RECOGIDA*",
+        const origen = String(data.origin || "").trim() || "Por confirmar";
+        const destino = String(data.destination || "").trim() || "Por confirmar";
+        const telConductor = formatPhoneDisplay(data.driverPhone);
+        const telUsuario = formatPhoneDisplay(data.passengerPhone);
+        const obs = String(data.note || "").trim();
+        const lines = [
+          "*CONFIRMACIÓN DE SERVICIO*",
+          "Vehículo / Placa: " + tipo + " · " + (data.plate || "Sin placa"),
           "Conductor: " + (String(data.driver || "").trim() || "Por asignar"),
-          "Placa: " + data.plate,
-          "Vehículo: " + tipo,
-          "Recoger en → Llevar a: " + ruta,
-          "Hora estimada: " + hora,
-        ].join("\n");
+          "Teléfono del conductor: " + telConductor,
+          "Origen: " + origen,
+          "Destino: " + destino,
+          "Hora de recogida: " + hora,
+        ];
+        if (obs) {
+          lines.push("Observación: " + obs);
+        }
+        lines.push("Teléfono del usuario: " + telUsuario);
+        return lines.join("\n");
       }
 
       function copyTextSafe(text, okMessage) {
@@ -1008,70 +1102,289 @@
         const type = opts.type === "camioneta" ? "camioneta" : "taxi";
         const plate = String(opts.plate || "").trim().toUpperCase();
         const size = opts.size || "card";
-        vsbCounter += 1;
-        const uid = vsbCounter;
         const isTaxi = type === "taxi";
-        const wrapClass =
+        const imgSrc = VEHICLE_ASSETS[type];
+        const frameClass =
           size === "modal"
-            ? "vsb-wrap vsb-wrap-modal shrink-0"
+            ? "vl-frame vl-frame-modal vl-size-modal shrink-0"
             : size === "hero"
-            ? "vsb-wrap vsb-wrap-hero"
-            : "vsb-wrap vsb-wrap-card shrink-0";
-        const plateSizeClass =
-          size === "modal"
-            ? "vsb-plate-modal"
-            : size === "hero"
-            ? "vsb-plate-hero"
-            : "vsb-plate-card";
+            ? "vl-frame vl-size-hero"
+            : "vl-frame vl-size-card";
+        const stageClass = isTaxi ? "vl-stage vl-stage-taxi" : "vl-stage vl-stage-camioneta";
+        const altText = isTaxi
+          ? "Taxi amarillo vista lateral"
+          : "Camioneta blanca cerrada vista lateral";
         const plateHtml = plate
-          ? '<span class="vsb-plate ' +
-            (isTaxi ? "vsb-plate-taxi" : "vsb-plate-van") +
-            " " +
-            plateSizeClass +
+          ? '<span class="vl-plate ' +
+            (isTaxi ? "vl-plate-taxi" : "vl-plate-camioneta") +
             ' whitespace-nowrap shrink-0">' +
-            '<span class="vsb-plate-text whitespace-nowrap shrink-0 font-mono font-extrabold">' +
+            '<span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-extrabold tracking-widest leading-none text-center">' +
             escapeHtml(plate) +
             "</span>" +
-            '<span class="vsb-plate-sub">COLOMBIA</span>' +
+            '<span class="vl-plate-sub">COLOMBIA</span>' +
             "</span>"
           : "";
         return (
           '<span class="' +
-          wrapClass +
+          frameClass +
           '">' +
-          (isTaxi ? renderTaxiSideSvg(uid) : renderVanSideSvg(uid)) +
+          '<span class="' +
+          stageClass +
+          '">' +
+          '<img src="' +
+          escapeHtml(imgSrc) +
+          '" alt="' +
+          escapeHtml(altText) +
+          '" class="vl-img vehicle-img" onerror="handleVehicleImgError(this, \'' +
+          type +
+          '\')" />' +
           plateHtml +
-          "</span>"
+          "</span></span>"
         );
       }
       window.VehicleSideBadge = VehicleSideBadge;
 
       function handleVehicleImgError(imgEl, type) {
-        const wrap = imgEl && imgEl.parentElement;
-        if (!wrap) return;
+        if (!imgEl || imgEl.getAttribute("data-fallback-applied") === "1") return;
+        const parent = imgEl.parentElement;
+        if (!parent) return;
+        vsbCounter += 1;
         const isTaxi = type === "taxi";
-        const label = isTaxi ? "Flota Urbana & Aeropuerto" : "Transporte Ejecutivo & Campo";
-        wrap.innerHTML =
-          '<div class="flex flex-col items-center justify-center w-full py-2">' +
-          VehicleSideBadge({ type: type, plate: "", size: "hero" }) +
-          '<p class="mt-2 font-display text-xs font-bold tracking-wide text-slate-500">' +
-          escapeHtml(label) +
-          "</p></div>";
+        const svgMarkup = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
+        const wrapper = document.createElement("span");
+        wrapper.className = "vl-img flex items-center justify-center";
+        wrapper.setAttribute("data-fallback-applied", "1");
+        wrapper.innerHTML = svgMarkup;
+        parent.replaceChild(wrapper, imgEl);
       }
       window.handleVehicleImgError = handleVehicleImgError;
+
+      function loadCanvasImage(src) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawTruncatedLine(ctx, text, x, y, maxWidth) {
+        let out = String(text || "").trim() || "—";
+        if (ctx.measureText(out).width <= maxWidth) {
+          ctx.fillText(out, x, y);
+          return;
+        }
+        while (out.length > 1 && ctx.measureText(out + "…").width > maxWidth) {
+          out = out.slice(0, -1);
+        }
+        ctx.fillText(out + "…", x, y);
+      }
+
+      async function generateDispatchCardBlob(service) {
+        const data = service || {};
+        const isTaxi = data.type !== "camioneta";
+        const accent = isTaxi ? "#F59E0B" : "#0D9488";
+        const plateBg = isTaxi ? "#FACC15" : "#FFFFFF";
+        const typeLabel = isTaxi ? "TAXI" : "CAMIONETA BLANCA";
+        const statusText = STATUS_LABELS[data.status] || "En ruta";
+        const plate = String(data.plate || "SIN PLACA").toUpperCase();
+        const origin = String(data.origin || "").trim() || "Por confirmar";
+        const dest = String(data.destination || "").trim() || "Por confirmar";
+        const pickup = String(data.pickupTime || "").trim() || "Ahora";
+        const driver = String(data.driver || "").trim() || "Por asignar";
+
+        const W = 1080;
+        const H = 560;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        // Fondo limpio corporativo
+        ctx.fillStyle = "#F1F5F9";
+        ctx.fillRect(0, 0, W, H);
+
+        // Tarjeta interior blanca
+        drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 24);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#CBD5E1";
+        ctx.stroke();
+
+        // Banda superior azul petróleo Petrosantander
+        ctx.save();
+        drawRoundedRect(ctx, 20, 20, W - 40, 96, 24);
+        ctx.clip();
+        ctx.fillStyle = "#0B192C";
+        ctx.fillRect(20, 20, W - 40, 96);
+        ctx.fillRect(20, 70, W - 40, 46);
+        ctx.restore();
+
+        // Badge PETROSANTANDER
+        drawRoundedRect(ctx, 50, 44, 180, 28, 6);
+        ctx.fillStyle = "#F59E0B";
+        ctx.fill();
+        ctx.fillStyle = "#0B192C";
+        ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        ctx.fillText("PETROSANTANDER", 62, 58);
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = '700 22px "Outfit", system-ui, sans-serif';
+        ctx.fillText("Control de Flota & Rutas", 248, 59);
+
+        // Badge estado arriba derecha
+        ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
+        const stW = Math.max(110, ctx.measureText(statusText).width + 36);
+        drawRoundedRect(ctx, W - 50 - stW, 44, stW, 38, 10);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.fillStyle = isTaxi ? "#0B192C" : "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.fillText(statusText, W - 50 - stW / 2, 64);
+
+        // Panel izquierdo: vehículo lateral por defecto + respaldo SVG
+        drawRoundedRect(ctx, 48, 146, 470, 326, 18);
+        ctx.fillStyle = "#F8FAFC";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.stroke();
+
+        const vehicleSrc = VEHICLE_ASSETS[isTaxi ? "taxi" : "camioneta"];
+        let vImg = await loadCanvasImage(vehicleSrc);
+        if (!vImg) {
+          vsbCounter += 1;
+          const svgStr = isTaxi ? renderTaxiSideSvg(vsbCounter) : renderVanSideSvg(vsbCounter);
+          vImg = await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr));
+        }
+        if (vImg) {
+          const boxX = 62;
+          const boxY = 172;
+          const boxW = 442;
+          const boxH = 248;
+          const ratio = Math.min(boxW / (vImg.naturalWidth || boxW), boxH / (vImg.naturalHeight || boxH));
+          const drawW = (vImg.naturalWidth || boxW) * ratio;
+          const drawH = (vImg.naturalHeight || boxH) * ratio;
+          const dx = boxX + (boxW - drawW) / 2;
+          const dy = boxY + (boxH - drawH) / 2;
+          ctx.drawImage(vImg, dx, dy, drawW, drawH);
+        }
+
+        // Etiqueta tipo vehículo bajo el carro
+        ctx.fillStyle = "#475569";
+        ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(typeLabel + " · CONDUCTOR: " + driver.toUpperCase(), 283, 444);
+
+        // Panel derecho: Placa grande en UNA SOLA LÍNEA + Origen + Destino + Hora
+        const rx = 550;
+        const rw = W - 50 - rx;
+
+        // Placa colombiana grande
+        drawRoundedRect(ctx, rx, 146, rw, 98, 14);
+        ctx.fillStyle = plateBg;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#0B192C";
+        ctx.stroke();
+
+        // Texto placa auto-escalado para UNA SOLA LÍNEA
+        let pFont = 52;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0B192C";
+        while (pFont > 26) {
+          ctx.font = "800 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
+          if (ctx.measureText(plate).width <= rw - 44) break;
+          pFont -= 2;
+        }
+        ctx.fillText(plate, rx + rw / 2, 189);
+        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillStyle = "#334155";
+        ctx.fillText("C O L O M B I A", rx + rw / 2, 226);
+
+        // Campos estructurados: Origen, Destino, Hora de recogida
+        ctx.textAlign = "left";
+        const rows = [
+          { label: "ORIGEN", value: origin, y: 274 },
+          { label: "DESTINO", value: dest, y: 348 },
+          { label: "HORA DE RECOGIDA", value: pickup, y: 422 },
+        ];
+        rows.forEach((row) => {
+          ctx.fillStyle = "#64748B";
+          ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(row.label, rx, row.y);
+          ctx.fillStyle = "#0B192C";
+          ctx.font = row.label === "HORA DE RECOGIDA"
+            ? '800 28px "JetBrains Mono", ui-monospace, monospace'
+            : '700 25px "Outfit", system-ui, sans-serif';
+          drawTruncatedLine(ctx, row.value, rx, row.y + 30, rw);
+          if (row.label !== "HORA DE RECOGIDA") {
+            ctx.fillStyle = "#E2E8F0";
+            ctx.fillRect(rx, row.y + 52, rw, 1.5);
+          }
+        });
+
+        // Franja inferior corporativa
+        ctx.save();
+        drawRoundedRect(ctx, 20, H - 36, W - 40, 16, 12);
+        ctx.clip();
+        ctx.fillStyle = accent;
+        ctx.fillRect(20, H - 36, W - 40, 16);
+        ctx.restore();
+
+        return new Promise((resolve, reject) => {
+          if (typeof canvas.toBlob === "function") {
+            canvas.toBlob((blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error("No se pudo generar la imagen"));
+            }, "image/png");
+          } else {
+            reject(new Error("Canvas toBlob no soportado"));
+          }
+        });
+      }
+      window.generateDispatchCardBlob = generateDispatchCardBlob;
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
 
       function loadState() {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
           if (!raw) {
-            return { units: INITIAL_UNITS.slice(), appMode: "operador" };
+            return { units: INITIAL_UNITS.map(normalizeUnitRecord), appMode: "operador" };
           }
           const parsed = JSON.parse(raw);
-          const units = Array.isArray(parsed && parsed.units) ? parsed.units : INITIAL_UNITS.slice();
+          const units = Array.isArray(parsed && parsed.units)
+            ? parsed.units.map(normalizeUnitRecord)
+            : INITIAL_UNITS.map(normalizeUnitRecord);
           const appMode = parsed && parsed.appMode === "conductor" ? "conductor" : "operador";
           return { units: units, appMode: appMode };
         } catch (_err) {
-          return { units: INITIAL_UNITS.slice(), appMode: "operador" };
+          return { units: INITIAL_UNITS.map(normalizeUnitRecord), appMode: "operador" };
         }
       }
 
@@ -1152,7 +1465,10 @@
 
       function getTaxiAssignedCount() {
         return state.units.filter(
-          (u) => u.type === "taxi" && String(u.destination || "").trim().length > 0 && u.status !== "finalizado"
+          (u) =>
+            u.type === "taxi" &&
+            (String(u.origin || "").trim().length > 0 || String(u.destination || "").trim().length > 0) &&
+            u.status !== "finalizado"
         ).length;
       }
 
@@ -1272,7 +1588,11 @@
 
         let visible;
         if (isTaxi && !isOperator()) {
-          visible = all.filter((u) => String(u.destination || "").trim().length > 0 && u.status !== "finalizado");
+          visible = all.filter(
+            (u) =>
+              (String(u.origin || "").trim().length > 0 || String(u.destination || "").trim().length > 0) &&
+              u.status !== "finalizado"
+          );
         } else if (statusFilter === "todas") {
           visible = all;
         } else {
@@ -1297,8 +1617,9 @@
           .map((unit) => {
             const statusText = STATUS_LABELS[unit.status] || "Libre";
             const statusBadgeClass = STATUS_BADGE_CLASSES[unit.status] || STATUS_BADGE_CLASSES.libre;
-            const destText = String(unit.destination || "").trim() || "Disponible";
-            const destColor = unit.destination ? "text-[#0B192C]" : "text-[#0D9488]";
+            const destText = formatRouteSummary(unit.origin, unit.destination);
+            const hasRoute = Boolean(String(unit.origin || "").trim() || String(unit.destination || "").trim());
+            const destColor = hasRoute ? "text-[#0B192C]" : "text-[#0D9488]";
             const pickupText = String(unit.pickupTime || "").trim() || "—";
             const hoverBorder = isTaxi ? "hover:border-[#F59E0B]" : "hover:border-[#0D9488]";
             const actionHint = isOperator()
@@ -1309,15 +1630,16 @@
 
             return (
               '<button type="button" data-open-unit="' + escapeHtml(unit.id) + '" ' +
-              'class="group flex flex-col justify-between gap-3.5 rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:p-5 text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
-              // Fila superior: Vehículo lateral + placa en 1 línea (izq) + Estado (der)
-              '<div class="flex items-center justify-between gap-2.5 w-full">' +
-              VehicleSideBadge({ type: unit.type, plate: unit.plate, size: "card" }) +
-              '<span class="inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ' + statusBadgeClass + '">' +
+              'class="group overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200 bg-white text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
+              // Encabezado visual ancho completo: vehículo lateral + placa grande entre ambas puertas + estado arriba derecha
+              '<div class="relative w-full bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60 px-2 pt-2.5 pb-1 sm:px-3 sm:pt-3">' +
+              '<span class="absolute top-2.5 right-2.5 z-10 inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-xs ' + statusBadgeClass + '">' +
               escapeHtml(statusText) + "</span>" +
+              VehicleSideBadge({ type: unit.type, plate: unit.plate, size: "card" }) +
               "</div>" +
               // Cuadrícula limpia de datos
-              '<dl class="grid grid-cols-1 gap-2.5 border-t border-slate-100 pt-3.5 w-full">' +
+              '<div class="flex flex-col gap-3 px-4 py-3.5 sm:px-5 sm:py-4 w-full border-t border-slate-100">' +
+              '<dl class="grid grid-cols-1 gap-2 w-full">' +
               '<div class="flex items-baseline justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Conductor</dt>' +
               '<dd class="font-display text-sm sm:text-base font-bold text-[#0B192C] text-right truncate">' + escapeHtml(unit.driver) + "</dd>" +
@@ -1332,10 +1654,10 @@
               "</div>" +
               "</dl>" +
               // Pie de acción discreto
-              '<div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 w-full text-xs font-bold text-slate-500 group-hover:text-[#0B192C] transition-colors">' +
+              '<div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 w-full text-xs font-bold text-slate-500 group-hover:text-[#0B192C] transition-colors">' +
               "<span>" + actionHint + "</span>" +
               '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
-              "</div></button>"
+              "</div></div></button>"
             );
           })
           .join("");
@@ -1386,7 +1708,7 @@
             '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Conductor</dt>' +
             '<dd class="mt-1 font-display text-lg font-bold text-[#0B192C]">' + escapeHtml(unit.driver) + "</dd></div>" +
             '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada</dt>' +
-            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
+            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(formatRouteSummary(unit.origin, unit.destination)) + "</dd></div>" +
             '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Hora de recogida</dt>' +
             '<dd class="font-mono-plate text-sm font-bold text-[#0B192C] tabular-nums">' + escapeHtml(unit.pickupTime || "Ahora") + "</dd></div>" +
             (unit.note
@@ -1419,7 +1741,7 @@
             '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Conductor asignado</dt>' +
             '<dd class="mt-1 font-display text-lg font-bold text-[#0B192C]">' + escapeHtml(unit.driver) + "</dd></div>" +
             '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada</dt>' +
-            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(unit.destination || "Disponible") + "</dd></div>" +
+            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(formatRouteSummary(unit.origin, unit.destination)) + "</dd></div>" +
             '<div class="py-3.5 flex items-center justify-between gap-4"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Hora de recogida</dt>' +
             '<dd class="font-mono-plate text-sm font-bold text-[#0B192C] tabular-nums">' + escapeHtml(unit.pickupTime || "Ahora") + "</dd></div>" +
             (unit.note
@@ -1433,24 +1755,32 @@
           return;
         }
 
-        // MODO OPERADOR — FORMULARIO EJECUTIVO COMPLETO
+        // MODO OPERADOR — FORMULARIO EJECUTIVO COMPLETO (Origen y Destino separados + Compartir imagen)
         modalTitle.textContent = "Cuadrar servicio";
         let draftStatus = unit.status;
-        const initialDest = String(unit.destination || "").trim();
-        const isInitialCustom =
-          initialDest.length > 0 && FREQUENT_DESTINATIONS.indexOf(initialDest) === -1;
-        let selectedRouteChoice = isInitialCustom ? "__otro__" : initialDest;
-        let customRouteValue = isInitialCustom ? initialDest : "";
+        const initSplit =
+          unit.origin || !String(unit.destination || "").includes("→")
+            ? { origin: String(unit.origin || "").trim(), destination: String(unit.destination || "").trim() }
+            : splitRouteString(unit.destination);
+
+        const matchedPreset = ROUTE_PRESETS.find(
+          (p) => p.origin === initSplit.origin && p.destination === initSplit.destination
+        );
+        let activePresetLabel = matchedPreset
+          ? matchedPreset.label
+          : initSplit.origin || initSplit.destination
+          ? "__otro__"
+          : "";
 
         const driversList = getDriverSuggestions()
           .map((n) => '<option value="' + escapeHtml(n) + '"></option>')
           .join("");
 
-        const quickDestButtons = FREQUENT_DESTINATIONS.map((dest) => {
+        const quickDestButtons = ROUTE_PRESETS.map((preset) => {
           return (
-            '<button type="button" data-pick-dest="' + escapeHtml(dest) + '" ' +
-            'class="dest-btn min-h-[42px] w-full rounded-xl border px-3.5 py-2 text-left text-sm font-semibold leading-snug transition-colors cursor-pointer">' +
-            escapeHtml(dest) + "</button>"
+            '<button type="button" data-pick-preset="' + escapeHtml(preset.label) + '" ' +
+            'class="dest-btn min-h-[40px] w-full rounded-xl border px-3.5 py-2 text-left text-xs sm:text-sm font-semibold leading-snug transition-colors cursor-pointer">' +
+            escapeHtml(preset.label) + "</button>"
           );
         }).join("");
 
@@ -1481,17 +1811,19 @@
           '<div><label for="d-driver-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp del conductor</label>' +
           '<input id="d-driver-phone" type="tel" inputmode="tel" value="' + escapeHtml(unit.driverPhone || "") + '" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
-          // Rutas rápidas + Otro
+          // Atajos rápidos de un toque + Campos separados Origen y Destino
           '<div><div class="flex items-center justify-between gap-2 mb-1.5">' +
-          '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Ruta asignada</span>' +
+          '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Atajos rápidos de ruta</span>' +
           '<button id="btn-clear-dest" type="button" class="text-xs font-bold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer">Dejar Disponible</button>' +
           "</div>" +
           '<div class="flex flex-col gap-1.5">' + quickDestButtons +
-          '<button type="button" data-pick-dest="__otro__" class="dest-btn min-h-[42px] w-full rounded-xl border border-dashed px-3.5 py-2 text-left text-sm font-bold transition-colors cursor-pointer">Otro</button>' +
+          '<button type="button" data-pick-preset="__otro__" class="dest-btn min-h-[40px] w-full rounded-xl border border-dashed px-3.5 py-2 text-left text-xs sm:text-sm font-bold transition-colors cursor-pointer">Otro (editable)</button>' +
           "</div>" +
-          '<div id="custom-dest-wrap" class="hidden mt-2">' +
-          '<label for="d-dest-custom" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Otra ruta (origen → destino)</label>' +
-          '<input id="d-dest-custom" type="text" value="' + escapeHtml(customRouteValue) + '" placeholder="Ej: Hotel Holiday → Clínica Foscal" class="block min-h-[44px] w-full rounded-xl border-2 border-[#0B192C] bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] focus:outline-none" />' +
+          '<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">' +
+          '<div><label for="d-origin" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Origen</label>' +
+          '<input id="d-origin" type="text" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Torre Espinosa" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          '<div><label for="d-dest" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Destino</label>' +
+          '<input id="d-dest" type="text" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Aeropuerto Palonegro" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div></div>" +
           // Hora de recogida
           '<div><label for="d-time" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Hora de recogida</label>' +
@@ -1508,51 +1840,68 @@
           '<div class="border-t border-slate-100 pt-2.5" id="delete-zone">' +
           '<button id="btn-ask-delete" type="button" class="min-h-[36px] text-xs font-semibold text-slate-400 hover:text-red-700 cursor-pointer">Eliminar esta placa</button>' +
           "</div></div>" +
-          // Acciones fijas abajo: Guardar + 2 WhatsApp separados + Copiar
-          '<div class="border-t border-slate-200 bg-slate-50 px-4 py-3.5 sm:px-5 space-y-2">' +
-          '<button type="submit" class="min-h-[46px] w-full rounded-xl px-5 py-2.5 text-sm font-extrabold cursor-pointer transition-colors ' +
+          // Acciones fijas abajo: Guardar + WhatsApp/Copiar/Llamar Conductor & Usuario + Compartir imagen
+          '<div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 space-y-2">' +
+          '<button type="submit" class="min-h-[44px] w-full rounded-xl px-5 py-2 text-sm font-extrabold cursor-pointer transition-colors ' +
           (isTaxi ? "bg-[#F59E0B] text-[#0B192C] hover:bg-amber-400" : "bg-[#0D9488] text-white hover:bg-teal-700") +
           '">Guardar y despachar</button>' +
-          '<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">' +
-          '<div class="flex gap-1.5">' +
-          '<a id="btn-wa-driver" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap">Enviar a Conductor</a>' +
-          '<button id="btn-copy-driver" type="button" title="Copiar mensaje para conductor" aria-label="Copiar mensaje para conductor" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
+          // Fila Conductor
+          '<div class="flex items-center gap-1.5">' +
+          '<a id="btn-wa-driver" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap">Enviar a Conductor</a>' +
+          '<button id="btn-copy-driver" type="button" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
+          '<a id="btn-call-driver" href="#" class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">Llamar</a>' +
           "</div>" +
-          '<div class="flex gap-1.5">' +
-          '<a id="btn-wa-user" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0B192C] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] transition-colors whitespace-nowrap">Enviar a Usuario</a>' +
-          '<button id="btn-copy-user" type="button" title="Copiar mensaje para usuario" aria-label="Copiar mensaje para usuario" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
-          "</div></div></div></form>";
+          // Fila Usuario
+          '<div class="flex items-center gap-1.5">' +
+          '<a id="btn-wa-user" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] transition-colors whitespace-nowrap">Enviar a Usuario</a>' +
+          '<button id="btn-copy-user" type="button" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
+          '<a id="btn-call-user" href="#" class="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">Llamar</a>' +
+          "</div>" +
+          // Compartir tarjeta visual PNG + texto
+          '<button id="btn-share-card" type="button" class="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0B192C] bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">' +
+          '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>' +
+          '<span id="btn-share-card-label">Compartir imagen + texto</span>' +
+          "</button></div></form>";
 
         const elDriver = document.getElementById("d-driver");
         const elDriverPhone = document.getElementById("d-driver-phone");
-        const elCustomWrap = document.getElementById("custom-dest-wrap");
-        const elCustomDest = document.getElementById("d-dest-custom");
+        const elOrigin = document.getElementById("d-origin");
+        const elDest = document.getElementById("d-dest");
         const elTime = document.getElementById("d-time");
         const elUserPhone = document.getElementById("d-user-phone");
         const elNote = document.getElementById("d-note");
         const elErr = document.getElementById("d-error");
         const elWaDriver = document.getElementById("btn-wa-driver");
         const elWaUser = document.getElementById("btn-wa-user");
-
-        function getActiveDestination() {
-          if (selectedRouteChoice === "__otro__") {
-            return elCustomDest.value.trim();
-          }
-          return selectedRouteChoice;
-        }
+        const elCallDriver = document.getElementById("btn-call-driver");
+        const elCallUser = document.getElementById("btn-call-user");
+        const elShareCard = document.getElementById("btn-share-card");
+        const elShareLabel = document.getElementById("btn-share-card-label");
 
         function getDraftPayload() {
           return {
             type: unit.type,
             plate: unit.plate,
             driver: elDriver.value.trim() || unit.driver,
-            driverPhone: elDriverPhone.value.trim(),
-            destination: draftStatus === "libre" ? "" : getActiveDestination(),
+            driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
+            origin: draftStatus === "libre" ? "" : elOrigin.value.trim(),
+            destination: draftStatus === "libre" ? "" : elDest.value.trim(),
             pickupTime: elTime.value.trim() || "Ahora",
-            passengerPhone: elUserPhone.value.trim(),
+            passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
             note: elNote.value.trim(),
             status: draftStatus,
           };
+        }
+
+        function syncPresetSelectionFromInputs() {
+          const o = elOrigin.value.trim();
+          const d = elDest.value.trim();
+          if (!o && !d) {
+            activePresetLabel = "";
+            return;
+          }
+          const found = ROUTE_PRESETS.find((p) => p.origin === o && p.destination === d);
+          activePresetLabel = found ? found.label : "__otro__";
         }
 
         function syncModalUI() {
@@ -1571,18 +1920,12 @@
             }
           });
 
-          if (selectedRouteChoice === "__otro__") {
-            elCustomWrap.classList.remove("hidden");
-          } else {
-            elCustomWrap.classList.add("hidden");
-          }
-
           modalBody.querySelectorAll(".dest-btn").forEach((b) => {
-            const val = b.getAttribute("data-pick-dest");
-            const active = val === selectedRouteChoice;
+            const val = b.getAttribute("data-pick-preset");
+            const active = val === activePresetLabel;
             const isOtro = val === "__otro__";
             b.className =
-              "dest-btn min-h-[42px] w-full rounded-xl border px-3.5 py-2 text-left text-sm leading-snug transition-colors cursor-pointer " +
+              "dest-btn min-h-[40px] w-full rounded-xl border px-3.5 py-2 text-left text-xs sm:text-sm leading-snug transition-colors cursor-pointer " +
               (isOtro ? "font-bold " : "font-semibold ") +
               (active
                 ? "border-[#0B192C] bg-[#0B192C] text-white"
@@ -1605,19 +1948,33 @@
           modalMeta.textContent = (isTaxi ? "Taxi" : "Camioneta") + " · " + (draft.pickupTime || "Ahora");
           elWaDriver.href = buildWaHref(draft.driverPhone, buildDriverMessage(draft));
           elWaUser.href = buildWaHref(draft.passengerPhone, buildUserMessage(draft));
+
+          const dCall = buildCallHref(draft.driverPhone);
+          elCallDriver.href = dCall || "#";
+          elCallDriver.className = dCall
+            ? "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap"
+            : "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-2.5 text-xs font-bold text-slate-400 whitespace-nowrap";
+
+          const uCall = buildCallHref(draft.passengerPhone);
+          elCallUser.href = uCall || "#";
+          elCallUser.className = uCall
+            ? "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 whitespace-nowrap"
+            : "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-2.5 text-xs font-bold text-slate-400 whitespace-nowrap";
         }
 
         function persistDraftSilently() {
           const cleanDriver = elDriver.value.trim() || unit.driver;
-          const cleanDest = draftStatus === "libre" ? "" : getActiveDestination();
+          const cleanOrigin = draftStatus === "libre" ? "" : elOrigin.value.trim();
+          const cleanDest = draftStatus === "libre" ? "" : elDest.value.trim();
           state.units = state.units.map((u) =>
             u.id === unit.id
               ? Object.assign({}, u, {
                   driver: cleanDriver,
-                  driverPhone: elDriverPhone.value.trim(),
+                  driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
+                  origin: cleanOrigin,
                   destination: cleanDest,
                   pickupTime: elTime.value.trim() || "Ahora",
-                  passengerPhone: elUserPhone.value.trim(),
+                  passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
                   note: elNote.value.trim(),
                   status: draftStatus,
                 })
@@ -1629,19 +1986,32 @@
         modalBody.querySelectorAll(".st-btn").forEach((btn) => {
           btn.onclick = () => {
             draftStatus = btn.getAttribute("data-set-status");
-            if (draftStatus === "libre") selectedRouteChoice = "";
+            if (draftStatus === "libre") {
+              activePresetLabel = "";
+              elOrigin.value = "";
+              elDest.value = "";
+            }
             syncModalUI();
           };
         });
 
         modalBody.querySelectorAll(".dest-btn").forEach((btn) => {
           btn.onclick = () => {
-            const val = btn.getAttribute("data-pick-dest");
-            selectedRouteChoice = val;
-            if (draftStatus === "libre") draftStatus = "en_ruta";
-            syncModalUI();
-            if (val === "__otro__") {
-              setTimeout(() => elCustomDest.focus(), 30);
+            const label = btn.getAttribute("data-pick-preset");
+            if (label === "__otro__") {
+              activePresetLabel = "__otro__";
+              if (draftStatus === "libre") draftStatus = "en_ruta";
+              syncModalUI();
+              setTimeout(() => elOrigin.focus(), 30);
+              return;
+            }
+            const preset = ROUTE_PRESETS.find((p) => p.label === label);
+            if (preset) {
+              elOrigin.value = preset.origin;
+              elDest.value = preset.destination;
+              activePresetLabel = preset.label;
+              if (draftStatus === "libre") draftStatus = "en_ruta";
+              syncModalUI();
             }
           };
         });
@@ -1654,8 +2024,9 @@
         });
 
         document.getElementById("btn-clear-dest").onclick = () => {
-          selectedRouteChoice = "";
-          elCustomDest.value = "";
+          activePresetLabel = "";
+          elOrigin.value = "";
+          elDest.value = "";
           draftStatus = "libre";
           syncModalUI();
         };
@@ -1665,10 +2036,14 @@
           syncModalUI();
         };
         elDriverPhone.oninput = syncModalUI;
-        elCustomDest.oninput = () => {
-          if (elCustomDest.value.trim().length > 0 && draftStatus === "libre") {
-            draftStatus = "en_ruta";
-          }
+        elOrigin.oninput = () => {
+          if (elOrigin.value.trim().length > 0 && draftStatus === "libre") draftStatus = "en_ruta";
+          syncPresetSelectionFromInputs();
+          syncModalUI();
+        };
+        elDest.oninput = () => {
+          if (elDest.value.trim().length > 0 && draftStatus === "libre") draftStatus = "en_ruta";
+          syncPresetSelectionFromInputs();
           syncModalUI();
         };
         elTime.oninput = syncModalUI;
@@ -1678,6 +2053,21 @@
         elWaDriver.addEventListener("click", persistDraftSilently);
         elWaUser.addEventListener("click", persistDraftSilently);
 
+        elCallDriver.addEventListener("click", (e) => {
+          if (!buildCallHref(elDriverPhone.value)) {
+            e.preventDefault();
+            showToast("Ingresa el WhatsApp/teléfono del conductor");
+            elDriverPhone.focus();
+          }
+        });
+        elCallUser.addEventListener("click", (e) => {
+          if (!buildCallHref(elUserPhone.value)) {
+            e.preventDefault();
+            showToast("Ingresa el WhatsApp/teléfono del usuario");
+            elUserPhone.focus();
+          }
+        });
+
         document.getElementById("btn-copy-driver").onclick = () => {
           persistDraftSilently();
           copyTextSafe(buildDriverMessage(getDraftPayload()), "Mensaje para conductor copiado");
@@ -1685,6 +2075,39 @@
         document.getElementById("btn-copy-user").onclick = () => {
           persistDraftSilently();
           copyTextSafe(buildUserMessage(getDraftPayload()), "Mensaje para usuario copiado");
+        };
+
+        elShareCard.onclick = async () => {
+          persistDraftSilently();
+          const draft = getDraftPayload();
+          const shareText = buildUserMessage(draft);
+          const fileName = "despacho-" + draft.plate.toLowerCase().replace(/[^a-z0-9-]+/g, "") + ".png";
+          elShareCard.disabled = true;
+          elShareLabel.textContent = "Generando imagen...";
+          try {
+            const blob = await generateDispatchCardBlob(draft);
+            const file = typeof File === "function"
+              ? new File([blob], fileName, { type: "image/png" })
+              : null;
+            if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: "Despacho " + draft.plate,
+                text: shareText,
+              });
+              showToast("Tarjeta compartida");
+            } else {
+              downloadBlob(blob, fileName);
+              copyTextSafe(shareText, "PNG descargado y texto copiado para WhatsApp");
+            }
+          } catch (err) {
+            if (!err || err.name !== "AbortError") {
+              showToast("No se pudo generar la imagen");
+            }
+          } finally {
+            elShareCard.disabled = false;
+            elShareLabel.textContent = "Compartir imagen + texto";
+          }
         };
 
         document.getElementById("btn-ask-delete").onclick = () => {
@@ -1715,16 +2138,19 @@
             elDriver.focus();
             return;
           }
-          const cleanDest = getActiveDestination();
-          const finalStatus = cleanDest.length === 0 && draftStatus === "en_ruta" ? "libre" : draftStatus;
+          const cleanOrigin = elOrigin.value.trim();
+          const cleanDest = elDest.value.trim();
+          const hasRoute = cleanOrigin.length > 0 || cleanDest.length > 0;
+          const finalStatus = !hasRoute && draftStatus === "en_ruta" ? "libre" : draftStatus;
           state.units = state.units.map((u) =>
             u.id === unit.id
               ? Object.assign({}, u, {
                   driver: cleanDriver,
-                  driverPhone: elDriverPhone.value.trim(),
+                  driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
+                  origin: finalStatus === "libre" ? "" : cleanOrigin,
                   destination: finalStatus === "libre" ? "" : cleanDest,
                   pickupTime: elTime.value.trim() || "Ahora",
-                  passengerPhone: elUserPhone.value.trim(),
+                  passengerPhone: normalizePhoneColombia(elUserPhone.value.trim()),
                   note: elNote.value.trim(),
                   status: finalStatus,
                   updatedAt: new Date().toISOString(),
@@ -1870,18 +2296,19 @@
           errEl.classList.remove("hidden");
           return;
         }
-        const dest = destEl.value.trim();
+        const split = splitRouteString(destEl.value.trim());
         state.units.unshift({
           id: currentScreen + "-" + Date.now(),
           type: currentScreen,
           plate: normalized,
           driver: driver,
-          driverPhone: driverPhoneEl.value.trim(),
-          destination: dest,
+          driverPhone: normalizePhoneColombia(driverPhoneEl.value.trim()),
+          origin: split.origin,
+          destination: split.destination,
           pickupTime: "Ahora",
           passengerPhone: "",
           note: "",
-          status: dest ? "en_ruta" : "libre",
+          status: split.origin || split.destination ? "en_ruta" : "libre",
           updatedAt: new Date().toISOString(),
         });
         saveState();
@@ -1964,8 +2391,9 @@
         });
       }
 
-      document.querySelectorAll("#view-home img.vehicle-img").forEach((img) => {
-        const type = img.getAttribute("src") && img.getAttribute("src").includes("camioneta") ? "camioneta" : "taxi";
+      document.querySelectorAll("img.vl-img").forEach((img) => {
+        const src = img.getAttribute("src") || "";
+        const type = src.includes("camioneta") ? "camioneta" : "taxi";
         if (img.complete && img.naturalWidth === 0) {
           handleVehicleImgError(img, type);
         }

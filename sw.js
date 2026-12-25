@@ -1,8 +1,10 @@
-const CACHE_NAME = "petrosantander-rutas-v1";
+const CACHE_NAME = "petrosantander-rutas-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./taxi-lado.png",
+  "./camioneta-lado.png",
   "./taxi.png",
   "./camioneta.png",
   "./icon.svg",
