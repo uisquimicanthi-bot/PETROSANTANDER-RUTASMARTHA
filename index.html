@@ -11,7 +11,7 @@
     <meta property="og:title" content="PETROSANTANDER — Control de Flota &amp; Rutas" />
     <meta
       property="og:description"
-      content="Control y despacho rápido por placas: Torre Espinosa, Aeropuerto Palonegro, Natura (Anillo Vial), Base Valladol e Interno Bucaramanga."
+      content="Control y despacho rápido por placas: Torre Espinosa, Aeropuerto Palonegro, Natura (Anillo Vial), Base Payol e Interno Bucaramanga."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1" />
@@ -371,6 +371,9 @@
     </style>
   </head>
   <body class="min-h-screen flex flex-col bg-[#F1F5F9] text-[#0B192C] antialiased">
+    <!-- Vista aislada de seguimiento de solo lectura para pasajero (?track=...) -->
+    <div id="tracking-view" class="hidden min-h-screen bg-[#F1F5F9] px-4 py-6 sm:py-10"></div>
+
     <!-- Pantalla de carga inicial (Splash Screen) -->
     <div id="app-splash" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#09111A] px-6 text-center" aria-hidden="true">
       <img
@@ -389,7 +392,7 @@
     <!-- Encabezado corporativo azul petróleo oscuro -->
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#09111A] text-white shadow-sm">
       <div class="mx-auto flex min-h-[60px] sm:min-h-[66px] max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 overflow-x-auto">
-        <!-- Izquierda: Escudo + Acceso a Administración Hermelei o Botón Volver -->
+        <!-- Izquierda: Escudo + Acceso Usuario o Botón Volver -->
         <div class="min-w-0 flex items-center gap-2 sm:gap-3 shrink-0">
           <div id="header-brand" class="min-w-0 flex items-center gap-2 sm:gap-2.5 shrink-0">
             <img
@@ -398,11 +401,15 @@
               class="h-9 sm:h-11 w-auto object-contain shrink-0"
             />
             <button
-              id="btn-open-hermelei"
+              id="btn-open-user"
               type="button"
-              class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/20 hover:border-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/20 hover:border-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>Administración Hermelei</span>
+              <svg class="h-3.5 w-3.5 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span class="whitespace-nowrap">Usuario</span>
             </button>
           </div>
 
@@ -637,6 +644,8 @@
           <div class="inline-flex w-full sm:w-auto items-center gap-1 rounded-lg bg-slate-100 p-1 overflow-x-auto">
             <button type="button" data-filter="todas" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Todas</button>
             <button type="button" data-filter="libre" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Libres</button>
+            <button type="button" data-filter="en_camino" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En camino</button>
+            <button type="button" data-filter="en_el_punto" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En el punto</button>
             <button type="button" data-filter="en_ruta" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En ruta</button>
             <button type="button" data-filter="finalizado" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Finalizados</button>
           </div>
@@ -881,6 +890,9 @@
             <div id="db-csv-preview" class="hidden rounded-xl border border-amber-300 bg-white p-3 space-y-2.5 shadow-xs"></div>
           </div>
 
+          <!-- Panel adicional de la pestaña "Rutas fijas": Clientes frecuentes y Agrupación por zona -->
+          <div id="db-routes-extra-wrap" class="hidden space-y-3"></div>
+
           <!-- Formulario agregar / editar registro -->
           <form id="db-record-form" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3" novalidate>
             <div class="flex items-center justify-between gap-2">
@@ -893,6 +905,9 @@
               <button id="db-form-submit" type="submit" class="min-h-[40px] rounded-xl bg-[#F59E0B] px-5 py-2 text-xs sm:text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer whitespace-nowrap">Guardar registro</button>
             </div>
           </form>
+
+          <!-- Filtros rápidos para plantillas de rutas fijas -->
+          <div id="db-routes-filter-bar" class="hidden flex flex-wrap items-center gap-1.5"></div>
 
           <!-- Lista de registros -->
           <div class="space-y-2">
@@ -988,17 +1003,24 @@
       </div>
     </div>
 
-    <!-- MODAL: ADMINISTRACIÓN HERMELEI (RESUMEN DEL DÍA — SOLO LECTURA) -->
-    <div id="hermelei-modal" class="hidden fixed inset-0 z-[56] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="hermelei-modal-title">
-      <div data-close-modal="hermelei-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+    <!-- MODAL: VISTA BASE DE USUARIO -->
+    <div id="user-modal" class="hidden fixed inset-0 z-[56] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+      <div data-close-modal="user-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
         <div class="flex items-center justify-between gap-3 border-b border-white/10 bg-[#09111A] px-4 py-3 text-white sm:px-6">
-          <div class="min-w-0">
-            <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#09111A]">SOLO LECTURA</span>
-            <h2 id="hermelei-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight truncate">Administración Hermelei</h2>
-            <p id="hermelei-date-label" class="text-[11px] font-medium text-slate-300 leading-tight mt-0.5"></p>
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-white/10 text-amber-300" aria-hidden="true">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h2 id="user-modal-title" class="font-display text-base sm:text-lg font-extrabold leading-tight truncate">Usuario</h2>
+              <p id="user-modal-subtitle" class="text-[11px] font-medium text-slate-300 leading-tight mt-0.5">Perfil base · PETROSANTANDER-RUTAS</p>
+            </div>
           </div>
-          <button type="button" data-close-modal="hermelei-modal" aria-label="Cerrar resumen" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+          <button type="button" data-close-modal="user-modal" aria-label="Cerrar panel de usuario" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18"></path>
               <path d="m6 6 12 12"></path>
@@ -1006,17 +1028,49 @@
           </button>
         </div>
         <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
-          <p class="text-xs font-medium text-slate-600 leading-snug">
-            Resumen operativo del día gestionado hacia Petro Santander (consulta informativa, sin acciones de edición).
-          </p>
-          <div id="hermelei-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
-          <div class="space-y-2">
-            <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Servicios del día</h3>
-            <div id="hermelei-services-list" class="space-y-2"></div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Acceso actual</p>
+              <p id="user-modal-role" class="text-sm font-extrabold text-[#0B192C] mt-0.5">Modo consulta</p>
+            </div>
+            <span id="user-modal-status-dot" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-slate-700 whitespace-nowrap shrink-0">Listo</span>
+          </div>
+          <div id="user-modal-stats" class="grid grid-cols-3 gap-2.5"></div>
+          <div class="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5 space-y-2.5">
+            <div>
+              <p class="text-xs font-extrabold text-[#0B192C]">Seguimiento de servicio (Pasajero)</p>
+              <p class="text-[11px] text-slate-600 leading-snug mt-0.5">
+                Pega un código de placa, ID o enlace <span class="font-mono-plate font-bold">?track=</span> para ver la pantalla de solo lectura del usuario.
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="user-track-input"
+                type="text"
+                placeholder="Ej: TPZ-518, cm-3 o enlace ?track=..."
+                class="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0B192C] focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 focus:outline-none"
+              />
+              <button
+                id="btn-user-open-track"
+                type="button"
+                class="min-h-[40px] rounded-xl bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Ver seguimiento
+              </button>
+            </div>
+            <p id="user-track-error" class="hidden text-[11px] font-bold text-red-700"></p>
+            <div id="user-modal-active-tracks" class="space-y-1.5"></div>
+          </div>
+          <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3.5 space-y-1">
+            <p class="text-xs font-extrabold text-[#0B192C]">Vista aislada sin controles de operador</p>
+            <p class="text-xs text-slate-600 leading-snug">
+              Cuando un pasajero abre un enlace <span class="font-mono-plate font-bold">?track=</span>, solo ve su placa, estado del recorrido, puntos de recogida/destino, enlace a Maps y contacto directo del conductor.
+            </p>
           </div>
         </div>
-        <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 flex justify-end">
-          <button type="button" data-close-modal="hermelei-modal" class="min-h-[42px] rounded-xl bg-[#0B192C] px-5 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Cerrar</button>
+        <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="user-modal-open-routes" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Ir a Rutas fijas</button>
+          <button type="button" data-close-modal="user-modal" class="min-h-[40px] rounded-xl bg-[#0B192C] px-5 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Cerrar</button>
         </div>
       </div>
     </div>
@@ -1051,29 +1105,23 @@
       const DRIVERS_DB_KEY = "petrosantander_drivers_db_v1";
       const STAFF_DB_KEY = "petrosantander_staff_db_v1";
       const FIXED_ROUTES_DB_KEY = "petrosantander_fixed_routes_db_v1";
+      const ROUTE_CATEGORY_OPTIONS = [
+        { key: "natura", label: "Ruta Natura", short: "Natura", day: "" },
+        { key: "payon", label: "Ruta Payón / Paicol", short: "Payón / Paicol", day: "" },
+        { key: "lunes_canaveral", label: "Lunes · Cañaveral", short: "Lunes · Cañaveral", day: "LUNES" },
+        { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos", short: "Viernes · Bahía Bomberos", day: "VIERNES" },
+        { key: "otra", label: "Otra ruta", short: "Otra", day: "" },
+      ];
+      const METRO_ZONE_OPTIONS = ["Floridablanca", "Bucaramanga", "Girón", "Piedecuesta", "Cañaveral", "Otra"];
       const INITIAL_FIXED_ROUTES_DB = [
         {
-          id: "fr-1",
-          name: "Aeropuerto → Torre Espinosa",
+          id: "fr-natura",
+          name: "Ruta Natura",
+          routeCategory: "natura",
+          serviceDay: "",
           serviceMode: "express",
-          origin: "Aeropuerto Palonegro",
-          destination: "Torre Espinosa",
-          pickupTime: "Ahora",
-          passengerCount: "1",
-          passengerTitle: "",
-          passengerName: "",
-          passengerRole: "",
-          passengerGender: "neutro",
-          passengerPhone: "",
-          routeStops: [],
-          note: "",
-        },
-        {
-          id: "fr-2",
-          name: "Torre Espinosa → Natura",
-          serviceMode: "express",
-          origin: "Torre Espinosa",
-          destination: "Natura (Anillo Vial)",
+          origin: "Área metropolitana",
+          destination: "Centro Empresarial Natura",
           pickupTime: "07:00",
           passengerCount: "1",
           passengerTitle: "",
@@ -1082,14 +1130,34 @@
           passengerGender: "neutro",
           passengerPhone: "",
           routeStops: [],
-          note: "",
+          note: "Área metropolitana → Centro Empresarial Natura.",
         },
         {
-          id: "fr-3",
-          name: "Ruta Base Valladol (Sabana de Torres)",
+          id: "fr-payon",
+          name: "Ruta Payón / Paicol",
+          routeCategory: "payon",
+          serviceDay: "",
+          serviceMode: "express",
+          origin: "Área metropolitana",
+          destination: "Base Payol (Sabana de Torres)",
+          pickupTime: "06:00",
+          passengerCount: "1",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
+          passengerGender: "neutro",
+          passengerPhone: "",
+          routeStops: [],
+          note: "Enlace / traslado hacia Sabana de Torres (Campo Payón / Paicol).",
+        },
+        {
+          id: "fr-lunes-canaveral",
+          name: "Lunes · Cañaveral",
+          routeCategory: "lunes_canaveral",
+          serviceDay: "LUNES",
           serviceMode: "colectivo",
-          origin: "Puntos de recogida (lista de pasajeros)",
-          destination: "Base Valladol (Sabana de Torres)",
+          origin: "Rutas del área metropolitana",
+          destination: "C.C. Cañaveral",
           pickupTime: "06:00",
           passengerCount: "1",
           passengerTitle: "",
@@ -1098,11 +1166,31 @@
           passengerGender: "neutro",
           passengerPhone: "",
           routeStops: [
-            { id: "frs-1", title: "Ing.", fullName: "", role: "Geología / Operaciones", address: "Bahía Bomberos (Girón)", phone: "", gender: "neutro" },
-            { id: "frs-2", title: "Ing.", fullName: "", role: "Interventoría / HSE", address: "Centro Comercial Cañaveral", phone: "", gender: "neutro" },
-            { id: "frs-3", title: "Tec.", fullName: "", role: "Soporte Campo", address: "Torre Espinosa (Cañaveral)", phone: "", gender: "neutro" },
+            { id: "frs-lc-1", title: "Ing.", fullName: "", role: "Operaciones", address: "Área metropolitana", phone: "", gender: "neutro" },
+            { id: "frs-lc-2", title: "Ing.", fullName: "", role: "HSE / Interventoría", address: "Torre Espinosa (Cañaveral)", phone: "", gender: "neutro" },
           ],
-          note: "Ruta recurrente hacia Base Valladol (Sabana de Torres)",
+          note: "Enlace de bus hacia Campo Payón / Paicol.",
+        },
+        {
+          id: "fr-viernes-bomberos",
+          name: "Viernes · Bahía Bomberos",
+          routeCategory: "viernes_bomberos",
+          serviceDay: "VIERNES",
+          serviceMode: "colectivo",
+          origin: "Bahía Bomberos (Girón)",
+          destination: "Regreso a domicilio",
+          pickupTime: "16:30",
+          passengerCount: "1",
+          passengerTitle: "",
+          passengerName: "",
+          passengerRole: "",
+          passengerGender: "neutro",
+          passengerPhone: "",
+          routeStops: [
+            { id: "frs-vb-1", title: "Ing.", fullName: "", role: "Operaciones", address: "Bahía Bomberos (Girón)", phone: "", gender: "neutro" },
+            { id: "frs-vb-2", title: "Tec.", fullName: "", role: "Soporte Campo", address: "Bahía Bomberos (Girón)", phone: "", gender: "neutro" },
+          ],
+          note: "Regreso a domicilio tras terminar semana en Campo Payón / Paicol.",
         },
       ];
       const VEHICLE_ASSETS = {
@@ -1148,7 +1236,7 @@
         { label: "Hotel Rosales (Parque La Pera, Cañaveral)", short: "Hotel Rosales", category: "Hotel" },
         { label: "Restaurante El Republicano", short: "El Republicano", category: "Restaurante" },
         { label: "Aeropuerto Palonegro", short: "Aeropuerto", category: "Aeropuerto" },
-        { label: "Base Valladol (Sabana de Torres)", short: "Base Valladol", category: "Base" },
+        { label: "Base Payol (Sabana de Torres)", short: "Base Payol", category: "Base" },
         { label: "Interno Bucaramanga", short: "Interno BGA", category: "Urbano" },
       ];
 
@@ -1189,9 +1277,9 @@
           destination: "Torre Espinosa (Cañaveral)",
         },
         {
-          label: "Base Valladol (Sabana de Torres)",
+          label: "Base Payol (Sabana de Torres)",
           origin: "Torre Espinosa (Cañaveral)",
-          destination: "Base Valladol (Sabana de Torres)",
+          destination: "Base Payol (Sabana de Torres)",
         },
         {
           label: "Interno Bucaramanga",
@@ -1204,12 +1292,16 @@
 
       const STATUS_LABELS = {
         libre: "Libre",
+        en_camino: "En camino",
+        en_el_punto: "En el punto",
         en_ruta: "En ruta",
         finalizado: "Finalizado",
       };
 
       const STATUS_BADGE_CLASSES = {
         libre: "bg-teal-50 text-teal-800 border border-teal-200",
+        en_camino: "bg-sky-50 text-sky-900 border border-sky-300",
+        en_el_punto: "bg-indigo-50 text-indigo-900 border border-indigo-300",
         en_ruta: "bg-amber-50 text-amber-900 border border-amber-300",
         finalizado: "bg-slate-100 text-slate-700 border border-slate-200",
       };
@@ -1363,7 +1455,7 @@
           driver: "Diego Contreras",
           driverPhone: "",
           origin: "Torre Espinosa",
-          destination: "Base Valladol (Sabana de Torres)",
+          destination: "Base Payol (Sabana de Torres)",
           pickupTime: "06:00",
           passengerTitle: "Ing.",
           passengerName: "Jorge Ramírez",
@@ -1627,6 +1719,20 @@
         return info.stops.filter(isStopLoaded).slice(0, 3);
       }
 
+      function normalizeBasePayolText(raw) {
+        const s = String(raw || "");
+        if (!s) return "";
+        return s
+          .replace(/\bbase\s+v[aá]lladol(?:id)?\b/gi, "Base Payol")
+          .replace(/\bv[aá]lladol(?:id)?\b/gi, "Payol");
+      }
+
+      const VALID_SERVICE_STATUSES = ["libre", "en_camino", "en_el_punto", "en_ruta", "finalizado"];
+
+      function isActiveServiceStatus(st) {
+        return st === "en_camino" || st === "en_el_punto" || st === "en_ruta";
+      }
+
       function normalizeUnitRecord(u) {
         const copy = Object.assign({}, u);
         if (typeof copy.origin !== "string" || (copy.origin.trim() === "" && String(copy.destination || "").includes("→"))) {
@@ -1635,6 +1741,9 @@
           copy.destination = split.destination;
         }
         if (typeof copy.destination !== "string") copy.destination = "";
+        copy.origin = normalizeBasePayolText(copy.origin);
+        copy.destination = normalizeBasePayolText(copy.destination);
+        if (typeof copy.note === "string") copy.note = normalizeBasePayolText(copy.note);
         if (typeof copy.driver !== "string") copy.driver = copy.driverName || "";
         if (typeof copy.mobileNumber !== "string") copy.mobileNumber = "";
         if (typeof copy.passengerTitle !== "string" || copy.passengerTitle === "Ninguno") copy.passengerTitle = "";
@@ -1653,6 +1762,7 @@
             ? Math.min(copy.selectedStopIndex, Math.max(0, copy.routeStops.length - 1))
             : 0;
         copy.attachCardInNormal = Boolean(copy.attachCardInNormal);
+        copy.status = VALID_SERVICE_STATUSES.includes(copy.status) ? copy.status : "libre";
         return copy;
       }
 
@@ -1803,7 +1913,231 @@
         if (obs) {
           lines.push("Observación: " + obs);
         }
+        const trackUrl = buildTrackingUrl(data);
+        if (trackUrl) {
+          lines.push("Seguimiento: " + trackUrl);
+        }
         return lines.join("\n");
+      }
+
+      function encodeBase64Url(str) {
+        try {
+          const utf8 = unescape(encodeURIComponent(String(str || "")));
+          return btoa(utf8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+        } catch (_err) {
+          return "";
+        }
+      }
+
+      function decodeBase64Url(token) {
+        try {
+          let b64 = String(token || "").replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          return decodeURIComponent(escape(atob(b64)));
+        } catch (_err) {
+          return "";
+        }
+      }
+
+      function buildTrackingCode(service) {
+        const data = service || {};
+        const rawKey = String(data.id || data.plate || "").trim();
+        const plateKey = normalizePlate(data.plate || "") || rawKey || "servicio";
+        const key = String(data.id || plateKey).trim().replace(/[^a-zA-Z0-9_-]/g, "");
+        const snapshot = {
+          i: String(data.id || "").trim(),
+          p: resolveDoorPlate(data.plate || ""),
+          t: data.type === "camioneta" ? "camioneta" : "taxi",
+          s: VALID_SERVICE_STATUSES.includes(data.status) ? data.status : "en_ruta",
+          o: normalizeBasePayolText(data.origin || "").slice(0, 120),
+          d: normalizeBasePayolText(data.destination || "").slice(0, 120),
+          h: String(data.pickupTime || "Ahora").trim().slice(0, 32),
+          n: String(data.driver || data.driverName || "").trim().slice(0, 80),
+          f: normalizePhoneLocal(data.driverPhone || ""),
+          u: String(data.updatedAt || new Date().toISOString()),
+        };
+        const encoded = encodeBase64Url(JSON.stringify(snapshot));
+        return encoded ? key + "." + encoded : key;
+      }
+
+      function buildTrackingUrl(service) {
+        try {
+          const code = buildTrackingCode(service);
+          if (!code) return "";
+          const loc = window.location;
+          if (!loc || loc.origin === "null" || loc.protocol === "file:") {
+            return "?track=" + encodeURIComponent(code);
+          }
+          return loc.origin + loc.pathname + "?track=" + encodeURIComponent(code);
+        } catch (_err) {
+          return "";
+        }
+      }
+
+      function buildMapsPickupLink(origin) {
+        const clean = normalizeBasePayolText(origin || "").trim();
+        if (!clean) return "";
+        return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(clean + ", Santander, Colombia");
+      }
+
+      function extractTrackToken(raw) {
+        const txt = String(raw || "").trim();
+        if (!txt) return "";
+        const qIdx = txt.indexOf("track=");
+        if (qIdx !== -1) {
+          let after = txt.slice(qIdx + 6);
+          const ampIdx = after.indexOf("&");
+          if (ampIdx !== -1) after = after.slice(0, ampIdx);
+          const hashIdx = after.indexOf("#");
+          if (hashIdx !== -1) after = after.slice(0, hashIdx);
+          try {
+            return decodeURIComponent(after.trim());
+          } catch (_err) {
+            return after.trim();
+          }
+        }
+        return txt;
+      }
+
+      function resolveTrackingData(rawParam) {
+        const token = extractTrackToken(rawParam);
+        if (!token) return null;
+        const dotIdx = token.indexOf(".");
+        const lookupKey = (dotIdx !== -1 ? token.slice(0, dotIdx) : token).trim();
+        const snapshotToken = dotIdx !== -1 ? token.slice(dotIdx + 1).trim() : "";
+
+        // 1. Preferir datos en vivo desde localStorage si este navegador los tiene
+        try {
+          const fresh = loadState();
+          if (fresh && Array.isArray(fresh.units)) {
+            const normLookup = normalizePlate(lookupKey);
+            const liveUnit = fresh.units.find((u) => {
+              if (!u) return false;
+              if (String(u.id || "").toLowerCase() === lookupKey.toLowerCase()) return true;
+              if (normLookup && normalizePlate(u.plate) === normLookup) return true;
+              return false;
+            });
+            if (liveUnit) {
+              return { unit: liveUnit, source: "live", code: lookupKey };
+            }
+          }
+        } catch (_err) {
+          // Seguir con snapshot si falla lectura
+        }
+
+        // 2. Respaldo: decodificar snapshot incluido en ?track=<id>.<base64url>
+        if (snapshotToken) {
+          const jsonStr = decodeBase64Url(snapshotToken);
+          if (jsonStr) {
+            try {
+              const s = JSON.parse(jsonStr);
+              if (s && typeof s === "object") {
+                return {
+                  unit: normalizeUnitRecord({
+                    id: String(s.i || lookupKey),
+                    plate: String(s.p || lookupKey),
+                    type: s.t === "camioneta" ? "camioneta" : "taxi",
+                    status: VALID_SERVICE_STATUSES.includes(s.s) ? s.s : "en_ruta",
+                    origin: normalizeBasePayolText(s.o || ""),
+                    destination: normalizeBasePayolText(s.d || ""),
+                    pickupTime: String(s.h || "Ahora"),
+                    driver: String(s.n || ""),
+                    driverPhone: String(s.f || ""),
+                    updatedAt: String(s.u || ""),
+                  }),
+                  source: "snapshot",
+                  code: lookupKey,
+                };
+              }
+            } catch (_err) {
+              return null;
+            }
+          }
+        }
+        return null;
+      }
+
+      function buildQuickWaMessage(service, mode, stopIndex) {
+        const data = service || {};
+        const cardMode = mode === "driver" ? "driver" : "user";
+        const svcMode = normalizeServiceMode(data.serviceMode);
+        const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, stopIndex) : null;
+        const plate = resolveDoorPlate(data.plate);
+        const driverPhoneLocal = normalizePhoneLocal(data.driverPhone);
+        const userPhoneRaw = svcMode === "colectivo"
+          ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
+          : data.passengerPhone;
+        const userPhoneLocal = normalizePhoneLocal(userPhoneRaw);
+        const origen = normalizeBasePayolText(data.origin || "").trim() || "Por confirmar";
+        const destino = normalizeBasePayolText(data.destination || "").trim() || "Por confirmar";
+        const hora = String(data.pickupTime || "").trim() || "Ahora";
+        const tipo = data.type === "camioneta" ? "Camioneta Blanca" : "Taxi";
+        const trackUrl = buildTrackingUrl(data);
+        const lines = [];
+
+        if (cardMode === "driver") {
+          if (svcMode === "colectivo") {
+            const loadedStops = getLoadedStops(data);
+            if (loadedStops.length > 0) {
+              loadedStops.forEach((st, idx) => {
+                lines.push("*LLAMAR AL USUARIO " + (idx + 1) + ": " + (normalizePhoneLocal(st.phone) || "NO REGISTRADO") + "*");
+              });
+            } else {
+              lines.push("*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*");
+            }
+          } else {
+            lines.push("*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*");
+          }
+          lines.push("Vehículo: " + tipo + " · Placa " + plate);
+          lines.push("Hora: " + hora);
+          lines.push("Recoger (Origen): " + origen);
+          lines.push("Destino (Arribo): " + destino);
+          const obs = normalizeBasePayolText(data.note || "").trim();
+          if (obs) lines.push("Observación: " + obs);
+        } else {
+          lines.push("*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*");
+          lines.push("Conductor: " + (String(data.driver || data.driverName || "").trim() || "Por asignar"));
+          lines.push("Vehículo: " + tipo + " · Placa " + plate);
+          lines.push("Hora: " + hora);
+          lines.push("Recoger (Origen): " + origen);
+          lines.push("Destino (Arribo): " + destino);
+        }
+        if (trackUrl) {
+          lines.push("Seguimiento: " + trackUrl);
+        }
+        return lines.join("\n");
+      }
+
+      function sendInstantWhatsApp(service, mode, options) {
+        const data = service || {};
+        const opts = options && typeof options === "object" ? options : {};
+        const cardMode = mode === "driver" ? "driver" : "user";
+        const svcMode = normalizeServiceMode(data.serviceMode);
+        const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
+        const driverPhoneRaw = data.driverPhone;
+        const userPhoneRaw = svcMode === "colectivo"
+          ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
+          : data.passengerPhone;
+        const targetPhoneWa = cardMode === "driver"
+          ? normalizePhoneColombia(driverPhoneRaw)
+          : normalizePhoneColombia(userPhoneRaw);
+
+        if (!targetPhoneWa) {
+          const missingMsg = cardMode === "driver"
+            ? "Digita el teléfono del conductor antes de abrir WhatsApp"
+            : "Digita el teléfono del usuario antes de abrir WhatsApp";
+          showToast(missingMsg);
+          if (typeof opts.onMissingPhone === "function") {
+            opts.onMissingPhone(cardMode);
+          }
+          return { ok: false, missingPhone: true };
+        }
+
+        const waMessage = buildQuickWaMessage(data, cardMode, stopInfo ? stopInfo.index : undefined);
+        const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
+        openExternalSafe(waHref);
+        showToast(cardMode === "driver" ? "Abriendo WhatsApp del conductor" : "Abriendo WhatsApp del usuario");
+        return { ok: true, href: waHref };
       }
 
       function openExternalSafe(href) {
@@ -3229,10 +3563,61 @@
         };
       }
 
+      function normalizeRouteCategoryKey(rawCat, fallbackText) {
+        const c = String(rawCat || "").toLowerCase().trim();
+        if (c === "natura" || c === "payon" || c === "lunes_canaveral" || c === "viernes_bomberos" || c === "otra") {
+          return c;
+        }
+        const hay = String(fallbackText || c)
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        if (hay.includes("bombero") || (hay.includes("viernes") && !hay.includes("canaveral"))) return "viernes_bomberos";
+        if (hay.includes("canaveral") || hay.includes("lunes")) return "lunes_canaveral";
+        if (hay.includes("natura")) return "natura";
+        if (hay.includes("payon") || hay.includes("paicol") || hay.includes("payol") || hay.includes("sabana") || /valladol/i.test(hay)) return "payon";
+        return "otra";
+      }
+
+      function inferServiceDay(rawDay, categoryKey, nameText) {
+        const d = String(rawDay || "").toUpperCase().trim();
+        if (d === "LUNES" || d === "VIERNES") return d;
+        const cat = normalizeRouteCategoryKey(categoryKey, nameText);
+        if (cat === "lunes_canaveral") return "LUNES";
+        if (cat === "viernes_bomberos") return "VIERNES";
+        return "";
+      }
+
+      function normalizeMetroZoneValue(rawZone) {
+        const z = String(rawZone || "").trim();
+        if (!z) return "";
+        const match = METRO_ZONE_OPTIONS.find((opt) => opt.toLowerCase() === z.toLowerCase());
+        return match || detectMetroZone(z);
+      }
+
+      function detectMetroZone(text) {
+        const norm = String(text || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!norm) return "Otra";
+        if (/(canaveral|caracoli|sonesta|torre espinosa|la pera|parque la pera|rosales)/.test(norm)) return "Cañaveral";
+        if (/(piedecuesta|barrolanco|san carlos|refugio|guatiguara|la feria|argelia|cabanas|paseo del puente|junin|san telmo|el hato)/.test(norm)) return "Piedecuesta";
+        if (/(giron|bahia bomberos|bomberos|rio de oro|rincon de giron|nuevo giron|palenque|chimita|arenales|puerto madero|poblado|san jorge)/.test(norm)) return "Girón";
+        if (/(floridablanca|florida|lagos|bucarica|zapamanga|la cumbre|cumbre|molinos|santa ana|el reposo|el dorado|ciudad valencia|ruitoque|villabel|caldas|niza|castellana)/.test(norm)) return "Floridablanca";
+        if (/(bucaramanga|bga|cabecera|sotomayor|provenza|real de minas|alvarez|bolivar|diamante|mutis|concordia|mejoras publicas|prado|san alonso|san francisco|san pio|bolarqui|la terraza|asturias|morrorico|cafe madrid|la victoria|aurora|antonia santos|chapinero|garcia rovira|uis|cacique|centro)/.test(norm)) return "Bucaramanga";
+        return "Otra";
+      }
+
       function normalizeStaffRecord(raw) {
         const s = raw || {};
         const rawTitle = String(s.title || "Ninguno").trim();
         const validTitle = PASSENGER_TITLES.includes(rawTitle) ? rawTitle : "Ninguno";
+        const freqRoutes = Array.isArray(s.frequentRoutes)
+          ? Array.from(new Set(s.frequentRoutes.map((x) => normalizeRouteCategoryKey(x, x)).filter((x) => x !== "otra")))
+          : [];
         return {
           id: String(s.id || ("stf-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
           title: validTitle,
@@ -3241,6 +3626,11 @@
           phone: normalizePhoneColombia(s.phone || ""),
           email: String(s.email || "").trim(),
           gender: normalizePassengerGender(s.gender),
+          isFrequent: Boolean(s.isFrequent),
+          frequentRoutes: freqRoutes,
+          zone: String(s.zone || s.zona || "").trim(),
+          address: String(s.address || s.direccion || "").trim(),
+          tripCount: Math.max(0, Number(s.tripCount) || 0),
         };
       }
 
@@ -3285,9 +3675,16 @@
       function normalizeFixedRouteRecord(raw) {
         const r = raw && typeof raw === "object" ? raw : {};
         const svcMode = normalizeServiceMode(r.serviceMode);
-        const origin = String(r.origin || "").trim();
-        const destination = String(r.destination || "").trim();
+        const origin = normalizeBasePayolText(r.origin || "").trim();
+        const destination = normalizeBasePayolText(r.destination || "").trim();
         const fallbackName = origin && destination ? origin + " → " + destination : origin || destination || "Ruta fija";
+        let name = normalizeBasePayolText(r.name || "").trim() || fallbackName;
+        // Corregir cualquier rastro heredado de "Viernes · Cañaveral"
+        if (/viernes\s*[·\-–]\s*ca[ñn]averal/i.test(name)) {
+          name = name.replace(/viernes\s*[·\-–]\s*ca[ñn]averal/i, "Lunes · Cañaveral");
+        }
+        const category = normalizeRouteCategoryKey(r.routeCategory, name + " " + origin + " " + destination);
+        const serviceDay = inferServiceDay(r.serviceDay, category, name);
         const rawTitle = String(r.passengerTitle || "").trim();
         const stops = svcMode === "colectivo"
           ? normalizeRouteStops(r.routeStops, {
@@ -3301,7 +3698,9 @@
           : [];
         return {
           id: String(r.id || ("fr-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
-          name: String(r.name || "").trim() || fallbackName,
+          name: name,
+          routeCategory: category,
+          serviceDay: serviceDay,
           serviceMode: svcMode,
           origin: origin,
           destination: destination,
@@ -3313,8 +3712,19 @@
           passengerGender: normalizePassengerGender(r.passengerGender),
           passengerPhone: normalizePhoneColombia(r.passengerPhone || ""),
           routeStops: stops,
-          note: String(r.note || "").trim(),
+          note: normalizeBasePayolText(r.note || "").trim(),
         };
+      }
+
+      function renderRouteDayBadgeHtml(day) {
+        const d = String(day || "").toUpperCase().trim();
+        if (d === "LUNES") {
+          return '<span class="rounded border border-indigo-300 bg-indigo-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-indigo-900 whitespace-nowrap shrink-0">LUNES</span>';
+        }
+        if (d === "VIERNES") {
+          return '<span class="rounded border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-900 whitespace-nowrap shrink-0">VIERNES</span>';
+        }
+        return "";
       }
 
       function loadFixedRoutesDB() {
@@ -3322,9 +3732,17 @@
           const raw = window.localStorage.getItem(FIXED_ROUTES_DB_KEY);
           if (!raw) return INITIAL_FIXED_ROUTES_DB.map(normalizeFixedRouteRecord);
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed)
-            ? parsed.map(normalizeFixedRouteRecord)
-            : INITIAL_FIXED_ROUTES_DB.map(normalizeFixedRouteRecord);
+          if (!Array.isArray(parsed)) return INITIAL_FIXED_ROUTES_DB.map(normalizeFixedRouteRecord);
+          const normalized = parsed.map(normalizeFixedRouteRecord);
+          // Garantizar las 4 plantillas base si el usuario solo tenía defaults antiguos
+          const existingIds = new Set(normalized.map((x) => x.id));
+          const existingCats = new Set(normalized.map((x) => x.routeCategory));
+          INITIAL_FIXED_ROUTES_DB.forEach((tpl) => {
+            if (!existingIds.has(tpl.id) && !existingCats.has(tpl.routeCategory)) {
+              normalized.push(normalizeFixedRouteRecord(tpl));
+            }
+          });
+          return normalized;
         } catch (_err) {
           return INITIAL_FIXED_ROUTES_DB.map(normalizeFixedRouteRecord);
         }
@@ -3550,12 +3968,12 @@
       function renderHome() {
         const taxis = getAllOfType("taxi");
         const taxiFree = taxis.filter((u) => u.status === "libre").length;
-        const taxiRuta = taxis.filter((u) => u.status === "en_ruta").length;
+        const taxiRuta = taxis.filter((u) => isActiveServiceStatus(u.status)).length;
         const taxiPending = getTaxiAssignedCount();
 
         const vans = getAllOfType("camioneta");
         const vanFree = vans.filter((u) => u.status === "libre").length;
-        const vanRuta = vans.filter((u) => u.status === "en_ruta").length;
+        const vanRuta = vans.filter((u) => isActiveServiceStatus(u.status)).length;
 
         elHomeTaxiFree.textContent = taxiFree + (taxiFree === 1 ? " disponible" : " disponibles");
         elHomeVanFree.textContent = vanFree + (vanFree === 1 ? " disponible" : " disponibles");
@@ -3677,12 +4095,12 @@
         if (showFilters) {
           elFiltersBar.classList.remove("hidden");
           const freeCount = all.filter((u) => u.status === "libre").length;
-          const rutaCount = all.filter((u) => u.status === "en_ruta").length;
+          const rutaCount = all.filter((u) => isActiveServiceStatus(u.status)).length;
           const doneCount = all.filter((u) => u.status === "finalizado").length;
           elStatusCounts.innerHTML =
             '<span class="text-teal-700">' + freeCount + (freeCount === 1 ? " libre" : " libres") + "</span>" +
             '<span aria-hidden="true" class="text-slate-300">·</span>' +
-            '<span class="text-amber-700">' + rutaCount + " en ruta</span>" +
+            '<span class="text-amber-700">' + rutaCount + " activos</span>" +
             '<span aria-hidden="true" class="text-slate-300">·</span>' +
             '<span class="text-slate-600">' + doneCount + (doneCount === 1 ? " finalizado" : " finalizados") + "</span>";
 
@@ -3879,11 +4297,15 @@
               ? '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Observación</dt><dd class="mt-1 text-sm text-slate-700">' + escapeHtml(unit.note) + "</dd></div>"
               : "") +
             "</dl>" +
-            '<div class="mt-6 flex flex-col gap-3">' +
-            '<button id="btn-quick-ruta" type="button" class="min-h-[54px] w-full rounded-xl bg-[#F59E0B] px-5 py-3 text-base font-extrabold text-[#0B192C] hover:bg-amber-400 active:scale-[0.99] cursor-pointer">Marcar en ruta</button>' +
-            '<button id="btn-quick-fin" type="button" class="min-h-[54px] w-full rounded-xl bg-[#0B192C] px-5 py-3 text-base font-extrabold text-white hover:bg-[#162A45] active:scale-[0.99] cursor-pointer">Finalizar</button>' +
+            '<div class="mt-6 grid grid-cols-2 gap-2.5">' +
+            '<button id="btn-quick-camino" type="button" class="min-h-[48px] rounded-xl border-2 border-sky-300 bg-sky-50 px-3 py-2.5 text-sm font-extrabold text-sky-900 hover:bg-sky-100 active:scale-[0.99] cursor-pointer">En camino</button>' +
+            '<button id="btn-quick-punto" type="button" class="min-h-[48px] rounded-xl border-2 border-indigo-300 bg-indigo-50 px-3 py-2.5 text-sm font-extrabold text-indigo-900 hover:bg-indigo-100 active:scale-[0.99] cursor-pointer">Llegó al punto</button>' +
+            '<button id="btn-quick-ruta" type="button" class="min-h-[50px] rounded-xl bg-[#F59E0B] px-3 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 active:scale-[0.99] cursor-pointer">En ruta</button>' +
+            '<button id="btn-quick-fin" type="button" class="min-h-[50px] rounded-xl bg-[#0B192C] px-3 py-2.5 text-sm font-extrabold text-white hover:bg-[#162A45] active:scale-[0.99] cursor-pointer">Finalizado</button>' +
             "</div></div>";
 
+          document.getElementById("btn-quick-camino").onclick = () => updateUnitStatus(unit.id, "en_camino");
+          document.getElementById("btn-quick-punto").onclick = () => updateUnitStatus(unit.id, "en_el_punto");
           document.getElementById("btn-quick-ruta").onclick = () => updateUnitStatus(unit.id, "en_ruta");
           document.getElementById("btn-quick-fin").onclick = () => updateUnitStatus(unit.id, "finalizado");
           openModal("dispatch-modal");
@@ -4016,16 +4438,28 @@
           '<button id="btn-copy-user" type="button" class="min-h-[42px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
           '<a id="btn-call-user" href="#" class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">Llamar</a>' +
           "</div>" +
-          '<button id="btn-preview-card" type="button" class="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0B192C] bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">' +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+          '<button id="btn-share-card-png" type="button" class="flex-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[#0D9488] bg-teal-50 px-3 py-1.5 text-xs font-extrabold text-teal-900 hover:bg-teal-100 transition-colors cursor-pointer whitespace-nowrap">' +
+          '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>' +
+          "<span>Compartir tarjeta PNG</span>" +
+          "</button>" +
+          '<button id="btn-copy-track-link" type="button" class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">Copiar link ?track</button>' +
+          "</div>" +
+          '<button id="btn-preview-card" type="button" class="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">' +
           '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>' +
           "<span>Vista previa de tarjeta</span>" +
           "</button></div></section>" +
-          // Estado
-          '<div><span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Estado actual</span>' +
-          '<div class="mt-1.5 grid grid-cols-3 gap-2">' +
-          '<button type="button" data-set-status="libre" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">Libre</button>' +
-          '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">En ruta</button>' +
-          '<button type="button" data-set-status="finalizado" class="st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer">Finalizado</button>' +
+          // Estado rápido (persiste inmediatamente para que el enlace ?track= se actualice en vivo)
+          '<div><div class="flex items-center justify-between gap-2">' +
+          '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Estado rápido del servicio</span>' +
+          '<span class="text-[10px] font-semibold text-slate-500">Se guarda al instante</span>' +
+          "</div>" +
+          '<div class="mt-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5">' +
+          '<button type="button" data-set-status="en_camino" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">En camino</button>' +
+          '<button type="button" data-set-status="en_el_punto" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Llegó al punto</button>' +
+          '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">En ruta</button>' +
+          '<button type="button" data-set-status="finalizado" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Finalizado</button>' +
+          '<button type="button" data-set-status="libre" class="st-btn col-span-2 sm:col-span-1 min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Libre</button>' +
           "</div></div>" +
           // Rutas fijas (prediseñadas) — aplica plantilla en 1 toque SIN sobrescribir la placa del vehículo
           '<div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">' +
@@ -4080,7 +4514,7 @@
           '<input id="d-origin" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Aeropuerto Palonegro, dirección exacta..." class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
           '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' + buildQuickPointChips("data-pick-origin") + "</div></div>" +
           '<div class="space-y-1.5"><label for="d-dest" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Destino (Arribo)</label>' +
-          '<input id="d-dest" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Torre Espinosa, Hotel..., Base Valladol (Sabana de Torres)" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+          '<input id="d-dest" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Torre Espinosa, Hotel..., Base Payol (Sabana de Torres)" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
           '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' + buildQuickPointChips("data-pick-dest") + "</div></div>" +
           "</div>" +
           '<details class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">' +
@@ -4214,6 +4648,8 @@
         const elBtnAddStop = document.getElementById("btn-add-stop");
         const elNormalBlock = document.getElementById("d-normal-block");
         const elNormalAttach = document.getElementById("d-normal-attach-card");
+        const elShareCardPng = document.getElementById("btn-share-card-png");
+        const elCopyTrackLink = document.getElementById("btn-copy-track-link");
         const elPreviewBtn = document.getElementById("btn-preview-card");
 
         let selectedVehicleType = unit.type === "camioneta" ? "camioneta" : "taxi";
@@ -4224,7 +4660,7 @@
         let selectedPassengerCount = normalizePassengerCount(unit.passengerCount);
         let draftStops = normalizeRouteStops(unit.routeStops, unit);
         let selectedStopIdx = Math.max(0, Math.min(draftStops.length - 1, Number.isInteger(unit.selectedStopIndex) ? unit.selectedStopIndex : 0));
-        let hasSavedDispatch = unit.status === "en_ruta" || unit.status === "finalizado";
+        let hasSavedDispatch = isActiveServiceStatus(unit.status) || unit.status === "finalizado";
         let inlineCardMode = "user";
 
         function getActiveUserPhone() {
@@ -4240,6 +4676,8 @@
           const cleanStops = draftStops.slice(0, 3).map((s, i) => normalizeRouteStop(s, i));
           const clampedIdx = Math.max(0, Math.min(cleanStops.length - 1, selectedStopIdx));
           return {
+            id: unit.id,
+            updatedAt: unit.updatedAt || new Date().toISOString(),
             type: selectedVehicleType,
             plate: selectedPlate,
             mobileNumber: elMobileNumber ? elMobileNumber.value.trim() : "",
@@ -4456,15 +4894,18 @@
           modalBody.querySelectorAll(".st-btn").forEach((b) => {
             const st = b.getAttribute("data-set-status");
             const active = st === draftStatus;
+            const colSpan = st === "libre" ? "col-span-2 sm:col-span-1 " : "";
+            const base = "st-btn " + colSpan + "min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap ";
             if (st === "libre") {
-              b.className = "st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer " +
-                (active ? "border-[#0D9488] bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-500");
+              b.className = base + (active ? "border-[#0D9488] bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-500 hover:border-teal-200");
+            } else if (st === "en_camino") {
+              b.className = base + (active ? "border-sky-500 bg-sky-50 text-sky-900" : "border-slate-200 bg-white text-slate-500 hover:border-sky-200");
+            } else if (st === "en_el_punto") {
+              b.className = base + (active ? "border-indigo-500 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-500 hover:border-indigo-200");
             } else if (st === "en_ruta") {
-              b.className = "st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer " +
-                (active ? "border-[#F59E0B] bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-500");
+              b.className = base + (active ? "border-[#F59E0B] bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-500 hover:border-amber-200");
             } else {
-              b.className = "st-btn min-h-[42px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer " +
-                (active ? "border-[#0B192C] bg-slate-100 text-[#0B192C]" : "border-slate-200 bg-white text-slate-500");
+              b.className = base + (active ? "border-[#0B192C] bg-slate-100 text-[#0B192C]" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300");
             }
           });
 
@@ -4781,13 +5222,49 @@
 
         modalBody.querySelectorAll(".st-btn").forEach((btn) => {
           btn.onclick = () => {
-            draftStatus = btn.getAttribute("data-set-status");
-            if (draftStatus === "libre") {
+            const nextStatus = btn.getAttribute("data-set-status");
+            draftStatus = nextStatus;
+            if (nextStatus === "libre") {
               activePresetLabel = "";
               elOrigin.value = "";
               elDest.value = "";
+              syncModalUI();
+              return;
             }
+            // Persistencia inmediata para que el enlace ?track= refleje el avance sin llamar a central
+            const nowIso = new Date().toISOString();
+            const p = getDraftPayload();
+            state.units = state.units.map((u) =>
+              u.id === unit.id
+                ? Object.assign({}, u, {
+                    driver: p.driver,
+                    driverPhone: p.driverPhone,
+                    origin: p.origin,
+                    destination: p.destination,
+                    pickupTime: p.pickupTime,
+                    passengerTitle: p.passengerTitle,
+                    passengerName: p.passengerName,
+                    passengerRole: p.passengerRole,
+                    passengerGender: p.passengerGender,
+                    passengerCount: p.passengerCount,
+                    passengerPhone: p.passengerPhone,
+                    serviceMode: p.serviceMode,
+                    routeStops: p.routeStops,
+                    selectedStopIndex: p.selectedStopIndex,
+                    note: p.note,
+                    status: nextStatus,
+                    updatedAt: nowIso,
+                  })
+                : u
+            );
+            unit.status = nextStatus;
+            unit.updatedAt = nowIso;
+            hasSavedDispatch = true;
+            saveState();
+            renderApp();
             syncModalUI();
+            const stText = STATUS_LABELS[nextStatus] || nextStatus;
+            showToast(selectedPlate + " → " + stText);
           };
         });
 
@@ -4869,59 +5346,85 @@
         elUserPhone.oninput = syncModalUI;
         elNote.oninput = syncModalUI;
 
-        elWaDriver.onclick = async () => {
+        // Envío inmediato a WhatsApp (wa.me/57...) sin bloqueo por generación PNG
+        elWaDriver.onclick = () => {
           persistDraftSilently();
           const payload = getDraftPayload();
-          elWaDriver.disabled = true;
-          const prev = elWaDriver.textContent;
-          elWaDriver.textContent = "Generando…";
-          try {
-            await shareDispatchCard(payload, "driver", {
-              stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
-              onMissingPhone: () => {
-                elDriverPhone.focus();
-                if (typeof elDriverPhone.scrollIntoView === "function") {
-                  elDriverPhone.scrollIntoView({ behavior: "smooth", block: "center" });
-                }
-              },
-            });
-          } finally {
-            elWaDriver.disabled = false;
-            elWaDriver.textContent = prev;
-          }
+          sendInstantWhatsApp(payload, "driver", {
+            stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
+            onMissingPhone: () => {
+              elDriverPhone.focus();
+              if (typeof elDriverPhone.scrollIntoView === "function") {
+                elDriverPhone.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            },
+          });
         };
 
-        elWaUser.onclick = async () => {
+        elWaUser.onclick = () => {
           persistDraftSilently();
           const payload = getDraftPayload();
-          elWaUser.disabled = true;
-          const prev = elWaUser.textContent;
-          elWaUser.textContent = "Generando…";
-          try {
-            await shareDispatchCard(payload, "user", {
-              stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
-              onMissingPhone: () => {
-                if (payload.serviceMode === "colectivo") {
-                  const stopInput = modalBody.querySelector('[data-stop-field="phone"][data-stop-idx="' + selectedStopIdx + '"]');
-                  if (stopInput) {
-                    stopInput.focus();
-                    if (typeof stopInput.scrollIntoView === "function") {
-                      stopInput.scrollIntoView({ behavior: "smooth", block: "center" });
-                    }
-                  }
-                } else {
-                  elUserPhone.focus();
-                  if (typeof elUserPhone.scrollIntoView === "function") {
-                    elUserPhone.scrollIntoView({ behavior: "smooth", block: "center" });
+          sendInstantWhatsApp(payload, "user", {
+            stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
+            onMissingPhone: () => {
+              if (payload.serviceMode === "colectivo") {
+                const stopInput = modalBody.querySelector('[data-stop-field="phone"][data-stop-idx="' + selectedStopIdx + '"]');
+                if (stopInput) {
+                  stopInput.focus();
+                  if (typeof stopInput.scrollIntoView === "function") {
+                    stopInput.scrollIntoView({ behavior: "smooth", block: "center" });
                   }
                 }
-              },
-            });
-          } finally {
-            elWaUser.disabled = false;
-            elWaUser.textContent = prev;
-          }
+              } else {
+                elUserPhone.focus();
+                if (typeof elUserPhone.scrollIntoView === "function") {
+                  elUserPhone.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+              }
+            },
+          });
         };
+
+        // Acción secundaria: compartir tarjeta PNG (navigator.share({ files }) con respaldo descarga/portapapeles)
+        if (elShareCardPng) {
+          elShareCardPng.onclick = async () => {
+            persistDraftSilently();
+            const payload = getDraftPayload();
+            const cardMode = inlineCardMode === "driver" ? "driver" : "user";
+            elShareCardPng.disabled = true;
+            const prevHtml = elShareCardPng.innerHTML;
+            elShareCardPng.textContent = "Generando PNG…";
+            try {
+              await shareDispatchCard(payload, cardMode, {
+                stopIndex: payload.serviceMode === "colectivo" ? selectedStopIdx : undefined,
+                onMissingPhone: () => {
+                  const target = cardMode === "driver" ? elDriverPhone : elUserPhone;
+                  if (target) {
+                    target.focus();
+                    if (typeof target.scrollIntoView === "function") {
+                      target.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                  }
+                },
+              });
+            } finally {
+              elShareCardPng.disabled = false;
+              elShareCardPng.innerHTML = prevHtml;
+            }
+          };
+        }
+
+        if (elCopyTrackLink) {
+          elCopyTrackLink.onclick = () => {
+            persistDraftSilently();
+            const url = buildTrackingUrl(getDraftPayload());
+            if (!url) {
+              showToast("No se pudo generar el enlace de seguimiento");
+              return;
+            }
+            copyWithButtonFeedback(elCopyTrackLink, url, "Enlace de seguimiento (?track=) copiado");
+          };
+        }
 
         elCallDriver.addEventListener("click", (e) => {
           if (!buildCallHref(elDriverPhone.value)) {
@@ -5027,9 +5530,11 @@
               const badgeCls = isCol
                 ? "bg-teal-100 text-teal-900 border-teal-200"
                 : "bg-amber-100 text-amber-900 border-amber-200";
+              const dayBadge = renderRouteDayBadgeHtml(fr.serviceDay);
               return (
                 '<button type="button" data-apply-fixed-route="' + escapeHtml(fr.id) + '" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-extrabold text-[#0B192C] hover:border-[#0B192C] hover:bg-indigo-50/40 cursor-pointer whitespace-nowrap shrink-0">' +
                 '<span>' + escapeHtml(fr.name) + "</span>" +
+                dayBadge +
                 '<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold uppercase ' + badgeCls + '">' + (isCol ? "Colectivo" : "Express") + "</span>" +
                 "</button>"
               );
@@ -5358,7 +5863,8 @@
         saveState();
         closeModal("dispatch-modal");
         renderApp();
-        showToast(nextStatus === "en_ruta" ? plate + " marcada En ruta" : plate + " finalizada");
+        const label = STATUS_LABELS[nextStatus] || nextStatus;
+        showToast(plate + " marcada: " + label);
       }
 
       // =======================================================================
@@ -5501,6 +6007,11 @@
       let dbConfirmDeleteId = null;
       let dbRouteStopsDraft = [];
       let dbRouteModeDraft = "express";
+      let dbRouteFilter = "all";
+      let dbFrequentFilter = "all";
+      let dbZoneRawText = "";
+      let dbZoneGroupsDraft = [];
+      let dbZoneConflictsDraft = [];
 
       function openDatabasesModal(initialTab) {
         if (initialTab === "staff" || initialTab === "drivers" || initialTab === "routes") {
@@ -5563,6 +6074,10 @@
         }
         const elCsvPreview = document.getElementById("db-csv-preview");
         if (elCsvPreview && isRoutes) elCsvPreview.classList.add("hidden");
+        const elRoutesExtraWrap = document.getElementById("db-routes-extra-wrap");
+        if (elRoutesExtraWrap) elRoutesExtraWrap.classList.toggle("hidden", !isRoutes);
+        const elRoutesFilterBar = document.getElementById("db-routes-filter-bar");
+        if (elRoutesFilterBar) elRoutesFilterBar.classList.toggle("hidden", !isRoutes);
 
         elSearch.placeholder = isDrivers
           ? "Buscar por placa, móvil, nombre, teléfono o correo…"
@@ -5677,6 +6192,18 @@
             '<select id="dbf-gender" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
             PASSENGER_GENDERS.map((g) => '<option value="' + g.key + '"' + (rec && rec.gender === g.key ? " selected" : !rec && g.key === "neutro" ? " selected" : "") + ">" + escapeHtml(g.label) + "</option>").join("") +
             "</select></div>" +
+            "</div>" +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3 items-end">' +
+            '<div><label for="dbf-zone" class="block text-[11px] font-bold uppercase text-slate-600">Zona / barrio (opcional)</label>' +
+            '<select id="dbf-zone" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
+            '<option value="">Sin zona definida</option>' +
+            METRO_ZONE_OPTIONS.map((z) => '<option value="' + escapeHtml(z) + '"' + (rec && rec.zone === z ? " selected" : "") + ">" + escapeHtml(z) + "</option>").join("") +
+            "</select></div>" +
+            '<div><label for="dbf-address" class="block text-[11px] font-bold uppercase text-slate-600">Dirección / punto habitual</label>' +
+            '<input id="dbf-address" type="text" value="' + escapeHtml(rec ? (rec.address || "") : "") + '" placeholder="Ej: Barrio Provenza, Cra 22..." class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
+            '<label class="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 text-xs font-extrabold text-amber-950 cursor-pointer select-none">' +
+            '<input id="dbf-frequent" type="checkbox" class="h-4 w-4 rounded border-amber-400 accent-amber-600"' + (rec && rec.isFrequent ? " checked" : "") + " />" +
+            "<span>Cliente frecuente</span></label>" +
             "</div>";
 
           const filtered = staffDB.filter((s) => {
@@ -5686,7 +6213,8 @@
               s.title.toLowerCase().includes(query) ||
               s.role.toLowerCase().includes(query) ||
               s.phone.includes(query) ||
-              s.email.toLowerCase().includes(query)
+              s.email.toLowerCase().includes(query) ||
+              (s.zone || "").toLowerCase().includes(query)
             );
           });
           elCount.textContent = filtered.length + " de " + staffDB.length + " usuarios";
@@ -5716,11 +6244,15 @@
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
                   '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
                   '<input type="checkbox" data-db-select-id="' + escapeHtml(s.id) + '" aria-label="Seleccionar ' + escapeHtml(display) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
-                  '<div class="w-12 h-12 min-w-[48px] max-w-[48px] min-h-[48px] max-h-[48px] rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-slate-100 border border-slate-200">' +
+                  '<div class="w-12 h-12 shrink-0 rounded-full overflow-hidden flex items-center justify-center bg-slate-100 border border-slate-200">' +
                   renderExecutiveAvatarSvg(s.gender) +
                   "</div>" +
                   '<div class="min-w-0 flex-1 space-y-0.5">' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
                   '<p class="font-bold text-slate-900 text-sm truncate">' + escapeHtml(display) + "</p>" +
+                  (s.isFrequent ? '<span class="rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap shrink-0">Frecuente</span>' : "") +
+                  (s.zone ? '<span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 whitespace-nowrap shrink-0">' + escapeHtml(s.zone) + "</span>" : "") +
+                  "</div>" +
                   (s.role ? '<p class="text-xs font-semibold text-teal-700 truncate">' + escapeHtml(s.role) + "</p>" : "") +
                   '<div class="flex items-center gap-2 whitespace-nowrap font-mono text-xs">' +
                   (s.phone
@@ -5730,17 +6262,30 @@
                   "</div>" +
                   (s.email ? '<p class="text-xs text-slate-500 truncate">' + escapeHtml(s.email) + "</p>" : "") +
                   "</div></div>" +
-                  '<div class="flex items-center gap-2 pt-2 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">' +
+                  '<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">' +
                   (isConfirm
                     ? '<button type="button" data-db-del-yes="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white cursor-pointer whitespace-nowrap">Confirmar</button>' +
                       '<button type="button" data-db-del-no="1" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap">No</button>'
-                    : '<button type="button" data-db-edit="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar</button>' +
+                    : '<button type="button" data-staff-toggle-freq="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border px-2.5 text-xs font-extrabold cursor-pointer whitespace-nowrap ' +
+                      (s.isFrequent ? "border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200" : "border-slate-300 bg-white text-slate-700 hover:bg-amber-50") + '">' +
+                      (s.isFrequent ? "★ Frecuente" : "☆ Frecuente") + "</button>" +
+                      '<button type="button" data-db-edit="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar</button>' +
                       '<button type="button" data-db-del="' + escapeHtml(s.id) + '" aria-label="Eliminar ' + escapeHtml(s.fullName) + '" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer whitespace-nowrap">' +
                       '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>' +
                       "<span>Eliminar</span></button>") +
                   "</div></div>"
                 );
               }).join("");
+          elList.querySelectorAll("[data-staff-toggle-freq]").forEach((btn) => {
+            btn.onclick = () => {
+              const sid = btn.getAttribute("data-staff-toggle-freq");
+              staffDB = staffDB.map((x) => (x.id === sid ? Object.assign({}, x, { isFrequent: !x.isFrequent }) : x));
+              saveStaffDB();
+              renderDatabasesModal();
+              const updated = staffDB.find((x) => x.id === sid);
+              showToast(updated && updated.isFrequent ? "Marcado como cliente frecuente" : "Quitado de clientes frecuentes");
+            };
+          });
         } else {
           // Pestaña "Rutas fijas" — plantillas editables con Recoger (Origen) y Destino (Arribo) SIEMPRE separados
           const rec = dbEditingId ? fixedRoutesDB.find((x) => x.id === dbEditingId) : null;
@@ -5806,9 +6351,9 @@
           elFields.innerHTML =
             '<div class="space-y-2.5">' +
             '<datalist id="key-points-dl-routes">' + routesKeyPointsDatalist + "</datalist>" +
-            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">' +
-            '<div class="sm:col-span-1"><label for="dfr-name" class="block text-[11px] font-bold uppercase text-slate-600">Nombre de plantilla *</label>' +
-            '<input id="dfr-name" type="text" value="' + escapeHtml(rec ? rec.name : "") + '" placeholder="Ej: Aeropuerto → Torre Espinosa" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-4">' +
+            '<div class="sm:col-span-2"><label for="dfr-name" class="block text-[11px] font-bold uppercase text-slate-600">Nombre de plantilla *</label>' +
+            '<input id="dfr-name" type="text" value="' + escapeHtml(rec ? rec.name : "") + '" placeholder="Ej: Lunes · Cañaveral" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
             '<div><label for="dfr-mode" class="block text-[11px] font-bold uppercase text-slate-600">Modalidad *</label>' +
             '<select id="dfr-mode" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-[#0B192C]">' +
             '<option value="express"' + (modeVal === "express" ? " selected" : "") + ">Express (A → B)</option>" +
@@ -5818,15 +6363,27 @@
             '<input id="dfr-time" type="text" value="' + escapeHtml(rec ? rec.pickupTime : "Ahora") + '" placeholder="Ej: 06:00 o Ahora" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono-plate text-[#0B192C]" /></div>' +
             "</div>" +
             '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">' +
+            '<div><label for="dfr-category" class="block text-[11px] font-bold uppercase text-slate-600">Tipo de ruta / filtro</label>' +
+            '<select id="dfr-category" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
+            ROUTE_CATEGORY_OPTIONS.map((opt) => '<option value="' + escapeHtml(opt.key) + '"' + ((rec ? rec.routeCategory : "otra") === opt.key ? " selected" : "") + ">" + escapeHtml(opt.label) + "</option>").join("") +
+            "</select></div>" +
+            '<div><label for="dfr-day" class="block text-[11px] font-bold uppercase text-slate-600">Día operativo</label>' +
+            '<select id="dfr-day" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-[#0B192C]">' +
+            '<option value=""' + (!rec || !rec.serviceDay ? " selected" : "") + ">Sin día fijo</option>" +
+            '<option value="LUNES"' + (rec && rec.serviceDay === "LUNES" ? " selected" : "") + ">LUNES (Cañaveral / enlace)</option>" +
+            '<option value="VIERNES"' + (rec && rec.serviceDay === "VIERNES" ? " selected" : "") + ">VIERNES (Bahía Bomberos / regreso)</option>" +
+            "</select></div>" +
+            "</div>" +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">' +
             '<div><label for="dfr-origin" class="block text-[11px] font-bold uppercase text-slate-600">Recoger (Origen) *</label>' +
-            '<input id="dfr-origin" type="text" list="key-points-dl-routes" value="' + escapeHtml(rec ? rec.origin : "") + '" placeholder="Ej: Aeropuerto Palonegro, dirección exacta..." class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
+            '<input id="dfr-origin" type="text" list="key-points-dl-routes" value="' + escapeHtml(rec ? rec.origin : "") + '" placeholder="Ej: Bahía Bomberos (Girón), dirección exacta..." class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
             '<div><label for="dfr-dest" class="block text-[11px] font-bold uppercase text-slate-600">Destino (Arribo) *</label>' +
-            '<input id="dfr-dest" type="text" list="key-points-dl-routes" value="' + escapeHtml(rec ? rec.destination : "") + '" placeholder="Ej: Torre Espinosa, Hotel..., Base Valladol (Sabana de Torres)" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
+            '<input id="dfr-dest" type="text" list="key-points-dl-routes" value="' + escapeHtml(rec ? rec.destination : "") + '" placeholder="Ej: C.C. Cañaveral, Centro Empresarial Natura, Base Payol (Sabana de Torres)" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
             "</div>" +
             expressDefaultsHtml +
             stopsEditorHtml +
             '<div><label for="dfr-note" class="block text-[11px] font-bold uppercase text-slate-600">Observación sugerida (opcional)</label>' +
-            '<input id="dfr-note" type="text" value="' + escapeHtml(rec ? rec.note : "") + '" placeholder="Ej: vuelo, punto exacto, equipaje" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-[#0B192C]" /></div>' +
+            '<input id="dfr-note" type="text" value="' + escapeHtml(rec ? rec.note : "") + '" placeholder="Ej: enlace bus Campo Payón / Paicol, equipaje" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-[#0B192C]" /></div>' +
             "</div>";
 
           const elDfrMode = document.getElementById("dfr-mode");
@@ -5872,19 +6429,53 @@
             });
           });
 
+          // Render Clientes frecuentes + Agrupación automática por zona dentro de Rutas fijas
+          renderRoutesExtraPanels();
+
+          // Filtros rápidos para las plantillas de rutas fijas
+          if (elRoutesFilterBar) {
+            const routeFilters = [
+              { key: "all", label: "Todas" },
+              { key: "natura", label: "Ruta Natura" },
+              { key: "payon", label: "Ruta Payón / Paicol" },
+              { key: "lunes_canaveral", label: "Lunes · Cañaveral" },
+              { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos" },
+            ];
+            elRoutesFilterBar.innerHTML = routeFilters
+              .map(
+                (f) =>
+                  '<button type="button" data-route-filter="' + f.key + '" class="min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-extrabold cursor-pointer whitespace-nowrap transition-colors ' +
+                  (dbRouteFilter === f.key
+                    ? "border-[#0B192C] bg-[#0B192C] text-white"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100") +
+                  '">' +
+                  escapeHtml(f.label) +
+                  "</button>"
+              )
+              .join("");
+            elRoutesFilterBar.querySelectorAll("[data-route-filter]").forEach((btn) => {
+              btn.onclick = () => {
+                dbRouteFilter = btn.getAttribute("data-route-filter") || "all";
+                renderDatabasesModal();
+              };
+            });
+          }
+
           const filtered = fixedRoutesDB.filter((r) => {
+            if (dbRouteFilter !== "all" && r.routeCategory !== dbRouteFilter) return false;
             if (!query) return true;
             return (
               r.name.toLowerCase().includes(query) ||
               r.origin.toLowerCase().includes(query) ||
               r.destination.toLowerCase().includes(query) ||
-              r.serviceMode.toLowerCase().includes(query)
+              r.serviceMode.toLowerCase().includes(query) ||
+              (r.serviceDay || "").toLowerCase().includes(query)
             );
           });
           elCount.textContent = filtered.length + " de " + fixedRoutesDB.length + " rutas fijas";
           dbCurrentFilteredIds = filtered.map((r) => r.id);
           elList.innerHTML = filtered.length === 0
-            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron rutas fijas.</div>'
+            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron rutas fijas con este filtro.</div>'
             : filtered.map((r) => {
                 const isCol = r.serviceMode === "colectivo";
                 const isConfirm = dbConfirmDeleteId === r.id;
@@ -5892,6 +6483,7 @@
                 const badgeCls = isCol
                   ? "bg-teal-100 text-teal-900 border border-teal-300"
                   : "bg-amber-100 text-amber-900 border border-amber-300";
+                const dayBadge = renderRouteDayBadgeHtml(r.serviceDay);
                 return (
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border overflow-hidden ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
@@ -5900,6 +6492,7 @@
                   '<div class="min-w-0 flex-1 space-y-1">' +
                   '<div class="flex flex-wrap items-center gap-2">' +
                   '<p class="text-sm font-extrabold text-[#0B192C] leading-tight">' + escapeHtml(r.name) + "</p>" +
+                  dayBadge +
                   '<span class="rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase whitespace-nowrap shrink-0 ' + badgeCls + '">' + (isCol ? "Colectivo (" + r.routeStops.length + ")" : "Express") + "</span>" +
                   '<span class="font-mono-plate text-[11px] font-bold text-slate-500 whitespace-nowrap shrink-0">Hora: ' + escapeHtml(r.pickupTime || "Ahora") + "</span>" +
                   "</div>" +
@@ -5907,11 +6500,12 @@
                   '<p class="text-slate-700"><span class="font-extrabold text-slate-500 uppercase text-[10px]">Recoger (Origen):</span> ' + escapeHtml(r.origin || "—") + "</p>" +
                   '<p class="text-slate-700"><span class="font-extrabold text-slate-500 uppercase text-[10px]">Destino (Arribo):</span> ' + escapeHtml(r.destination || "—") + "</p>" +
                   "</div>" +
+                  (r.note ? '<p class="text-[11px] font-medium text-slate-500">' + escapeHtml(r.note) + "</p>" : "") +
                   (isCol && r.routeStops.length > 0
                     ? '<div class="pt-1 flex flex-wrap gap-1.5">' +
                       r.routeStops.map((st, idx) =>
                         '<span class="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700">' +
-                        (idx + 1) + ". " + escapeHtml(st.address || formatStopTitleAndRole(st)) + "</span>"
+                        (idx + 1) + ". " + escapeHtml((st.fullName ? st.fullName + " · " : "") + (st.address || formatStopTitleAndRole(st))) + "</span>"
                       ).join("") +
                       "</div>"
                     : "") +
@@ -5933,23 +6527,7 @@
           btn.onclick = () => {
             const tpl = fixedRoutesDB.find((x) => x.id === btn.getAttribute("data-fr-load"));
             if (!tpl) return;
-            closeModal("databases-modal");
-            const activeTarget = activeUnitId ? state.units.find((u) => u.id === activeUnitId) : null;
-            const screenPool = currentScreen === "taxi" || currentScreen === "camioneta"
-              ? state.units.filter((u) => u.type === currentScreen)
-              : state.units;
-            const fallbackTarget = screenPool.find((u) => u.status === "libre") || screenPool[0] || state.units[0];
-            const target = activeTarget || fallbackTarget;
-            if (!target) {
-              showToast("Agrega primero una placa para cargar la ruta fija");
-              return;
-            }
-            if (!isOperator()) {
-              showToast("Activa Modo Operador para cargar la ruta en despacho");
-              openPinModal();
-              return;
-            }
-            openUnitModal(target.id, tpl);
+            openTemplateInDispatchModal(tpl);
           };
         });
         elList.querySelectorAll("[data-fr-dup]").forEach((btn) => {
@@ -6453,6 +7031,10 @@
             errEl.classList.remove("hidden");
             return;
           }
+          const prevStaff = dbEditingId ? staffDB.find((x) => x.id === dbEditingId) : null;
+          const zoneEl = document.getElementById("dbf-zone");
+          const addrEl = document.getElementById("dbf-address");
+          const freqEl = document.getElementById("dbf-frequent");
           const rec = normalizeStaffRecord({
             id: dbEditingId || ("stf-" + Date.now()),
             title: document.getElementById("dbf-title").value,
@@ -6461,6 +7043,11 @@
             phone: document.getElementById("dbf-phone").value.trim(),
             email: document.getElementById("dbf-email").value.trim(),
             gender: document.getElementById("dbf-gender").value,
+            zone: zoneEl ? zoneEl.value.trim() : (prevStaff ? prevStaff.zone : ""),
+            address: addrEl ? addrEl.value.trim() : (prevStaff ? prevStaff.address : ""),
+            isFrequent: freqEl ? Boolean(freqEl.checked) : (prevStaff ? prevStaff.isFrequent : false),
+            frequentRoutes: prevStaff ? prevStaff.frequentRoutes : [],
+            tripCount: prevStaff ? prevStaff.tripCount : 0,
           });
           if (dbEditingId) {
             staffDB = staffDB.map((x) => (x.id === dbEditingId ? rec : x));
@@ -6475,6 +7062,8 @@
           const rOrigin = document.getElementById("dfr-origin").value.trim();
           const rDest = document.getElementById("dfr-dest").value.trim();
           const rMode = document.getElementById("dfr-mode").value === "colectivo" ? "colectivo" : "express";
+          const rCatEl = document.getElementById("dfr-category");
+          const rDayEl = document.getElementById("dfr-day");
           if (!rName || !rOrigin || !rDest) {
             errEl.textContent = "Completa nombre de plantilla, Recoger (Origen) y Destino (Arribo).";
             errEl.classList.remove("hidden");
@@ -6484,6 +7073,8 @@
           const rec = normalizeFixedRouteRecord({
             id: dbEditingId || ("fr-" + Date.now()),
             name: rName,
+            routeCategory: rCatEl ? rCatEl.value : (prevRec ? prevRec.routeCategory : "otra"),
+            serviceDay: rDayEl ? rDayEl.value : (prevRec ? prevRec.serviceDay : ""),
             serviceMode: rMode,
             origin: rOrigin,
             destination: rDest,
@@ -8101,129 +8692,889 @@
         });
       }
 
-      function openHermeleiSummaryModal() {
-        const dateEl = document.getElementById("hermelei-date-label");
-        const statsEl = document.getElementById("hermelei-stats-grid");
-        const listEl = document.getElementById("hermelei-services-list");
-        if (!statsEl || !listEl) return;
+      function openTemplateInDispatchModal(tpl) {
+        if (!tpl) return;
+        closeModal("databases-modal");
+        const activeTarget = activeUnitId ? state.units.find((u) => u.id === activeUnitId) : null;
+        const screenPool = currentScreen === "taxi" || currentScreen === "camioneta"
+          ? state.units.filter((u) => u.type === currentScreen)
+          : state.units;
+        const fallbackTarget = screenPool.find((u) => u.status === "libre") || screenPool[0] || state.units[0];
+        const target = activeTarget || fallbackTarget;
+        if (!target) {
+          showToast("Agrega primero una placa para cargar la ruta en despacho");
+          return;
+        }
+        if (!isOperator()) {
+          showToast("Activa Modo Operador para cargar la ruta en despacho");
+          openPinModal();
+          return;
+        }
+        openUnitModal(target.id, tpl);
+      }
 
-        if (dateEl) {
-          try {
-            const formatted = new Date().toLocaleDateString("es-CO", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            });
-            dateEl.textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-          } catch (_err) {
-            dateEl.textContent = "Resumen del día";
+      function computeStaffRecurrenceMap() {
+        const countsByPhone = new Map();
+        const countsByName = new Map();
+        const units = Array.isArray(state.units) ? state.units : [];
+        const addHit = (name, phone) => {
+          const nk = normalizeDupNameKey(name);
+          const pk = normalizeDupPhoneKey(phone);
+          if (pk) countsByPhone.set(pk, (countsByPhone.get(pk) || 0) + 1);
+          if (nk) countsByName.set(nk, (countsByName.get(nk) || 0) + 1);
+        };
+        units.forEach((u) => {
+          if (u.passengerName || u.passengerPhone) {
+            addHit(u.passengerName, u.passengerPhone);
           }
+          if (Array.isArray(u.routeStops)) {
+            u.routeStops.forEach((st) => addHit(st.fullName, st.phone));
+          }
+        });
+        return { countsByPhone, countsByName };
+      }
+
+      function getFrequentStaffList(filterKey) {
+        const { countsByPhone, countsByName } = computeStaffRecurrenceMap();
+        const list = [];
+        staffDB.forEach((s) => {
+          const nk = normalizeDupNameKey(s.fullName);
+          const pk = normalizeDupPhoneKey(s.phone);
+          const liveHits = Math.max(
+            pk ? countsByPhone.get(pk) || 0 : 0,
+            nk ? countsByName.get(nk) || 0 : 0
+          );
+          const totalTrips = Math.max(s.tripCount || 0, liveHits);
+          const isFreq = Boolean(s.isFrequent) || totalTrips >= 2;
+          if (!isFreq) return;
+          const tags = Array.isArray(s.frequentRoutes) ? s.frequentRoutes : [];
+          if (filterKey && filterKey !== "all") {
+            if (!tags.includes(filterKey)) return;
+          }
+          list.push(Object.assign({}, s, { _liveTrips: totalTrips }));
+        });
+        return list.sort((a, b) => (b._liveTrips || 0) - (a._liveTrips || 0) || a.fullName.localeCompare(b.fullName, "es"));
+      }
+
+      function findStaffMatchForGrouping(name, phone) {
+        const pk = normalizeDupPhoneKey(phone);
+        const nk = normalizeDupNameKey(name);
+        if (pk) {
+          const byPhone = staffDB.find((s) => normalizeDupPhoneKey(s.phone) === pk);
+          if (byPhone) return byPhone;
+        }
+        if (nk) {
+          const byName = staffDB.find((s) => normalizeDupNameKey(s.fullName) === nk);
+          if (byName) return byName;
+        }
+        return null;
+      }
+
+      function groupListingByZone(rawText) {
+        const rows = parseTolerantCsvRows(String(rawText || "").replace(/^\uFEFF/, ""));
+        const validRows = rows.filter((cols) => cols.some((c) => c.length > 0));
+        if (validRows.length === 0) return { groups: [], conflicts: [], totalPassengers: 0 };
+
+        let startIdx = 0;
+        let headerMap = null;
+        const firstTokens = validRows[0].map(normalizeHeaderToken);
+        const looksHeader = firstTokens.some((t) =>
+          ["nombre", "usuario", "pasajero", "telefono", "celular", "whatsapp", "direccion", "barrio", "zona", "destino", "plantilla", "ruta"].includes(t)
+        );
+        if (looksHeader) {
+          startIdx = 1;
+          headerMap = { name: -1, phone: -1, address: -1, dest: -1 };
+          firstTokens.forEach((tok, idx) => {
+            if (headerMap.name < 0 && /(nombre|usuario|pasajero|funcionario|persona)/.test(tok)) headerMap.name = idx;
+            else if (headerMap.phone < 0 && /(tel|cel|whats|movil|contacto)/.test(tok)) headerMap.phone = idx;
+            else if (headerMap.address < 0 && /(dir|barrio|zona|ubicacion|origen|recoger)/.test(tok)) headerMap.address = idx;
+            else if (headerMap.dest < 0 && /(dest|plantilla|ruta|llegada|arribo)/.test(tok)) headerMap.dest = idx;
+          });
         }
 
-        const allUnits = Array.isArray(state.units) ? state.units : [];
-        const totalCount = allUnits.length;
-        const enRutaCount = allUnits.filter((u) => u.status === "en_ruta").length;
-        const libresCount = allUnits.filter((u) => u.status === "libre").length;
-        const finCount = allUnits.filter((u) => u.status === "finalizado").length;
+        const passengers = [];
+        validRows.slice(startIdx).forEach((cols) => {
+          let name = "";
+          let phoneRaw = "";
+          let address = "";
+          let destRaw = "";
+          if (headerMap) {
+            const pick = (i) => (i >= 0 && i < cols.length ? cols[i] || "" : "");
+            name = pick(headerMap.name);
+            phoneRaw = pick(headerMap.phone);
+            address = pick(headerMap.address);
+            destRaw = pick(headerMap.dest);
+          } else {
+            name = cols[0] || "";
+            if (cols.length >= 4) {
+              phoneRaw = cols[1] || "";
+              address = cols[2] || "";
+              destRaw = cols[3] || "";
+            } else if (cols.length === 3) {
+              if (looksLikePhoneToken(cols[1])) {
+                phoneRaw = cols[1];
+                address = cols[2];
+              } else {
+                address = cols[1];
+                destRaw = cols[2];
+              }
+            } else if (cols.length === 2) {
+              if (looksLikePhoneToken(cols[1])) phoneRaw = cols[1];
+              else address = cols[1];
+            }
+          }
 
-        const statCards = [
-          { label: "Total del día", value: totalCount, cls: "border-slate-200 bg-slate-50 text-[#0B192C]" },
-          { label: "En ruta", value: enRutaCount, cls: "border-amber-200 bg-amber-50 text-amber-900" },
-          { label: "Libres", value: libresCount, cls: "border-emerald-200 bg-emerald-50 text-emerald-900" },
-          { label: "Finalizados", value: finCount, cls: "border-teal-200 bg-teal-50 text-teal-900" },
+          const matchedStaff = findStaffMatchForGrouping(name, phoneRaw);
+          const finalName = name || (matchedStaff ? matchedStaff.fullName : "");
+          const finalPhone = normalizeColombianPhoneTolerant(phoneRaw) || (matchedStaff ? matchedStaff.phone : "");
+          const finalAddress = address || (matchedStaff ? matchedStaff.address || matchedStaff.zone : "");
+          const finalRole = matchedStaff ? matchedStaff.role : "";
+          const finalTitle = matchedStaff && matchedStaff.title !== "Ninguno" ? matchedStaff.title : "";
+          const finalGender = matchedStaff ? matchedStaff.gender : "neutro";
+
+          // Priorizar zona detectada en dirección/barrio; si es Otra, usar la zona guardada en staffDB
+          let zone = detectMetroZone(finalAddress);
+          if (zone === "Otra" && matchedStaff && matchedStaff.zone) {
+            zone = normalizeMetroZoneValue(matchedStaff.zone) || "Otra";
+          }
+          if (zone === "Otra" && destRaw && /ca[ñn]averal/i.test(destRaw)) {
+            // No confundir destino Cañaveral con zona de recogida si ya no hay barrio
+            zone = "Otra";
+          }
+
+          const catKey = normalizeRouteCategoryKey("", destRaw || "natura");
+          let destLabel = destRaw;
+          let serviceDay = "";
+          if (!destLabel) {
+            if (catKey === "lunes_canaveral") {
+              destLabel = "C.C. Cañaveral";
+              serviceDay = "LUNES";
+            } else if (catKey === "viernes_bomberos") {
+              destLabel = "Regreso a domicilio";
+              serviceDay = "VIERNES";
+            } else if (catKey === "payon") {
+              destLabel = "Base Payol (Sabana de Torres)";
+            } else {
+              destLabel = "Centro Empresarial Natura";
+            }
+          } else {
+            serviceDay = inferServiceDay("", catKey, destLabel);
+          }
+
+          if (!finalName && !finalPhone && !finalAddress) return;
+          passengers.push({
+            id: "grp-p-" + passengers.length + "-" + Math.random().toString(36).slice(2, 5),
+            fullName: finalName || "Pasajero",
+            phone: finalPhone,
+            address: finalAddress || zone,
+            role: finalRole,
+            title: finalTitle,
+            gender: finalGender,
+            zone,
+            routeCategory: catKey,
+            destination: destLabel,
+            serviceDay,
+            matchedStaff: Boolean(matchedStaff),
+          });
+        });
+
+        // Detectar corredores opuestos en el mismo listado para informar que se separaron
+        const presentZones = new Set(passengers.map((p) => p.zone));
+        const conflicts = [];
+        if (presentZones.has("Piedecuesta") && (presentZones.has("Floridablanca") || presentZones.has("Cañaveral"))) {
+          conflicts.push("Piedecuesta y Floridablanca/Cañaveral se separaron en vehículos distintos.");
+        }
+        if (presentZones.has("Piedecuesta") && presentZones.has("Girón")) {
+          conflicts.push("Piedecuesta y Girón se separaron en vehículos distintos.");
+        }
+        if (presentZones.has("Girón") && presentZones.has("Bucaramanga")) {
+          conflicts.push("Girón y Bucaramanga se separaron en vehículos distintos.");
+        }
+
+        // Agrupar estrictamente por (zona + categoría/destino), máximo 3 pasajeros por vehículo
+        const buckets = new Map();
+        passengers.forEach((p) => {
+          const key = p.zone + "||" + p.routeCategory + "||" + p.destination.toLowerCase();
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key).push(p);
+        });
+
+        const zoneOrder = ["Floridablanca", "Bucaramanga", "Girón", "Piedecuesta", "Cañaveral", "Otra"];
+        const groups = [];
+        const sortedBuckets = Array.from(buckets.values()).sort(
+          (a, b) => zoneOrder.indexOf(a[0].zone) - zoneOrder.indexOf(b[0].zone)
+        );
+        sortedBuckets.forEach((list) => {
+          const meta = list[0];
+          for (let i = 0; i < list.length; i += 3) {
+            const chunk = list.slice(i, i + 3);
+            const partSuffix = list.length > 3 ? " (V" + (Math.floor(i / 3) + 1) + ")" : "";
+            const isCol = chunk.length >= 2;
+            groups.push({
+              id: "zg-" + groups.length + "-" + Date.now().toString(36),
+              zone: meta.zone,
+              routeCategory: meta.routeCategory,
+              serviceDay: meta.serviceDay,
+              destination: meta.destination,
+              origin: isCol
+                ? meta.zone + " (" + chunk.length + " puntos)"
+                : chunk[0].address || meta.zone,
+              name:
+                (meta.serviceDay ? meta.serviceDay + " · " : "") +
+                meta.zone +
+                " → " +
+                meta.destination +
+                partSuffix,
+              serviceMode: isCol ? "colectivo" : "express",
+              passengers: chunk,
+            });
+          }
+        });
+
+        return { groups, conflicts, totalPassengers: passengers.length };
+      }
+
+      function groupToFixedRouteRecord(grp) {
+        const isCol = grp.passengers.length >= 2;
+        const p0 = grp.passengers[0] || {};
+        return normalizeFixedRouteRecord({
+          id: "fr-grp-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          name: grp.name,
+          routeCategory: grp.routeCategory,
+          serviceDay: grp.serviceDay,
+          serviceMode: isCol ? "colectivo" : "express",
+          origin: grp.origin,
+          destination: grp.destination,
+          pickupTime: grp.serviceDay === "VIERNES" ? "16:30" : grp.serviceDay === "LUNES" ? "06:00" : "07:00",
+          passengerCount: isCol ? "1" : "1",
+          passengerTitle: isCol ? "" : (p0.title || ""),
+          passengerName: isCol ? "" : (p0.fullName || ""),
+          passengerRole: isCol ? "" : (p0.role || ""),
+          passengerGender: isCol ? "neutro" : (p0.gender || "neutro"),
+          passengerPhone: isCol ? "" : (p0.phone || ""),
+          routeStops: isCol
+            ? grp.passengers.map((p, idx) => ({
+                id: "st-" + Date.now() + "-" + idx,
+                title: p.title || "",
+                fullName: p.fullName || "",
+                role: p.role || "",
+                address: p.address || p.zone,
+                phone: p.phone || "",
+                gender: p.gender || "neutro",
+              }))
+            : [],
+          note: "Agrupado automáticamente por zona: " + grp.zone + ".",
+        });
+      }
+
+      function renderRoutesExtraPanels() {
+        const wrap = document.getElementById("db-routes-extra-wrap");
+        if (!wrap) return;
+        const freqList = getFrequentStaffList(dbFrequentFilter);
+        const freqFilters = [
+          { key: "all", label: "Todos" },
+          { key: "natura", label: "Natura" },
+          { key: "payon", label: "Payón / Paicol" },
+          { key: "lunes_canaveral", label: "Lunes · Cañaveral" },
+          { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos" },
         ];
-        statsEl.innerHTML = statCards
-          .map(
-            (c) =>
-              '<div class="rounded-xl border p-3 ' +
-              c.cls +
-              '">' +
-              '<p class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">' +
-              escapeHtml(c.label) +
-              "</p>" +
-              '<p class="mt-1 font-display text-2xl font-black tabular-nums leading-none">' +
-              c.value +
-              "</p></div>"
-          )
+        const routeOptionsHtml = fixedRoutesDB
+          .map((r) => '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(r.name) + "</option>")
           .join("");
+        const staffQuickAddHtml = staffDB.length > 0
+          ? '<select id="db-freq-quick-add" class="min-h-[34px] max-w-[230px] rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#0B192C]">' +
+            '<option value="">+ Marcar usuario de staffDB…</option>' +
+            staffDB
+              .slice(0, 120)
+              .map((s) => '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.fullName || s.phone || "Usuario") + (s.isFrequent ? " ★" : "") + "</option>")
+              .join("") +
+            "</select>"
+          : "";
 
-        const statusOrder = { en_ruta: 0, finalizado: 1, libre: 2 };
-        const sortedUnits = allUnits
-          .slice()
-          .sort((a, b) => (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9));
+        const freqCardsHtml = freqList.length === 0
+          ? '<p class="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-4 text-center text-xs text-slate-500">Sin clientes frecuentes para este filtro. Marca usuarios con «☆ Frecuente» en Base Usuarios Petrosantander o elige uno arriba.</p>'
+          : '<div class="grid grid-cols-1 gap-2">' +
+            freqList
+              .map((s) => {
+                const display = (s.title && s.title !== "Ninguno" ? s.title + " " : "") + s.fullName;
+                const tags = Array.isArray(s.frequentRoutes) ? s.frequentRoutes : [];
+                return (
+                  '<div class="rounded-xl border border-slate-200 bg-white p-3 flex flex-col gap-2.5">' +
+                  '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<div class="w-12 h-12 shrink-0 rounded-full overflow-hidden flex items-center justify-center bg-slate-100 border border-slate-200">' +
+                  renderExecutiveAvatarSvg(s.gender) +
+                  "</div>" +
+                  '<div class="min-w-0 flex-1 space-y-0.5">' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
+                  '<p class="text-sm font-extrabold text-[#0B192C] truncate">' + escapeHtml(display) + "</p>" +
+                  (s._liveTrips >= 2
+                    ? '<span class="rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[10px] font-extrabold text-teal-900 whitespace-nowrap shrink-0">' + s._liveTrips + " viajes</span>"
+                    : '<span class="rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap shrink-0">Frecuente</span>') +
+                  (s.zone ? '<span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 whitespace-nowrap shrink-0">' + escapeHtml(s.zone) + "</span>" : "") +
+                  "</div>" +
+                  '<div class="flex flex-wrap items-center gap-2 text-xs">' +
+                  (s.phone
+                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="font-mono font-bold text-blue-600 underline hover:text-blue-800 whitespace-nowrap shrink-0">' + escapeHtml(formatPhoneDisplay(s.phone)) + "</a>"
+                    : '<span class="text-slate-400">Sin teléfono</span>') +
+                  (s.role ? '<span class="text-slate-500 truncate">' + escapeHtml(s.role) + "</span>" : "") +
+                  "</div>" +
+                  '<div class="flex flex-wrap items-center gap-1 pt-0.5">' +
+                  ROUTE_CATEGORY_OPTIONS.filter((o) => o.key !== "otra")
+                    .map(
+                      (o) =>
+                        '<button type="button" data-freq-tag-staff="' + escapeHtml(s.id) + '" data-freq-tag-key="' + o.key + '" class="rounded border px-1.5 py-0.5 text-[10px] font-bold cursor-pointer whitespace-nowrap ' +
+                        (tags.includes(o.key)
+                          ? "border-[#0D9488] bg-[#0D9488] text-white"
+                          : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400") +
+                        '">' +
+                        escapeHtml(o.short) +
+                        "</button>"
+                    )
+                    .join("") +
+                  "</div></div></div>" +
+                  '<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">' +
+                  '<select data-freq-route-sel="' + escapeHtml(s.id) + '" class="min-h-[32px] max-w-[200px] rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-semibold text-[#0B192C]">' +
+                  routeOptionsHtml +
+                  "</select>" +
+                  '<button type="button" data-freq-assign="' + escapeHtml(s.id) + '" class="min-h-[32px] rounded-lg border border-[#0B192C] bg-white px-2.5 text-[11px] font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Asignar a ruta</button>' +
+                  '<button type="button" data-freq-dispatch="' + escapeHtml(s.id) + '" class="min-h-[32px] rounded-lg bg-[#0D9488] px-2.5 text-[11px] font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">→ Cuadrar servicio</button>' +
+                  '<button type="button" data-freq-remove="' + escapeHtml(s.id) + '" class="min-h-[32px] rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer whitespace-nowrap ml-auto">Quitar</button>' +
+                  "</div></div>"
+                );
+              })
+              .join("") +
+            "</div>";
 
-        if (sortedUnits.length === 0) {
-          listEl.innerHTML =
-            '<div class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs font-semibold text-slate-500">No hay servicios registrados hoy.</div>';
+        const zoneConflictsHtml = dbZoneConflictsDraft.length > 0
+          ? '<div class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-950 space-y-0.5">' +
+            dbZoneConflictsDraft.map((c) => "<p>• " + escapeHtml(c) + "</p>").join("") +
+            "</div>"
+          : "";
+        const zoneGroupsHtml = dbZoneGroupsDraft.length === 0
+          ? ""
+          : '<div class="space-y-2 pt-1">' +
+            zoneConflictsHtml +
+            dbZoneGroupsDraft
+              .map(
+                (grp) =>
+                  '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="flex flex-wrap items-center gap-1.5 min-w-0">' +
+                  '<span class="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold uppercase text-indigo-900 whitespace-nowrap">' + escapeHtml(grp.zone) + "</span>" +
+                  renderRouteDayBadgeHtml(grp.serviceDay) +
+                  '<p class="text-xs font-extrabold text-[#0B192C] truncate">' + escapeHtml(grp.name) + "</p>" +
+                  "</div>" +
+                  '<button type="button" data-zone-dispatch="' + escapeHtml(grp.id) + '" class="min-h-[30px] rounded-lg bg-[#0D9488] px-2.5 text-[11px] font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Despachar ahora</button>' +
+                  "</div>" +
+                  '<div class="grid grid-cols-1 gap-1 sm:grid-cols-2 text-[11px]">' +
+                  '<p class="text-slate-600"><span class="font-extrabold uppercase text-[10px] text-slate-400">Recoger (Origen):</span> ' + escapeHtml(grp.origin) + "</p>" +
+                  '<p class="text-slate-600"><span class="font-extrabold uppercase text-[10px] text-slate-400">Destino (Arribo):</span> ' + escapeHtml(grp.destination) + "</p>" +
+                  "</div>" +
+                  '<ul class="space-y-1 text-xs">' +
+                  grp.passengers
+                    .map(
+                      (p) =>
+                        '<li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5">' +
+                        '<span class="font-bold text-[#0B192C]">' + escapeHtml(p.fullName) +
+                        (p.matchedStaff ? ' <span class="rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-extrabold text-emerald-800">staffDB</span>' : "") +
+                        ' <span class="font-normal text-slate-500">· ' + escapeHtml(p.address) + "</span></span>" +
+                        (p.phone
+                          ? '<a href="tel:+' + escapeHtml(p.phone) + '" class="font-mono text-[11px] font-bold text-blue-600 underline whitespace-nowrap">' + escapeHtml(formatPhoneDisplay(p.phone)) + "</a>"
+                          : '<span class="text-[10px] text-slate-400">Sin tel.</span>') +
+                        "</li>"
+                    )
+                    .join("") +
+                  "</ul></div>"
+              )
+              .join("") +
+            '<div class="flex flex-wrap items-center justify-end gap-2 pt-1">' +
+            '<button type="button" id="db-zone-clear-btn" class="min-h-[36px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar agrupación</button>' +
+            '<button type="button" id="db-zone-save-routes-btn" class="min-h-[36px] rounded-lg bg-[#0B192C] px-4 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Crear rutas desde agrupación (' + dbZoneGroupsDraft.length + ")</button>" +
+            "</div></div>";
+
+        wrap.innerHTML =
+          '<section class="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-2.5">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><h3 class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Clientes frecuentes (' + freqList.length + ')</h3>' +
+          '<p class="text-[11px] text-slate-600">Desde staffDB por recurrencia (≥2 viajes) o marcación manual.</p></div>' +
+          staffQuickAddHtml +
+          "</div>" +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+          freqFilters
+            .map(
+              (f) =>
+                '<button type="button" data-freq-filter="' + f.key + '" class="min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-extrabold cursor-pointer whitespace-nowrap ' +
+                (dbFrequentFilter === f.key
+                  ? "border-amber-600 bg-amber-500 text-[#09111A]"
+                  : "border-amber-200 bg-white text-amber-950 hover:bg-amber-100") +
+                '">' +
+                escapeHtml(f.label) +
+                "</button>"
+            )
+            .join("") +
+          "</div>" +
+          freqCardsHtml +
+          "</section>" +
+          '<section class="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2.5">' +
+          '<div><h3 class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Agrupar listado por zona</h3>' +
+          '<p class="text-[11px] text-slate-600">Pega desde Excel, CSV o listado SB (nombre, teléfono, dirección/barrio, destino/plantilla). Prioriza zona metropolitana y cruza con staffDB sin mezclar recorridos opuestos.</p></div>' +
+          '<textarea id="db-zone-textarea" rows="3" placeholder="Ejemplo:&#10;Ana Pérez;3101234567;Barrio Provenza, Bucaramanga;Ruta Natura&#10;Carlos Ruiz;3157654321;Piedecuesta centro;Lunes · Cañaveral" class="block w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs font-mono-plate text-[#0B192C] focus:border-[#0D9488] focus:outline-none">' + escapeHtml(dbZoneRawText) + "</textarea>" +
+          '<div class="flex flex-wrap items-center justify-end gap-2">' +
+          '<button type="button" id="db-zone-analyze-btn" class="min-h-[36px] rounded-lg bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Agrupar por zona</button>' +
+          "</div>" +
+          zoneGroupsHtml +
+          "</section>";
+
+        // Wire frequent filters & quick add
+        wrap.querySelectorAll("[data-freq-filter]").forEach((btn) => {
+          btn.onclick = () => {
+            dbFrequentFilter = btn.getAttribute("data-freq-filter") || "all";
+            renderRoutesExtraPanels();
+          };
+        });
+        const selQuickAdd = document.getElementById("db-freq-quick-add");
+        if (selQuickAdd) {
+          selQuickAdd.onchange = () => {
+            const sid = selQuickAdd.value;
+            if (!sid) return;
+            staffDB = staffDB.map((x) => (x.id === sid ? Object.assign({}, x, { isFrequent: true }) : x));
+            saveStaffDB();
+            showToast("Cliente agregado a frecuentes");
+            renderRoutesExtraPanels();
+          };
+        }
+        wrap.querySelectorAll("[data-freq-tag-staff]").forEach((btn) => {
+          btn.onclick = () => {
+            const sid = btn.getAttribute("data-freq-tag-staff");
+            const key = btn.getAttribute("data-freq-tag-key");
+            staffDB = staffDB.map((x) => {
+              if (x.id !== sid) return x;
+              const cur = Array.isArray(x.frequentRoutes) ? x.frequentRoutes.slice() : [];
+              const next = cur.includes(key) ? cur.filter((k) => k !== key) : cur.concat([key]);
+              return Object.assign({}, x, { isFrequent: true, frequentRoutes: next });
+            });
+            saveStaffDB();
+            renderRoutesExtraPanels();
+          };
+        });
+        wrap.querySelectorAll("[data-freq-remove]").forEach((btn) => {
+          btn.onclick = () => {
+            const sid = btn.getAttribute("data-freq-remove");
+            staffDB = staffDB.map((x) => (x.id === sid ? Object.assign({}, x, { isFrequent: false, tripCount: 0 }) : x));
+            saveStaffDB();
+            showToast("Cliente quitado de frecuentes");
+            renderRoutesExtraPanels();
+          };
+        });
+        wrap.querySelectorAll("[data-freq-assign]").forEach((btn) => {
+          btn.onclick = () => {
+            const sid = btn.getAttribute("data-freq-assign");
+            const s = staffDB.find((x) => x.id === sid);
+            const sel = wrap.querySelector('[data-freq-route-sel="' + sid + '"]');
+            const routeId = sel ? sel.value : "";
+            const tpl = fixedRoutesDB.find((r) => r.id === routeId);
+            if (!s || !tpl) return;
+            if (tpl.serviceMode === "colectivo") {
+              const stops = normalizeRouteStops(tpl.routeStops);
+              const emptyIdx = stops.findIndex((st) => !st.fullName && !st.phone);
+              const newStop = {
+                id: "frs-" + Date.now(),
+                title: s.title && s.title !== "Ninguno" ? s.title : "",
+                fullName: s.fullName,
+                role: s.role,
+                address: s.address || s.zone || tpl.origin,
+                phone: s.phone,
+                gender: s.gender || "neutro",
+              };
+              if (emptyIdx >= 0) stops[emptyIdx] = newStop;
+              else if (stops.length < 3) stops.push(newStop);
+              else {
+                showToast("La ruta colectivo ya tiene 3 paradas ocupadas");
+                return;
+              }
+              fixedRoutesDB = fixedRoutesDB.map((r) => (r.id === tpl.id ? Object.assign({}, r, { routeStops: stops }) : r));
+            } else {
+              fixedRoutesDB = fixedRoutesDB.map((r) =>
+                r.id === tpl.id
+                  ? Object.assign({}, r, {
+                      passengerTitle: s.title && s.title !== "Ninguno" ? s.title : "",
+                      passengerName: s.fullName,
+                      passengerRole: s.role,
+                      passengerPhone: s.phone,
+                      passengerGender: s.gender || "neutro",
+                    })
+                  : r
+              );
+            }
+            saveFixedRoutesDB();
+            showToast(s.fullName + " asignado a " + tpl.name);
+            renderDatabasesModal();
+          };
+        });
+        wrap.querySelectorAll("[data-freq-dispatch]").forEach((btn) => {
+          btn.onclick = () => {
+            const sid = btn.getAttribute("data-freq-dispatch");
+            const s = staffDB.find((x) => x.id === sid);
+            const sel = wrap.querySelector('[data-freq-route-sel="' + sid + '"]');
+            const tpl = sel ? fixedRoutesDB.find((r) => r.id === sel.value) : null;
+            if (!s) return;
+            const dispatchTpl = normalizeFixedRouteRecord({
+              name: tpl ? tpl.name : "Despacho frecuente",
+              routeCategory: tpl ? tpl.routeCategory : "otra",
+              serviceDay: tpl ? tpl.serviceDay : "",
+              serviceMode: "express",
+              origin: s.address || s.zone || (tpl ? tpl.origin : ""),
+              destination: tpl ? tpl.destination : "Centro Empresarial Natura",
+              pickupTime: tpl ? tpl.pickupTime : "Ahora",
+              passengerTitle: s.title && s.title !== "Ninguno" ? s.title : "",
+              passengerName: s.fullName,
+              passengerRole: s.role,
+              passengerPhone: s.phone,
+              passengerGender: s.gender || "neutro",
+              note: tpl ? tpl.note : "",
+            });
+            openTemplateInDispatchModal(dispatchTpl);
+          };
+        });
+
+        // Wire Zone Grouping
+        const elZoneTa = document.getElementById("db-zone-textarea");
+        if (elZoneTa) {
+          elZoneTa.addEventListener("input", () => {
+            dbZoneRawText = elZoneTa.value;
+          });
+        }
+        const elZoneBtn = document.getElementById("db-zone-analyze-btn");
+        if (elZoneBtn) {
+          elZoneBtn.onclick = () => {
+            const raw = elZoneTa ? elZoneTa.value : dbZoneRawText;
+            dbZoneRawText = raw;
+            const res = groupListingByZone(raw);
+            dbZoneGroupsDraft = res.groups;
+            dbZoneConflictsDraft = res.conflicts;
+            if (res.groups.length === 0) {
+              showToast("Pega al menos una fila con nombre, teléfono o barrio");
+            } else {
+              showToast(res.groups.length + " grupo(s) propuestos con " + res.totalPassengers + " pasajero(s)");
+            }
+            renderRoutesExtraPanels();
+          };
+        }
+        const elZoneClear = document.getElementById("db-zone-clear-btn");
+        if (elZoneClear) {
+          elZoneClear.onclick = () => {
+            dbZoneRawText = "";
+            dbZoneGroupsDraft = [];
+            dbZoneConflictsDraft = [];
+            renderRoutesExtraPanels();
+          };
+        }
+        const elZoneSave = document.getElementById("db-zone-save-routes-btn");
+        if (elZoneSave) {
+          elZoneSave.onclick = () => {
+            if (dbZoneGroupsDraft.length === 0) return;
+            const created = dbZoneGroupsDraft.map(groupToFixedRouteRecord);
+            for (let i = created.length - 1; i >= 0; i -= 1) {
+              fixedRoutesDB.unshift(created[i]);
+            }
+            saveFixedRoutesDB();
+            dbZoneGroupsDraft = [];
+            dbZoneConflictsDraft = [];
+            dbZoneRawText = "";
+            showToast(created.length + " ruta(s) creada(s) desde agrupación");
+            renderDatabasesModal();
+            renderApp();
+          };
+        }
+        wrap.querySelectorAll("[data-zone-dispatch]").forEach((btn) => {
+          btn.onclick = () => {
+            const gid = btn.getAttribute("data-zone-dispatch");
+            const grp = dbZoneGroupsDraft.find((g) => g.id === gid);
+            if (!grp) return;
+            openTemplateInDispatchModal(groupToFixedRouteRecord(grp));
+          };
+        });
+      }
+
+      let activeTrackPreviewToken = "";
+      let isTrackingPreviewMode = false;
+
+      function renderTrackingView(rawParam, options) {
+        const opts = options && typeof options === "object" ? options : {};
+        const isPreview = Boolean(opts.preview);
+        const trackEl = document.getElementById("tracking-view");
+        if (!trackEl) return false;
+
+        activeTrackPreviewToken = extractTrackToken(rawParam);
+        isTrackingPreviewMode = isPreview;
+
+        // Ocultar absolutamente toda la interfaz de operador / splash / modales
+        const splashEl = document.getElementById("app-splash");
+        if (splashEl) splashEl.remove();
+        document.querySelectorAll("body > header, body > main, body > footer").forEach((el) => {
+          el.classList.add("hidden");
+        });
+        document.querySelectorAll("[role='dialog']").forEach((m) => {
+          m.classList.add("hidden");
+        });
+        document.body.classList.remove("overflow-hidden");
+        trackEl.classList.remove("hidden");
+
+        const resolved = resolveTrackingData(activeTrackPreviewToken);
+        const backBtnHtml = isPreview
+          ? '<button id="btn-exit-track-preview" type="button" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap shadow-xs">← Volver al modo operador</button>'
+          : "";
+
+        if (!resolved || !resolved.unit) {
+          trackEl.innerHTML =
+            '<div class="mx-auto w-full max-w-md space-y-4">' +
+            (backBtnHtml ? '<div class="flex justify-start">' + backBtnHtml + "</div>" : "") +
+            '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm space-y-3">' +
+            '<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#09111A] text-amber-300">' +
+            '<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>' +
+            "</div>" +
+            '<h1 class="font-display text-lg font-extrabold text-[#0B192C]">Servicio no encontrado</h1>' +
+            '<p class="text-xs text-slate-600 leading-relaxed">El código de seguimiento no existe o ya fue retirado. Verifica el enlace enviado por WhatsApp.</p>' +
+            '<button id="btn-track-refresh" type="button" class="min-h-[42px] w-full rounded-xl bg-[#0B192C] px-4 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Reintentar</button>' +
+            "</div></div>";
         } else {
-          listEl.innerHTML = sortedUnits
-            .map((u) => {
-              const isTaxi = u.type !== "camioneta";
-              const svcMode = normalizeServiceMode(u.serviceMode) === "colectivo" ? "Colectivo" : "Express";
-              const stLabel =
-                u.status === "en_ruta"
-                  ? "En ruta"
-                  : u.status === "finalizado"
-                  ? "Finalizado"
-                  : "Libre";
-              const stCls =
-                u.status === "en_ruta"
-                  ? "bg-amber-100 text-amber-900 border-amber-300"
-                  : u.status === "finalizado"
-                  ? "bg-teal-100 text-teal-900 border-teal-300"
-                  : "bg-emerald-100 text-emerald-900 border-emerald-300";
-              const plateCls = "bg-white border-[#0F172A] text-[#0F172A]";
-              const split = splitRouteFields(u.origin, u.destination);
-              const originText = split.origin || "Sin asignar";
-              const destText = split.destination || "Sin asignar";
-              const timeText = String(u.pickupTime || "").trim() || (u.status === "libre" ? "—" : "Ahora");
+          const u = resolved.unit;
+          const plate = resolveDoorPlate(u.plate || "");
+          const isTaxi = u.type !== "camioneta";
+          const stKey = VALID_SERVICE_STATUSES.includes(u.status) ? u.status : "en_ruta";
+          const stLabel = STATUS_LABELS[stKey] || "En ruta";
+          const stBadge = STATUS_BADGE_CLASSES[stKey] || STATUS_BADGE_CLASSES.en_ruta;
+          const originTxt = normalizeBasePayolText(u.origin || "").trim() || "Por confirmar";
+          const destTxt = normalizeBasePayolText(u.destination || "").trim() || "Por confirmar";
+          const mapsUrl = u.origin ? buildMapsPickupLink(u.origin) : "";
+          const driverName = String(u.driver || u.driverName || "").trim() || "Por asignar";
+          const driverPhoneLocal = normalizePhoneLocal(u.driverPhone || "");
+          const driverCallHref = buildCallHref(u.driverPhone || "");
+          const timeTxt = String(u.pickupTime || "Ahora").trim() || "Ahora";
+          const updatedTxt = u.updatedAt ? formatShortTime(u.updatedAt) : "";
+
+          const steps = [
+            { key: "en_camino", label: "En camino" },
+            { key: "en_el_punto", label: "En el punto" },
+            { key: "en_ruta", label: "En ruta" },
+            { key: "finalizado", label: "Finalizado" },
+          ];
+          const stepIndexMap = { libre: -1, en_camino: 0, en_el_punto: 1, en_ruta: 2, finalizado: 3 };
+          const activeStepIdx = stepIndexMap[stKey] !== undefined ? stepIndexMap[stKey] : -1;
+
+          const plateBg = isTaxi ? "bg-[#FACC15] border-[#0B192C]" : "bg-white border-[#0B192C]";
+          const progressHtml = steps
+            .map((step, i) => {
+              const reached = activeStepIdx >= i;
+              const current = activeStepIdx === i;
               return (
-                '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">' +
-                '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                '<div class="flex items-center gap-1.5 min-w-0">' +
-                '<span class="inline-flex items-center rounded-md border-2 px-2 py-0.5 font-mono-plate text-[11px] font-black whitespace-nowrap shrink-0 ' +
-                plateCls +
-                '">' +
-                escapeHtml(u.plate || DEFAULT_DOOR_PLATE) +
-                "</span>" +
-                '<span class="text-[11px] font-extrabold text-[#0B192C] whitespace-nowrap">' +
-                (isTaxi ? "Taxi" : "Camioneta") +
-                "</span>" +
-                '<span class="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 whitespace-nowrap shrink-0">' +
-                escapeHtml(svcMode) +
-                "</span>" +
-                "</div>" +
-                '<div class="flex items-center gap-1.5 shrink-0">' +
-                '<span class="font-mono-plate text-[11px] font-bold text-slate-600 tabular-nums whitespace-nowrap">' +
-                escapeHtml(timeText) +
-                "</span>" +
-                '<span class="rounded border px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' +
-                stCls +
-                '">' +
-                escapeHtml(stLabel) +
-                "</span>" +
-                "</div></div>" +
-                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs pt-1 border-t border-slate-100">' +
-                '<div class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Recoger (Origen)</span>' +
-                '<span class="block font-semibold text-[#0B192C] break-words">' +
-                escapeHtml(originText) +
-                "</span></div>" +
-                '<div class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Destino (Arribo)</span>' +
-                '<span class="block font-semibold text-[#0B192C] break-words">' +
-                escapeHtml(destText) +
-                "</span></div></div></div>"
+                '<div class="flex flex-col items-center gap-1 min-w-0">' +
+                '<span class="h-2 w-full rounded-full ' + (reached ? (current ? "bg-[#0D9488]" : "bg-[#0B192C]") : "bg-slate-200") + '"></span>' +
+                '<span class="text-[10px] leading-tight text-center truncate w-full ' + (current ? "font-extrabold text-[#0D9488]" : reached ? "font-bold text-[#0B192C]" : "font-medium text-slate-400") + '">' +
+                escapeHtml(step.label) +
+                "</span></div>"
               );
             })
             .join("");
+
+          trackEl.innerHTML =
+            '<div class="mx-auto w-full max-w-md space-y-4">' +
+            (backBtnHtml ? '<div class="flex items-center justify-between gap-2">' + backBtnHtml + '<span class="rounded-md bg-amber-100 border border-amber-300 px-2 py-1 text-[10px] font-extrabold text-amber-900 whitespace-nowrap">Vista previa</span></div>' : "") +
+            '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">' +
+            // Cabecera compacta solo lectura
+            '<div class="bg-[#09111A] px-5 py-4 text-white flex items-center justify-between gap-3">' +
+            '<div class="min-w-0">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">PETROSANTANDER · Seguimiento</p>' +
+            '<h1 class="font-display text-base font-extrabold leading-tight mt-0.5">' + (isTaxi ? "Taxi asignado" : "Camioneta Blanca") + "</h1>" +
+            "</div>" +
+            // Placa rectangular compacta en Arial negrilla SIN ciudad
+            '<div class="shrink-0 inline-flex items-center justify-center rounded-md border-[2.5px] ' + plateBg + ' px-3 py-1.5 shadow-sm">' +
+            '<span style="font-family: Arial, Helvetica, sans-serif; font-weight: 700; letter-spacing: 0.06em;" class="text-[#0B192C] text-base leading-none whitespace-nowrap">' +
+            escapeHtml(plate) +
+            "</span></div>" +
+            "</div>" +
+            // Estado + barra de progreso
+            '<div class="p-5 space-y-4">' +
+            '<div class="flex items-center justify-between gap-2">' +
+            '<span class="inline-flex items-center rounded-lg px-3 py-1 text-xs font-extrabold ' + stBadge + '">' + escapeHtml(stLabel) + "</span>" +
+            '<span class="text-[11px] font-semibold text-slate-500 tabular-nums">Hora: <strong class="text-[#0B192C]">' + escapeHtml(timeTxt) + "</strong>" + (updatedTxt ? " · Act. " + escapeHtml(updatedTxt) : "") + "</span>" +
+            "</div>" +
+            '<div class="grid grid-cols-4 gap-1.5">' + progressHtml + "</div>" +
+            // Recoger (Origen) y Destino (Arribo) separados
+            '<div class="space-y-2.5">' +
+            '<div class="rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 space-y-1.5">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-teal-800">Recoger (Origen)</p>' +
+            '<p class="text-sm font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(originTxt) + "</p>" +
+            (mapsUrl
+              ? '<a href="' + escapeHtml(mapsUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-extrabold text-teal-900 hover:bg-teal-100 whitespace-nowrap">' +
+                '<svg class="h-3.5 w-3.5 shrink-0 text-[#0D9488]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>' +
+                "<span>Ver punto en Maps</span></a>"
+              : "") +
+            "</div>" +
+            '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Destino (Arribo)</p>' +
+            '<p class="text-sm font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(destTxt) + "</p>" +
+            "</div>" +
+            "</div>" +
+            // Conductor y teléfono azul tel:
+            '<div class="rounded-xl border border-slate-200 bg-white p-3.5 flex items-center justify-between gap-3">' +
+            '<div class="min-w-0">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Conductor</p>' +
+            '<p class="text-sm font-extrabold text-[#0B192C] truncate mt-0.5">' + escapeHtml(driverName) + "</p>" +
+            "</div>" +
+            (driverCallHref && driverPhoneLocal
+              ? '<a href="' + escapeHtml(driverCallHref) + '" class="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-sm font-extrabold text-blue-700 hover:bg-blue-100 whitespace-nowrap tabular-nums">' +
+                '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>' +
+                "<span>" + escapeHtml(driverPhoneLocal) + "</span></a>"
+              : '<span class="text-xs font-semibold text-slate-400 shrink-0">Sin teléfono</span>') +
+            "</div>" +
+            '<div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">' +
+            '<span class="text-[11px] font-medium text-slate-500">Vista de solo lectura para pasajero</span>' +
+            '<button id="btn-track-refresh" type="button" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-[11px] font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Actualizar estado</button>' +
+            "</div>" +
+            "</div></article></div>";
         }
 
-        openModal("hermelei-modal");
+        const btnExit = document.getElementById("btn-exit-track-preview");
+        if (btnExit) {
+          btnExit.onclick = exitTrackingPreview;
+        }
+        const btnRefresh = document.getElementById("btn-track-refresh");
+        if (btnRefresh) {
+          btnRefresh.onclick = () => {
+            state = loadState();
+            renderTrackingView(activeTrackPreviewToken, { preview: isTrackingPreviewMode });
+            showToast("Estado actualizado");
+          };
+        }
+        return true;
       }
 
-      const elBtnOpenHermelei = document.getElementById("btn-open-hermelei");
-      if (elBtnOpenHermelei) {
-        elBtnOpenHermelei.addEventListener("click", openHermeleiSummaryModal);
+      function exitTrackingPreview() {
+        const trackEl = document.getElementById("tracking-view");
+        if (trackEl) trackEl.classList.add("hidden");
+        document.querySelectorAll("body > header, body > main, body > footer").forEach((el) => {
+          el.classList.remove("hidden");
+        });
+        isTrackingPreviewMode = false;
+        activeTrackPreviewToken = "";
+        renderApp();
+      }
+
+      function openUserModal() {
+        const roleEl = document.getElementById("user-modal-role");
+        const dotEl = document.getElementById("user-modal-status-dot");
+        const statsEl = document.getElementById("user-modal-stats");
+        const activeTracksEl = document.getElementById("user-modal-active-tracks");
+        const errEl = document.getElementById("user-track-error");
+        const inputEl = document.getElementById("user-track-input");
+        if (errEl) {
+          errEl.textContent = "";
+          errEl.classList.add("hidden");
+        }
+        if (inputEl) inputEl.value = "";
+        const op = isOperator();
+        if (roleEl) roleEl.textContent = op ? "Modo Operador activo" : "Modo Consulta";
+        if (dotEl) {
+          dotEl.textContent = op ? "Operador" : "Lectura";
+          dotEl.className = op
+            ? "rounded-md border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 whitespace-nowrap shrink-0"
+            : "rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-slate-700 whitespace-nowrap shrink-0";
+        }
+        if (statsEl) {
+          const cards = [
+            { label: "Conductores", val: driversDB.length },
+            { label: "Usuarios", val: staffDB.length },
+            { label: "Rutas fijas", val: fixedRoutesDB.length },
+          ];
+          statsEl.innerHTML = cards
+            .map(
+              (c) =>
+                '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">' +
+                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(c.label) + "</p>" +
+                '<p class="mt-1 font-display text-xl font-black text-[#0B192C] tabular-nums leading-none">' + c.val + "</p></div>"
+            )
+            .join("");
+        }
+        if (activeTracksEl) {
+          const activeUnits = state.units.filter((u) => u && u.status !== "libre").slice(0, 6);
+          if (activeUnits.length === 0) {
+            activeTracksEl.innerHTML = '<p class="text-[11px] text-slate-500">No hay servicios activos para previsualizar aún.</p>';
+          } else {
+            activeTracksEl.innerHTML =
+              '<p class="text-[10px] font-extrabold uppercase tracking-wider text-teal-800 pt-1">Servicios activos (toca para simular vista pasajero)</p>' +
+              '<div class="flex flex-wrap gap-1.5">' +
+              activeUnits
+                .map((u) => {
+                  const stText = STATUS_LABELS[u.status] || u.status;
+                  return (
+                    '<button type="button" data-preview-track-id="' + escapeHtml(u.id) + '" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-teal-100 cursor-pointer whitespace-nowrap">' +
+                    '<span class="font-mono-plate">' + escapeHtml(resolveDoorPlate(u.plate)) + "</span>" +
+                    '<span class="text-slate-400">·</span>' +
+                    '<span class="text-[#0D9488]">' + escapeHtml(stText) + "</span>" +
+                    "</button>"
+                  );
+                })
+                .join("") +
+              "</div>";
+            activeTracksEl.querySelectorAll("[data-preview-track-id]").forEach((btn) => {
+              btn.onclick = () => {
+                const uid = btn.getAttribute("data-preview-track-id");
+                closeModal("user-modal");
+                renderTrackingView(uid, { preview: true });
+              };
+            });
+          }
+        }
+        openModal("user-modal");
+      }
+
+      const elBtnOpenUser = document.getElementById("btn-open-user");
+      if (elBtnOpenUser) {
+        elBtnOpenUser.addEventListener("click", openUserModal);
+      }
+      const elBtnUserOpenTrack = document.getElementById("btn-user-open-track");
+      const elUserTrackInput = document.getElementById("user-track-input");
+      const handleOpenUserTrack = () => {
+        const errEl = document.getElementById("user-track-error");
+        const val = elUserTrackInput ? elUserTrackInput.value.trim() : "";
+        if (!val) {
+          if (errEl) {
+            errEl.textContent = "Escribe una placa, ID de unidad o pega un enlace ?track=.";
+            errEl.classList.remove("hidden");
+          }
+          if (elUserTrackInput) elUserTrackInput.focus();
+          return;
+        }
+        const resolved = resolveTrackingData(val);
+        if (!resolved) {
+          if (errEl) {
+            errEl.textContent = "No se encontró ninguna ruta con ese código.";
+            errEl.classList.remove("hidden");
+          }
+          return;
+        }
+        if (errEl) errEl.classList.add("hidden");
+        closeModal("user-modal");
+        renderTrackingView(val, { preview: true });
+      };
+      if (elBtnUserOpenTrack) {
+        elBtnUserOpenTrack.addEventListener("click", handleOpenUserTrack);
+      }
+      if (elUserTrackInput) {
+        elUserTrackInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleOpenUserTrack();
+          }
+        });
+      }
+      const elUserOpenRoutes = document.getElementById("user-modal-open-routes");
+      if (elUserOpenRoutes) {
+        elUserOpenRoutes.addEventListener("click", () => {
+          closeModal("user-modal");
+          openDatabasesModal("routes");
+        });
       }
 
       document.addEventListener("click", (e) => {
@@ -8234,9 +9585,9 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-          const hermeleiEl = document.getElementById("hermelei-modal");
-          if (hermeleiEl && !hermeleiEl.classList.contains("hidden")) {
-            closeModal("hermelei-modal");
+          const userModalEl = document.getElementById("user-modal");
+          if (userModalEl && !userModalEl.classList.contains("hidden")) {
+            closeModal("user-modal");
             return;
           }
           const previewEl = document.getElementById("card-preview-modal");
@@ -9565,16 +10916,32 @@
         fetchFreshConteoData();
       }
 
-      renderApp();
-      initConteoRutas();
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY) {
+          state = loadState();
+          if (activeTrackPreviewToken) {
+            renderTrackingView(activeTrackPreviewToken, { preview: isTrackingPreviewMode });
+          } else {
+            renderApp();
+          }
+        }
+      });
 
-      // Desvanecer pantalla de carga inicial tras el primer pintado
-      const elSplash = document.getElementById("app-splash");
-      if (elSplash) {
-        window.setTimeout(() => {
-          elSplash.classList.add("splash-hidden");
-          window.setTimeout(() => elSplash.remove(), 400);
-        }, 450);
+      const initialTrackParam = new URLSearchParams(window.location.search).get("track");
+      if (initialTrackParam) {
+        renderTrackingView(initialTrackParam, { preview: false });
+      } else {
+        renderApp();
+        initConteoRutas();
+
+        // Desvanecer pantalla de carga inicial tras el primer pintado
+        const elSplash = document.getElementById("app-splash");
+        if (elSplash) {
+          window.setTimeout(() => {
+            elSplash.classList.add("splash-hidden");
+            window.setTimeout(() => elSplash.remove(), 400);
+          }, 450);
+        }
       }
     </script>
   </body>
