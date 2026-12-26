@@ -70,23 +70,22 @@
       .font-mono-plate {
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       }
-      /* Placa colombiana cuadrada/compacta de alto peso — SIEMPRE en UNA sola línea horizontal */
+      /* Placa horizontal compacta sin ciudad — SIEMPRE en UNA sola línea */
       .plate-badge {
         display: inline-flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
         white-space: nowrap;
-        min-width: 104px;
-        max-width: 138px;
-        aspect-ratio: 4 / 3;
-        border-radius: 0.625rem;
-        border: 3px solid #0f172a;
-        padding: 4px 7px;
+        width: fit-content;
+        min-width: 112px;
+        height: 2.35rem;
+        border-radius: 0.375rem;
+        border: 2px solid #0f172a;
+        padding: 0 12px;
         box-sizing: border-box;
         line-height: 1;
-        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18), inset 0 0 0 1.5px rgba(15, 23, 42, 0.12);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
       }
       .plate-badge-taxi {
         background-color: #ffffff;
@@ -102,33 +101,21 @@
         display: block;
         white-space: nowrap;
         flex-shrink: 0;
-        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: Arial, sans-serif;
         font-weight: 900;
-        font-size: 1.28rem;
-        letter-spacing: -0.025em;
+        font-size: 1.125rem;
+        letter-spacing: 0.06em;
         line-height: 1;
         font-variant-numeric: tabular-nums;
       }
-      .plate-sub {
-        display: block;
-        white-space: nowrap;
-        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-        font-size: 7.4px;
-        font-weight: 900;
-        letter-spacing: 0.2em;
-        margin-top: 7px;
-        color: #0b192c;
-        opacity: 0.88;
-        line-height: 1;
-      }
       .plate-badge-modal {
-        min-width: 104px;
-        max-width: 132px;
-        border-width: 2.5px;
-        padding: 4px 6px;
+        min-width: 112px;
+        height: 2.25rem;
+        border-width: 2px;
+        padding: 0 10px;
       }
       .plate-badge-modal .plate-text {
-        font-size: 1.2rem;
+        font-size: 1.08rem;
       }
       /* Bloque compacto vehículo lateral recortado + placa cuadrada pegada (sin huecos vacíos) */
       .vl-pair {
@@ -229,25 +216,23 @@
         width: 100%;
         height: 100%;
       }
-      /* Lámina de placa cuadrada (aspect 4/3) emparejada al vehículo */
+      /* Lámina de placa horizontal compacta sin ciudad emparejada al vehículo */
       .vl-plate-block {
         display: inline-flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
         white-space: nowrap;
-        min-width: 104px;
-        max-width: 138px;
-        width: 118px;
-        aspect-ratio: 4 / 3;
-        border-radius: 0.625rem;
-        border: 3px solid #0f172a;
-        padding: 4px 6px;
+        width: fit-content;
+        min-width: 112px;
+        height: 2.35rem;
+        border-radius: 0.375rem;
+        border: 2px solid #0f172a;
+        padding: 0 12px;
         box-sizing: border-box;
         overflow: hidden;
         line-height: 1;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18), inset 0 0 0 1.5px rgba(15, 23, 42, 0.12);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
       }
       .vl-plate-block-taxi {
         background-color: #ffffff;
@@ -260,29 +245,38 @@
         border-color: #0f172a;
       }
       .vl-pair-hero .vl-plate-block {
-        width: 122px;
+        height: 2.45rem;
+        min-width: 116px;
+        padding: 0 14px;
       }
       @media (min-width: 640px) {
         .vl-pair-hero .vl-plate-block {
-          width: 134px;
+          height: 2.5rem;
+          min-width: 124px;
         }
       }
       .vl-pair-card .vl-plate-block {
-        width: 118px;
+        height: 2.25rem;
+        min-width: 112px;
+        padding: 0 12px;
       }
       @media (min-width: 640px) {
         .vl-pair-card .vl-plate-block {
-          width: 128px;
+          height: 2.4rem;
+          min-width: 118px;
         }
       }
       .vl-pair-modal .vl-plate-block {
-        width: 106px;
-        border-width: 2.5px;
+        height: 2.25rem;
+        min-width: 112px;
+        border-width: 2px;
+        padding: 0 10px;
       }
       @media (min-width: 640px) {
         .vl-pair-modal .vl-plate-block {
-          width: 122px;
-          border-width: 3px;
+          height: 2.4rem;
+          min-width: 116px;
+          border-width: 2px;
         }
       }
       .vl-plate-text {
@@ -290,69 +284,52 @@
         white-space: nowrap;
         flex-shrink: 0;
         text-align: center;
-        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: Arial, sans-serif;
         font-weight: 900;
-        letter-spacing: -0.025em;
+        letter-spacing: 0.06em;
         line-height: 1;
         font-variant-numeric: tabular-nums;
       }
       .vl-pair-hero .vl-plate-text {
-        font-size: 1.7rem;
+        font-size: 1.2rem;
       }
       @media (min-width: 640px) {
         .vl-pair-hero .vl-plate-text {
-          font-size: 1.9rem;
+          font-size: 1.32rem;
         }
       }
       .vl-pair-card .vl-plate-text {
-        font-size: 1.32rem;
+        font-size: 1.1rem;
       }
       @media (min-width: 640px) {
         .vl-pair-card .vl-plate-text {
-          font-size: 1.44rem;
+          font-size: 1.18rem;
         }
       }
       .vl-pair-modal .vl-plate-text {
-        font-size: 1.18rem;
+        font-size: 1.05rem;
       }
       @media (min-width: 640px) {
         .vl-pair-modal .vl-plate-text {
-          font-size: 1.36rem;
+          font-size: 1.14rem;
         }
       }
       .vl-plate-text-long {
-        font-size: 1.04rem !important;
+        font-size: 0.96rem !important;
       }
       @media (min-width: 640px) {
         .vl-plate-text-long {
-          font-size: 1.16rem !important;
+          font-size: 1.04rem !important;
         }
       }
       .vl-plate-text-exec {
         font-size: 0.94rem !important;
-        letter-spacing: -0.04em !important;
+        letter-spacing: 0.04em !important;
       }
       @media (min-width: 640px) {
         .vl-plate-text-exec {
-          font-size: 1.06rem !important;
+          font-size: 1.02rem !important;
         }
-      }
-      .vl-plate-sub {
-        display: block;
-        white-space: nowrap;
-        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-        font-weight: 900;
-        font-size: 7.5px;
-        letter-spacing: 0.08em;
-        margin-top: 7px;
-        color: #0f172a;
-        opacity: 0.9;
-        line-height: 1;
-      }
-      .vl-pair-modal .vl-plate-sub {
-        font-size: 6.5px;
-        margin-top: 5px;
-        letter-spacing: 0.04em;
       }
       .vehicle-img {
         object-fit: contain;
@@ -522,8 +499,7 @@
                   </svg>
                 </div>
                 <span class="vl-plate-block vl-plate-block-taxi whitespace-nowrap shrink-0">
-                  <span class="vl-plate-text whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">TAXI</span>
-                  <span class="vl-plate-sub">BUCARAMANGA</span>
+                  <span class="vl-plate-text whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">TAXI</span>
                 </span>
               </div>
             </div>
@@ -577,8 +553,7 @@
                   </svg>
                 </div>
                 <span class="vl-plate-block vl-plate-block-camioneta whitespace-nowrap shrink-0">
-                  <span class="vl-plate-text vl-plate-text-exec whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">EJECUTIVO</span>
-                  <span class="vl-plate-sub">BUCARAMANGA</span>
+                  <span class="vl-plate-text vl-plate-text-exec whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">EJECUTIVO</span>
                 </span>
               </div>
             </div>
@@ -1011,7 +986,6 @@
         camioneta: "./camioneta-lado.png",
       };
       const DEFAULT_DOOR_PLATE = "TTX-381";
-      const DEFAULT_PLATE_CITY = "BUCARAMANGA";
       // Recorte exacto del área opaca de las imágenes 1344x756 para eliminar bordes vacíos
       const VEHICLE_CROP_BOXES = {
         taxi: { sx: 0.055, sy: 0.215, sw: 0.89, sh: 0.66 },
@@ -1338,7 +1312,6 @@
           (extraClass ? " " + extraClass : "") +
           '">' +
           '<span class="plate-text">' + escapeHtml(plate) + "</span>" +
-          '<span class="plate-sub">' + escapeHtml(DEFAULT_PLATE_CITY) + "</span>" +
           "</span>"
         );
       }
@@ -1963,10 +1936,9 @@
             ' whitespace-nowrap shrink-0">' +
             '<span class="vl-plate-text' +
             longPlateClass +
-            ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center">' +
+            ' whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">' +
             escapeHtml(plate) +
             "</span>" +
-            '<span class="vl-plate-sub">' + escapeHtml(DEFAULT_PLATE_CITY) + "</span>" +
             "</span>"
           : "";
         return (
@@ -2294,8 +2266,7 @@
           renderDoorPlateOverlay(isTaxi ? "taxi" : "camioneta", plate) +
           "</div>" +
           '<span class="vl-plate-block ' + (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") + ' whitespace-nowrap shrink-0">' +
-          '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-mono font-black tracking-tight leading-none text-center" style="font-size:1.38rem">' + escapeHtml(plate) + "</span>" +
-          '<span class="vl-plate-sub">' + escapeHtml(DEFAULT_PLATE_CITY) + "</span>" +
+          '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">' + escapeHtml(plate) + "</span>" +
           "</span>" +
           '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + (isTaxi ? "TAXI" : "EJECUTIVO") + "</span>" +
           "</div>";
@@ -2612,56 +2583,36 @@
             }
           }
 
-          // Placa cuadrada blanca (aprox. 4:3), borde oscuro nítido y tipografía font-black en UNA línea
-          const pw = 224;
-          const ph = 156;
+          // Placa rectangular horizontal compacta sin ciudad, centrada en Arial bold
+          const pw = 236;
+          const ph = 72;
           const px = 276 - pw / 2;
-          const py = 350;
-          drawRoundedRect(ctx, px, py, pw, ph, 16);
+          const py = 392;
+          drawRoundedRect(ctx, px, py, pw, ph, 10);
           ctx.fillStyle = plateBg;
           ctx.fill();
-          ctx.lineWidth = 6;
+          ctx.lineWidth = 4;
           ctx.strokeStyle = "#0F172A";
           ctx.stroke();
 
-          drawRoundedRect(ctx, px + 7, py + 7, pw - 14, ph - 14, 11);
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = "rgba(15, 23, 42, 0.16)";
-          ctx.stroke();
-
           ctx.save();
-          if ("letterSpacing" in ctx) ctx.letterSpacing = "-1.2px";
-          let pFont = 56;
+          if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
+          let pFont = 42;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillStyle = "#0F172A";
-          while (pFont > 24) {
-            ctx.font = "900 " + pFont + 'px "JetBrains Mono", ui-monospace, monospace';
-            if (ctx.measureText(plate).width <= pw - 28) break;
+          while (pFont > 22) {
+            ctx.font = "900 " + pFont + "px Arial, sans-serif";
+            if (ctx.measureText(plate).width <= pw - 32) break;
             pFont -= 2;
           }
-          ctx.fillText(plate, px + pw / 2, py + 64);
-          ctx.restore();
-
-          ctx.save();
-          if ("letterSpacing" in ctx) ctx.letterSpacing = "1.4px";
-          let cFont = 13.5;
-          while (cFont > 9.5) {
-            ctx.font = "900 " + cFont.toFixed(1) + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-            if (ctx.measureText(DEFAULT_PLATE_CITY).width <= pw - 26) break;
-            cFont -= 0.5;
-          }
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = "#0F172A";
-          ctx.globalAlpha = 0.9;
-          ctx.fillText(DEFAULT_PLATE_CITY, px + pw / 2, py + 124);
+          ctx.fillText(plate, px + pw / 2, py + ph / 2 + 1);
           ctx.restore();
 
           ctx.fillStyle = "#475569";
           ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.textAlign = "center";
-          ctx.fillText(typeLabel, 276, 520);
+          ctx.fillText(typeLabel, 276, 488);
         };
 
         const rx = 534;
@@ -2707,16 +2658,16 @@
           ctx.font = '800 17px "JetBrains Mono", ui-monospace, monospace';
           ctx.fillText("HORA: " + pickup, 276, 440);
 
-          // Placa compacta abajo del resumen
-          drawRoundedRect(ctx, 198, 466, 156, 46, 10);
+          // Placa compacta abajo del resumen (horizontal, Arial bold, sin ciudad)
+          drawRoundedRect(ctx, 196, 466, 160, 44, 8);
           ctx.fillStyle = plateBg;
           ctx.fill();
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = "#0B192C";
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = "#0F172A";
           ctx.stroke();
-          ctx.fillStyle = "#0B192C";
-          ctx.font = '900 22px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillText(plate, 276, 490);
+          ctx.fillStyle = "#0F172A";
+          ctx.font = "900 22px Arial, sans-serif";
+          ctx.fillText(plate, 276, 489);
 
           // Panel derecho: bloques ordenados de 2-3 usuarios (nombre/cargo arriba, dirección abajo)
           ctx.textAlign = "left";
