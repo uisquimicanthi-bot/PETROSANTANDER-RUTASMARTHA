@@ -11,9 +11,6 @@ on:
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android-apk
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,9 +25,12 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          build-tools: "34.0.0"
+
+      - name: Install Android SDK packages
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          sdkmanager --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -38,6 +38,7 @@ jobs:
           gradle-version: "8.7"
 
       - name: Build Debug APK
+        working-directory: android-apk
         env:
           SYNC_BASE_URL: ${{ vars.SYNC_BASE_URL || '' }}
         run: |
