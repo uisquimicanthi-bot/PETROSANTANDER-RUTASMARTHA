@@ -423,6 +423,22 @@
         <!-- Derecha: Botones compactos y bien alineados -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
+            id="btn-open-live-control"
+            type="button"
+            aria-label="Control en vivo de móviles"
+            title="Mapa en vivo, ETA, alertas y motivos de demora"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-700/90 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+            </svg>
+            <span class="hidden sm:inline">En vivo</span>
+            <span id="live-delay-badge" class="hidden inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-black leading-none text-white">0</span>
+          </button>
+
+          <button
             id="btn-open-wa-queue"
             type="button"
             aria-label="Cola de avisos WhatsApp"
@@ -479,6 +495,10 @@
     <main class="flex-1 mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 sm:py-6">
       <!-- VISTA 1: DASHBOARD EJECUTIVO PRINCIPAL -->
       <section id="view-home" aria-label="Seleccionar tipo de flota" class="flex flex-col gap-4 sm:gap-5">
+        <div id="demo-units-banner" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs">
+          <span id="demo-units-banner-text" class="font-bold text-amber-950"></span>
+          <button id="btn-clear-demo-units" type="button" class="min-h-[34px] rounded-lg bg-amber-600 px-3 text-[11px] font-extrabold text-white hover:bg-amber-700 cursor-pointer whitespace-nowrap">Limpiar demos</button>
+        </div>
         <div class="fallback-grid grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 items-stretch">
           <!-- Tarjeta Ejecutiva TAXI -->
           <button
@@ -647,7 +667,10 @@
         </div>
 
         <div id="filters-bar" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-          <div id="status-counts" class="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="status-counts" class="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1"></div>
+            <button id="btn-clean-finished" type="button" class="hidden min-h-[32px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-extrabold text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap">Limpiar finalizados</button>
+          </div>
           <div class="inline-flex w-full sm:w-auto items-center gap-1 rounded-lg bg-slate-100 p-1 overflow-x-auto">
             <button type="button" data-filter="todas" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Todas</button>
             <button type="button" data-filter="libre" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Libres</button>
@@ -655,6 +678,7 @@
             <button type="button" data-filter="en_el_punto" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En el punto</button>
             <button type="button" data-filter="en_ruta" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En ruta</button>
             <button type="button" data-filter="finalizado" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Finalizados</button>
+            <button type="button" data-filter="cancelado" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Cancelados</button>
           </div>
         </div>
 
@@ -685,12 +709,23 @@
             <h2 id="dispatch-modal-title" class="font-display text-sm sm:text-lg font-extrabold text-[#0B192C] leading-tight whitespace-nowrap truncate"></h2>
             <p id="dispatch-modal-meta" class="sm:mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-500 whitespace-nowrap shrink-0 sm:truncate tabular-nums"></p>
           </div>
-          <button type="button" data-close-modal="dispatch-modal" aria-label="Cerrar panel" class="col-start-2 row-start-1 sm:col-start-3 flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#0B192C] transition-colors cursor-pointer">
-            <svg class="h-4.5 w-4.5 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18"></path>
-              <path d="m6 6 12 12"></path>
-            </svg>
-          </button>
+          <div class="col-start-2 row-start-1 sm:col-start-3 flex items-center gap-1.5 shrink-0">
+            <div class="relative" data-unit-menu-wrap="dispatch">
+              <button id="btn-dispatch-menu-toggle" type="button" aria-label="Opciones del servicio" aria-expanded="false" class="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#0B192C] transition-colors cursor-pointer font-black text-lg leading-none">⋮</button>
+              <div id="dispatch-menu-popover" class="hidden absolute right-0 top-full mt-1.5 z-40 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                <button type="button" data-dispatch-menu-action="finalize" class="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cerrar / Finalizar servicio</button>
+                <button type="button" data-dispatch-menu-action="cancel" class="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-800 hover:bg-amber-50 cursor-pointer whitespace-nowrap">Cancelar / Retirar servicio</button>
+                <div class="my-1 border-t border-slate-100"></div>
+                <button type="button" data-dispatch-menu-action="delete" class="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-red-700 hover:bg-red-50 cursor-pointer whitespace-nowrap">Eliminar servicio</button>
+              </div>
+            </div>
+            <button type="button" data-close-modal="dispatch-modal" aria-label="Cerrar panel" class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#0B192C] transition-colors cursor-pointer">
+              <svg class="h-4.5 w-4.5 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+            </button>
+          </div>
         </div>
         <div id="dispatch-modal-body" class="flex flex-1 flex-col overflow-hidden"></div>
       </div>
@@ -885,12 +920,15 @@
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span id="db-count-label" class="text-xs font-bold text-slate-500 tabular-nums"></span>
-              <div id="db-staff-tools" class="hidden flex flex-wrap items-center gap-2">
-                <button id="db-dedup-staff-btn" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Eliminar duplicados</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <div id="db-staff-tools" class="hidden flex flex-wrap items-center gap-2">
+                  <button id="db-dedup-staff-btn" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Eliminar duplicados</button>
+                </div>
+                <button id="db-manage-toggle-btn" type="button" aria-expanded="false" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Gestionar / Eliminar</button>
               </div>
             </div>
-            <!-- Barra de selección masiva (aplica a Base Conductores, Base Usuarios Petrosantander y Rutas fijas) -->
-            <div id="db-bulk-bar" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <!-- Barra plegable de selección masiva (oculta por defecto, se despliega con "Gestionar / Eliminar") -->
+            <div id="db-bulk-bar" class="hidden rounded-xl border border-red-200 bg-red-50/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2.5">
                 <label class="inline-flex items-center gap-2 text-xs font-extrabold text-[#0B192C] cursor-pointer select-none whitespace-nowrap">
                   <input id="db-select-all-visible" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-[#0B192C] cursor-pointer" />
@@ -901,6 +939,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <button id="db-select-junk-btn" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Seleccionar basura</button>
                 <button id="db-bulk-delete-btn" type="button" disabled class="min-h-[32px] rounded-lg bg-red-600 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">Eliminar seleccionados</button>
+                <button id="db-manage-cancel-btn" type="button" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
               </div>
             </div>
             <div id="db-dedup-confirm-bar" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -941,6 +980,32 @@
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" data-close-modal="bulk-delete-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
           <button id="bulk-delete-confirm-btn" type="button" class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar y eliminar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN: ELIMINAR SERVICIO INDIVIDUAL -->
+    <div id="service-delete-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="service-delete-modal-title">
+      <div data-close-modal="service-delete-modal" class="absolute inset-0 bg-[#0B192C]/80 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-md rounded-2xl border border-red-200 bg-white p-5 shadow-2xl space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 id="service-delete-modal-title" class="font-display text-base font-extrabold text-red-900">Eliminar servicio</h3>
+            <p id="service-delete-modal-text" class="mt-1 text-xs font-semibold text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="service-delete-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
+          <button id="service-delete-confirm-btn" type="button" class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar y eliminar</button>
         </div>
       </div>
     </div>
@@ -1016,6 +1081,38 @@
       </div>
     </div>
 
+    <!-- MODAL: CONTROL EN VIVO CENTRAL (MAPA TÁCTICO, ETA, ALERTAS Y MOTIVOS DE DEMORA) -->
+    <div id="live-control-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="live-control-title">
+      <div data-close-modal="live-control-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between gap-3 bg-[#09111A] px-4 py-3.5 sm:px-5 text-white shrink-0">
+          <div class="min-w-0">
+            <h2 id="live-control-title" class="font-display text-base sm:text-lg font-extrabold tracking-tight truncate">Control en vivo · Central / Despacho</h2>
+            <p class="text-[11px] font-medium text-slate-300 truncate">Ubicación GPS, distancia/ETA, alertas automáticas y motivos de demora</p>
+          </div>
+          <button type="button" data-close-modal="live-control-modal" aria-label="Cerrar control en vivo" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div id="live-control-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-5 shrink-0"></div>
+
+        <div class="flex-1 overflow-y-auto px-4 py-3 sm:px-5 space-y-3 bg-slate-100/70">
+          <div id="live-control-map" class="overflow-hidden rounded-2xl border border-slate-700 bg-[#0C1929] shadow-sm"></div>
+          <div id="live-control-list" class="space-y-2.5"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5 shrink-0">
+          <button id="btn-live-sync-now" type="button" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#0D9488] px-3.5 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Sincronizar ahora</button>
+          <span id="live-sync-status" class="text-[11px] font-semibold text-slate-500"></span>
+          <button type="button" data-close-modal="live-control-modal" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL: GUÍA INSTALACIÓN iOS -->
     <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
       <div data-close-modal="ios-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
@@ -1046,6 +1143,7 @@
       const STAFF_DB_KEY = "petrosantander_staff_db_v1";
       const FIXED_ROUTES_DB_KEY = "petrosantander_fixed_routes_db_v1";
       const WA_NOTIFY_LOG_KEY = "petrosantander_wa_notify_log_v1";
+      const DEMO_CLEANED_KEY = "petrosantander_demo_cleaned_v1";
       const ROUTE_CATEGORY_OPTIONS = [
         { key: "natura", label: "Ruta Natura", short: "Natura", day: "" },
         { key: "payon", label: "Ruta Payón / Paicol", short: "Payón / Paicol", day: "" },
@@ -1237,6 +1335,7 @@
         en_el_punto: "En el punto",
         en_ruta: "En ruta",
         finalizado: "Finalizado",
+        cancelado: "Cancelado",
       };
 
       const STATUS_BADGE_CLASSES = {
@@ -1245,6 +1344,7 @@
         en_el_punto: "bg-indigo-50 text-indigo-900 border border-indigo-300",
         en_ruta: "bg-amber-50 text-amber-900 border border-amber-300",
         finalizado: "bg-slate-100 text-slate-700 border border-slate-200",
+        cancelado: "bg-red-50 text-red-800 border border-red-200",
       };
 
       const PASSENGER_TITLES = ["Ninguno", "Ing.", "Dr.", "Lic.", "Tec."];
@@ -1668,7 +1768,7 @@
           .replace(/\bv[aá]lladol(?:id)?\b/gi, "Payol");
       }
 
-      const VALID_SERVICE_STATUSES = ["libre", "en_camino", "en_el_punto", "en_ruta", "finalizado"];
+      const VALID_SERVICE_STATUSES = ["libre", "en_camino", "en_el_punto", "en_ruta", "finalizado", "cancelado"];
 
       function isActiveServiceStatus(st) {
         return st === "en_camino" || st === "en_el_punto" || st === "en_ruta";
@@ -1704,6 +1804,20 @@
             : 0;
         copy.attachCardInNormal = Boolean(copy.attachCardInNormal);
         copy.status = VALID_SERVICE_STATUSES.includes(copy.status) ? copy.status : "libre";
+        copy.lat = Number.isFinite(Number(copy.lat)) ? Number(copy.lat) : null;
+        copy.lng = Number.isFinite(Number(copy.lng)) ? Number(copy.lng) : null;
+        copy.pickupLat = Number.isFinite(Number(copy.pickupLat)) ? Number(copy.pickupLat) : null;
+        copy.pickupLng = Number.isFinite(Number(copy.pickupLng)) ? Number(copy.pickupLng) : null;
+        copy.gpsUpdatedAt = Number(copy.gpsUpdatedAt) || 0;
+        copy.lastMovedAt = Number(copy.lastMovedAt) || 0;
+        copy.driverTakenAt = Number(copy.driverTakenAt) || 0;
+        copy.takenByDriver = Boolean(copy.takenByDriver);
+        copy.archived = Boolean(copy.archived);
+        copy.hiddenFromMain = Boolean(copy.hiddenFromMain);
+        copy.cancelledAt = Number(copy.cancelledAt) || 0;
+        copy.sourceQueue = typeof copy.sourceQueue === "string" && copy.sourceQueue ? copy.sourceQueue : "web";
+        copy.delayReason = typeof copy.delayReason === "string" ? copy.delayReason : "";
+        copy.delayReportedAt = Number(copy.delayReportedAt) || 0;
         return copy;
       }
 
@@ -2141,7 +2255,7 @@
         const rows = [];
 
         units.forEach((unit) => {
-          if (!unit) return;
+          if (!unit || unit.hiddenFromMain || unit.status === "cancelado") return;
           const hasRouteData = Boolean(
             (unit.origin && String(unit.origin).trim()) ||
             (unit.destination && String(unit.destination).trim()) ||
@@ -4013,21 +4127,61 @@
         return lines.map((line) => splitCsvLine(line, delimiter));
       }
 
+      const DEMO_UNIT_MAP = new Map(INITIAL_UNITS.map((u) => [u.id, u.updatedAt]));
+
+      function hasLegacyDemoUnits(units) {
+        return Array.isArray(units) && units.some((u) => u && DEMO_UNIT_MAP.has(u.id));
+      }
+
+      function hasRealSavedDatabases() {
+        try {
+          const drvRaw = window.localStorage.getItem(DRIVERS_DB_KEY);
+          const stfRaw = window.localStorage.getItem(STAFF_DB_KEY);
+          const drv = drvRaw ? JSON.parse(drvRaw) : [];
+          const stf = stfRaw ? JSON.parse(stfRaw) : [];
+          return (Array.isArray(drv) && drv.length > 0) || (Array.isArray(stf) && stf.length > 0);
+        } catch (_e) {
+          return false;
+        }
+      }
+
       function loadState() {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
+          // Sin datos demo por defecto: arrancar siempre limpio
           if (!raw) {
-            return { units: INITIAL_UNITS.map(normalizeUnitRecord), appMode: "operador" };
+            return { units: [], appMode: "operador" };
           }
           const parsed = JSON.parse(raw);
-          const units = Array.isArray(parsed && parsed.units)
+          let units = Array.isArray(parsed && parsed.units)
             ? parsed.units.map(normalizeUnitRecord)
-            : INITIAL_UNITS.map(normalizeUnitRecord);
+            : [];
+          const demoCleaned = window.localStorage.getItem(DEMO_CLEANED_KEY) === "1";
+          const realDbLoaded = hasRealSavedDatabases();
+          if (demoCleaned) {
+            units = units.filter((u) => !DEMO_UNIT_MAP.has(u.id));
+          } else if (realDbLoaded) {
+            units = units.filter((u) => !(DEMO_UNIT_MAP.has(u.id) && u.updatedAt === DEMO_UNIT_MAP.get(u.id)));
+          }
           // Web exclusiva para Operador de Central
           return { units: units, appMode: "operador" };
         } catch (_err) {
-          return { units: INITIAL_UNITS.map(normalizeUnitRecord), appMode: "operador" };
+          return { units: [], appMode: "operador" };
         }
+      }
+
+      function clearLegacyDemoUnits() {
+        const before = state.units.length;
+        state.units = state.units.filter((u) => !DEMO_UNIT_MAP.has(u.id));
+        const removed = before - state.units.length;
+        try {
+          window.localStorage.setItem(DEMO_CLEANED_KEY, "1");
+        } catch (_e) {
+          // Ignorar si no hay localStorage
+        }
+        saveState();
+        renderApp();
+        showToast(removed === 1 ? "Se eliminó 1 servicio demo" : "Se limpiaron " + removed + " servicios demo");
       }
 
       function saveState() {
@@ -4113,16 +4267,157 @@
       }
 
       function getAllOfType(type) {
-        return state.units.filter((u) => u.type === type);
+        return state.units.filter((u) => u.type === type && !u.hiddenFromMain);
       }
 
       function getTaxiAssignedCount() {
         return state.units.filter(
           (u) =>
             u.type === "taxi" &&
+            !u.hiddenFromMain &&
             (String(u.origin || "").trim().length > 0 || String(u.destination || "").trim().length > 0) &&
-            u.status !== "finalizado"
+            u.status !== "finalizado" &&
+            u.status !== "cancelado"
         ).length;
+      }
+
+      let pendingDeleteServiceId = null;
+
+      function closeAllUnitMenus() {
+        document.querySelectorAll("[data-unit-menu-popover]").forEach((p) => p.classList.add("hidden"));
+        document.querySelectorAll("[data-unit-menu-toggle]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+        const dp = document.getElementById("dispatch-menu-popover");
+        const db = document.getElementById("btn-dispatch-menu-toggle");
+        if (dp) dp.classList.add("hidden");
+        if (db) db.setAttribute("aria-expanded", "false");
+      }
+
+      async function pushSingleUnitToRtdbRest(unit) {
+        if (!unit || !unit.id) return;
+        const base = typeof getRtdbRestBaseUrl === "function" ? getRtdbRestBaseUrl() : "";
+        if (!base) return;
+        try {
+          await fetch(base + "/servicios/" + encodeURIComponent(unit.id) + ".json", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.assign({}, unit, { servicioId: unit.id, updatedAt: Date.now() })),
+          });
+        } catch (_e) {
+          // Respaldo local garantizado
+        }
+      }
+
+      async function deleteUnitFromRtdbRest(unitId) {
+        if (!unitId) return;
+        const base = typeof getRtdbRestBaseUrl === "function" ? getRtdbRestBaseUrl() : "";
+        if (!base) return;
+        try {
+          await fetch(base + "/servicios/" + encodeURIComponent(unitId) + ".json", { method: "DELETE" });
+        } catch (_e) {
+          // Respaldo local garantizado
+        }
+      }
+
+      function finalizeServiceUnit(unitId) {
+        const target = state.units.find((u) => u.id === unitId);
+        if (!target) return;
+        const updated = normalizeUnitRecord(
+          Object.assign({}, target, {
+            status: "finalizado",
+            archived: true,
+            takenByDriver: false,
+            updatedAt: new Date().toISOString(),
+          })
+        );
+        state.units = state.units.map((u) => (u.id === unitId ? updated : u));
+        saveState();
+        pushSingleUnitToRtdbRest(updated);
+        closeAllUnitMenus();
+        const dm = document.getElementById("dispatch-modal");
+        if (dm && !dm.classList.contains("hidden") && activeUnitId === unitId) {
+          closeModal("dispatch-modal");
+        }
+        renderApp();
+        showToast("Servicio " + target.plate + " finalizado y móvil liberado");
+      }
+
+      function cancelServiceUnit(unitId) {
+        const target = state.units.find((u) => u.id === unitId);
+        if (!target) return;
+        const nowIso = new Date().toISOString();
+        const updated = normalizeUnitRecord(
+          Object.assign({}, target, {
+            status: "cancelado",
+            archived: true,
+            takenByDriver: false,
+            cancelledAt: Date.now(),
+            updatedAt: nowIso,
+          })
+        );
+        state.units = state.units.map((u) => (u.id === unitId ? updated : u));
+        saveState();
+        pushSingleUnitToRtdbRest(updated);
+        closeAllUnitMenus();
+        const dm = document.getElementById("dispatch-modal");
+        if (dm && !dm.classList.contains("hidden") && activeUnitId === unitId) {
+          closeModal("dispatch-modal");
+        }
+        renderApp();
+        showToast("Servicio " + target.plate + " cancelado y retirado");
+      }
+
+      function openServiceDeleteConfirmModal(unitId) {
+        const target = state.units.find((u) => u.id === unitId);
+        if (!target) return;
+        pendingDeleteServiceId = unitId;
+        closeAllUnitMenus();
+        const txt = document.getElementById("service-delete-modal-text");
+        if (txt) {
+          txt.textContent =
+            "¿Eliminar permanentemente el servicio de la placa " +
+            (target.plate || target.id) +
+            "? Se borrará de la lista y de la cola de avisos.";
+        }
+        openModal("service-delete-modal");
+      }
+
+      function deleteServiceUnit(unitId) {
+        const target = state.units.find((u) => u.id === unitId);
+        if (!target) return;
+        state.units = state.units.filter((u) => u.id !== unitId);
+        saveState();
+        deleteUnitFromRtdbRest(unitId);
+        pendingDeleteServiceId = null;
+        closeModal("service-delete-modal");
+        const dm = document.getElementById("dispatch-modal");
+        if (dm && !dm.classList.contains("hidden") && activeUnitId === unitId) {
+          closeModal("dispatch-modal");
+        }
+        renderApp();
+        showToast("Servicio " + (target.plate || target.id) + " eliminado");
+      }
+
+      function clearFinishedServices() {
+        let count = 0;
+        state.units = state.units.map((u) => {
+          const isMatch =
+            (currentScreen === "home" || u.type === currentScreen) &&
+            !u.hiddenFromMain &&
+            (u.status === "finalizado" || u.status === "cancelado");
+          if (isMatch) {
+            count += 1;
+            return Object.assign({}, u, { hiddenFromMain: true, archived: true });
+          }
+          return u;
+        });
+        if (count === 0) {
+          showToast("No hay finalizados para limpiar");
+          return;
+        }
+        saveState();
+        if (statusFilter === "finalizado" || statusFilter === "cancelado") statusFilter = "todas";
+        renderApp();
+        showToast(count === 1 ? "1 servicio ocultado de la vista principal" : count + " servicios ocultados de la vista principal");
       }
 
       function getDriverSuggestions() {
@@ -4191,6 +4486,19 @@
             vans.length + " placas · solo consulta";
           elHomeTaxiCta.textContent = "Ver servicios";
           elHomeVanCta.textContent = "Consultar rutas";
+        }
+
+        const demoBanner = document.getElementById("demo-units-banner");
+        const demoBannerText = document.getElementById("demo-units-banner-text");
+        if (demoBanner) {
+          const demoCount = state.units.filter((u) => DEMO_UNIT_MAP.has(u.id)).length;
+          demoBanner.classList.toggle("hidden", demoCount === 0);
+          if (demoBannerText && demoCount > 0) {
+            demoBannerText.textContent =
+              demoCount === 1
+                ? "Se detectó 1 servicio demo guardado anteriormente."
+                : "Se detectaron " + demoCount + " servicios demo guardados anteriormente.";
+          }
         }
       }
 
@@ -4296,12 +4604,23 @@
           const freeCount = all.filter((u) => u.status === "libre").length;
           const rutaCount = all.filter((u) => isActiveServiceStatus(u.status)).length;
           const doneCount = all.filter((u) => u.status === "finalizado").length;
+          const cancelCount = all.filter((u) => u.status === "cancelado").length;
           elStatusCounts.innerHTML =
             '<span class="text-teal-700">' + freeCount + (freeCount === 1 ? " libre" : " libres") + "</span>" +
             '<span aria-hidden="true" class="text-slate-300">·</span>' +
             '<span class="text-amber-700">' + rutaCount + " activos</span>" +
             '<span aria-hidden="true" class="text-slate-300">·</span>' +
-            '<span class="text-slate-600">' + doneCount + (doneCount === 1 ? " finalizado" : " finalizados") + "</span>";
+            '<span class="text-slate-600">' + doneCount + (doneCount === 1 ? " finalizado" : " finalizados") + "</span>" +
+            (cancelCount > 0
+              ? '<span aria-hidden="true" class="text-slate-300">·</span><span class="text-red-700">' + cancelCount + (cancelCount === 1 ? " cancelado" : " cancelados") + "</span>"
+              : "");
+
+          const btnClean = document.getElementById("btn-clean-finished");
+          if (btnClean) {
+            const cleanable = doneCount + cancelCount;
+            btnClean.classList.toggle("hidden", !isOperator() || cleanable === 0);
+            btnClean.textContent = cleanable > 0 ? "Limpiar finalizados (" + cleanable + ")" : "Limpiar finalizados";
+          }
 
           document.querySelectorAll(".filter-btn").forEach((btn) => {
             const active = btn.getAttribute("data-filter") === statusFilter;
@@ -4322,7 +4641,8 @@
                 (normalizeServiceMode(u.serviceMode) === "colectivo" &&
                   Array.isArray(u.routeStops) &&
                   u.routeStops.some((s) => String(s.address || "").trim() || String(s.fullName || "").trim()))) &&
-              u.status !== "finalizado"
+              u.status !== "finalizado" &&
+              u.status !== "cancelado"
           );
         } else if (statusFilter === "todas") {
           visible = all;
@@ -4332,15 +4652,24 @@
 
         if (visible.length === 0) {
           const emptyTitle =
-            isTaxi && !isOperator ? "No hay servicios asignados pendientes" : "No hay placas en esta vista";
+            isTaxi && !isOperator ? "No hay servicios asignados pendientes" : "No hay servicios registrados";
           const emptyDesc =
             isTaxi && !isOperator
               ? "Cuando el operador despache un servicio, aparecerá aquí."
-              : "Cambia el filtro o agrega una placa nueva.";
+              : statusFilter !== "todas"
+              ? "Cambia el filtro o agrega una placa nueva."
+              : "Sin datos demo por defecto. Agrega una placa o carga tu base de conductores y usuarios.";
           elPlatesContainer.innerHTML =
-            '<div class="md:col-span-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">' +
-            '<p class="font-display text-lg font-bold text-[#0B192C]">' + emptyTitle + "</p>" +
-            '<p class="mt-1 text-sm text-slate-500">' + emptyDesc + "</p></div>";
+            '<div class="md:col-span-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center space-y-3">' +
+            '<div><p class="font-display text-lg font-bold text-[#0B192C]">' + emptyTitle + "</p>" +
+            '<p class="mt-1 text-sm text-slate-500">' + emptyDesc + "</p></div>" +
+            (isOperator()
+              ? '<div class="flex flex-wrap items-center justify-center gap-2 pt-1">' +
+                '<button type="button" data-empty-add-plate="1" class="min-h-[40px] rounded-xl bg-[#F59E0B] px-4 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer whitespace-nowrap">Agregar placa</button>' +
+                '<button type="button" data-empty-open-db="1" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Abrir bases de datos</button>' +
+                "</div>"
+              : "") +
+            "</div>";
           return;
         }
 
@@ -4368,24 +4697,36 @@
               : isTaxi
               ? "Marcar en ruta / finalizar"
               : "Ver ficha";
+            const menuHtml = isOperator()
+              ? '<div class="relative shrink-0" data-unit-menu-wrap="' + escapeHtml(unit.id) + '">' +
+                '<button type="button" data-unit-menu-toggle="' + escapeHtml(unit.id) + '" aria-label="Opciones de ' + escapeHtml(unit.plate) + '" aria-expanded="false" ' +
+                'class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#0B192C] cursor-pointer font-black text-base leading-none">⋮</button>' +
+                '<div data-unit-menu-popover="' + escapeHtml(unit.id) + '" class="hidden absolute right-0 top-full mt-1 z-30 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-xl">' +
+                '<button type="button" data-unit-action="finalize" data-unit-id="' + escapeHtml(unit.id) + '" class="w-full rounded-lg px-2.5 py-2 text-left text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cerrar / Finalizar</button>' +
+                '<button type="button" data-unit-action="cancel" data-unit-id="' + escapeHtml(unit.id) + '" class="w-full rounded-lg px-2.5 py-2 text-left text-xs font-bold text-amber-800 hover:bg-amber-50 cursor-pointer whitespace-nowrap">Cancelar / Retirar</button>' +
+                '<div class="my-1 border-t border-slate-100"></div>' +
+                '<button type="button" data-unit-action="delete" data-unit-id="' + escapeHtml(unit.id) + '" class="w-full rounded-lg px-2.5 py-2 text-left text-xs font-bold text-red-700 hover:bg-red-50 cursor-pointer whitespace-nowrap">Eliminar servicio</button>' +
+                "</div></div>"
+              : "";
 
             return (
-              '<button type="button" data-open-unit="' + escapeHtml(unit.id) + '" ' +
-              'class="group overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200 bg-white text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
-              // Encabezado visual compacto: etiqueta + estado arriba, vehículo lateral pegado al bloque cuadrado de placa
-              '<div class="w-full bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60 px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-3.5">' +
+              '<div role="button" tabindex="0" data-open-unit="' + escapeHtml(unit.id) + '" ' +
+              'class="group relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
+              '<div class="w-full rounded-t-2xl bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60 px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-3.5">' +
               '<div class="flex items-center justify-between gap-2 mb-2">' +
               '<div class="flex items-center gap-1.5 min-w-0">' +
               '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 truncate">' + (isTaxi ? "Taxi · Público" : "Camioneta · Flota") + "</span>" +
               modeTagHtml +
               "</div>" +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
               '<span class="inline-flex shrink-0 items-center rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap shadow-xs ' + statusBadgeClass + '">' +
               escapeHtml(statusText) + "</span>" +
+              menuHtml +
+              "</div>" +
               "</div>" +
               VehicleSideBadge({ type: unit.type, plate: unit.plate, size: "card" }) +
               "</div>" +
-              // Cuadrícula limpia de datos
-              '<div class="flex flex-col gap-3 px-4 py-3.5 sm:px-5 sm:py-4 w-full border-t border-slate-100">' +
+              '<div class="flex flex-col gap-3 rounded-b-2xl px-4 py-3.5 sm:px-5 sm:py-4 w-full border-t border-slate-100">' +
               '<dl class="grid grid-cols-1 gap-2 w-full">' +
               '<div class="flex items-baseline justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Conductor</dt>' +
@@ -4400,11 +4741,10 @@
               '<dd class="font-mono-plate text-xs font-bold text-slate-700 text-right tabular-nums">' + escapeHtml(pickupText) + "</dd>" +
               "</div>" +
               "</dl>" +
-              // Pie de acción discreto
               '<div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 w-full text-xs font-bold text-slate-500 group-hover:text-[#0B192C] transition-colors">' +
               "<span>" + actionHint + "</span>" +
               '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
-              "</div></div></button>"
+              "</div></div></div>"
             );
           })
           .join("");
@@ -4421,6 +4761,7 @@
           elViewList.classList.remove("hidden");
           renderList();
         }
+        if (typeof updateLiveDelayBadge === "function") updateLiveDelayBadge();
       }
 
       // =======================================================================
@@ -4442,6 +4783,7 @@
 
         const pickupLabel = String(unit.pickupTime || "").trim() || "Ahora";
         modalMeta.textContent = (isTaxi ? "Taxi" : "Camioneta") + " · " + pickupLabel;
+        closeAllUnitMenus();
 
         const buildDriverReadOnlyStopsHtml = (u) => {
           const mode = normalizeServiceMode(u.serviceMode);
@@ -4787,6 +5129,15 @@
           '<div id="d-note-wrap"><label for="d-note" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Observación</label>' +
           '<input id="d-note" type="text" value="' + escapeHtml(unit.note || "") + '" placeholder="Ej: vuelo, hotel, equipaje" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
+          // Motivo de demora (sincronizado con Central / APK)
+          '<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">' +
+          '<label for="d-delay-reason" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-600">Motivo de demora (opcional · alerta a Central)</label>' +
+          '<select id="d-delay-reason" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
+          '<option value="">Sin demora / normal</option>' +
+          DELAY_REASON_OPTIONS.map((opt) =>
+            '<option value="' + escapeHtml(opt) + '"' + (unit.delayReason === opt ? " selected" : "") + ">" + escapeHtml(opt) + "</option>"
+          ).join("") +
+          "</select></div>" +
           // Eliminar placa
           '<div class="border-t border-slate-100 pt-2.5" id="delete-zone">' +
           '<button id="btn-ask-delete" type="button" class="min-h-[36px] text-xs font-semibold text-slate-400 hover:text-red-700 cursor-pointer">Eliminar esta placa</button>' +
@@ -4837,6 +5188,7 @@
         const elPassRole = document.getElementById("d-passenger-role");
         const elUserPhone = document.getElementById("d-user-phone");
         const elNote = document.getElementById("d-note");
+        const elDelayReason = document.getElementById("d-delay-reason");
         const elErr = document.getElementById("d-error");
         const elWaDriver = document.getElementById("btn-wa-driver");
         const elWaUser = document.getElementById("btn-wa-user");
@@ -4903,6 +5255,8 @@
             selectedStopIndex: clampedIdx,
             attachCardInNormal: Boolean(elNormalAttach && elNormalAttach.checked),
             note: elNote.value.trim(),
+            delayReason: elDelayReason ? elDelayReason.value.trim() : (unit.delayReason || ""),
+            delayReportedAt: elDelayReason && elDelayReason.value.trim() ? (unit.delayReportedAt || Date.now()) : 0,
             status: draftStatus,
           };
         }
@@ -5297,6 +5651,8 @@
                   selectedStopIndex: payload.selectedStopIndex,
                   attachCardInNormal: payload.attachCardInNormal,
                   note: payload.note,
+                  delayReason: payload.delayReason,
+                  delayReportedAt: payload.delayReportedAt,
                   status: payload.status,
                 })
               : u
@@ -5457,6 +5813,8 @@
                     routeStops: p.routeStops,
                     selectedStopIndex: p.selectedStopIndex,
                     note: p.note,
+                    delayReason: p.delayReason,
+                    delayReportedAt: p.delayReportedAt,
                     status: nextStatus,
                     updatedAt: nowIso,
                   })
@@ -5686,22 +6044,7 @@
         };
 
         document.getElementById("btn-ask-delete").onclick = () => {
-          const dz = document.getElementById("delete-zone");
-          dz.innerHTML =
-            '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5">' +
-            '<span class="text-xs font-bold text-red-900">¿Eliminar la placa ' + escapeHtml(unit.plate) + "?</span>" +
-            '<div class="flex items-center gap-2">' +
-            '<button id="btn-cancel-del" type="button" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 cursor-pointer">Cancelar</button>' +
-            '<button id="btn-confirm-del" type="button" class="min-h-[34px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700 cursor-pointer">Sí, eliminar</button>' +
-            "</div></div>";
-          document.getElementById("btn-cancel-del").onclick = () => openUnitModal(unit.id);
-          document.getElementById("btn-confirm-del").onclick = () => {
-            state.units = state.units.filter((u) => u.id !== unit.id);
-            saveState();
-            closeModal("dispatch-modal");
-            renderApp();
-            showToast("Placa " + unit.plate + " eliminada");
-          };
+          openServiceDeleteConfirmModal(unit.id);
         };
 
         // Selector rápido de Rutas fijas (prediseñadas) — aplica plantilla en 1 toque sin tocar placa/conductor
@@ -5872,6 +6215,9 @@
                   selectedStopIndex: payload.selectedStopIndex,
                   attachCardInNormal: payload.attachCardInNormal,
                   note: payload.note,
+                  delayReason: payload.delayReason,
+                  delayReportedAt: payload.delayReportedAt,
+                  sourceQueue: "web",
                   status: finalStatus,
                   updatedAt: new Date().toISOString(),
                 })
@@ -6102,9 +6448,101 @@
       // Web exclusiva para Operador de Central (sin cambio a conductor ni login externo)
 
       elPlatesContainer.addEventListener("click", (e) => {
+        const emptyAdd = e.target.closest("[data-empty-add-plate]");
+        if (emptyAdd) {
+          elBtnAddPlate.click();
+          return;
+        }
+        const emptyDb = e.target.closest("[data-empty-open-db]");
+        if (emptyDb) {
+          openDatabasesModal("drivers");
+          return;
+        }
+        const menuActionBtn = e.target.closest("[data-unit-action]");
+        if (menuActionBtn) {
+          e.stopPropagation();
+          const act = menuActionBtn.getAttribute("data-unit-action");
+          const uid = menuActionBtn.getAttribute("data-unit-id");
+          if (act === "finalize") finalizeServiceUnit(uid);
+          else if (act === "cancel") cancelServiceUnit(uid);
+          else if (act === "delete") openServiceDeleteConfirmModal(uid);
+          return;
+        }
+        const menuToggle = e.target.closest("[data-unit-menu-toggle]");
+        if (menuToggle) {
+          e.stopPropagation();
+          const uid = menuToggle.getAttribute("data-unit-menu-toggle");
+          const pop = elPlatesContainer.querySelector('[data-unit-menu-popover="' + uid + '"]');
+          const wasHidden = !pop || pop.classList.contains("hidden");
+          closeAllUnitMenus();
+          if (pop && wasHidden) {
+            pop.classList.remove("hidden");
+            menuToggle.setAttribute("aria-expanded", "true");
+          }
+          return;
+        }
+        if (e.target.closest("[data-unit-menu-wrap]")) {
+          e.stopPropagation();
+          return;
+        }
         const card = e.target.closest("[data-open-unit]");
         if (!card) return;
+        closeAllUnitMenus();
         openUnitModal(card.getAttribute("data-open-unit"));
+      });
+
+      elPlatesContainer.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        if (e.target.matches("[data-open-unit]")) {
+          e.preventDefault();
+          openUnitModal(e.target.getAttribute("data-open-unit"));
+        }
+      });
+
+      const elBtnCleanFinished = document.getElementById("btn-clean-finished");
+      if (elBtnCleanFinished) {
+        elBtnCleanFinished.addEventListener("click", clearFinishedServices);
+      }
+
+      const elBtnClearDemoUnits = document.getElementById("btn-clear-demo-units");
+      if (elBtnClearDemoUnits) {
+        elBtnClearDemoUnits.addEventListener("click", clearLegacyDemoUnits);
+      }
+
+      const elDispatchMenuToggle = document.getElementById("btn-dispatch-menu-toggle");
+      const elDispatchMenuPopover = document.getElementById("dispatch-menu-popover");
+      if (elDispatchMenuToggle && elDispatchMenuPopover) {
+        elDispatchMenuToggle.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const wasHidden = elDispatchMenuPopover.classList.contains("hidden");
+          closeAllUnitMenus();
+          if (wasHidden) {
+            elDispatchMenuPopover.classList.remove("hidden");
+            elDispatchMenuToggle.setAttribute("aria-expanded", "true");
+          }
+        });
+        elDispatchMenuPopover.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-dispatch-menu-action]");
+          if (!btn || !activeUnitId) return;
+          e.stopPropagation();
+          const act = btn.getAttribute("data-dispatch-menu-action");
+          if (act === "finalize") finalizeServiceUnit(activeUnitId);
+          else if (act === "cancel") cancelServiceUnit(activeUnitId);
+          else if (act === "delete") openServiceDeleteConfirmModal(activeUnitId);
+        });
+      }
+
+      const elServiceDeleteConfirm = document.getElementById("service-delete-confirm-btn");
+      if (elServiceDeleteConfirm) {
+        elServiceDeleteConfirm.addEventListener("click", () => {
+          if (pendingDeleteServiceId) deleteServiceUnit(pendingDeleteServiceId);
+        });
+      }
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("[data-unit-menu-wrap]")) {
+          closeAllUnitMenus();
+        }
       });
 
       document.querySelectorAll(".filter-btn").forEach((btn) => {
@@ -6203,6 +6641,8 @@
         }
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbManageMode = false;
+        dbSelectedIds.clear();
         dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
         dbRouteModeDraft = "express";
         document.getElementById("db-search").value = "";
@@ -6323,7 +6763,9 @@
                   '<div class="rounded-xl border p-3.5 flex flex-col gap-2.5 overflow-hidden sm:flex-row sm:items-center sm:justify-between ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
                   '<div class="min-w-0 flex-1 flex items-center gap-2.5">' +
-                  '<input type="checkbox" data-db-select-id="' + escapeHtml(d.id) + '" aria-label="Seleccionar ' + escapeHtml(d.plate || d.fullName) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
+                  (dbManageMode
+                    ? '<input type="checkbox" data-db-select-id="' + escapeHtml(d.id) + '" aria-label="Seleccionar ' + escapeHtml(d.plate || d.fullName) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />"
+                    : "") +
                   '<span class="inline-flex min-w-[88px] items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2 py-1 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(d.plate || "SIN PLACA") + "</span>" +
                   '<div class="min-w-0 flex-1">' +
                   '<div class="flex items-center gap-1.5 flex-nowrap overflow-hidden">' +
@@ -6427,7 +6869,9 @@
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border overflow-hidden sm:flex-row sm:items-center sm:justify-between ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
                   '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
-                  '<input type="checkbox" data-db-select-id="' + escapeHtml(s.id) + '" aria-label="Seleccionar ' + escapeHtml(display) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
+                  (dbManageMode
+                    ? '<input type="checkbox" data-db-select-id="' + escapeHtml(s.id) + '" aria-label="Seleccionar ' + escapeHtml(display) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />"
+                    : "") +
                   '<div class="w-12 h-12 shrink-0 rounded-full overflow-hidden flex items-center justify-center bg-slate-100 border border-slate-200">' +
                   renderExecutiveAvatarSvg(s.gender) +
                   "</div>" +
@@ -6672,7 +7116,9 @@
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border overflow-hidden ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
                   '<div class="flex flex-wrap items-start justify-between gap-2">' +
-                  '<input type="checkbox" data-db-select-id="' + escapeHtml(r.id) + '" aria-label="Seleccionar ' + escapeHtml(r.name) + '" class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
+                  (dbManageMode
+                    ? '<input type="checkbox" data-db-select-id="' + escapeHtml(r.id) + '" aria-label="Seleccionar ' + escapeHtml(r.name) + '" class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />"
+                    : "") +
                   '<div class="min-w-0 flex-1 space-y-1">' +
                   '<div class="flex flex-wrap items-center gap-2">' +
                   '<p class="text-sm font-extrabold text-[#0B192C] leading-tight">' + escapeHtml(r.name) + "</p>" +
@@ -6806,6 +7252,7 @@
 
       let dbStaffRenderLimit = 150;
       let dbPendingStaffImport = null;
+      let dbManageMode = false;
       let dbSelectedIds = new Set();
       let dbCurrentFilteredIds = [];
       let dbLastStaffRawText = "";
@@ -6844,6 +7291,18 @@
       }
 
       function updateDbBulkBarUI() {
+        const elBulkBar = document.getElementById("db-bulk-bar");
+        const elManageToggle = document.getElementById("db-manage-toggle-btn");
+        if (elBulkBar) {
+          elBulkBar.classList.toggle("hidden", !dbManageMode);
+        }
+        if (elManageToggle) {
+          elManageToggle.setAttribute("aria-expanded", dbManageMode ? "true" : "false");
+          elManageToggle.textContent = dbManageMode ? "Ocultar gestión" : "Gestionar / Eliminar";
+          elManageToggle.className = dbManageMode
+            ? "min-h-[32px] rounded-lg border border-red-300 bg-red-50 px-2.5 py-1 text-[11px] font-extrabold text-red-800 hover:bg-red-100 cursor-pointer whitespace-nowrap"
+            : "min-h-[32px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap";
+        }
         const elCount = document.getElementById("db-selected-count");
         const elDelBtn = document.getElementById("db-bulk-delete-btn");
         const elSelAll = document.getElementById("db-select-all-visible");
@@ -6901,6 +7360,7 @@
         if (dbEditingId && idsToRemove.has(dbEditingId)) dbEditingId = null;
         if (dbConfirmDeleteId && idsToRemove.has(dbConfirmDeleteId)) dbConfirmDeleteId = null;
         dbSelectedIds.clear();
+        dbManageMode = false;
         closeModal("bulk-delete-modal");
         const msg = count === 1 ? "Se eliminó 1 registro seleccionado." : "Se eliminaron " + count + " registros seleccionados.";
         showCsvImportSummary(msg, "ok");
@@ -7006,6 +7466,7 @@
         dbActiveTab = "drivers";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbManageMode = false;
         dbSelectedIds.clear();
         dbPendingStaffImport = null;
         dbLastStaffRawText = "";
@@ -7018,6 +7479,7 @@
         dbActiveTab = "staff";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbManageMode = false;
         dbSelectedIds.clear();
         dbPendingDriverImport = null;
         dbLastDriverRawText = "";
@@ -7031,6 +7493,7 @@
           dbActiveTab = "routes";
           dbEditingId = null;
           dbConfirmDeleteId = null;
+          dbManageMode = false;
           dbSelectedIds.clear();
           dbPendingStaffImport = null;
           dbLastStaffRawText = "";
@@ -7039,6 +7502,22 @@
           dbRouteModeDraft = "express";
           dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
           hideCsvImportSummary();
+          renderDatabasesModal();
+        });
+      }
+      const elDbManageToggleBtn = document.getElementById("db-manage-toggle-btn");
+      if (elDbManageToggleBtn) {
+        elDbManageToggleBtn.addEventListener("click", () => {
+          dbManageMode = !dbManageMode;
+          dbSelectedIds.clear();
+          renderDatabasesModal();
+        });
+      }
+      const elDbManageCancelBtn = document.getElementById("db-manage-cancel-btn");
+      if (elDbManageCancelBtn) {
+        elDbManageCancelBtn.addEventListener("click", () => {
+          dbManageMode = false;
+          dbSelectedIds.clear();
           renderDatabasesModal();
         });
       }
@@ -9743,6 +10222,370 @@
         });
       }
 
+      // =======================================================================
+      // CONTROL EN VIVO CENTRAL (MAPA TÁCTICO, ETA, ALERTAS Y SYNC RTDB REST)
+      // =======================================================================
+      const DELAY_REASON_OPTIONS = [
+        "Tráfico pesado",
+        "Cierre vial",
+        "Espera de pasajero",
+        "Falla mecánica",
+        "Cola web / reasignación",
+      ];
+      const STATIONARY_DELAY_MS = 4 * 60 * 1000;
+      const EN_CAMINO_DELAY_MS = 12 * 60 * 1000;
+
+      function resolvePickupCoords(unit) {
+        if (unit && Number.isFinite(Number(unit.pickupLat)) && Number.isFinite(Number(unit.pickupLng))) {
+          return { lat: Number(unit.pickupLat), lng: Number(unit.pickupLng) };
+        }
+        const txt = normalizeBasePayolText(
+          String((unit && unit.origin) || "") + " " + String((unit && unit.note) || "")
+        ).toLowerCase();
+        if (txt.includes("payol") || txt.includes("sabana de torres")) return { lat: 7.3917, lng: -73.4957 };
+        if (txt.includes("torre espinosa")) return { lat: 7.0689, lng: -73.1056 };
+        if (txt.includes("cañaveral") || txt.includes("canaveral")) return { lat: 7.0663, lng: -73.1070 };
+        if (txt.includes("natura")) return { lat: 7.0698, lng: -73.1045 };
+        if (txt.includes("bomberos") || txt.includes("girón") || txt.includes("giron")) return { lat: 7.0682, lng: -73.1695 };
+        if (txt.includes("cabecera")) return { lat: 7.1157, lng: -73.1118 };
+        if (txt.includes("provenza")) return { lat: 7.0975, lng: -73.1140 };
+        if (txt.includes("aeropuerto") || txt.includes("palonegro")) return { lat: 7.1265, lng: -73.1848 };
+        return { lat: 7.0950, lng: -73.1160 };
+      }
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const toRad = (d) => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.asin(Math.sqrt(a));
+      }
+
+      function estimateEtaMin(distKm) {
+        if (!Number.isFinite(distKm)) return null;
+        return Math.max(1, Math.round((distKm / 24) * 60));
+      }
+
+      function evaluateServiceDelay(unit, nowMs) {
+        const now = typeof nowMs === "number" ? nowMs : Date.now();
+        const isActive =
+          unit &&
+          !unit.archived &&
+          (unit.status === "en_camino" || unit.status === "en_el_punto" || unit.status === "en_ruta");
+        const pickup = resolvePickupCoords(unit);
+        const hasGps = unit && unit.lat !== null && unit.lng !== null && Number.isFinite(unit.lat) && Number.isFinite(unit.lng);
+        const distKm = hasGps ? haversineKm(unit.lat, unit.lng, pickup.lat, pickup.lng) : null;
+        const etaMin = distKm !== null ? estimateEtaMin(distKm) : null;
+
+        const refMs =
+          (unit && unit.lastMovedAt) ||
+          (unit && unit.gpsUpdatedAt) ||
+          (unit && unit.driverTakenAt) ||
+          (unit && unit.updatedAt ? Date.parse(unit.updatedAt) : 0) ||
+          0;
+        const stationaryMin = isActive && refMs > 0 && now > refMs ? Math.floor((now - refMs) / 60000) : 0;
+        const enCaminoMs = unit && unit.status === "en_camino" && unit.driverTakenAt > 0 ? now - unit.driverTakenAt : 0;
+
+        const stationaryFlag = isActive && unit.status !== "en_el_punto" && refMs > 0 && now - refMs >= STATIONARY_DELAY_MS;
+        const latePickupFlag = unit && unit.status === "en_camino" && enCaminoMs >= EN_CAMINO_DELAY_MS;
+        const hasManualReason = Boolean(unit && unit.delayReason && unit.delayReason.trim());
+        const isDelayed = Boolean(hasManualReason || stationaryFlag || latePickupFlag);
+
+        let reasonLabel = "";
+        if (hasManualReason) reasonLabel = unit.delayReason.trim();
+        else if (stationaryFlag) reasonLabel = "Sin movimiento (" + stationaryMin + " min)";
+        else if (latePickupFlag) reasonLabel = "Demora en llegada (" + Math.floor(enCaminoMs / 60000) + " min)";
+
+        return {
+          isActive: isActive,
+          hasGps: hasGps,
+          pickup: pickup,
+          distanceKm: distKm,
+          etaMinutes: etaMin,
+          stationaryMinutes: stationaryMin,
+          isDelayed: isDelayed,
+          reasonLabel: reasonLabel,
+        };
+      }
+
+      function formatClockShort(ms) {
+        if (!ms) return "—";
+        try {
+          return new Date(ms).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+        } catch (_e) {
+          return "—";
+        }
+      }
+
+      function updateLiveDelayBadge() {
+        const badge = document.getElementById("live-delay-badge");
+        if (!badge) return;
+        const count = state.units.filter((u) => evaluateServiceDelay(u).isDelayed).length;
+        badge.textContent = String(count);
+        badge.classList.toggle("hidden", count === 0);
+      }
+
+      function getRtdbRestBaseUrl() {
+        const url = firebaseConfig && typeof firebaseConfig.databaseURL === "string" ? firebaseConfig.databaseURL.trim() : "";
+        return url && !url.includes("tu-proyecto") ? url.replace(/\/+$/, "") : "";
+      }
+
+      async function syncUnitsFromRtdbRest() {
+        const base = getRtdbRestBaseUrl();
+        const statusEl = document.getElementById("live-sync-status");
+        if (!base) {
+          if (statusEl) statusEl.textContent = "Respaldo local activo (sin databaseURL)";
+          return false;
+        }
+        try {
+          const resp = await fetch(base + "/servicios.json", { cache: "no-store" });
+          if (!resp.ok) return false;
+          const data = await resp.json();
+          if (!data || typeof data !== "object") return false;
+          const byId = new Map(state.units.map((u) => [String(u.id).toLowerCase(), u]));
+          Object.keys(data).forEach((k) => {
+            const remote = data[k];
+            if (!remote || typeof remote !== "object") return;
+            const rid = String(remote.servicioId || remote.id || k).trim();
+            const key = rid.toLowerCase();
+            const existing = byId.get(key);
+            const remoteTs = Number(remote.updatedAt) || Date.parse(remote.updatedAt || "") || 0;
+            const localTs = existing ? Number(existing.updatedAt) || Date.parse(existing.updatedAt || "") || 0 : 0;
+            if (!existing || remoteTs >= localTs) {
+              const merged = normalizeUnitRecord(Object.assign({}, existing || { id: rid, type: remote.type || "camioneta", plate: remote.plate || rid }, remote, {
+                id: rid,
+                driver: remote.driverName || remote.driver || (existing ? existing.driver : ""),
+                updatedAt: remoteTs ? new Date(remoteTs).toISOString() : new Date().toISOString(),
+              }));
+              byId.set(key, merged);
+            }
+          });
+          state.units = Array.from(byId.values());
+          saveState();
+          renderApp();
+          if (statusEl) statusEl.textContent = "Sincronizado " + formatClockShort(Date.now());
+          return true;
+        } catch (_e) {
+          if (statusEl) statusEl.textContent = "Sin conexión · usando respaldo local";
+          return false;
+        }
+      }
+
+      function buildLiveFleetSvg(units) {
+        const W = 720;
+        const H = 220;
+        const points = [];
+        const evaluated = units.map((u) => {
+          const ev = evaluateServiceDelay(u);
+          if (ev.hasGps) points.push({ lat: u.lat, lng: u.lng });
+          points.push({ lat: ev.pickup.lat, lng: ev.pickup.lng });
+          return { unit: u, ev: ev };
+        });
+
+        if (points.length === 0) {
+          return '<div class="flex h-[180px] items-center justify-center text-xs font-bold text-slate-300">Sin móviles activos en seguimiento</div>';
+        }
+        let minLat = Math.min.apply(null, points.map((p) => p.lat));
+        let maxLat = Math.max.apply(null, points.map((p) => p.lat));
+        let minLng = Math.min.apply(null, points.map((p) => p.lng));
+        let maxLng = Math.max.apply(null, points.map((p) => p.lng));
+        const latPad = Math.max(0.015, Math.abs(maxLat - minLat) * 0.28);
+        const lngPad = Math.max(0.018, Math.abs(maxLng - minLng) * 0.28);
+        minLat -= latPad; maxLat += latPad; minLng -= lngPad; maxLng += lngPad;
+
+        const proj = (lat, lng) => {
+          const nx = (lng - minLng) / Math.max(0.0001, maxLng - minLng);
+          const ny = 1 - (lat - minLat) / Math.max(0.0001, maxLat - minLat);
+          return {
+            x: Math.max(36, Math.min(W - 36, 36 + nx * (W - 72))),
+            y: Math.max(34, Math.min(H - 36, 34 + ny * (H - 70))),
+          };
+        };
+
+        const gridLines = [];
+        for (let i = 1; i < 6; i++) {
+          const x = Math.round((W / 6) * i);
+          gridLines.push('<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + (H - 22) + '" stroke="#1D334D" stroke-width="1" />');
+        }
+        for (let j = 1; j < 4; j++) {
+          const y = Math.round(((H - 22) / 4) * j);
+          gridLines.push('<line x1="0" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#1D334D" stroke-width="1" />');
+        }
+
+        const pins = evaluated.map((item) => {
+          const u = item.unit;
+          const ev = item.ev;
+          const pp = proj(ev.pickup.lat, ev.pickup.lng);
+          const vp = ev.hasGps ? proj(u.lat, u.lng) : pp;
+          const color = ev.isDelayed
+            ? "#DC2626"
+            : u.status === "en_ruta"
+              ? "#F59E0B"
+              : u.status === "en_el_punto"
+                ? "#6366F1"
+                : u.status === "en_camino"
+                  ? "#0EA5E9"
+                  : "#0D9488";
+          const plate = resolveDoorPlate(u.plate);
+          const plateBg = u.type === "taxi" ? "#FACC15" : "#FFFFFF";
+          const plateBorder = ev.isDelayed ? "#DC2626" : "#0B192C";
+          const rx = Math.max(6, Math.min(W - 64, vp.x - 29));
+          const ry = Math.max(6, vp.y - 28);
+          return (
+            (ev.hasGps
+              ? '<line x1="' + vp.x.toFixed(1) + '" y1="' + vp.y.toFixed(1) + '" x2="' + pp.x.toFixed(1) + '" y2="' + pp.y.toFixed(1) + '" stroke="#47698C" stroke-dasharray="4 4" stroke-width="1.5" />'
+              : "") +
+            '<circle cx="' + pp.x.toFixed(1) + '" cy="' + pp.y.toFixed(1) + '" r="4" fill="#94A3B8" stroke="#0C1929" stroke-width="1.2" />' +
+            (ev.isDelayed
+              ? '<circle cx="' + vp.x.toFixed(1) + '" cy="' + vp.y.toFixed(1) + '" r="15" fill="rgba(220,38,38,0.28)" stroke="#DC2626" stroke-width="1.8" />'
+              : "") +
+            '<circle cx="' + vp.x.toFixed(1) + '" cy="' + vp.y.toFixed(1) + '" r="7.5" fill="' + color + '" stroke="#FFFFFF" stroke-width="2" />' +
+            '<rect x="' + rx.toFixed(1) + '" y="' + ry.toFixed(1) + '" width="58" height="16" rx="3" fill="' + plateBg + '" stroke="' + plateBorder + '" stroke-width="1.2" />' +
+            '<text x="' + (rx + 29).toFixed(1) + '" y="' + (ry + 11.2).toFixed(1) + '" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="9.5" fill="#0B192C">' + escapeHtml(plate) + "</text>"
+          );
+        });
+
+        return (
+          '<svg viewBox="0 0 ' + W + " " + H + '" class="block h-[210px] w-full">' +
+          '<rect width="' + W + '" height="' + H + '" fill="#0C1929" />' +
+          gridLines.join("") +
+          '<line x1="90" y1="32" x2="620" y2="165" stroke="#2A4A6B" stroke-dasharray="6 5" stroke-width="2" />' +
+          '<text x="14" y="18" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#94A3B8">MAPA TÁCTICO · FLOTA ACTIVA</text>' +
+          pins.join("") +
+          '<rect x="0" y="' + (H - 22) + '" width="' + W + '" height="22" fill="#08121E" />' +
+          '<text x="14" y="' + (H - 7.5) + '" font-family="Arial,sans-serif" font-weight="700" font-size="9.5" fill="#CBD5E1">● En ruta (#F59E0B)   ● En punto (#6366F1)   ● En camino (#0EA5E9)   ● Demora (#DC2626)   ● Recogida</text>' +
+          "</svg>"
+        );
+      }
+
+      function renderLiveControlModal() {
+        const kpiEl = document.getElementById("live-control-kpis");
+        const mapEl = document.getElementById("live-control-map");
+        const listEl = document.getElementById("live-control-list");
+        if (!kpiEl || !mapEl || !listEl) return;
+
+        const openUnits = state.units.filter((u) => !u.hiddenFromMain && !u.archived && u.status !== "finalizado" && u.status !== "cancelado");
+        const activeRuns = openUnits.filter((u) => u.status === "en_camino" || u.status === "en_el_punto" || u.status === "en_ruta");
+        const gpsLive = activeRuns.filter((u) => u.lat !== null && u.lng !== null).length;
+        const delayed = openUnits.filter((u) => evaluateServiceDelay(u).isDelayed).length;
+
+        kpiEl.innerHTML = [
+          { label: "Activos", val: activeRuns.length, cls: "text-[#0B192C]" },
+          { label: "GPS vivo", val: gpsLive, cls: "text-[#0D9488]" },
+          { label: "Demoras", val: delayed, cls: delayed > 0 ? "text-red-600" : "text-slate-500" },
+          { label: "Disponibles", val: openUnits.filter((u) => u.status === "libre").length, cls: "text-amber-700" },
+        ]
+          .map(
+            (k) =>
+              '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center">' +
+              '<div class="text-lg font-black ' + k.cls + '">' + k.val + "</div>" +
+              '<div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">' + k.label + "</div></div>"
+          )
+          .join("");
+
+        mapEl.innerHTML = buildLiveFleetSvg(openUnits);
+
+        const sorted = openUnits.slice().sort((a, b) => {
+          const da = evaluateServiceDelay(a);
+          const db = evaluateServiceDelay(b);
+          if (da.isDelayed !== db.isDelayed) return da.isDelayed ? -1 : 1;
+          if (da.isActive !== db.isActive) return da.isActive ? -1 : 1;
+          return 0;
+        });
+
+        if (sorted.length === 0) {
+          listEl.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs font-bold text-slate-500">Sin unidades activas por ahora.</div>';
+          return;
+        }
+
+        listEl.innerHTML = sorted
+          .map((u) => {
+            const ev = evaluateServiceDelay(u);
+            const plate = resolveDoorPlate(u.plate);
+            const plateCls = u.type === "taxi" ? "bg-[#FACC15] border-[#0B192C]" : "bg-white border-[#0B192C]";
+            const coordTxt = ev.hasGps
+              ? "Lat " + u.lat.toFixed(4) + " · Lng " + u.lng.toFixed(4)
+              : "Sin señal GPS activa";
+            const distTxt =
+              ev.distanceKm !== null && ev.etaMinutes !== null
+                ? (ev.distanceKm < 1 ? Math.round(ev.distanceKm * 1000) + " m" : ev.distanceKm.toFixed(1) + " km") + " · ETA ~" + ev.etaMinutes + " min"
+                : "Sin ETA calculado";
+            const mapsHref = ev.hasGps
+              ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(u.lat + "," + u.lng)
+              : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((u.origin || u.destination || "Bucaramanga") + ", Santander, Colombia");
+            const optionsHtml =
+              '<option value="">Sin demora / normal</option>' +
+              DELAY_REASON_OPTIONS.map(
+                (opt) => '<option value="' + escapeHtml(opt) + '"' + (u.delayReason === opt ? " selected" : "") + ">" + escapeHtml(opt) + "</option>"
+              ).join("");
+
+            return (
+              '<div class="rounded-2xl border-2 bg-white p-3.5 space-y-2 ' + (ev.isDelayed ? "border-red-400" : "border-slate-200") + '">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="inline-flex items-center rounded border-2 px-2 py-0.5 text-xs font-extrabold tracking-wider text-[#0B192C] font-sans ' + plateCls + '">' + escapeHtml(plate) + "</span>" +
+              '<div class="min-w-0">' +
+              '<p class="text-xs font-extrabold text-[#0B192C] truncate">' + escapeHtml(u.driver || "Sin conductor") + " · " + escapeHtml(STATUS_LABELS[u.status] || u.status) + "</p>" +
+              '<p class="text-[11px] font-semibold text-slate-500 truncate">' + escapeHtml(coordTxt) + " · " + escapeHtml(distTxt) + "</p>" +
+              "</div></div>" +
+              '<a href="' + mapsHref + '" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[32px] items-center rounded-lg bg-[#0B192C] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#162A45]">Maps</a>' +
+              "</div>" +
+              (ev.isDelayed
+                ? '<div class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-extrabold text-red-700">ALERTA DEMORA · ' + escapeHtml(ev.reasonLabel) + "</div>"
+                : "") +
+              '<div class="flex flex-wrap items-center gap-2">' +
+              '<select data-live-delay-id="' + escapeHtml(u.id) + '" class="min-h-[34px] flex-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-[11px] font-semibold text-[#0B192C]">' + optionsHtml + "</select>" +
+              '<button type="button" data-live-edit-id="' + escapeHtml(u.id) + '" class="min-h-[34px] rounded-lg bg-[#F59E0B] px-3 text-[11px] font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer">Editar / Reasignar</button>' +
+              "</div></div>"
+            );
+          })
+          .join("");
+
+        listEl.querySelectorAll("[data-live-delay-id]").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            const id = sel.getAttribute("data-live-delay-id");
+            const val = sel.value || "";
+            state.units = state.units.map((x) =>
+              x.id === id ? Object.assign({}, x, { delayReason: val, delayReportedAt: val ? Date.now() : 0, updatedAt: new Date().toISOString() }) : x
+            );
+            saveState();
+            updateLiveDelayBadge();
+            renderLiveControlModal();
+            showToast(val ? "Motivo guardado: " + val : "Alerta de demora despejada");
+          });
+        });
+
+        listEl.querySelectorAll("[data-live-edit-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-live-edit-id");
+            closeModal("live-control-modal");
+            openUnitModal(id);
+          });
+        });
+      }
+
+      function openLiveControlModal() {
+        renderLiveControlModal();
+        openModal("live-control-modal");
+      }
+
+      const elBtnOpenLiveControl = document.getElementById("btn-open-live-control");
+      if (elBtnOpenLiveControl) {
+        elBtnOpenLiveControl.addEventListener("click", () => openLiveControlModal());
+      }
+      const elBtnLiveSyncNow = document.getElementById("btn-live-sync-now");
+      if (elBtnLiveSyncNow) {
+        elBtnLiveSyncNow.addEventListener("click", async () => {
+          await syncUnitsFromRtdbRest();
+          renderLiveControlModal();
+          showToast("Vista en vivo actualizada");
+        });
+      }
+
       function openWaQueueModal() {
         renderWaQueueModal();
         openModal("wa-queue-modal");
@@ -9814,6 +10657,17 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          closeAllUnitMenus();
+          const svcDelEl = document.getElementById("service-delete-modal");
+          if (svcDelEl && !svcDelEl.classList.contains("hidden")) {
+            closeModal("service-delete-modal");
+            return;
+          }
+          const liveCtrlEl = document.getElementById("live-control-modal");
+          if (liveCtrlEl && !liveCtrlEl.classList.contains("hidden")) {
+            closeModal("live-control-modal");
+            return;
+          }
           const waQueueEl = document.getElementById("wa-queue-modal");
           if (waQueueEl && !waQueueEl.classList.contains("hidden")) {
             closeModal("wa-queue-modal");
@@ -11162,6 +12016,7 @@
       } else {
         renderApp();
         initConteoRutas();
+        syncUnitsFromRtdbRest();
 
         // Desvanecer pantalla de carga inicial tras el primer pintado
         const elSplash = document.getElementById("app-splash");

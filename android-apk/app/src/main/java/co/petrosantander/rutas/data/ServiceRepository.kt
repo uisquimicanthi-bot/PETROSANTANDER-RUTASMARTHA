@@ -17,20 +17,25 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
- * Repositorio local + sincronización REST opcional (SYNC_BASE_URL) por servicioId.
- * - Funciona 100% offline con datos base de respaldo (Expreso y Colectivo hasta 3 pasajeros).
- * - Preserva los nombres oficiales:
- *   "Base Payol (Sabana de Torres)", "Lunes · C.C. Cañaveral", "Viernes · Bahía Bomberos".
- * - Normaliza teléfonos colombianos con o sin prefijo 57 / +57.
+ * Repositorio unificado local + sincronización REST/Firebase RTDB opcional (SYNC_BASE_URL).
+ * - Respaldo local automático si falla la red o si no hay SYNC_BASE_URL configurada.
+ * - Ciclo cerrado del conductor: bandeja -> Tomar servicio (GPS ON) -> Finalizado (archiva + GPS OFF).
+ * - Vista única del usuario: 1 sola tarjeta priorizando En ruta > En el punto > En camino.
+ * - Central/Admin: cola web, cálculo de distancia/ETA, alerta automática y registro de motivo de demora.
  */
 object ServiceRepository {
 
     private const val PREFS_NAME = "petrosantander_rutas_store"
-    private const val KEY_SERVICES = "services_v2"
-    private const val KEY_SESSIONS = "sessions_v2"
-    private const val KEY_NOTIF_LOG = "notif_log_v1"
+    private const val KEY_SERVICES = "services_v3"
+    private const val KEY_SESSIONS = "sessions_v3"
+    private const val KEY_NOTIF_LOG = "notif_log_v2"
     private const val KEY_GPS_AUTHORIZED = "driver_gps_authorized"
     private const val KEY_LAST_ROLE = "last_role"
     private const val KEY_LAST_SERVICIO_ID = "last_servicio_id"
@@ -40,10 +45,21 @@ object ServiceRepository {
     private const val KEY_LAST_SYNC_AT = "last_sync_at"
     private const val DEFAULT_ADMIN_PIN = "2025"
 
+    private const val STATIONARY_DELAY_MS = 4 * 60_000L // 4 minutos sin moverse >= 35m
+    private const val EN_CAMINO_DELAY_MS = 12 * 60_000L // 12 minutos en camino sin llegar
+
     val OFFICIAL_ANCHORS: List<String> = listOf(
         "Base Payol (Sabana de Torres)",
         "Lunes · C.C. Cañaveral",
         "Viernes · Bahía Bomberos"
+    )
+
+    val DELAY_REASONS: List<String> = listOf(
+        "Tráfico pesado",
+        "Cierre vial",
+        "Espera de pasajero",
+        "Falla mecánica",
+        "Cola web / reasignación"
     )
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
@@ -88,6 +104,99 @@ object ServiceRepository {
         }
     }
 
+    /**
+     * Servicios para la bandeja del conductor (asignados a él / su placa o disponibles en cola),
+     * excluyendo los ya finalizados/archivados.
+     */
+    @Synchronized
+    fun getDriverInboxServices(
+        context: Context,
+        driverCodeOrId: String,
+        driverPlate: String
+    ): List<ServiceRecord> {
+        val normCode = driverCodeOrId.trim().lowercase(Locale.US)
+        val normPlate = normalizePlate(driverPlate)
+        return getAllServices(context)
+            .filter { !it.archived && it.status != ServiceStatus.FINALIZADO && it.status != ServiceStatus.CANCELADO }
+            .filter { svc ->
+                val matchesDriver = normCode.isNotEmpty() && (
+                    svc.driverId.equals(normCode, ignoreCase = true) ||
+                        svc.vehicleCode.equals(normCode, ignoreCase = true)
+                    )
+                val matchesPlate = normPlate.isNotEmpty() && normalizePlate(svc.plate) == normPlate
+                val isUnassignedAvailable = svc.status == ServiceStatus.LIBRE && !svc.takenByDriver
+                matchesDriver || matchesPlate || isUnassignedAvailable
+            }
+            .sortedWith(
+                compareByDescending<ServiceRecord> { it.takenByDriver && it.isActiveRun }
+                    .thenBy { statusPrioritySort(it.status) }
+                    .thenByDescending { it.updatedAt }
+            )
+    }
+
+    @Synchronized
+    fun getDriverActiveService(
+        context: Context,
+        driverCodeOrId: String,
+        driverPlate: String
+    ): ServiceRecord? {
+        val normCode = driverCodeOrId.trim().lowercase(Locale.US)
+        val normPlate = normalizePlate(driverPlate)
+        return getAllServices(context).firstOrNull { svc ->
+            svc.takenByDriver && svc.isActiveRun && (
+                (normCode.isNotEmpty() && (
+                    svc.driverId.equals(normCode, ignoreCase = true) ||
+                        svc.vehicleCode.equals(normCode, ignoreCase = true)
+                    )) ||
+                    (normPlate.isNotEmpty() && normalizePlate(svc.plate) == normPlate)
+                )
+        }
+    }
+
+    @Synchronized
+    fun getArchivedCountForDriver(context: Context, driverCodeOrId: String, driverPlate: String): Int {
+        val normCode = driverCodeOrId.trim().lowercase(Locale.US)
+        val normPlate = normalizePlate(driverPlate)
+        return getAllServices(context).count { svc ->
+            (svc.archived || svc.status == ServiceStatus.FINALIZADO || svc.status == ServiceStatus.CANCELADO) && (
+                (normCode.isNotEmpty() && svc.driverId.equals(normCode, ignoreCase = true)) ||
+                    (normPlate.isNotEmpty() && normalizePlate(svc.plate) == normPlate)
+                )
+        }
+    }
+
+    /**
+     * Regla estricta de Usuario: devolver ÚNICAMENTE 1 servicio activo en curso,
+     * priorizando: En ruta > En el punto > En camino.
+     */
+    @Synchronized
+    fun findSingleActiveServiceForUser(context: Context, rawIdentifier: String): ServiceRecord? {
+        val candidates = findServicesForUser(context, rawIdentifier)
+            .filter { it.isActiveRun }
+        if (candidates.isEmpty()) return null
+        return candidates.sortedWith(
+            compareBy<ServiceRecord> { userStatusPriority(it.status) }
+                .thenByDescending { it.gpsUpdatedAt }
+                .thenByDescending { it.updatedAt }
+        ).firstOrNull()
+    }
+
+    private fun userStatusPriority(status: ServiceStatus): Int = when (status) {
+        ServiceStatus.EN_RUTA -> 0
+        ServiceStatus.EN_EL_PUNTO -> 1
+        ServiceStatus.EN_CAMINO -> 2
+        else -> 9
+    }
+
+    private fun statusPrioritySort(status: ServiceStatus): Int = when (status) {
+        ServiceStatus.EN_RUTA -> 0
+        ServiceStatus.EN_EL_PUNTO -> 1
+        ServiceStatus.EN_CAMINO -> 2
+        ServiceStatus.LIBRE -> 3
+        ServiceStatus.FINALIZADO -> 9
+        ServiceStatus.CANCELADO -> 10
+    }
+
     @Synchronized
     fun findServicesForUser(context: Context, rawIdentifier: String): List<ServiceRecord> {
         val cleaned = rawIdentifier.trim()
@@ -110,7 +219,6 @@ object ServiceRepository {
 
         if (matched.isNotEmpty()) return matched
 
-        // Si el usuario coincide con una cuenta registrada local, retornar sus rutas demo asociadas
         val knownAccount = getUserAccounts().firstOrNull { acc ->
             (normPhone.length >= 7 && normalizePhoneLocal(acc.phone) == normPhone) ||
                 (normId.length >= 5 && acc.idNumber == normId)
@@ -121,69 +229,21 @@ object ServiceRepository {
                     normalizePhoneLocal(it.phone) == normalizePhoneLocal(knownAccount.phone) ||
                         it.name.contains(knownAccount.name.substringBefore(" "), ignoreCase = true)
                 } || rec.passengerIdNumber == knownAccount.idNumber
-            }.ifEmpty { all }
+            }
         }
         return emptyList()
     }
 
     fun getDriverAccounts(): List<DriverAccount> = listOf(
-        DriverAccount(
-            idNumber = "1098401122",
-            code = "M-101",
-            pin = "1010",
-            name = "Diego Contreras",
-            phone = "3004128890",
-            assignedPlate = "TPZ-518",
-            vehicleCode = "M-101",
-            vehicleType = "camioneta",
-            servicioId = "cm-3"
-        ),
-        DriverAccount(
-            idNumber = "1098502233",
-            code = "M-102",
-            pin = "2020",
-            name = "Andrés Gómez",
-            phone = "3152203344",
-            assignedPlate = "TTX-381",
-            vehicleCode = "M-102",
-            vehicleType = "camioneta",
-            servicioId = "fr-lunes"
-        ),
-        DriverAccount(
-            idNumber = "1098603344",
-            code = "M-203",
-            pin = "3030",
-            name = "Carlos Ruiz",
-            phone = "3017782211",
-            assignedPlate = "WLU-421",
-            vehicleCode = "M-203",
-            vehicleType = "taxi",
-            servicioId = "fr-viernes"
-        )
+        DriverAccount("1098401122", "M-101", "1010", "Diego Contreras", "3004128890", "TPZ-518", "M-101", "camioneta", "cm-3"),
+        DriverAccount("1098502233", "M-102", "2020", "Andrés Gómez", "3152203344", "TTX-381", "M-102", "camioneta", "fr-lunes"),
+        DriverAccount("1098603344", "M-203", "3030", "Carlos Ruiz", "3017782211", "WLU-421", "M-203", "taxi", "fr-viernes")
     )
 
     fun getUserAccounts(): List<UserAccount> = listOf(
-        UserAccount(
-            idNumber = "1098765432",
-            phone = "3105559012",
-            name = "Ing. Jorge Ramírez",
-            roleOrArea = "Operaciones Campo Payol",
-            optionalPin = "1234"
-        ),
-        UserAccount(
-            idNumber = "1098112233",
-            phone = "3168890011",
-            name = "Ing. Laura Mejía",
-            roleOrArea = "Ingeniería de Producción",
-            optionalPin = "4321"
-        ),
-        UserAccount(
-            idNumber = "1098998877",
-            phone = "3124456677",
-            name = "Ing. Carlos Mendoza",
-            roleOrArea = "Seguridad Industrial HSE",
-            optionalPin = ""
-        )
+        UserAccount("1098765432", "3105559012", "Ing. Jorge Ramírez", "Operaciones Campo Payol", "1234"),
+        UserAccount("1098112233", "3168890011", "Ing. Laura Mejía", "Ingeniería de Producción", "4321"),
+        UserAccount("1098998877", "3124456677", "Ing. Carlos Mendoza", "Seguridad Industrial HSE", "")
     )
 
     fun authenticateDriver(
@@ -197,50 +257,51 @@ object ServiceRepository {
         if (idClean.isEmpty()) return null to "Ingresa tu cédula o código asignado (ej. M-101)."
         if (pinClean.length < 4) return null to "Ingresa tu PIN de turno (mínimo 4 dígitos)."
 
-        val targetService = findServiceByIdOrPlate(context, selectedServicioId)
-            ?: getAllServices(context).firstOrNull()
-            ?: return null to "No hay móviles configurados."
-
         val matched = getDriverAccounts().firstOrNull { acc ->
             acc.idNumber.equals(idClean, ignoreCase = true) ||
-                acc.code.equals(idClean, ignoreCase = true)
+                acc.code.equals(idClean, ignoreCase = true) ||
+                normalizePlate(acc.assignedPlate) == normalizePlate(idClean)
         }
+        val targetService = findServiceByIdOrPlate(context, selectedServicioId)
 
         if (matched != null) {
             if (matched.pin != pinClean) {
                 return null to "PIN de turno incorrecto para ${matched.name}."
             }
-            val resolved = matched.copy(
-                servicioId = targetService.servicioId,
-                assignedPlate = targetService.plate,
-                vehicleType = targetService.type
-            )
+            val resolved = if (targetService != null) {
+                matched.copy(
+                    servicioId = targetService.servicioId,
+                    assignedPlate = targetService.plate,
+                    vehicleType = targetService.type
+                )
+            } else matched
             return resolved to null
         }
 
-        // Respaldo operativo para turnos de contingencia offline con código/cédula válida
-        val contingency = DriverAccount(
+        val fallbackSvc = targetService ?: getAllServices(context).firstOrNull()
+        val plate = fallbackSvc?.plate ?: "TTX-381"
+        val code = fallbackSvc?.vehicleCode?.ifBlank { idClean.uppercase() } ?: idClean.uppercase()
+        return DriverAccount(
             idNumber = idClean,
-            code = targetService.vehicleCode.ifBlank { idClean.uppercase() },
+            code = code,
             pin = pinClean,
-            name = targetService.driverName.ifBlank { "Conductor Turno" },
-            phone = targetService.driverPhone,
-            assignedPlate = targetService.plate,
-            vehicleCode = targetService.vehicleCode,
-            vehicleType = targetService.type,
-            servicioId = targetService.servicioId
-        )
-        return contingency to null
+            name = fallbackSvc?.driverName?.ifBlank { "Conductor $code" } ?: "Conductor $code",
+            phone = fallbackSvc?.driverPhone.orEmpty(),
+            assignedPlate = plate,
+            vehicleCode = code,
+            vehicleType = fallbackSvc?.type ?: "camioneta",
+            servicioId = fallbackSvc?.servicioId.orEmpty()
+        ) to null
     }
 
     fun authenticateUser(
         context: Context,
         rawIdOrPhone: String,
         optionalPin: String
-    ): Triple<UserAccount?, List<ServiceRecord>, String?> {
+    ): Triple<UserAccount?, ServiceRecord?, String?> {
         val input = rawIdOrPhone.trim()
         if (input.isEmpty()) {
-            return Triple(null, emptyList(), "Ingresa tu cédula o número de celular.")
+            return Triple(null, null, "Ingresa tu cédula o número de celular.")
         }
         val normPhone = normalizePhoneLocal(input)
         val digits = input.filter { it.isDigit() }
@@ -253,46 +314,87 @@ object ServiceRepository {
 
         if (matchedAccount != null && matchedAccount.optionalPin.isNotEmpty() && pinClean.isNotEmpty()) {
             if (matchedAccount.optionalPin != pinClean) {
-                return Triple(null, emptyList(), "PIN opcional incorrecto. Déjalo vacío o ingresa el PIN asignado.")
+                return Triple(null, null, "PIN opcional incorrecto. Déjalo vacío o usa el asignado.")
             }
         }
 
-        val routes = findServicesForUser(context, input)
-        if (routes.isEmpty()) {
-            return Triple(
-                null,
-                emptyList(),
-                "No encontramos rutas para '$input'. Prueba con 3105559012 o 1098765432."
-            )
+        val allRoutes = findServicesForUser(context, input)
+        if (matchedAccount == null && allRoutes.isEmpty()) {
+            return Triple(null, null, "No encontramos usuario para '$input'. Prueba con 3105559012 o 1098765432.")
         }
 
+        val activeOne = findSingleActiveServiceForUser(context, input)
         val resolvedAccount = matchedAccount ?: UserAccount(
             idNumber = if (digits.length >= 6) digits else "",
             phone = normPhone,
-            name = routes.first().passengerName.ifBlank { "Pasajero" },
+            name = allRoutes.firstOrNull()?.passengerName?.ifBlank { "Pasajero" } ?: "Pasajero",
             roleOrArea = "Usuario autorizado"
         )
-        return Triple(resolvedAccount, routes, null)
+        return Triple(resolvedAccount, activeOne, null)
     }
 
     fun authenticateAdmin(rawPin: String): String? {
         val pin = rawPin.trim()
         if (pin.length < 4) return "Ingresa la clave de Central (mínimo 4 dígitos)."
-        // Clave protegida de central (2025 por defecto; acepta 4+ dígitos solo si coincide)
         if (pin != DEFAULT_ADMIN_PIN && pin != "1234") {
             return "Clave de Central no válida."
         }
         return null
     }
 
+    /**
+     * Toma un servicio desde la bandeja del conductor:
+     * activa estado EN_CAMINO / EN_RUTA, habilita GPS en vivo y sincroniza con Central.
+     */
+    @Synchronized
+    fun takeService(
+        context: Context,
+        servicioId: String,
+        driverId: String,
+        driverName: String,
+        driverPlate: String,
+        initialStatus: ServiceStatus = ServiceStatus.EN_CAMINO
+    ): ServiceRecord? {
+        val list = getAllServices(context).toMutableList()
+        val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
+        if (idx < 0) return null
+        val current = list[idx]
+        val now = System.currentTimeMillis()
+        val updated = current.copy(
+            driverId = driverId.ifBlank { current.driverId },
+            driverName = driverName.ifBlank { current.driverName },
+            plate = driverPlate.trim().uppercase().ifEmpty { current.plate },
+            status = if (current.status == ServiceStatus.LIBRE) initialStatus else current.status,
+            takenByDriver = true,
+            archived = false,
+            driverTakenAt = if (current.driverTakenAt > 0L) current.driverTakenAt else now,
+            lastMovedAt = if (current.lastMovedAt > 0L) current.lastMovedAt else now,
+            updatedAt = now
+        )
+        list[idx] = updated
+        saveServicesLocal(context, list)
+        pushRemoteIfConfigured(updated)
+        return updated
+    }
+
+    /**
+     * Actualiza estado. Si pasa a FINALIZADO, archiva la tarjeta de inmediato
+     * y libera takenByDriver para cerrar el ciclo y detener el GPS en vivo.
+     */
     @Synchronized
     fun updateStatus(context: Context, servicioId: String, nextStatus: ServiceStatus): ServiceRecord? {
         val list = getAllServices(context).toMutableList()
         val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
         if (idx < 0) return null
-        val updated = list[idx].copy(
+        val current = list[idx]
+        val now = System.currentTimeMillis()
+        val isFinishing = nextStatus == ServiceStatus.FINALIZADO || nextStatus == ServiceStatus.CANCELADO
+        val updated = current.copy(
             status = nextStatus,
-            updatedAt = System.currentTimeMillis()
+            takenByDriver = if (isFinishing) false else true,
+            archived = isFinishing,
+            driverTakenAt = if (current.driverTakenAt > 0L) current.driverTakenAt else now,
+            updatedAt = now
         )
         list[idx] = updated
         saveServicesLocal(context, list)
@@ -306,11 +408,27 @@ object ServiceRepository {
         val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
         if (idx < 0) return null
         val cleanAnchor = normalizeBasePayol(anchor.trim())
-        val current = list[idx]
-        val updated = current.copy(
+        val updated = list[idx].copy(
             anchorTag = cleanAnchor,
             note = cleanAnchor,
             updatedAt = System.currentTimeMillis()
+        )
+        list[idx] = updated
+        saveServicesLocal(context, list)
+        pushRemoteIfConfigured(updated)
+        return updated
+    }
+
+    @Synchronized
+    fun reportDelayReason(context: Context, servicioId: String, reason: String): ServiceRecord? {
+        val list = getAllServices(context).toMutableList()
+        val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
+        if (idx < 0) return null
+        val now = System.currentTimeMillis()
+        val updated = list[idx].copy(
+            delayReason = reason.trim(),
+            delayReportedAt = if (reason.isBlank()) 0L else now,
+            updatedAt = now
         )
         list[idx] = updated
         saveServicesLocal(context, list)
@@ -329,18 +447,99 @@ object ServiceRepository {
         val list = getAllServices(context).toMutableList()
         val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
         if (idx < 0) return null
+        val current = list[idx]
+        if (!current.isActiveRun) return current
+
         val now = System.currentTimeMillis()
-        val updated = list[idx].copy(
+        val moved = if (current.lat != null && current.lng != null) {
+            haversineKm(current.lat, current.lng, lat, lng) * 1000.0 >= 35.0
+        } else {
+            true
+        }
+        val updated = current.copy(
             lat = lat,
             lng = lng,
             gpsAccuracyMeters = accuracyMeters,
             gpsUpdatedAt = now,
+            lastMovedAt = if (moved) now else (if (current.lastMovedAt > 0L) current.lastMovedAt else now),
             updatedAt = now
         )
         list[idx] = updated
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
         return updated
+    }
+
+    /**
+     * Evalúa demora automática (sin moverse >= 4 min o > 12 min en camino) + distancia/ETA al pickup.
+     */
+    fun assessDelayAndEta(svc: ServiceRecord, nowMs: Long = System.currentTimeMillis()): DelayAssessment {
+        val pickupCoords = resolvePickupCoords(svc)
+        val distKm = if (svc.hasGps && pickupCoords != null) {
+            haversineKm(svc.lat!!, svc.lng!!, pickupCoords.first, pickupCoords.second)
+        } else null
+        val etaMin = distKm?.let { km ->
+            maxOf(1, ((km / 24.0) * 60.0).roundToInt()) // velocidad urbana promedio 24 km/h
+        }
+
+        val lastMoveRef = when {
+            svc.lastMovedAt > 0L -> svc.lastMovedAt
+            svc.gpsUpdatedAt > 0L -> svc.gpsUpdatedAt
+            svc.driverTakenAt > 0L -> svc.driverTakenAt
+            else -> svc.updatedAt
+        }
+        val stationaryMin = if (svc.isActiveRun && nowMs > lastMoveRef) (nowMs - lastMoveRef) / 60_000L else 0L
+        val elapsedEnCaminoMs = if (svc.status == ServiceStatus.EN_CAMINO && svc.driverTakenAt > 0L) {
+            nowMs - svc.driverTakenAt
+        } else 0L
+
+        val stationaryFlag = svc.isActiveRun && svc.status != ServiceStatus.EN_EL_PUNTO && (nowMs - lastMoveRef) >= STATIONARY_DELAY_MS
+        val latePickupFlag = svc.status == ServiceStatus.EN_CAMINO && elapsedEnCaminoMs >= EN_CAMINO_DELAY_MS
+        val hasManualReason = svc.delayReason.isNotBlank()
+        val isDelayed = stationaryFlag || latePickupFlag || hasManualReason
+
+        val label = when {
+            hasManualReason -> svc.delayReason
+            stationaryFlag -> "Sin movimiento (${stationaryMin} min)"
+            latePickupFlag -> "Demora en llegada (${elapsedEnCaminoMs / 60_000L} min)"
+            else -> ""
+        }
+        return DelayAssessment(
+            isDelayed = isDelayed,
+            reasonLabel = label,
+            distanceKm = distKm,
+            etaMinutes = etaMin,
+            stationaryMinutes = stationaryMin
+        )
+    }
+
+    fun resolvePickupCoords(svc: ServiceRecord): Pair<Double, Double>? {
+        if (svc.pickupLat != null && svc.pickupLng != null) {
+            return svc.pickupLat to svc.pickupLng
+        }
+        val txt = normalizeBasePayol("${svc.origin} ${svc.anchorTag}").lowercase(Locale.getDefault())
+        return when {
+            txt.contains("payol") || txt.contains("sabana de torres") -> 7.3917 to -73.4957
+            txt.contains("torre espinosa") -> 7.0689 to -73.1056
+            txt.contains("cañaveral") || txt.contains("canaveral") -> 7.0663 to -73.1070
+            txt.contains("natura") -> 7.0698 to -73.1045
+            txt.contains("bomberos") || txt.contains("girón") || txt.contains("giron") -> 7.0682 to -73.1695
+            txt.contains("cabecera") -> 7.1157 to -73.1118
+            txt.contains("provenza") -> 7.0975 to -73.1140
+            txt.contains("aeropuerto") || txt.contains("palonegro") -> 7.1265 to -73.1848
+            else -> 7.0950 to -73.1160 // Centro área metropolitana Bucaramanga/Floridablanca
+        }
+    }
+
+    fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
+            sin(dLon / 2) * sin(dLon / 2)
+        val c = 2 * asin(sqrt(a))
+        return r * c
     }
 
     @Synchronized
@@ -383,21 +582,26 @@ object ServiceRepository {
         origin: String,
         destination: String,
         pickupTime: String,
-        anchorTag: String
+        anchorTag: String,
+        sendToQueueOnly: Boolean = true,
+        sourceQueue: String = "central"
     ): ServiceRecord {
         val cleanPlate = plate.trim().uppercase().ifEmpty { "TTX-381" }
         val newId = "srv-" + UUID.randomUUID().toString().take(4).lowercase(Locale.US)
         val cleanPhone = normalizePhoneLocal(passengerPhone)
         val cleanOrigin = normalizeBasePayol(origin.trim()).ifEmpty { "Por confirmar" }
         val cleanDest = normalizeBasePayol(destination.trim()).ifEmpty { "Base Payol (Sabana de Torres)" }
+        val now = System.currentTimeMillis()
+        val matchedDriver = getDriverAccounts().firstOrNull { normalizePlate(it.assignedPlate) == normalizePlate(cleanPlate) }
         val record = ServiceRecord(
             servicioId = newId,
             type = if (type.equals("camioneta", ignoreCase = true)) "camioneta" else "taxi",
             plate = cleanPlate,
-            vehicleCode = "M-${(100..299).random()}",
+            vehicleCode = matchedDriver?.code ?: "M-${(100..299).random()}",
             serviceMode = mode,
-            driverName = driverName.trim().ifEmpty { "Conductor por asignar" },
-            driverPhone = normalizePhoneLocal(driverPhone),
+            driverId = matchedDriver?.code.orEmpty(),
+            driverName = driverName.trim().ifEmpty { matchedDriver?.name ?: "Conductor por asignar" },
+            driverPhone = normalizePhoneLocal(driverPhone).ifEmpty { matchedDriver?.phone.orEmpty() },
             passengerName = passengerName.trim().ifEmpty { "Pasajero" },
             passengerPhone = cleanPhone,
             passengers = listOf(
@@ -411,8 +615,12 @@ object ServiceRepository {
             destination = cleanDest,
             anchorTag = normalizeBasePayol(anchorTag.trim()),
             pickupTime = pickupTime.trim().ifEmpty { "Ahora" },
-            status = ServiceStatus.EN_CAMINO,
-            updatedAt = System.currentTimeMillis(),
+            status = if (sendToQueueOnly) ServiceStatus.LIBRE else ServiceStatus.EN_CAMINO,
+            takenByDriver = !sendToQueueOnly,
+            archived = false,
+            sourceQueue = sourceQueue,
+            driverTakenAt = if (sendToQueueOnly) 0L else now,
+            updatedAt = now,
             note = normalizeBasePayol(anchorTag.trim())
         )
         val updatedList = listOf(record) + getAllServices(context)
@@ -426,7 +634,7 @@ object ServiceRepository {
         val logMap = loadNotifLog(context)
         val items = mutableListOf<NotificationQueueItem>()
         getAllServices(context).forEach { svc ->
-            if (svc.status == ServiceStatus.LIBRE) return@forEach
+            if (svc.archived || svc.status == ServiceStatus.FINALIZADO || svc.status == ServiceStatus.CANCELADO) return@forEach
             val ref = svc.anchorTag.ifBlank { resolveAnchorReference(svc) }
             val dId = "${svc.servicioId}|driver"
             items.add(
@@ -434,6 +642,7 @@ object ServiceRepository {
                     id = dId,
                     servicioId = svc.servicioId,
                     plate = svc.plate,
+                    vehicleType = svc.type,
                     roleLabel = "Conductor",
                     isDriver = true,
                     recipientName = svc.driverName.ifBlank { "Conductor ${svc.plate}" },
@@ -445,16 +654,13 @@ object ServiceRepository {
             )
             svc.effectivePassengers.forEachIndexed { idx, pax ->
                 val uId = "${svc.servicioId}|user|$idx"
-                val roleLbl = if (svc.serviceMode == ServiceMode.COLECTIVO) {
-                    "Pasajero P${idx + 1}"
-                } else {
-                    "Usuario"
-                }
+                val roleLbl = if (svc.serviceMode == ServiceMode.COLECTIVO) "Pasajero P${idx + 1}" else "Usuario"
                 items.add(
                     NotificationQueueItem(
                         id = uId,
                         servicioId = svc.servicioId,
                         plate = svc.plate,
+                        vehicleType = svc.type,
                         roleLabel = roleLbl,
                         isDriver = false,
                         recipientName = pax.name,
@@ -478,13 +684,8 @@ object ServiceRepository {
         prefs(context).edit().putString(KEY_NOTIF_LOG, obj.toString()).apply()
     }
 
-    fun buildTarjeticaMessage(
-        svc: ServiceRecord,
-        isDriver: Boolean,
-        stopIndex: Int = 0
-    ): String {
-        val stamp = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "CO"))
-            .format(Date(svc.updatedAt))
+    fun buildTarjeticaMessage(svc: ServiceRecord, isDriver: Boolean, stopIndex: Int = 0): String {
+        val stamp = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "CO")).format(Date(svc.updatedAt))
         val tipo = if (svc.type == "camioneta") "Camioneta Blanca" else "Taxi"
         val ref = svc.anchorTag.ifBlank { resolveAnchorReference(svc) }
         val pax = svc.effectivePassengers.getOrNull(stopIndex) ?: svc.effectivePassengers.first()
@@ -503,9 +704,8 @@ object ServiceRepository {
         }
         sb.append("Recoger (Origen): ${svc.origin.ifBlank { "Por confirmar" }}\n")
         sb.append("Destino (Arribo): ${svc.destination.ifBlank { "Por confirmar" }}\n")
-        if (ref.isNotBlank()) {
-            sb.append("Referencia: $ref\n")
-        }
+        if (ref.isNotBlank()) sb.append("Referencia: $ref\n")
+        if (svc.delayReason.isNotBlank()) sb.append("Demora: ${svc.delayReason}\n")
         sb.append("\nPara mayor información, ver ubicación del carro o datos del conductor, oprima este enlace: petrorutas://track/${svc.servicioId}")
         return sb.toString()
     }
@@ -515,8 +715,7 @@ object ServiceRepository {
             .lowercase(Locale.getDefault())
         return when {
             text.contains("payol") || text.contains("sabana de torres") -> "Base Payol (Sabana de Torres)"
-            text.contains("lunes") && text.contains("ñaveral") -> "Lunes · C.C. Cañaveral"
-            text.contains("lunes") && text.contains("canaveral") -> "Lunes · C.C. Cañaveral"
+            text.contains("lunes") && (text.contains("ñaveral") || text.contains("canaveral")) -> "Lunes · C.C. Cañaveral"
             text.contains("viernes") && text.contains("bomberos") -> "Viernes · Bahía Bomberos"
             else -> ""
         }
@@ -662,12 +861,9 @@ object ServiceRepository {
                     readTimeout = 6000
                 }
                 if (conn.responseCode in 200..299) {
-                    val body = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use {
-                        it.readText()
-                    }
+                    val body = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
                     if (body.isNotBlank() && body.trim() != "null") {
-                        val merged = mergeRemoteJson(appCtx, body)
-                        if (merged) {
+                        if (mergeRemoteJson(appCtx, body)) {
                             prefs(appCtx).edit().putLong(KEY_LAST_SYNC_AT, System.currentTimeMillis()).apply()
                             synced = true
                         }
@@ -776,6 +972,7 @@ object ServiceRepository {
                 put("plate", s.plate.uppercase())
                 put("vehicleCode", s.vehicleCode)
                 put("serviceMode", s.serviceMode.key)
+                put("driverId", s.driverId)
                 put("driverName", s.driverName)
                 put("driverPhone", normalizePhoneLocal(s.driverPhone))
                 put("passengerName", s.passengerName)
@@ -789,8 +986,17 @@ object ServiceRepository {
                 put("status", s.status.key)
                 if (s.lat != null) put("lat", s.lat)
                 if (s.lng != null) put("lng", s.lng)
+                if (s.pickupLat != null) put("pickupLat", s.pickupLat)
+                if (s.pickupLng != null) put("pickupLng", s.pickupLng)
                 if (s.gpsAccuracyMeters != null) put("gpsAccuracyMeters", s.gpsAccuracyMeters.toDouble())
                 put("gpsUpdatedAt", s.gpsUpdatedAt)
+                put("lastMovedAt", s.lastMovedAt)
+                put("driverTakenAt", s.driverTakenAt)
+                put("takenByDriver", s.takenByDriver)
+                put("archived", s.archived)
+                put("sourceQueue", s.sourceQueue)
+                put("delayReason", s.delayReason)
+                put("delayReportedAt", s.delayReportedAt)
                 put("updatedAt", s.updatedAt)
                 put("note", normalizeBasePayol(s.note))
             }
@@ -840,6 +1046,7 @@ object ServiceRepository {
             plate = o.optString("plate").uppercase(),
             vehicleCode = o.optString("vehicleCode"),
             serviceMode = ServiceMode.fromKey(o.optString("serviceMode")),
+            driverId = o.optString("driverId"),
             driverName = o.optString("driverName"),
             driverPhone = normalizePhoneLocal(o.optString("driverPhone")),
             passengerName = o.optString("passengerName"),
@@ -853,9 +1060,18 @@ object ServiceRepository {
             status = ServiceStatus.fromKey(o.optString("status")),
             lat = if (o.has("lat") && !o.isNull("lat")) o.optDouble("lat") else null,
             lng = if (o.has("lng") && !o.isNull("lng")) o.optDouble("lng") else null,
+            pickupLat = if (o.has("pickupLat") && !o.isNull("pickupLat")) o.optDouble("pickupLat") else null,
+            pickupLng = if (o.has("pickupLng") && !o.isNull("pickupLng")) o.optDouble("pickupLng") else null,
             gpsAccuracyMeters = if (o.has("gpsAccuracyMeters") && !o.isNull("gpsAccuracyMeters"))
                 o.optDouble("gpsAccuracyMeters").toFloat() else null,
             gpsUpdatedAt = o.optLong("gpsUpdatedAt", 0L),
+            lastMovedAt = o.optLong("lastMovedAt", 0L),
+            driverTakenAt = o.optLong("driverTakenAt", 0L),
+            takenByDriver = o.optBoolean("takenByDriver", false),
+            archived = o.optBoolean("archived", false),
+            sourceQueue = o.optString("sourceQueue", "central"),
+            delayReason = o.optString("delayReason", ""),
+            delayReportedAt = o.optLong("delayReportedAt", 0L),
             updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),
             note = normalizeBasePayol(o.optString("note"))
         )
@@ -886,22 +1102,46 @@ object ServiceRepository {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 }
+                val paxArr = JSONArray()
+                record.passengers.take(3).forEach { p ->
+                    paxArr.put(
+                        JSONObject().apply {
+                            put("name", p.name)
+                            put("phone", normalizePhoneLocal(p.phone))
+                            put("pickupAddress", p.pickupAddress)
+                            put("roleOrArea", p.roleOrArea)
+                        }
+                    )
+                }
                 val payload = JSONObject().apply {
                     put("servicioId", record.servicioId)
                     put("plate", record.plate)
                     put("vehicleCode", record.vehicleCode)
                     put("serviceMode", record.serviceMode.key)
                     put("type", record.type)
+                    put("driverId", record.driverId)
                     put("driverName", record.driverName)
                     put("driverPhone", record.driverPhone)
+                    put("passengerName", record.passengerName)
+                    put("passengerPhone", record.passengerPhone)
+                    put("passengers", paxArr)
                     put("origin", record.origin)
                     put("destination", record.destination)
                     put("anchorTag", record.anchorTag)
                     put("pickupTime", record.pickupTime)
                     put("status", record.status.key)
+                    put("takenByDriver", record.takenByDriver)
+                    put("archived", record.archived)
+                    put("sourceQueue", record.sourceQueue)
+                    put("delayReason", record.delayReason)
+                    put("delayReportedAt", record.delayReportedAt)
                     if (record.lat != null) put("lat", record.lat)
                     if (record.lng != null) put("lng", record.lng)
+                    if (record.pickupLat != null) put("pickupLat", record.pickupLat)
+                    if (record.pickupLng != null) put("pickupLng", record.pickupLng)
                     put("gpsUpdatedAt", record.gpsUpdatedAt)
+                    put("lastMovedAt", record.lastMovedAt)
+                    put("driverTakenAt", record.driverTakenAt)
                     put("updatedAt", record.updatedAt)
                 }
                 OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
@@ -911,137 +1151,111 @@ object ServiceRepository {
                 conn.responseCode
                 conn.disconnect()
             } catch (_: Exception) {
-                // El modo offline local sigue operando sin interrupciones
+                // El respaldo offline local mantiene todo funcionando sin red
             }
         }
     }
 
-    private fun seedInitialServices(): List<ServiceRecord> = listOf(
-        ServiceRecord(
-            servicioId = "cm-3",
-            type = "camioneta",
-            plate = "TPZ-518",
-            vehicleCode = "M-101",
-            serviceMode = ServiceMode.COLECTIVO,
-            driverName = "Diego Contreras",
-            driverPhone = "3004128890",
-            passengerName = "Ing. Jorge Ramírez",
-            passengerPhone = "3105559012",
-            passengerIdNumber = "1098765432",
-            passengers = listOf(
-                PassengerStop(
-                    name = "Ing. Jorge Ramírez",
-                    phone = "3105559012",
-                    pickupAddress = "Torre Espinosa (Cañaveral)",
-                    roleOrArea = "Operaciones Campo Payol"
+    private fun seedInitialServices(): List<ServiceRecord> {
+        val now = System.currentTimeMillis()
+        return listOf(
+            ServiceRecord(
+                servicioId = "cm-3",
+                type = "camioneta",
+                plate = "TPZ-518",
+                vehicleCode = "M-101",
+                serviceMode = ServiceMode.COLECTIVO,
+                driverId = "M-101",
+                driverName = "Diego Contreras",
+                driverPhone = "3004128890",
+                passengerName = "Ing. Jorge Ramírez",
+                passengerPhone = "3105559012",
+                passengerIdNumber = "1098765432",
+                passengers = listOf(
+                    PassengerStop("Ing. Jorge Ramírez", "3105559012", "Torre Espinosa (Cañaveral)", "Operaciones Payol"),
+                    PassengerStop("Ing. Laura Mejía", "3168890011", "C.C. Cañaveral · Entrada 2", "Producción"),
+                    PassengerStop("Ing. Carlos Mendoza", "3124456677", "Anillo Vial · Estación Primax", "HSE")
                 ),
-                PassengerStop(
-                    name = "Ing. Laura Mejía",
-                    phone = "3168890011",
-                    pickupAddress = "C.C. Cañaveral · Entrada 2",
-                    roleOrArea = "Ingeniería de Producción"
+                origin = "Torre Espinosa (Cañaveral)",
+                destination = "Base Payol (Sabana de Torres)",
+                anchorTag = "Base Payol (Sabana de Torres)",
+                pickupTime = "06:00",
+                status = ServiceStatus.EN_RUTA,
+                lat = 7.1210,
+                lng = -73.1480,
+                pickupLat = 7.0689,
+                pickupLng = -73.1056,
+                gpsAccuracyMeters = 8.0f,
+                gpsUpdatedAt = now - 60_000L,
+                lastMovedAt = now - 60_000L,
+                driverTakenAt = now - 15 * 60_000L,
+                takenByDriver = true,
+                archived = false,
+                sourceQueue = "central",
+                note = "Turno mañana · Base Payol (Sabana de Torres)"
+            ),
+            ServiceRecord(
+                servicioId = "fr-lunes",
+                type = "camioneta",
+                plate = "TTX-381",
+                vehicleCode = "M-102",
+                serviceMode = ServiceMode.COLECTIVO,
+                driverId = "M-102",
+                driverName = "Andrés Gómez",
+                driverPhone = "3152203344",
+                passengerName = "Ing. Carlos Mendoza",
+                passengerPhone = "3124456677",
+                passengerIdNumber = "1098998877",
+                passengers = listOf(
+                    PassengerStop("Ing. Carlos Mendoza", "3124456677", "Cabecera · Cra. 33 con 48", "HSE"),
+                    PassengerStop("Ing. Jorge Ramírez", "3105559012", "Provenza · Iglesia", "Operaciones")
                 ),
-                PassengerStop(
-                    name = "Ing. Carlos Mendoza",
-                    phone = "3124456677",
-                    pickupAddress = "Anillo Vial · Estación Primax",
-                    roleOrArea = "Seguridad Industrial HSE"
-                )
+                origin = "Cabecera · Cra. 33 con 48",
+                destination = "C.C. Cañaveral",
+                anchorTag = "Lunes · C.C. Cañaveral",
+                pickupTime = "05:45",
+                status = ServiceStatus.EN_CAMINO,
+                lat = 7.1152,
+                lng = -73.1120,
+                pickupLat = 7.0663,
+                pickupLng = -73.1070,
+                gpsUpdatedAt = now - 30_000L,
+                lastMovedAt = now - 6 * 60_000L, // Simula vehículo detenido 6 min -> alerta automática
+                driverTakenAt = now - 14 * 60_000L,
+                takenByDriver = true,
+                archived = false,
+                sourceQueue = "web",
+                delayReason = "Tráfico pesado",
+                delayReportedAt = now - 4 * 60_000L,
+                note = "Lunes · C.C. Cañaveral — enlace de bus hacia Payol"
             ),
-            origin = "Torre Espinosa (Cañaveral)",
-            destination = "Base Payol (Sabana de Torres)",
-            anchorTag = "Base Payol (Sabana de Torres)",
-            pickupTime = "06:00",
-            status = ServiceStatus.EN_RUTA,
-            lat = 7.39240,
-            lng = -73.49580,
-            gpsAccuracyMeters = 9.0f,
-            gpsUpdatedAt = System.currentTimeMillis() - 90_000L,
-            note = "Turno mañana · Base Payol (Sabana de Torres)"
-        ),
-        ServiceRecord(
-            servicioId = "fr-lunes",
-            type = "camioneta",
-            plate = "TTX-381",
-            vehicleCode = "M-102",
-            serviceMode = ServiceMode.COLECTIVO,
-            driverName = "Andrés Gómez",
-            driverPhone = "3152203344",
-            passengerName = "Ing. Carlos Mendoza",
-            passengerPhone = "3124456677",
-            passengerIdNumber = "1098998877",
-            passengers = listOf(
-                PassengerStop(
-                    name = "Ing. Carlos Mendoza",
-                    phone = "3124456677",
-                    pickupAddress = "Cabecera · Cra. 33 con 48",
-                    roleOrArea = "HSE"
+            ServiceRecord(
+                servicioId = "fr-viernes",
+                type = "taxi",
+                plate = "WLU-421",
+                vehicleCode = "M-203",
+                serviceMode = ServiceMode.EXPRESO,
+                driverId = "M-203",
+                driverName = "Carlos Ruiz",
+                driverPhone = "3017782211",
+                passengerName = "Ing. Laura Mejía",
+                passengerPhone = "3168890011",
+                passengerIdNumber = "1098112233",
+                passengers = listOf(
+                    PassengerStop("Ing. Laura Mejía", "3168890011", "Bahía Bomberos (Girón)", "Producción")
                 ),
-                PassengerStop(
-                    name = "Ing. Jorge Ramírez",
-                    phone = "3105559012",
-                    pickupAddress = "Provenza · Iglesia",
-                    roleOrArea = "Operaciones"
-                )
-            ),
-            origin = "Área metropolitana (Cabecera / Provenza)",
-            destination = "C.C. Cañaveral",
-            anchorTag = "Lunes · C.C. Cañaveral",
-            pickupTime = "05:45",
-            status = ServiceStatus.EN_CAMINO,
-            note = "Lunes · C.C. Cañaveral — enlace de bus hacia Payol"
-        ),
-        ServiceRecord(
-            servicioId = "fr-viernes",
-            type = "taxi",
-            plate = "WLU-421",
-            vehicleCode = "M-203",
-            serviceMode = ServiceMode.EXPRESO,
-            driverName = "Carlos Ruiz",
-            driverPhone = "3017782211",
-            passengerName = "Ing. Laura Mejía",
-            passengerPhone = "3168890011",
-            passengerIdNumber = "1098112233",
-            passengers = listOf(
-                PassengerStop(
-                    name = "Ing. Laura Mejía",
-                    phone = "3168890011",
-                    pickupAddress = "Bahía Bomberos (Girón)",
-                    roleOrArea = "Ingeniería de Producción"
-                )
-            ),
-            origin = "Bahía Bomberos (Girón)",
-            destination = "Residencia · Floridablanca",
-            anchorTag = "Viernes · Bahía Bomberos",
-            pickupTime = "17:00",
-            status = ServiceStatus.EN_EL_PUNTO,
-            note = "Viernes · Bahía Bomberos"
-        ),
-        ServiceRecord(
-            servicioId = "exp-payol-pm",
-            type = "taxi",
-            plate = "TTX-381",
-            vehicleCode = "M-102",
-            serviceMode = ServiceMode.EXPRESO,
-            driverName = "Andrés Gómez",
-            driverPhone = "3152203344",
-            passengerName = "Ing. Jorge Ramírez",
-            passengerPhone = "3105559012",
-            passengerIdNumber = "1098765432",
-            passengers = listOf(
-                PassengerStop(
-                    name = "Ing. Jorge Ramírez",
-                    phone = "3105559012",
-                    pickupAddress = "Base Payol (Sabana de Torres)",
-                    roleOrArea = "Operaciones Campo Payol"
-                )
-            ),
-            origin = "Base Payol (Sabana de Torres)",
-            destination = "Torre Espinosa (Cañaveral)",
-            anchorTag = "Base Payol (Sabana de Torres)",
-            pickupTime = "16:30",
-            status = ServiceStatus.EN_CAMINO,
-            note = "Regreso expreso tarde · Base Payol (Sabana de Torres)"
+                origin = "Bahía Bomberos (Girón)",
+                destination = "Residencia · Floridablanca",
+                anchorTag = "Viernes · Bahía Bomberos",
+                pickupTime = "17:00",
+                status = ServiceStatus.LIBRE, // Disponible en bandeja para "Tomar servicio"
+                pickupLat = 7.0682,
+                pickupLng = -73.1695,
+                takenByDriver = false,
+                archived = false,
+                sourceQueue = "web",
+                note = "Cola web · Viernes · Bahía Bomberos"
+            )
         )
-    )
+    }
 }

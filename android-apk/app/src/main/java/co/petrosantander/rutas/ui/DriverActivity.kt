@@ -1,5 +1,6 @@
 package co.petrosantander.rutas.ui
 
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -9,12 +10,13 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.R
+import co.petrosantander.rutas.data.ServiceMode
+import co.petrosantander.rutas.data.ServiceRecord
 import co.petrosantander.rutas.data.ServiceRepository
 import co.petrosantander.rutas.data.ServiceStatus
 import co.petrosantander.rutas.location.TrackingForegroundService
@@ -22,19 +24,24 @@ import co.petrosantander.rutas.ui.UiHelpers.dp
 import java.util.Locale
 
 /**
- * Pantalla 3 (Conductor):
- * - Ruta activa con placa compacta sin ciudad y línea de tiempo Recoger / Destino.
- * - Anclas rápidas oficiales:
- *   "Base Payol (Sabana de Torres)", "Lunes · C.C. Cañaveral", "Viernes · Bahía Bomberos".
- * - Botones táctiles de estado: En camino / En el punto / En ruta / Finalizado.
- * - Toggle de GPS persistente en segundo plano.
+ * Modo CONDUCTOR (Ciclo cerrado):
+ *  - Si NO tiene servicio tomado: muestra únicamente la Bandeja de servicios
+ *    (asignados / disponibles en cola) con botón "Tomar servicio" y GPS APAGADO.
+ *  - Al oprimir "Tomar servicio": abre esa única tarjeta, enciende GPS en vivo,
+ *    muestra las direcciones de 1–3 pasajeros con botón individual "Ir con Maps" + tel:,
+ *    botón "Ruta completa en Maps", reporte de motivo de demora y botones de estado.
+ *  - Al oprimir "Finalizado": archiva la tarjeta de inmediato, detiene el GPS en vivo
+ *    y regresa al conductor a la Bandeja sin tarjeta abierta.
  */
 class DriverActivity : AppCompatActivity() {
 
     private val uiHandler = Handler(Looper.getMainLooper())
-    private var servicioId: String = ""
+    private var driverCode: String = ""
+    private var driverPlate: String = ""
     private var driverNameExtra: String = ""
+    private var activeServicioId: String = ""
     private var gpsStreaming: Boolean = false
+    private lateinit var headerHolder: LinearLayout
     private lateinit var contentContainer: LinearLayout
 
     private val refreshTask = object : Runnable {
@@ -46,8 +53,19 @@ class DriverActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        servicioId = intent?.getStringExtra(EXTRA_SERVICIO_ID).orEmpty().trim()
+        driverCode = intent?.getStringExtra(EXTRA_DRIVER_CODE).orEmpty().trim()
+            .ifBlank { ServiceRepository.getLastDriverId(this) }
+        driverPlate = intent?.getStringExtra(EXTRA_DRIVER_PLATE).orEmpty().trim().uppercase()
         driverNameExtra = intent?.getStringExtra(EXTRA_DRIVER_NAME).orEmpty().trim()
+
+        val passedService = intent?.getStringExtra(EXTRA_SERVICIO_ID).orEmpty().trim()
+        if (driverPlate.isEmpty() && passedService.isNotEmpty()) {
+            val found = ServiceRepository.findServiceByIdOrPlate(this, passedService)
+            if (found != null) {
+                driverPlate = found.plate
+                if (driverCode.isEmpty()) driverCode = found.driverId.ifBlank { found.vehicleCode }
+            }
+        }
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_bg))
@@ -55,25 +73,8 @@ class DriverActivity : AppCompatActivity() {
         }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        val exitBtn = UiHelpers.createHeaderPillButton(this, "Cerrar turno") {
-            stopGps()
-            finish()
-        }
-
-        root.addView(
-            UiHelpers.createCorporateHeader(
-                context = this,
-                kicker = "MODO CONDUCTOR · $servicioId",
-                title = driverNameExtra.ifBlank { "Servicio activo" },
-                subtitle = "GPS persistente y reporte de estados",
-                rightView = exitBtn,
-                showBackArrow = true,
-                onBackClick = {
-                    stopGps()
-                    finish()
-                }
-            )
-        )
+        headerHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(headerHolder)
 
         contentContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -83,8 +84,9 @@ class DriverActivity : AppCompatActivity() {
         scroll.addView(root)
         setContentView(scroll)
 
-        if (ServiceRepository.isDriverGpsAuthorized(this) && servicioId.isNotEmpty()) {
-            startGps()
+        // Sincronizar bandeja con la base de datos si SYNC_BASE_URL está activa
+        ServiceRepository.syncFromRemoteIfConfigured(this) { updated ->
+            if (updated && !isFinishing) renderDriverView()
         }
     }
 
@@ -98,7 +100,8 @@ class DriverActivity : AppCompatActivity() {
         uiHandler.removeCallbacks(refreshTask)
     }
 
-    private fun startGps() {
+    private fun startGpsFor(servicioId: String) {
+        if (servicioId.isBlank()) return
         TrackingForegroundService.start(this, servicioId)
         gpsStreaming = true
     }
@@ -108,80 +111,348 @@ class DriverActivity : AppCompatActivity() {
         gpsStreaming = false
     }
 
+    private fun updateHeader(kicker: String, subtitle: String) {
+        headerHolder.removeAllViews()
+        val exitBtn = UiHelpers.createHeaderPillButton(this, "Salir") {
+            stopGps()
+            finish()
+        }
+        headerHolder.addView(
+            UiHelpers.createCorporateHeader(
+                context = this,
+                kicker = kicker,
+                title = driverNameExtra.ifBlank { "Móvil ${driverPlate.ifBlank { driverCode }}" },
+                subtitle = subtitle,
+                rightView = exitBtn,
+                showBackArrow = true,
+                onBackClick = {
+                    stopGps()
+                    finish()
+                }
+            )
+        )
+    }
+
     private fun renderDriverView() {
         contentContainer.removeAllViews()
-        val rec = ServiceRepository.findServiceByIdOrPlate(this, servicioId) ?: return
+        val activeSvc = ServiceRepository.getDriverActiveService(this, driverCode, driverPlate)
 
-        // Tarjeta de GPS persistente con toggle nativo
-        val gpsCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = UiHelpers.roundedBg(
-                ContextCompat.getColor(this@DriverActivity, if (gpsStreaming) R.color.ps_emerald_soft else R.color.ps_amber_soft),
-                14f, this@DriverActivity,
-                ContextCompat.getColor(this@DriverActivity, if (gpsStreaming) R.color.ps_emerald_border else R.color.ps_amber),
-                1.3f
+        if (activeSvc != null && activeSvc.isActiveRun) {
+            activeServicioId = activeSvc.servicioId
+            if (!gpsStreaming && ServiceRepository.isDriverGpsAuthorized(this)) {
+                startGpsFor(activeSvc.servicioId)
+            }
+            updateHeader(
+                kicker = "SERVICIO ACTIVO · ${activeSvc.servicioId}",
+                subtitle = "GPS en vivo transmitiendo · ${activeSvc.plate}"
             )
-            setPadding(dp(this@DriverActivity, 14), dp(this@DriverActivity, 12), dp(this@DriverActivity, 14), dp(this@DriverActivity, 12))
+            renderActiveServiceCard(activeSvc)
+        } else {
+            // Sin servicio tomado: garantizar GPS detenido y bandeja limpia
+            if (gpsStreaming || activeServicioId.isNotEmpty()) {
+                stopGps()
+                activeServicioId = ""
+            }
+            updateHeader(
+                kicker = "BANDEJA CONDUCTOR · ${driverCode.ifBlank { driverPlate }}",
+                subtitle = "GPS en espera · toma un servicio para transmitir"
+            )
+            renderInbox()
+        }
+    }
+
+    private fun renderInbox() {
+        val inbox = ServiceRepository.getDriverInboxServices(this, driverCode, driverPlate)
+        val archivedCount = ServiceRepository.getArchivedCountForDriver(this, driverCode, driverPlate)
+
+        // Banner estado GPS en reposo
+        val idleCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = UiHelpers.roundedBg(
+                ContextCompat.getColor(this@DriverActivity, R.color.ps_navy_soft), 12f,
+                this@DriverActivity,
+                ContextCompat.getColor(this@DriverActivity, R.color.ps_border), 1f
+            )
+            setPadding(dp(this@DriverActivity, 14), dp(this@DriverActivity, 11), dp(this@DriverActivity, 14), dp(this@DriverActivity, 11))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(this@DriverActivity, 12) }
 
-            val gpsTop = LinearLayout(this@DriverActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(
-                    LinearLayout(this@DriverActivity).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        addView(
-                            TextView(this@DriverActivity).apply {
-                                text = if (gpsStreaming) "GPS PERSISTENTE ACTIVO" else "GPS EN PAUSA"
-                                setTextColor(
-                                    ContextCompat.getColor(
-                                        this@DriverActivity,
-                                        if (gpsStreaming) R.color.ps_emerald_text else R.color.ps_amber_text
+            addView(
+                LinearLayout(this@DriverActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    addView(
+                        TextView(this@DriverActivity).apply {
+                            text = "GPS EN PAUSA · SIN SERVICIO ABIERTO"
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            letterSpacing = 0.05f
+                        }
+                    )
+                    addView(
+                        TextView(this@DriverActivity).apply {
+                            text = "El GPS se activa únicamente cuando oprimas «Tomar servicio»."
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                            setPadding(0, dp(this@DriverActivity, 2), 0, 0)
+                        }
+                    )
+                }
+            )
+            addView(
+                TextView(this@DriverActivity).apply {
+                    text = "Cerrados: $archivedCount"
+                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_text))
+                    background = UiHelpers.roundedBg(
+                        ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_soft), 7f,
+                        this@DriverActivity,
+                        ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_border), 1f
+                    )
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    setPadding(dp(this@DriverActivity, 8), dp(this@DriverActivity, 4), dp(this@DriverActivity, 8), dp(this@DriverActivity, 4))
+                }
+            )
+        }
+        contentContainer.addView(idleCard)
+
+        // Barra de acción Actualizar bandeja
+        contentContainer.addView(
+            UiHelpers.createActionButton(
+                context = this,
+                label = "Actualizar bandeja desde Central",
+                bgColor = Color.WHITE,
+                textColor = ContextCompat.getColor(this, R.color.ps_navy),
+                strokeColor = ContextCompat.getColor(this, R.color.ps_border),
+                minHeightDp = 42
+            ) {
+                ServiceRepository.syncFromRemoteIfConfigured(this) { ok ->
+                    Toast.makeText(
+                        this,
+                        if (ok) "Bandeja sincronizada" else "Mostrando cola local sin conexión",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    renderDriverView()
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(this@DriverActivity, 10) }
+            }
+        )
+
+        contentContainer.addView(
+            UiHelpers.createSectionTitle(this, "Servicios asignados y disponibles (${inbox.size})")
+        )
+
+        if (inbox.isEmpty()) {
+            contentContainer.addView(
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    background = UiHelpers.roundedBg(
+                        Color.WHITE, 14f, this@DriverActivity,
+                        ContextCompat.getColor(this@DriverActivity, R.color.ps_border_light), 1f
+                    )
+                    setPadding(dp(this@DriverActivity, 20), dp(this@DriverActivity, 28), dp(this@DriverActivity, 20), dp(this@DriverActivity, 28))
+                    addView(
+                        TextView(this@DriverActivity).apply {
+                            text = "Sin servicios pendientes por ahora"
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        }
+                    )
+                    addView(
+                        TextView(this@DriverActivity).apply {
+                            text = "Cuando Central o la cola web monten una ruta aparecerá aquí."
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                            setPadding(0, dp(this@DriverActivity, 4), 0, 0)
+                        }
+                    )
+                }
+            )
+            return
+        }
+
+        inbox.forEach { svc ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = UiHelpers.roundedBg(
+                    Color.WHITE, 15f, this@DriverActivity,
+                    ContextCompat.getColor(this@DriverActivity, R.color.ps_border_light), 1.1f
+                )
+                elevation = dp(this@DriverActivity, 2).toFloat()
+                setPadding(dp(this@DriverActivity, 14), dp(this@DriverActivity, 13), dp(this@DriverActivity, 14), dp(this@DriverActivity, 14))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(this@DriverActivity, 10) }
+
+                val head = LinearLayout(this@DriverActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(
+                        LinearLayout(this@DriverActivity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                            addView(
+                                LinearLayout(this@DriverActivity).apply {
+                                    orientation = LinearLayout.HORIZONTAL
+                                    gravity = Gravity.CENTER_VERTICAL
+                                    addView(UiHelpers.createStatusPill(this@DriverActivity, svc.status))
+                                    addView(
+                                        UiHelpers.createModePill(
+                                            this@DriverActivity, svc.serviceMode, svc.effectivePassengers.size
+                                        ).apply {
+                                            layoutParams = LinearLayout.LayoutParams(
+                                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                                LinearLayout.LayoutParams.WRAP_CONTENT
+                                            ).apply { marginStart = dp(this@DriverActivity, 6) }
+                                        }
                                     )
-                                )
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                                letterSpacing = 0.05f
-                            }
-                        )
-                        addView(
-                            TextView(this@DriverActivity).apply {
-                                text = if (rec.hasGps) {
-                                    "Lat ${String.format(Locale.US, "%.5f", rec.lat)} · Lng ${String.format(Locale.US, "%.5f", rec.lng)}"
-                                } else {
-                                    "Esperando señal satelital del dispositivo…"
                                 }
-                                setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                            }
-                        )
+                            )
+                            addView(
+                                TextView(this@DriverActivity).apply {
+                                    val src = if (svc.sourceQueue == "web") "Cola web" else "Central"
+                                    text = "Hora ${svc.pickupTime} · $src · ID ${svc.servicioId}"
+                                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
+                                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                                    setPadding(0, dp(this@DriverActivity, 4), 0, 0)
+                                }
+                            )
+                        }
+                    )
+                    addView(UiHelpers.createCompactPlateBadge(this@DriverActivity, svc.plate, svc.type))
+                }
+                addView(head)
+
+                addView(
+                    UiHelpers.createRouteTimeline(this@DriverActivity, svc.origin, svc.destination).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(this@DriverActivity, 10) }
                     }
                 )
+
+                val paxCount = svc.effectivePassengers.size
                 addView(
-                    Switch(this@DriverActivity).apply {
-                        isChecked = gpsStreaming
-                        setOnCheckedChangeListener { _, checked ->
-                            if (checked) {
-                                startGps()
-                                Toast.makeText(this@DriverActivity, "GPS persistente activado", Toast.LENGTH_SHORT).show()
-                            } else {
-                                stopGps()
-                                Toast.makeText(this@DriverActivity, "GPS en pausa", Toast.LENGTH_SHORT).show()
-                            }
+                    TextView(this@DriverActivity).apply {
+                        val names = svc.effectivePassengers.joinToString(", ") { it.name.trim() }
+                        text = if (svc.serviceMode == ServiceMode.COLECTIVO) {
+                            "Paradas ($paxCount/3): $names"
+                        } else {
+                            "Pasajero: $names"
+                        }
+                        setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        setPadding(0, dp(this@DriverActivity, 8), 0, dp(this@DriverActivity, 10))
+                    }
+                )
+
+                addView(
+                    UiHelpers.createActionButton(
+                        context = this@DriverActivity,
+                        label = "Tomar servicio y activar GPS",
+                        bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_teal),
+                        textColor = Color.WHITE,
+                        minHeightDp = 46
+                    ) {
+                        val taken = ServiceRepository.takeService(
+                            context = this@DriverActivity,
+                            servicioId = svc.servicioId,
+                            driverId = driverCode,
+                            driverName = driverNameExtra,
+                            driverPlate = driverPlate.ifBlank { svc.plate },
+                            initialStatus = ServiceStatus.EN_CAMINO
+                        )
+                        if (taken != null) {
+                            activeServicioId = taken.servicioId
+                            startGpsFor(taken.servicioId)
+                            Toast.makeText(
+                                this@DriverActivity,
+                                "Servicio ${taken.servicioId} tomado · GPS en vivo activo",
+                                Toast.LENGTH_SHORT
+                            ).show()
                             renderDriverView()
                         }
                     }
                 )
             }
-            addView(gpsTop)
+            contentContainer.addView(card)
+        }
+    }
+
+    private fun renderActiveServiceCard(rec: ServiceRecord) {
+        val assessment = ServiceRepository.assessDelayAndEta(rec)
+
+        // Tarjeta GPS en vivo (solo visible mientras hay servicio tomado)
+        val gpsCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiHelpers.roundedBg(
+                ContextCompat.getColor(this@DriverActivity, R.color.ps_emerald_soft), 14f,
+                this@DriverActivity,
+                ContextCompat.getColor(this@DriverActivity, R.color.ps_emerald_border), 1.3f
+            )
+            setPadding(dp(this@DriverActivity, 14), dp(this@DriverActivity, 11), dp(this@DriverActivity, 14), dp(this@DriverActivity, 11))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(this@DriverActivity, 10) }
+
+            addView(
+                TextView(this@DriverActivity).apply {
+                    text = "GPS EN VIVO TRANSMITIENDO · SERVICIO TOMADO"
+                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_emerald_text))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    letterSpacing = 0.05f
+                }
+            )
+            addView(
+                TextView(this@DriverActivity).apply {
+                    text = if (rec.hasGps) {
+                        "Lat ${String.format(Locale.US, "%.5f", rec.lat)} · Lng ${String.format(Locale.US, "%.5f", rec.lng)}"
+                    } else {
+                        "Fijando señal satelital del dispositivo…"
+                    }
+                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    setPadding(0, dp(this@DriverActivity, 2), 0, 0)
+                }
+            )
+            addView(
+                TextView(this@DriverActivity).apply {
+                    text = UiHelpers.formatDistanceEta(assessment.distanceKm, assessment.etaMinutes) +
+                        " · Act. ${UiHelpers.formatTime(rec.gpsUpdatedAt)}"
+                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                }
+            )
         }
         contentContainer.addView(gpsCard)
 
-        // Tarjeta de ruta activa
+        // Alerta de demora si aplica
+        if (assessment.isDelayed) {
+            contentContainer.addView(
+                UiHelpers.createDelayAlertBanner(
+                    context = this,
+                    title = "ALERTA DE DEMORA: ${assessment.reasonLabel.uppercase(Locale.getDefault())}",
+                    detail = "Toca «Reportar demora» si cambió el motivo."
+                ).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(this@DriverActivity, 10) }
+                }
+            )
+        }
+
+        // Tarjeta principal del servicio tomado
         val routeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = UiHelpers.roundedBg(
@@ -217,7 +488,7 @@ class DriverActivity : AppCompatActivity() {
                         )
                         addView(
                             TextView(this@DriverActivity).apply {
-                                text = "Hora ${rec.pickupTime} · Móvil ${rec.vehicleCode.ifBlank { rec.servicioId }}"
+                                text = "Recogida ${rec.pickupTime} · Móvil ${rec.vehicleCode.ifBlank { rec.servicioId }}"
                                 setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
                                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                                 setPadding(0, dp(this@DriverActivity, 4), 0, 0)
@@ -229,93 +500,153 @@ class DriverActivity : AppCompatActivity() {
             }
             addView(headerRow)
 
+            // Cómo llegar: paradas numeradas (1 a 3 en colectivo) con Maps individual + tel:
+            addView(
+                UiHelpers.createSectionTitle(
+                    this@DriverActivity,
+                    "Cómo llegar · Direcciones (${rec.effectivePassengers.size})"
+                )
+            )
+            rec.effectivePassengers.forEachIndexed { idx, pax ->
+                val address = pax.pickupAddress.ifBlank { rec.origin }
+                val pCard = LinearLayout(this@DriverActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = UiHelpers.roundedBg(
+                        ContextCompat.getColor(this@DriverActivity, R.color.ps_surface_alt), 11f,
+                        this@DriverActivity,
+                        ContextCompat.getColor(this@DriverActivity, R.color.ps_border_light), 1f
+                    )
+                    setPadding(dp(this@DriverActivity, 11), dp(this@DriverActivity, 10), dp(this@DriverActivity, 11), dp(this@DriverActivity, 10))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(this@DriverActivity, 8) }
+
+                    addView(
+                        TextView(this@DriverActivity).apply {
+                            text = "Parada ${idx + 1} · ${pax.name}"
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        }
+                    )
+                    addView(
+                        TextView(this@DriverActivity).apply {
+                            text = address
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_text))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                            setPadding(0, dp(this@DriverActivity, 2), 0, dp(this@DriverActivity, 8))
+                        }
+                    )
+                    val pBtns = LinearLayout(this@DriverActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        addView(
+                            UiHelpers.createActionButton(
+                                context = this@DriverActivity,
+                                label = "Ir con Google Maps",
+                                bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
+                                textColor = Color.WHITE,
+                                minHeightDp = 38
+                            ) {
+                                UiHelpers.openMapsNavigation(this@DriverActivity, address)
+                            }.apply {
+                                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                    marginEnd = dp(this@DriverActivity, 8)
+                                }
+                            }
+                        )
+                        addView(UiHelpers.createPhoneLinkChip(this@DriverActivity, pax.phone))
+                    }
+                    addView(pBtns)
+                }
+                addView(pCard)
+            }
+
+            // Botón de ruta completa multi-parada -> Destino
+            addView(
+                UiHelpers.createActionButton(
+                    context = this@DriverActivity,
+                    label = "Abrir ruta completa en Google Maps",
+                    bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_soft),
+                    textColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_text),
+                    strokeColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_border),
+                    minHeightDp = 42
+                ) {
+                    val stops = rec.effectivePassengers.map { it.pickupAddress.ifBlank { rec.origin } }
+                    UiHelpers.openMapsFullRoute(
+                        context = this@DriverActivity,
+                        origin = stops.firstOrNull().orEmpty().ifBlank { rec.origin },
+                        waypoints = stops,
+                        destination = rec.destination
+                    )
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(this@DriverActivity, 6) }
+                }
+            )
+
             addView(
                 UiHelpers.createRouteTimeline(this@DriverActivity, rec.origin, rec.destination).apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(this@DriverActivity, 12) }
+                    ).apply { topMargin = dp(this@DriverActivity, 6) }
                 }
             )
 
-            // Anclas rápidas requeridas
-            addView(UiHelpers.createSectionTitle(this@DriverActivity, "Anclas rápidas de operación"))
+            // Anclas rápidas oficiales
+            addView(UiHelpers.createSectionTitle(this@DriverActivity, "Referencia rápida"))
+            val anchorsRow = LinearLayout(this@DriverActivity).apply { orientation = LinearLayout.VERTICAL }
             ServiceRepository.OFFICIAL_ANCHORS.forEach { anchor ->
                 val selected = rec.anchorTag.equals(anchor, ignoreCase = true)
-                addView(
+                anchorsRow.addView(
                     UiHelpers.createActionButton(
                         context = this@DriverActivity,
                         label = if (selected) "✓ $anchor" else anchor,
-                        bgColor = if (selected) ContextCompat.getColor(this@DriverActivity, R.color.ps_teal) else ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_soft),
+                        bgColor = if (selected) ContextCompat.getColor(this@DriverActivity, R.color.ps_teal) else Color.WHITE,
                         textColor = if (selected) Color.WHITE else ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_text),
-                        strokeColor = if (selected) ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_dark) else ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_border),
-                        minHeightDp = 40
+                        strokeColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_border),
+                        minHeightDp = 38
                     ) {
-                        ServiceRepository.updateServiceAnchor(this@DriverActivity, servicioId, anchor)
-                        Toast.makeText(this@DriverActivity, "Ancla fijada: $anchor", Toast.LENGTH_SHORT).show()
+                        ServiceRepository.updateServiceAnchor(this@DriverActivity, rec.servicioId, anchor)
+                        Toast.makeText(this@DriverActivity, "Referencia: $anchor", Toast.LENGTH_SHORT).show()
                         renderDriverView()
                     }.apply {
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = dp(this@DriverActivity, 6) }
+                        ).apply { bottomMargin = dp(this@DriverActivity, 5) }
                     }
                 )
             }
+            addView(anchorsRow)
 
-            // Pasajeros con enlace directo tel:
-            addView(UiHelpers.createSectionTitle(this@DriverActivity, "Pasajeros (${rec.effectivePassengers.size})"))
-            rec.effectivePassengers.forEachIndexed { idx, pax ->
-                val pRow = LinearLayout(this@DriverActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    background = UiHelpers.roundedBg(
-                        ContextCompat.getColor(this@DriverActivity, R.color.ps_surface_alt), 10f,
-                        this@DriverActivity,
-                        ContextCompat.getColor(this@DriverActivity, R.color.ps_border_light), 1f
-                    )
-                    setPadding(dp(this@DriverActivity, 10), dp(this@DriverActivity, 8), dp(this@DriverActivity, 10), dp(this@DriverActivity, 8))
+            // Reportar motivo de demora
+            addView(
+                UiHelpers.createActionButton(
+                    context = this@DriverActivity,
+                    label = if (rec.delayReason.isNotBlank()) "Demora: ${rec.delayReason} (cambiar)" else "Reportar motivo de demora",
+                    bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_danger_soft),
+                    textColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_danger),
+                    strokeColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_danger_border),
+                    minHeightDp = 40
+                ) {
+                    showDelayReasonDialog(rec)
+                }.apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = dp(this@DriverActivity, 6) }
-                    addView(
-                        LinearLayout(this@DriverActivity).apply {
-                            orientation = LinearLayout.VERTICAL
-                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                            addView(
-                                TextView(this@DriverActivity).apply {
-                                    text = "${idx + 1}. ${pax.name}"
-                                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
-                                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                                }
-                            )
-                            addView(
-                                TextView(this@DriverActivity).apply {
-                                    text = pax.pickupAddress.ifBlank { rec.origin }
-                                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
-                                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                                }
-                            )
-                        }
-                    )
-                    addView(UiHelpers.createPhoneLinkChip(this@DriverActivity, pax.phone))
+                    ).apply { topMargin = dp(this@DriverActivity, 6) }
                 }
-                addView(pRow)
-            }
+            )
 
-            // Botones de estado de ruta en cuadrícula 2x2
-            addView(UiHelpers.createSectionTitle(this@DriverActivity, "Actualizar estado de ruta"))
-            val stateGrid = LinearLayout(this@DriverActivity).apply {
-                orientation = LinearLayout.VERTICAL
-            }
+            // Estados del servicio (Finalizado cierra/archiva, apaga GPS y vuelve a bandeja)
+            addView(UiHelpers.createSectionTitle(this@DriverActivity, "Actualizar estado del servicio"))
             val row1 = LinearLayout(this@DriverActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(this@DriverActivity, 8) }
             }
-            val row2 = LinearLayout(this@DriverActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
+            val row2 = LinearLayout(this@DriverActivity).apply { orientation = LinearLayout.HORIZONTAL }
 
             fun makeStateBtn(status: ServiceStatus, bgRes: Int, txtRes: Int, addEndMargin: Boolean): TextView {
                 val active = rec.status == status
@@ -327,13 +658,22 @@ class DriverActivity : AppCompatActivity() {
                     strokeColor = if (active) ContextCompat.getColor(this@DriverActivity, R.color.ps_teal) else null,
                     minHeightDp = 48
                 ) {
-                    ServiceRepository.updateStatus(this@DriverActivity, servicioId, status)
                     if (status == ServiceStatus.FINALIZADO) {
+                        ServiceRepository.updateStatus(this@DriverActivity, rec.servicioId, ServiceStatus.FINALIZADO)
                         stopGps()
-                    } else if (!gpsStreaming && ServiceRepository.isDriverGpsAuthorized(this@DriverActivity)) {
-                        startGps()
+                        activeServicioId = ""
+                        Toast.makeText(
+                            this@DriverActivity,
+                            "Servicio archivado · GPS detenido",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        ServiceRepository.updateStatus(this@DriverActivity, rec.servicioId, status)
+                        if (!gpsStreaming && ServiceRepository.isDriverGpsAuthorized(this@DriverActivity)) {
+                            startGpsFor(rec.servicioId)
+                        }
+                        Toast.makeText(this@DriverActivity, "Estado: ${status.label}", Toast.LENGTH_SHORT).show()
                     }
-                    Toast.makeText(this@DriverActivity, "Estado: ${status.label}", Toast.LENGTH_SHORT).show()
                     renderDriverView()
                 }.apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -347,32 +687,34 @@ class DriverActivity : AppCompatActivity() {
             row2.addView(makeStateBtn(ServiceStatus.EN_RUTA, R.color.ps_amber, R.color.ps_navy, true))
             row2.addView(makeStateBtn(ServiceStatus.FINALIZADO, R.color.ps_navy, android.R.color.white, false))
 
-            stateGrid.addView(row1)
-            stateGrid.addView(row2)
-            addView(stateGrid)
-
-            addView(
-                UiHelpers.createActionButton(
-                    context = this@DriverActivity,
-                    label = "Abrir ruta en Google Maps",
-                    bgColor = Color.WHITE,
-                    textColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
-                    strokeColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_border),
-                    minHeightDp = 42
-                ) {
-                    UiHelpers.openMapsQuery(this@DriverActivity, rec.destination.ifBlank { rec.origin })
-                }.apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(this@DriverActivity, 10) }
-                }
-            )
+            addView(row1)
+            addView(row2)
         }
         contentContainer.addView(routeCard)
+    }
+
+    private fun showDelayReasonDialog(rec: ServiceRecord) {
+        val options = (ServiceRepository.DELAY_REASONS + "Quitar alerta / sin demora").toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Motivo de demora · ${rec.plate}")
+            .setItems(options) { _, which ->
+                val chosen = if (which == options.lastIndex) "" else options[which]
+                ServiceRepository.reportDelayReason(this, rec.servicioId, chosen)
+                Toast.makeText(
+                    this,
+                    if (chosen.isBlank()) "Alerta despejada" else "Demora reportada: $chosen",
+                    Toast.LENGTH_SHORT
+                ).show()
+                renderDriverView()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     companion object {
         const val EXTRA_SERVICIO_ID = "extra_servicio_id"
         const val EXTRA_DRIVER_NAME = "extra_driver_name"
+        const val EXTRA_DRIVER_CODE = "extra_driver_code"
+        const val EXTRA_DRIVER_PLATE = "extra_driver_plate"
     }
 }

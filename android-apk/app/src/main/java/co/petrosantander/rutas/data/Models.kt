@@ -12,11 +12,12 @@ enum class UserRole(val key: String, val label: String) {
 }
 
 enum class ServiceStatus(val key: String, val label: String) {
-    LIBRE("libre", "Libre"),
+    LIBRE("libre", "Disponible"),
     EN_CAMINO("en_camino", "En camino"),
     EN_EL_PUNTO("en_el_punto", "En el punto"),
     EN_RUTA("en_ruta", "En ruta"),
-    FINALIZADO("finalizado", "Finalizado");
+    FINALIZADO("finalizado", "Finalizado"),
+    CANCELADO("cancelado", "Cancelado");
 
     companion object {
         fun fromKey(raw: String?): ServiceStatus =
@@ -47,6 +48,7 @@ data class ServiceRecord(
     val plate: String,
     val vehicleCode: String = "",
     val serviceMode: ServiceMode = ServiceMode.EXPRESO,
+    val driverId: String = "",
     val driverName: String,
     val driverPhone: String,
     val passengerName: String,
@@ -60,13 +62,32 @@ data class ServiceRecord(
     val status: ServiceStatus,
     val lat: Double? = null,
     val lng: Double? = null,
+    val pickupLat: Double? = null,
+    val pickupLng: Double? = null,
     val gpsAccuracyMeters: Float? = null,
     val gpsUpdatedAt: Long = 0L,
+    val lastMovedAt: Long = 0L,
+    val driverTakenAt: Long = 0L,
+    val takenByDriver: Boolean = false,
+    val archived: Boolean = false,
+    val sourceQueue: String = "central", // "central" | "web"
+    val delayReason: String = "",
+    val delayReportedAt: Long = 0L,
     val updatedAt: Long = System.currentTimeMillis(),
     val note: String = ""
 ) {
     val hasGps: Boolean
         get() = lat != null && lng != null
+
+    val hasPickupCoords: Boolean
+        get() = pickupLat != null && pickupLng != null
+
+    val isActiveRun: Boolean
+        get() = !archived && (
+            status == ServiceStatus.EN_CAMINO ||
+                status == ServiceStatus.EN_EL_PUNTO ||
+                status == ServiceStatus.EN_RUTA
+            )
 
     val effectivePassengers: List<PassengerStop>
         get() = if (passengers.isNotEmpty()) {
@@ -81,6 +102,14 @@ data class ServiceRecord(
             )
         }
 }
+
+data class DelayAssessment(
+    val isDelayed: Boolean,
+    val reasonLabel: String,
+    val distanceKm: Double?,
+    val etaMinutes: Int?,
+    val stationaryMinutes: Long
+)
 
 data class DriverAccount(
     val idNumber: String,
@@ -117,6 +146,7 @@ data class NotificationQueueItem(
     val id: String,
     val servicioId: String,
     val plate: String,
+    val vehicleType: String,
     val roleLabel: String,
     val isDriver: Boolean,
     val recipientName: String,

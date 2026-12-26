@@ -43,6 +43,7 @@ class RoleLoginActivity : AppCompatActivity() {
     private var pendingDriverServicioId: String = ""
     private var pendingDriverName: String = ""
     private var pendingDriverId: String = ""
+    private var pendingDriverPlate: String = ""
 
     private lateinit var rootContainer: LinearLayout
     private var errorText: TextView? = null
@@ -57,11 +58,11 @@ class RoleLoginActivity : AppCompatActivity() {
         } else {
             Toast.makeText(
                 this,
-                "Permite la ubicación para transmitir el GPS del móvil en ruta.",
+                "Permite la ubicación para transmitir el GPS cuando tomes un servicio.",
                 Toast.LENGTH_LONG
             ).show()
         }
-        launchDriver(pendingDriverServicioId, pendingDriverName, pendingDriverId)
+        launchDriver(pendingDriverServicioId, pendingDriverName, pendingDriverId, pendingDriverPlate)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +93,7 @@ class RoleLoginActivity : AppCompatActivity() {
         scroll.addView(rootContainer)
         setContentView(scroll)
 
-        selectedDriverServicioId = ServiceRepository.getAllServices(this).firstOrNull()?.servicioId.orEmpty()
+        selectedDriverServicioId = ""
         renderScreen()
     }
 
@@ -519,8 +520,9 @@ class RoleLoginActivity : AppCompatActivity() {
                 pendingDriverServicioId = account.servicioId
                 pendingDriverName = account.name
                 pendingDriverId = account.code.ifBlank { account.idNumber }
+                pendingDriverPlate = account.assignedPlate
                 if (ServiceRepository.isDriverGpsAuthorized(this) && hasLocationPermission()) {
-                    launchDriver(pendingDriverServicioId, pendingDriverName, pendingDriverId)
+                    launchDriver(pendingDriverServicioId, pendingDriverName, pendingDriverId, pendingDriverPlate)
                 } else {
                     val perms = mutableListOf(
                         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -597,23 +599,24 @@ class RoleLoginActivity : AppCompatActivity() {
                 textColor = Color.WHITE,
                 minHeightDp = 48
             ) {
-                val (account, routes, err) = ServiceRepository.authenticateUser(
+                val (account, activeOne, err) = ServiceRepository.authenticateUser(
                     this,
                     idOrPhoneInput.text.toString(),
                     optionalPinInput.text.toString()
                 )
-                if (account == null || routes.isEmpty()) {
-                    showError(err ?: "No se encontraron rutas asignadas.")
+                if (account == null) {
+                    showError(err ?: "No se pudo validar tu perfil.")
                     return@createActionButton
                 }
                 val identifier = idOrPhoneInput.text.toString().trim()
                 ServiceRepository.saveLastLogin(
                     context = this,
                     role = UserRole.USUARIO,
-                    servicioId = routes.first().servicioId,
+                    servicioId = activeOne?.servicioId.orEmpty().ifBlank { "SIN-ACTIVO" },
                     actorName = account.name,
                     identifier = identifier
                 )
+                ServiceRepository.syncFromRemoteIfConfigured(this)
                 startActivity(
                     Intent(this, UserRoutesActivity::class.java)
                         .putExtra(UserRoutesActivity.EXTRA_USER_QUERY, identifier)
@@ -741,12 +744,15 @@ class RoleLoginActivity : AppCompatActivity() {
         return fine || coarse
     }
 
-    private fun launchDriver(servicioId: String, driverName: String, driverId: String) {
-        ServiceRepository.saveLastLogin(this, UserRole.CONDUCTOR, servicioId, driverName, driverId)
+    private fun launchDriver(servicioId: String, driverName: String, driverId: String, driverPlate: String) {
+        ServiceRepository.saveLastLogin(this, UserRole.CONDUCTOR, servicioId.ifBlank { "BANDEJA" }, driverName, driverId)
+        ServiceRepository.syncFromRemoteIfConfigured(this)
         startActivity(
             Intent(this, DriverActivity::class.java)
                 .putExtra(DriverActivity.EXTRA_SERVICIO_ID, servicioId)
                 .putExtra(DriverActivity.EXTRA_DRIVER_NAME, driverName)
+                .putExtra(DriverActivity.EXTRA_DRIVER_CODE, driverId)
+                .putExtra(DriverActivity.EXTRA_DRIVER_PLATE, driverPlate)
         )
     }
 

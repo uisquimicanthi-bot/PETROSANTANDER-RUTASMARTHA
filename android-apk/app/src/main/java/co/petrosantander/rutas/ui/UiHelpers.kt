@@ -188,6 +188,7 @@ object UiHelpers {
             ServiceStatus.EN_RUTA -> Triple(R.color.ps_amber_soft, R.color.ps_amber, R.color.ps_amber_text)
             ServiceStatus.LIBRE -> Triple(R.color.ps_teal_soft, R.color.ps_teal_border, R.color.ps_teal_text)
             ServiceStatus.FINALIZADO -> Triple(R.color.ps_border_light, R.color.ps_border, R.color.ps_navy)
+            ServiceStatus.CANCELADO -> Triple(R.color.ps_danger_soft, R.color.ps_danger_border, R.color.ps_danger)
         }
         return TextView(context).apply {
             text = status.label
@@ -612,6 +613,52 @@ object UiHelpers {
         }
     }
 
+    fun createDelayAlertBanner(
+        context: Context,
+        title: String,
+        detail: String,
+        onClick: (() -> Unit)? = null
+    ): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = roundedBg(
+            ContextCompat.getColor(context, R.color.ps_danger_soft), 10f, context,
+            ContextCompat.getColor(context, R.color.ps_danger_border), 1.2f
+        )
+        setPadding(dp(context, 11), dp(context, 8), dp(context, 11), dp(context, 8))
+        addView(
+            TextView(context).apply {
+                text = title
+                setTextColor(ContextCompat.getColor(context, R.color.ps_danger))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                letterSpacing = 0.04f
+            }
+        )
+        if (detail.isNotBlank()) {
+            addView(
+                TextView(context).apply {
+                    text = detail
+                    setTextColor(ContextCompat.getColor(context, R.color.ps_navy))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    setPadding(0, dp(context, 2), 0, 0)
+                }
+            )
+        }
+        if (onClick != null) {
+            setOnClickListener { onClick() }
+        }
+    }
+
+    fun formatDistanceEta(distanceKm: Double?, etaMinutes: Int?): String {
+        if (distanceKm == null || etaMinutes == null) return "Sin distancia calculada"
+        val distText = if (distanceKm < 1.0) {
+            "${(distanceKm * 1000.0).toInt()} m"
+        } else {
+            String.format(Locale.US, "%.1f km", distanceKm)
+        }
+        return "$distText · ETA ~${etaMinutes} min"
+    }
+
     fun openMapsCoords(context: Context, lat: Double, lng: Double) {
         val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng")
         runCatching {
@@ -624,6 +671,61 @@ object UiHelpers {
         val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$encoded")
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }
+    }
+
+    fun openMapsNavigation(context: Context, address: String) {
+        val clean = address.trim()
+        if (clean.isEmpty()) {
+            Toast.makeText(context, "Dirección no disponible", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val query = "$clean, Santander, Colombia"
+        val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${Uri.encode(query)}&mode=d")).apply {
+            setPackage("com.google.android.apps.maps")
+        }
+        val opened = runCatching {
+            context.startActivity(navIntent)
+            true
+        }.getOrDefault(false)
+        if (!opened) {
+            val fallback = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(query)}&travelmode=driving")
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, fallback))
+            }.onFailure {
+                Toast.makeText(context, "No se pudo abrir Google Maps", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun openMapsFullRoute(
+        context: Context,
+        origin: String,
+        waypoints: List<String>,
+        destination: String
+    ) {
+        val stops = waypoints.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val destClean = destination.trim().ifEmpty { stops.lastOrNull().orEmpty() }
+        if (destClean.isEmpty()) {
+            Toast.makeText(context, "No hay puntos para trazar la ruta", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val originParam = origin.trim().takeIf { it.isNotEmpty() }
+            ?.let { "&origin=${Uri.encode("$it, Santander, Colombia")}" }
+            .orEmpty()
+        val midStops = stops.filterNot {
+            it.equals(origin.trim(), ignoreCase = true) || it.equals(destClean, ignoreCase = true)
+        }
+        val waypointsParam = if (midStops.isNotEmpty()) {
+            "&waypoints=${Uri.encode(midStops.joinToString("|") { "$it, Santander, Colombia" })}"
+        } else ""
+        val url = "https://www.google.com/maps/dir/?api=1$originParam" +
+            "&destination=${Uri.encode("$destClean, Santander, Colombia")}" +
+            "$waypointsParam&travelmode=driving"
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            Toast.makeText(context, "No se pudo abrir la ruta completa en Maps", Toast.LENGTH_SHORT).show()
         }
     }
 

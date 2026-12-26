@@ -14,7 +14,8 @@ import co.petrosantander.rutas.data.ServiceRepository
 
 /**
  * Servicio en primer plano para transmisión GPS persistente del conductor.
- * Mantiene activo el envío de lat/lng mientras el conductor navega o cambia de app.
+ * Solo publica Lat/Lng, estado y timestamp mientras el servicio esté tomado/activo.
+ * Al marcar "Finalizado", se detiene de inmediato.
  */
 class TrackingForegroundService : Service() {
 
@@ -36,15 +37,28 @@ class TrackingForegroundService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        activeServicioId = servicioId
+
+        val svc = ServiceRepository.findServiceByIdOrPlate(applicationContext, servicioId)
+        if (svc == null || !svc.isActiveRun) {
+            stopTracking()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        activeServicioId = svc.servicioId
 
         ensureChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(servicioId))
+        startForeground(NOTIFICATION_ID, buildNotification(activeServicioId))
 
         if (gpsTracker == null) {
             gpsTracker = GpsTracker(applicationContext) { lat, lng, acc ->
                 if (activeServicioId.isNotEmpty()) {
-                    ServiceRepository.updateLocation(applicationContext, activeServicioId, lat, lng, acc)
+                    val current = ServiceRepository.findServiceByIdOrPlate(applicationContext, activeServicioId)
+                    if (current == null || !current.isActiveRun) {
+                        stopTracking()
+                        stopSelf()
+                    } else {
+                        ServiceRepository.updateLocation(applicationContext, activeServicioId, lat, lng, acc)
+                    }
                 }
             }
         }
@@ -70,8 +84,7 @@ class TrackingForegroundService : Service() {
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val existing = mgr.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
+            if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
                     getString(R.string.tracking_channel_name),
@@ -86,7 +99,7 @@ class TrackingForegroundService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle(getString(R.string.tracking_notif_title))
-            .setContentText("Servicio $servicioId · transmitiendo GPS")
+            .setContentText("Servicio $servicioId · enviando ubicación en vivo")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
@@ -115,7 +128,7 @@ class TrackingForegroundService : Service() {
             val intent = Intent(context, TrackingForegroundService::class.java).apply {
                 action = ACTION_STOP
             }
-            context.startService(intent)
+            runCatching { context.startService(intent) }
         }
     }
 }

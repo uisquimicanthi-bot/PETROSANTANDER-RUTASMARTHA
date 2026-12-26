@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -17,6 +18,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.R
+import co.petrosantander.rutas.data.ActiveSession
 import co.petrosantander.rutas.data.NotificationQueueItem
 import co.petrosantander.rutas.data.ServiceMode
 import co.petrosantander.rutas.data.ServiceRecord
@@ -27,14 +29,17 @@ import java.util.Locale
 
 /**
  * Pantalla 4 (Administrador · Central / Despacho):
- * - Navegación por pestañas: Resumen, Avisos WA (cola manual sin envío masivo automático), Sesiones.
- * - Despliegue rápido de nuevas rutas y reasignación de placa / conductor / origen / destino.
- * - Tarjeta para copiar / compartir el enlace oficial del APK Release v1.0.0.
+ *  - Pestaña "En vivo": mapa táctico LiveFleetMapView + lista en vivo con placa sin ciudad,
+ *    último Lat/Lng, hora, distancia/ETA, alerta automática de demora y registro de motivo.
+ *  - Pestaña "Cola / Crear": ingreso de nuevos servicios (Expreso/Colectivo), atención de
+ *    cola web (sourceQueue == "web") y enlace oficial Release v1.0.0.
+ *  - Pestaña "Avisos WA": cola manual con tarjetica y enlace (sin envío masivo automático).
+ *  - Pestaña "Sesiones": revocación y reinicio de permiso GPS.
  */
 class AdminDashboardActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private var activeTab: String = "resumen" // "resumen" | "avisos" | "sesiones"
+    private var activeTab: String = "vivo" // "vivo" | "cola" | "avisos" | "sesiones"
     private lateinit var contentContainer: LinearLayout
 
     private val pollTask = object : Runnable {
@@ -58,9 +63,9 @@ class AdminDashboardActivity : AppCompatActivity() {
         root.addView(
             UiHelpers.createCorporateHeader(
                 context = this,
-                kicker = "CENTRAL / DESPACHO · PROTEGIDO",
+                kicker = "CENTRAL / DESPACHO · EN VIVO",
                 title = "Panel Administrador",
-                subtitle = "Control operativo · ${getString(R.string.app_version_label)}",
+                subtitle = "Control flota, demoras y cola · ${getString(R.string.app_version_label)}",
                 rightView = exitBtn,
                 showBackArrow = true,
                 onBackClick = { finish() }
@@ -93,11 +98,16 @@ class AdminDashboardActivity : AppCompatActivity() {
     private fun renderDashboard() {
         contentContainer.removeAllViews()
         val services = ServiceRepository.getAllServices(this)
+        val openServices = services.filter {
+            !it.archived && it.status != ServiceStatus.FINALIZADO && it.status != ServiceStatus.CANCELADO
+        }
+        val activeRuns = openServices.filter { it.isActiveRun }
+        val delayedCount = activeRuns.count { ServiceRepository.assessDelayAndEta(it).isDelayed }
         val queue = ServiceRepository.getNotificationQueue(this)
         val sessions = ServiceRepository.getSessions(this)
-
-        // Barra de pestañas multipantalla dentro de Central
         val pendingNotifs = queue.count { !it.isNotified }
+
+        // Barra de 4 pestañas
         val tabsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -105,25 +115,41 @@ class AdminDashboardActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(this@AdminDashboardActivity, 12) }
         }
         listOf(
-            "resumen" to "Resumen (${services.size})",
-            "avisos" to "Avisos WA ($pendingNotifs)",
+            "vivo" to "En vivo (${activeRuns.size})",
+            "cola" to "Cola (${openServices.count { it.status == ServiceStatus.LIBRE }})",
+            "avisos" to "WA ($pendingNotifs)",
             "sesiones" to "Sesiones (${sessions.count { it.active }})"
         ).forEachIndexed { idx, (key, label) ->
             val selected = activeTab == key
+            val hasDelayBadge = key == "vivo" && delayedCount > 0 && !selected
             tabsRow.addView(
                 UiHelpers.createActionButton(
                     context = this,
                     label = label,
-                    bgColor = if (selected) ContextCompat.getColor(this, R.color.ps_navy) else Color.WHITE,
-                    textColor = if (selected) Color.WHITE else ContextCompat.getColor(this, R.color.ps_navy),
-                    strokeColor = if (selected) ContextCompat.getColor(this, R.color.ps_amber) else ContextCompat.getColor(this, R.color.ps_border),
-                    minHeightDp = 40
+                    bgColor = when {
+                        selected -> ContextCompat.getColor(this, R.color.ps_navy)
+                        hasDelayBadge -> ContextCompat.getColor(this, R.color.ps_danger_soft)
+                        else -> Color.WHITE
+                    },
+                    textColor = when {
+                        selected -> Color.WHITE
+                        hasDelayBadge -> ContextCompat.getColor(this, R.color.ps_danger)
+                        else -> ContextCompat.getColor(this, R.color.ps_navy)
+                    },
+                    strokeColor = when {
+                        selected -> ContextCompat.getColor(this, R.color.ps_amber)
+                        hasDelayBadge -> ContextCompat.getColor(this, R.color.ps_danger)
+                        else -> ContextCompat.getColor(this, R.color.ps_border)
+                    },
+                    minHeightDp = 38
                 ) {
                     activeTab = key
                     renderDashboard()
                 }.apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setPadding(dp(this@AdminDashboardActivity, 4), dp(this@AdminDashboardActivity, 8), dp(this@AdminDashboardActivity, 4), dp(this@AdminDashboardActivity, 8))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (idx < 2) marginEnd = dp(this@AdminDashboardActivity, 6)
+                        if (idx < 3) marginEnd = dp(this@AdminDashboardActivity, 5)
                     }
                 }
             )
@@ -131,36 +157,32 @@ class AdminDashboardActivity : AppCompatActivity() {
         contentContainer.addView(tabsRow)
 
         when (activeTab) {
+            "cola" -> renderQueueAndCreateTab(openServices, services)
             "avisos" -> renderNotificationQueueTab(queue)
             "sesiones" -> renderSessionsTab(sessions)
-            else -> renderSummaryTab(services, sessions, pendingNotifs)
+            else -> renderLiveControlTab(openServices, activeRuns, delayedCount)
         }
     }
 
-    private fun renderSummaryTab(
-        services: List<ServiceRecord>,
-        sessions: List<co.petrosantander.rutas.data.ActiveSession>,
-        pendingNotifs: Int
+    private fun renderLiveControlTab(
+        openServices: List<ServiceRecord>,
+        activeRuns: List<ServiceRecord>,
+        delayedCount: Int
     ) {
-        val activeCount = services.count {
-            it.status == ServiceStatus.EN_CAMINO ||
-                it.status == ServiceStatus.EN_EL_PUNTO ||
-                it.status == ServiceStatus.EN_RUTA
-        }
-        val gpsLiveCount = services.count { it.hasGps }
-        val activeSessions = sessions.count { it.active }
+        val gpsLiveCount = activeRuns.count { it.hasGps }
+        val webQueueCount = openServices.count { it.sourceQueue == "web" }
 
         val kpiRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(this@AdminDashboardActivity, 12) }
+            ).apply { bottomMargin = dp(this@AdminDashboardActivity, 10) }
         }
         listOf(
-            Triple(activeCount.toString(), "Activos", R.color.ps_navy),
+            Triple(activeRuns.size.toString(), "Activos", R.color.ps_navy),
             Triple(gpsLiveCount.toString(), "GPS vivo", R.color.ps_teal),
-            Triple(pendingNotifs.toString(), "Avisos", R.color.ps_amber_dark),
-            Triple(activeSessions.toString(), "Sesiones", R.color.ps_indigo_text)
+            Triple(delayedCount.toString(), "Demoras", if (delayedCount > 0) R.color.ps_danger else R.color.ps_text_subtle),
+            Triple(webQueueCount.toString(), "Cola web", R.color.ps_amber_dark)
         ).forEachIndexed { idx, (value, label, colorRes) ->
             kpiRow.addView(
                 UiHelpers.createMetricTile(this, value, label, ContextCompat.getColor(this, colorRes)).apply {
@@ -172,6 +194,248 @@ class AdminDashboardActivity : AppCompatActivity() {
         }
         contentContainer.addView(kpiRow)
 
+        // Mapa táctico en vivo
+        val mapView = LiveFleetMapView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(this@AdminDashboardActivity, 215)
+            ).apply { bottomMargin = dp(this@AdminDashboardActivity, 10) }
+            submitServices(openServices)
+            onServiceSelected = { svc ->
+                showDelayReasonDialog(svc)
+            }
+        }
+        contentContainer.addView(mapView)
+
+        val syncRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(this@AdminDashboardActivity, 8) }
+            addView(
+                UiHelpers.createActionButton(
+                    context = this@AdminDashboardActivity,
+                    label = "Sincronizar ahora",
+                    bgColor = Color.WHITE,
+                    textColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy),
+                    strokeColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_border),
+                    minHeightDp = 40
+                ) {
+                    ServiceRepository.syncFromRemoteIfConfigured(this@AdminDashboardActivity) { ok ->
+                        Toast.makeText(
+                            this@AdminDashboardActivity,
+                            if (ok) "Flota actualizada" else "Operando con datos locales",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        renderDashboard()
+                    }
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = dp(this@AdminDashboardActivity, 6)
+                    }
+                }
+            )
+            addView(
+                UiHelpers.createActionButton(
+                    context = this@AdminDashboardActivity,
+                    label = "+ Crear servicio",
+                    bgColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_teal),
+                    textColor = Color.WHITE,
+                    minHeightDp = 40
+                ) {
+                    showNewDispatchDialog()
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+            )
+        }
+        contentContainer.addView(syncRow)
+
+        contentContainer.addView(
+            UiHelpers.createSectionTitle(this, "Móviles activos en seguimiento (${openServices.size})")
+        )
+        if (openServices.isEmpty()) {
+            contentContainer.addView(
+                TextView(this).apply {
+                    text = "No hay móviles activos en este momento."
+                    setTextColor(ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_text_muted))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                }
+            )
+            return
+        }
+
+        openServices.sortedWith(
+            compareByDescending<ServiceRecord> { ServiceRepository.assessDelayAndEta(it).isDelayed }
+                .thenByDescending { it.isActiveRun }
+        ).forEach { svc ->
+            contentContainer.addView(buildLiveServiceCard(svc))
+        }
+    }
+
+    private fun buildLiveServiceCard(svc: ServiceRecord): LinearLayout {
+        val assessment = ServiceRepository.assessDelayAndEta(svc)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiHelpers.roundedBg(
+                Color.WHITE, 14f, this@AdminDashboardActivity,
+                ContextCompat.getColor(
+                    this@AdminDashboardActivity,
+                    if (assessment.isDelayed) R.color.ps_danger else R.color.ps_border_light
+                ),
+                if (assessment.isDelayed) 1.5f else 1f
+            )
+            setPadding(dp(this@AdminDashboardActivity, 14), dp(this@AdminDashboardActivity, 13), dp(this@AdminDashboardActivity, 14), dp(this@AdminDashboardActivity, 13))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(this@AdminDashboardActivity, 10) }
+
+            val head = LinearLayout(this@AdminDashboardActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(
+                    LinearLayout(this@AdminDashboardActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        addView(
+                            TextView(this@AdminDashboardActivity).apply {
+                                val srcBadge = if (svc.sourceQueue == "web") " · COLA WEB" else ""
+                                text = "ID ${svc.servicioId} · ${svc.driverName}$srcBadge"
+                                setTextColor(ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            }
+                        )
+                        addView(
+                            LinearLayout(this@AdminDashboardActivity).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                layoutParams = LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                                    LinearLayout.LayoutParams.WRAP_CONTENT
+                                ).apply { topMargin = dp(this@AdminDashboardActivity, 4) }
+                                addView(UiHelpers.createStatusPill(this@AdminDashboardActivity, svc.status))
+                                addView(
+                                    UiHelpers.createModePill(
+                                        this@AdminDashboardActivity,
+                                        svc.serviceMode,
+                                        svc.effectivePassengers.size
+                                    ).apply {
+                                        layoutParams = LinearLayout.LayoutParams(
+                                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                                            LinearLayout.LayoutParams.WRAP_CONTENT
+                                        ).apply { marginStart = dp(this@AdminDashboardActivity, 6) }
+                                    }
+                                )
+                            }
+                        )
+                    }
+                )
+                addView(UiHelpers.createCompactPlateBadge(this@AdminDashboardActivity, svc.plate, svc.type))
+            }
+            addView(head)
+
+            // Coordenadas + hora + distancia / ETA
+            addView(
+                TextView(this@AdminDashboardActivity).apply {
+                    val coordTxt = if (svc.hasGps) {
+                        "Lat ${String.format(Locale.US, "%.4f", svc.lat)} · Lng ${String.format(Locale.US, "%.4f", svc.lng)}"
+                    } else {
+                        "Sin GPS activo"
+                    }
+                    text = "$coordTxt · Act. ${UiHelpers.formatTime(svc.gpsUpdatedAt.takeIf { it > 0L } ?: svc.updatedAt)}\n${UiHelpers.formatDistanceEta(assessment.distanceKm, assessment.etaMinutes)}"
+                    setTextColor(ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_text_muted))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    setPadding(0, dp(this@AdminDashboardActivity, 8), 0, dp(this@AdminDashboardActivity, 6))
+                }
+            )
+
+            // Bandera automática / motivo de demora
+            if (assessment.isDelayed) {
+                addView(
+                    UiHelpers.createDelayAlertBanner(
+                        context = this@AdminDashboardActivity,
+                        title = "ALERTA DEMORA · ${assessment.reasonLabel.uppercase(Locale.getDefault())}",
+                        detail = if (svc.delayReportedAt > 0L) "Registrada ${UiHelpers.formatTime(svc.delayReportedAt)} · Toca para editar motivo" else "Toca para registrar motivo oficial"
+                    ) {
+                        showDelayReasonDialog(svc)
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(this@AdminDashboardActivity, 8) }
+                    }
+                )
+            }
+
+            addView(
+                UiHelpers.createRouteTimeline(this@AdminDashboardActivity, svc.origin, svc.destination).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(this@AdminDashboardActivity, 8) }
+                }
+            )
+
+            val btns = LinearLayout(this@AdminDashboardActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(
+                    UiHelpers.createActionButton(
+                        context = this@AdminDashboardActivity,
+                        label = "Motivo demora",
+                        bgColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_danger_soft),
+                        textColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_danger),
+                        strokeColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_danger_border),
+                        minHeightDp = 38
+                    ) {
+                        showDelayReasonDialog(svc)
+                    }.apply {
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                            marginEnd = dp(this@AdminDashboardActivity, 5)
+                        }
+                    }
+                )
+                addView(
+                    UiHelpers.createActionButton(
+                        context = this@AdminDashboardActivity,
+                        label = "Reasignar",
+                        bgColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_amber),
+                        textColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy),
+                        minHeightDp = 38
+                    ) {
+                        showReassignDialog(svc)
+                    }.apply {
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                            marginEnd = dp(this@AdminDashboardActivity, 5)
+                        }
+                    }
+                )
+                addView(
+                    UiHelpers.createActionButton(
+                        context = this@AdminDashboardActivity,
+                        label = "Maps",
+                        bgColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy),
+                        textColor = Color.WHITE,
+                        minHeightDp = 38
+                    ) {
+                        if (svc.hasGps) {
+                            UiHelpers.openMapsCoords(this@AdminDashboardActivity, svc.lat!!, svc.lng!!)
+                        } else {
+                            UiHelpers.openMapsQuery(this@AdminDashboardActivity, svc.origin)
+                        }
+                    }.apply {
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.7f)
+                    }
+                )
+            }
+            addView(btns)
+        }
+    }
+
+    private fun renderQueueAndCreateTab(
+        openServices: List<ServiceRecord>,
+        allServices: List<ServiceRecord>
+    ) {
         // Tarjeta de enlace del Release APK v1.0.0
         val releaseUrl = ServiceRepository.getReleaseApkUrl()
         val releaseCard = LinearLayout(this).apply {
@@ -248,11 +512,10 @@ class AdminDashboardActivity : AppCompatActivity() {
         }
         contentContainer.addView(releaseCard)
 
-        // Acción desplegar ruta
         contentContainer.addView(
             UiHelpers.createActionButton(
                 context = this,
-                label = "+ Desplegar nueva ruta",
+                label = "+ Ingresar nuevo servicio a cola",
                 bgColor = ContextCompat.getColor(this, R.color.ps_teal),
                 textColor = Color.WHITE,
                 minHeightDp = 46
@@ -265,10 +528,29 @@ class AdminDashboardActivity : AppCompatActivity() {
             }
         )
 
-        contentContainer.addView(UiHelpers.createSectionTitle(this, "Despachos activos"))
-        services.forEach { svc ->
-            contentContainer.addView(buildServiceCard(svc))
+        val queued = openServices.filter { it.status == ServiceStatus.LIBRE || it.sourceQueue == "web" }
+        contentContainer.addView(UiHelpers.createSectionTitle(this, "Servicios en cola / origen web (${queued.size})"))
+        if (queued.isEmpty()) {
+            contentContainer.addView(
+                TextView(this).apply {
+                    text = "Sin servicios pendientes en cola."
+                    setTextColor(ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_text_muted))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                }
+            )
+        } else {
+            queued.forEach { svc -> contentContainer.addView(buildLiveServiceCard(svc)) }
         }
+
+        val archivedCount = allServices.count { it.archived || it.status == ServiceStatus.FINALIZADO }
+        contentContainer.addView(
+            TextView(this).apply {
+                text = "Servicios cerrados / archivados: $archivedCount"
+                setTextColor(ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_text_subtle))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setPadding(dp(this@AdminDashboardActivity, 4), dp(this@AdminDashboardActivity, 12), 0, 0)
+            }
+        )
     }
 
     private fun renderNotificationQueueTab(queue: List<NotificationQueueItem>) {
@@ -311,11 +593,10 @@ class AdminDashboardActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(this@AdminDashboardActivity, 10) }
 
-                val svcType = ServiceRepository.findServiceByIdOrPlate(this@AdminDashboardActivity, item.servicioId)?.type ?: "camioneta"
                 val top = LinearLayout(this@AdminDashboardActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(UiHelpers.createCompactPlateBadge(this@AdminDashboardActivity, item.plate, svcType))
+                    addView(UiHelpers.createCompactPlateBadge(this@AdminDashboardActivity, item.plate, item.vehicleType))
                     addView(
                         TextView(this@AdminDashboardActivity).apply {
                             text = "${item.roleLabel} · ${item.servicioId}"
@@ -429,7 +710,7 @@ class AdminDashboardActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderSessionsTab(sessions: List<co.petrosantander.rutas.data.ActiveSession>) {
+    private fun renderSessionsTab(sessions: List<ActiveSession>) {
         contentContainer.addView(UiHelpers.createSectionTitle(this, "Control de sesiones y autorización GPS"))
         if (sessions.isEmpty()) {
             contentContainer.addView(
@@ -514,109 +795,22 @@ class AdminDashboardActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildServiceCard(svc: ServiceRecord): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = UiHelpers.roundedBg(
-                Color.WHITE, 14f, this@AdminDashboardActivity,
-                ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_border_light), 1f
-            )
-            setPadding(dp(this@AdminDashboardActivity, 14), dp(this@AdminDashboardActivity, 14), dp(this@AdminDashboardActivity, 14), dp(this@AdminDashboardActivity, 14))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(this@AdminDashboardActivity, 10) }
-
-            val head = LinearLayout(this@AdminDashboardActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(
-                    LinearLayout(this@AdminDashboardActivity).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        addView(
-                            TextView(this@AdminDashboardActivity).apply {
-                                text = "ID ${svc.servicioId} · ${svc.driverName}"
-                                setTextColor(ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy))
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                            }
-                        )
-                        addView(
-                            LinearLayout(this@AdminDashboardActivity).apply {
-                                orientation = LinearLayout.HORIZONTAL
-                                gravity = Gravity.CENTER_VERTICAL
-                                layoutParams = LinearLayout.LayoutParams(
-                                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                                    LinearLayout.LayoutParams.WRAP_CONTENT
-                                ).apply { topMargin = dp(this@AdminDashboardActivity, 4) }
-                                addView(UiHelpers.createStatusPill(this@AdminDashboardActivity, svc.status))
-                                addView(
-                                    UiHelpers.createModePill(
-                                        this@AdminDashboardActivity,
-                                        svc.serviceMode,
-                                        svc.effectivePassengers.size
-                                    ).apply {
-                                        layoutParams = LinearLayout.LayoutParams(
-                                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                                            LinearLayout.LayoutParams.WRAP_CONTENT
-                                        ).apply { marginStart = dp(this@AdminDashboardActivity, 6) }
-                                    }
-                                )
-                            }
-                        )
-                    }
-                )
-                addView(UiHelpers.createCompactPlateBadge(this@AdminDashboardActivity, svc.plate, svc.type))
+    private fun showDelayReasonDialog(svc: ServiceRecord) {
+        val options = (ServiceRepository.DELAY_REASONS + "Despejar alerta / sin demora").toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Motivo de demora · ${svc.plate}")
+            .setItems(options) { _, which ->
+                val chosen = if (which == options.lastIndex) "" else options[which]
+                ServiceRepository.reportDelayReason(this, svc.servicioId, chosen)
+                Toast.makeText(
+                    this,
+                    if (chosen.isBlank()) "Alerta despejada" else "Demora guardada: $chosen",
+                    Toast.LENGTH_SHORT
+                ).show()
+                renderDashboard()
             }
-            addView(head)
-
-            addView(
-                UiHelpers.createRouteTimeline(this@AdminDashboardActivity, svc.origin, svc.destination).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(this@AdminDashboardActivity, 10) }
-                }
-            )
-
-            val btns = LinearLayout(this@AdminDashboardActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(this@AdminDashboardActivity, 10) }
-                addView(
-                    UiHelpers.createActionButton(
-                        context = this@AdminDashboardActivity,
-                        label = "Reasignar",
-                        bgColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_amber),
-                        textColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy),
-                        minHeightDp = 40
-                    ) {
-                        showReassignDialog(svc)
-                    }.apply {
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                            marginEnd = dp(this@AdminDashboardActivity, 6)
-                        }
-                    }
-                )
-                addView(
-                    UiHelpers.createActionButton(
-                        context = this@AdminDashboardActivity,
-                        label = "Ver detalle",
-                        bgColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy),
-                        textColor = Color.WHITE,
-                        minHeightDp = 40
-                    ) {
-                        startActivity(
-                            Intent(this@AdminDashboardActivity, UserTrackingActivity::class.java)
-                                .putExtra(UserTrackingActivity.EXTRA_SERVICIO_ID, svc.servicioId)
-                        )
-                    }.apply {
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    }
-                )
-            }
-            addView(btns)
-        }
+            .setNegativeButton("Cerrar", null)
+            .show()
     }
 
     private fun showNewDispatchDialog() {
@@ -632,18 +826,26 @@ class AdminDashboardActivity : AppCompatActivity() {
         val originEdit = EditText(this).apply { hint = "Recoger (Origen)" }
         val destEdit = EditText(this).apply { hint = "Destino (Arribo)"; setText("Base Payol (Sabana de Torres)") }
         val timeEdit = EditText(this).apply { hint = "Hora (ej: 06:30)"; setText("Ahora") }
-        listOf(plateEdit, driverEdit, driverPhoneEdit, paxEdit, paxPhoneEdit, originEdit, destEdit, timeEdit)
-            .forEach { layout.addView(it) }
+        val colectivoCheck = CheckBox(this).apply { text = "Servicio colectivo (varias paradas)" }
+        val queueCheck = CheckBox(this).apply {
+            text = "Dejar en bandeja «Disponible» para que el conductor lo tome"
+            isChecked = true
+        }
+        listOf(
+            plateEdit, driverEdit, driverPhoneEdit, paxEdit, paxPhoneEdit,
+            originEdit, destEdit, timeEdit, colectivoCheck, queueCheck
+        ).forEach { layout.addView(it) }
 
         AlertDialog.Builder(this)
-            .setTitle("Desplegar nueva ruta")
+            .setTitle("Crear servicio / montar en cola")
             .setView(layout)
-            .setPositiveButton("Desplegar") { _, _ ->
+            .setPositiveButton("Guardar") { _, _ ->
+                val rawPlate = plateEdit.text.toString().uppercase()
                 val created = ServiceRepository.createQuickDispatch(
                     context = this,
-                    plate = plateEdit.text.toString(),
-                    type = if (plateEdit.text.toString().uppercase().startsWith("W")) "taxi" else "camioneta",
-                    mode = ServiceMode.EXPRESO,
+                    plate = rawPlate,
+                    type = if (rawPlate.startsWith("W")) "taxi" else "camioneta",
+                    mode = if (colectivoCheck.isChecked) ServiceMode.COLECTIVO else ServiceMode.EXPRESO,
                     driverName = driverEdit.text.toString(),
                     driverPhone = driverPhoneEdit.text.toString(),
                     passengerName = paxEdit.text.toString(),
@@ -651,9 +853,11 @@ class AdminDashboardActivity : AppCompatActivity() {
                     origin = originEdit.text.toString(),
                     destination = destEdit.text.toString(),
                     pickupTime = timeEdit.text.toString(),
-                    anchorTag = "Base Payol (Sabana de Torres)"
+                    anchorTag = "Base Payol (Sabana de Torres)",
+                    sendToQueueOnly = queueCheck.isChecked,
+                    sourceQueue = "central"
                 )
-                Toast.makeText(this, "Ruta ${created.servicioId} desplegada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Servicio ${created.servicioId} creado", Toast.LENGTH_SHORT).show()
                 renderDashboard()
             }
             .setNegativeButton("Cancelar", null)

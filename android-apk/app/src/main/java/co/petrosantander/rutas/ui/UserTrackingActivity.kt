@@ -220,6 +220,21 @@ class UserTrackingActivity : AppCompatActivity() {
         }
         card.addView(progressRow)
 
+        val assessment = ServiceRepository.assessDelayAndEta(rec)
+        if (assessment.isDelayed) {
+            card.addView(
+                UiHelpers.createDelayAlertBanner(
+                    context = this,
+                    title = "NOVEDAD / DEMORA EN RUTA",
+                    detail = assessment.reasonLabel
+                ).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(this@UserTrackingActivity, 12) }
+                }
+            )
+        }
+
         // GPS en vivo
         val gpsCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -246,12 +261,12 @@ class UserTrackingActivity : AppCompatActivity() {
                     text = if (rec.hasGps) {
                         val latS = String.format(Locale.US, "%.5f", rec.lat)
                         val lngS = String.format(Locale.US, "%.5f", rec.lng)
-                        "Lat $latS · Lng $lngS (act. ${UiHelpers.formatTime(rec.gpsUpdatedAt)})"
+                        "${UiHelpers.formatDistanceEta(assessment.distanceKm, assessment.etaMinutes)}\nLat $latS · Lng $lngS (act. ${UiHelpers.formatTime(rec.gpsUpdatedAt)})"
                     } else {
                         "Esperando transmisión GPS del conductor…"
                     }
                     setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                     typeface = Typeface.create("sans-serif", Typeface.BOLD)
                     setPadding(0, dp(this@UserTrackingActivity, 4), 0, dp(this@UserTrackingActivity, 8))
                 }

@@ -8,12 +8,12 @@ Aplicación Android multipantalla con la identidad corporativa azul oscuro / ám
    - **INGRESO USUARIOS**: acceso sin fricción por cédula o celular (con o sin prefijo `+57`/`57`) + PIN corto opcional.
    - **INGRESO ADMINISTRADOR (Central / Despacho)**: acceso protegido (PIN local demo: `2025`).
    - Deep link desde WhatsApp/web: `petrorutas://track/<servicioId>`.
-2. **Pantalla 2 — Mis rutas del día (`UserRoutesActivity` + `UserTrackingActivity`)**:
-   - Rutas asignadas (**Expreso** y **Colectivo** hasta 3 pasajeros), estado en tiempo real, botón **Llamar** (`tel:`) al conductor y ubicación en Google Maps.
+2. **Pantalla 2 — Usuario (`UserRoutesActivity` + `UserTrackingActivity`)**:
+   - **Regla estricta: 1 sola tarjeta activa** (prioridad: **En ruta > En el punto > En camino**) con ubicación GPS, distancia/ETA, novedad de demora si aplica, placa sin ciudad y llamada directa (`tel:`). Si no hay servicio corriendo muestra **"Sin servicio activo por ahora"**.
 3. **Pantalla 3 — Conductor (`DriverActivity`)**:
-   - Ruta activa, toggle de **GPS persistente** en primer plano, anclas rápidas (`Base Payol (Sabana de Torres)`, `Lunes · C.C. Cañaveral`, `Viernes · Bahía Bomberos`) y botones de estado (`En camino`, `En el punto`, `En ruta`, `Finalizado`).
+   - **Ciclo cerrado**: abre en la **Bandeja de servicios** con GPS apagado; al oprimir **"Tomar servicio"** activa GPS en vivo y muestra 1–3 direcciones con navegación individual a **Google Maps**, **`tel:`** y botón de **ruta completa**. Al marcar **"Finalizado"** archiva la tarjeta, detiene el GPS y regresa a la bandeja.
 4. **Pantalla 4 — Administrador Central / Despacho (`AdminDashboardActivity`)**:
-   - Pestañas **Resumen** (KPIs, despliegue de rutas y reasignación), **Avisos WA** (cola individual manual con tarjetica + enlace, sin envío masivo automático), **Sesiones** (revocar sesión / reiniciar permiso GPS) y tarjeta para copiar/compartir el enlace del Release **v1.0.0**.
+   - Pestañas **En vivo** (mapa táctico `LiveFleetMapView`, ETA/distancia, alerta automática y registro de motivo de demora, reasignación), **Cola / Crear** (cola web, ingreso Expreso/Colectivo y enlace APK Release **v1.0.0**), **Avisos WA** (cola individual manual con tarjetica + enlace) y **Sesiones**.
 
 ## Compilar con GitHub Actions
 El workflow `.github/workflows/build-apk.yml` (JDK 17, Gradle 8.7, Android SDK 34) compila `app-debug.apk` y publica el artefacto **`PETROSANTANDER-RUTAS-APK`**.
