@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ps_dark_header">#09111A</color>
+    <color name="ps_navy">#0B192C</color>
+    <color name="ps_navy_hover">#162A45</color>
+    <color name="ps_amber">#F59E0B</color>
+    <color name="ps_amber_soft">#FEF3C7</color>
+    <color name="ps_amber_text">#78350F</color>
+    <color name="ps_plate_taxi">#FACC15</color>
+    <color name="ps_plate_van">#FFFFFF</color>
+    <color name="ps_teal">#0D9488</color>
+    <color name="ps_teal_soft">#F0FDFA</color>
+    <color name="ps_teal_border">#99F6E4</color>
+    <color name="ps_teal_text">#115E59</color>
+    <color name="ps_bg">#F1F5F9</color>
+    <color name="ps_surface">#FFFFFF</color>
+    <color name="ps_border">#CBD5E1</color>
+    <color name="ps_border_light">#E2E8F0</color>
+    <color name="ps_text_muted">#475569</color>
+    <color name="ps_phone_blue">#1D4ED8</color>
+    <color name="ps_phone_bg">#EFF6FF</color>
+    <color name="ps_phone_border">#BFDBFE</color>
+    <color name="ps_sky_bg">#F0F9FF</color>
+    <color name="ps_sky_border">#7DD3FC</color>
+    <color name="ps_sky_text">#0C4A6E</color>
+    <color name="ps_indigo_bg">#EEF2FF</color>
+    <color name="ps_indigo_border">#A5B4FC</color>
+    <color name="ps_indigo_text">#312E81</color>
+    <color name="ps_danger">#DC2626</color>
+</resources>

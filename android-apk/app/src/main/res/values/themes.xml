@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PetroRutas" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/ps_dark_header</item>
+        <item name="android:navigationBarColor">@color/ps_dark_header</item>
+        <item name="android:windowBackground">@color/ps_bg</item>
+        <item name="colorPrimary">@color/ps_navy</item>
+        <item name="colorSecondary">@color/ps_amber</item>
+    </style>
+</resources>

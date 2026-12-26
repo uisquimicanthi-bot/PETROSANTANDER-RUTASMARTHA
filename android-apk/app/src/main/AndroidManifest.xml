@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="true"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.PetroRutas">
+
+        <!-- Pantalla inicial de acceso con selector de 3 roles -->
+        <activity
+            android:name=".ui.RoleLoginActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Deep link desde WhatsApp / web: petrorutas://track/<servicioId> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="petrorutas"
+                    android:host="track" />
+            </intent-filter>
+        </activity>
+
+        <!-- Rol Usuario: vista aislada de solo lectura para su servicioId -->
+        <activity
+            android:name=".ui.UserTrackingActivity"
+            android:exported="false" />
+
+        <!-- Rol Conductor: servicio activo, GPS persistente y botones de estado -->
+        <activity
+            android:name=".ui.DriverActivity"
+            android:exported="false" />
+
+        <!-- Rol Administrador (Central): control, estados en vivo, reasignación y sesiones -->
+        <activity
+            android:name=".ui.AdminDashboardActivity"
+            android:exported="false" />
+
+        <!-- Servicio en primer plano para transmisión GPS persistente del conductor -->
+        <service
+            android:name=".location.TrackingForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+    </application>
+
+</manifest>

@@ -400,17 +400,11 @@
               alt="Escudo ARRIVESAFE PetroSantander Colombia - Rutas"
               class="h-9 sm:h-11 w-auto object-contain shrink-0"
             />
-            <button
-              id="btn-open-user"
-              type="button"
-              class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-400/50 bg-white/10 px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/20 hover:border-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            <span
+              class="inline-flex min-h-[34px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/40 bg-white/10 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-amber-200 whitespace-nowrap shrink-0"
             >
-              <svg class="h-3.5 w-3.5 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-              <span class="whitespace-nowrap">Usuario</span>
-            </button>
+              <span>CENTRAL</span>
+            </span>
           </div>
 
           <button
@@ -456,14 +450,13 @@
             <span>Instalar</span>
           </button>
 
-          <button
+          <span
             id="btn-mode-toggle"
-            type="button"
-            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] whitespace-nowrap shrink-0"
           >
             <span id="mode-icon" aria-hidden="true" class="shrink-0"></span>
             <span id="mode-label">Operador</span>
-          </button>
+          </span>
         </div>
       </div>
     </header>
@@ -734,41 +727,6 @@
       </div>
     </div>
 
-    <!-- MODAL: PIN DE MODO OPERADOR -->
-    <div id="pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
-      <div data-close-modal="pin-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div class="relative flex flex-col items-center bg-[#09111A] px-6 pt-6 pb-5 text-center">
-          <button type="button" data-close-modal="pin-modal" aria-label="Cerrar" class="absolute right-3.5 top-3.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18"></path>
-              <path d="m6 6 12 12"></path>
-            </svg>
-          </button>
-          <img
-            src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1"
-            alt="ARRIVESAFE — PetroSantander Colombia Rutas de Transporte"
-            class="h-[148px] w-[148px] object-contain"
-          />
-          <p class="mt-2 text-xs font-medium tracking-wide text-slate-300">
-            Sistema de Control y Coordinación de Rutas
-          </p>
-        </div>
-        <div class="p-6">
-          <div class="text-center">
-            <span class="inline-block rounded bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">Acceso autorizado</span>
-            <h2 id="pin-modal-title" class="mt-1 font-display text-lg font-extrabold text-[#0B192C]">Modo Operador</h2>
-            <p class="text-xs text-slate-500">Ingresa el PIN para editar y despachar</p>
-          </div>
-          <form id="pin-form" class="mt-4 space-y-4">
-            <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="block min-h-[54px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-center font-mono-plate text-2xl font-extrabold tracking-[0.45em] text-[#0B192C] focus:border-[#0B192C] focus:outline-none tabular-nums" />
-            <p id="pin-error" class="hidden text-xs font-semibold text-red-600 text-center">PIN incorrecto. Verifica e intenta de nuevo.</p>
-            <button type="submit" class="min-h-[48px] w-full rounded-xl bg-[#09111A] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Activar Modo Operador</button>
-          </form>
-        </div>
-      </div>
-    </div>
-
     <!-- MODAL: VISTA PREVIA DE TARJETA DINÁMICA + TELÉFONOS EDITABLES Y TOCABLES -->
     <div id="card-preview-modal" class="hidden fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="card-preview-title">
       <div data-close-modal="card-preview-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
@@ -1003,78 +961,6 @@
       </div>
     </div>
 
-    <!-- MODAL: VISTA BASE DE USUARIO -->
-    <div id="user-modal" class="hidden fixed inset-0 z-[56] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
-      <div data-close-modal="user-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
-        <div class="flex items-center justify-between gap-3 border-b border-white/10 bg-[#09111A] px-4 py-3 text-white sm:px-6">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-white/10 text-amber-300" aria-hidden="true">
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            </div>
-            <div class="min-w-0">
-              <h2 id="user-modal-title" class="font-display text-base sm:text-lg font-extrabold leading-tight truncate">Usuario</h2>
-              <p id="user-modal-subtitle" class="text-[11px] font-medium text-slate-300 leading-tight mt-0.5">Perfil base · PETROSANTANDER-RUTAS</p>
-            </div>
-          </div>
-          <button type="button" data-close-modal="user-modal" aria-label="Cerrar panel de usuario" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18"></path>
-              <path d="m6 6 12 12"></path>
-            </svg>
-          </button>
-        </div>
-        <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Acceso actual</p>
-              <p id="user-modal-role" class="text-sm font-extrabold text-[#0B192C] mt-0.5">Modo consulta</p>
-            </div>
-            <span id="user-modal-status-dot" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-slate-700 whitespace-nowrap shrink-0">Listo</span>
-          </div>
-          <div id="user-modal-stats" class="grid grid-cols-3 gap-2.5"></div>
-          <div class="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5 space-y-2.5">
-            <div>
-              <p class="text-xs font-extrabold text-[#0B192C]">Seguimiento de servicio (Pasajero)</p>
-              <p class="text-[11px] text-slate-600 leading-snug mt-0.5">
-                Pega un código de placa, ID o enlace <span class="font-mono-plate font-bold">?track=</span> para ver la pantalla de solo lectura del usuario.
-              </p>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                id="user-track-input"
-                type="text"
-                placeholder="Ej: TPZ-518, cm-3 o enlace ?track=..."
-                class="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0B192C] focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 focus:outline-none"
-              />
-              <button
-                id="btn-user-open-track"
-                type="button"
-                class="min-h-[40px] rounded-xl bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                Ver seguimiento
-              </button>
-            </div>
-            <p id="user-track-error" class="hidden text-[11px] font-bold text-red-700"></p>
-            <div id="user-modal-active-tracks" class="space-y-1.5"></div>
-          </div>
-          <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3.5 space-y-1">
-            <p class="text-xs font-extrabold text-[#0B192C]">Vista aislada sin controles de operador</p>
-            <p class="text-xs text-slate-600 leading-snug">
-              Cuando un pasajero abre un enlace <span class="font-mono-plate font-bold">?track=</span>, solo ve su placa, estado del recorrido, puntos de recogida/destino, enlace a Maps y contacto directo del conductor.
-            </p>
-          </div>
-        </div>
-        <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-2">
-          <button type="button" id="user-modal-open-routes" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Ir a Rutas fijas</button>
-          <button type="button" data-close-modal="user-modal" class="min-h-[40px] rounded-xl bg-[#0B192C] px-5 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Cerrar</button>
-        </div>
-      </div>
-    </div>
-
     <!-- MODAL: GUÍA INSTALACIÓN iOS -->
     <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
       <div data-close-modal="ios-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
@@ -1100,7 +986,6 @@
       // =======================================================================
       // 1. CONFIGURACIÓN PRINCIPAL (EDITABLE)
       // =======================================================================
-      const OPERATOR_PIN = "1234";
       const STORAGE_KEY = "petrosantander_rutas_standalone_v3";
       const DRIVERS_DB_KEY = "petrosantander_drivers_db_v1";
       const STAFF_DB_KEY = "petrosantander_staff_db_v1";
@@ -3823,8 +3708,8 @@
           const units = Array.isArray(parsed && parsed.units)
             ? parsed.units.map(normalizeUnitRecord)
             : INITIAL_UNITS.map(normalizeUnitRecord);
-          const appMode = parsed && parsed.appMode === "conductor" ? "conductor" : "operador";
-          return { units: units, appMode: appMode };
+          // Web exclusiva para Operador de Central
+          return { units: units, appMode: "operador" };
         } catch (_err) {
           return { units: INITIAL_UNITS.map(normalizeUnitRecord), appMode: "operador" };
         }
@@ -3882,7 +3767,7 @@
       const elToast = document.getElementById("toast");
 
       function isOperator() {
-        return state.appMode === "operador";
+        return true;
       }
 
       function showToast(msg) {
@@ -3947,21 +3832,19 @@
 
         const elBtnOpenDbHeader = document.getElementById("btn-open-databases");
         if (elBtnOpenDbHeader) {
-          elBtnOpenDbHeader.classList.toggle("hidden", !isOperator());
+          elBtnOpenDbHeader.classList.remove("hidden");
         }
 
-        if (isOperator()) {
+        if (elBtnMode) {
           elBtnMode.className =
-            "inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
-          elModeIcon.innerHTML =
-            '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>';
-          elModeLabel.textContent = "Operador";
-        } else {
-          elBtnMode.className =
-            "inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer";
-          elModeIcon.innerHTML =
-            '<svg class="h-3.5 w-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
-          elModeLabel.textContent = "Conductor";
+            "inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] whitespace-nowrap shrink-0";
+          if (elModeIcon) {
+            elModeIcon.innerHTML =
+              '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>';
+          }
+          if (elModeLabel) {
+            elModeLabel.textContent = "Operador";
+          }
         }
       }
 
@@ -4448,7 +4331,11 @@
           '<button id="btn-preview-card" type="button" class="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">' +
           '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>' +
           "<span>Vista previa de tarjeta</span>" +
-          "</button></div></section>" +
+          "</button>" +
+          '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5">' +
+          '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">ID APK (servicioId)</span>' +
+          '<span class="font-mono-plate text-xs font-extrabold text-[#0B192C]">' + escapeHtml(unit.id) + "</span>" +
+          "</div></div></section>" +
           // Estado rápido (persiste inmediatamente para que el enlace ?track= se actualice en vivo)
           '<div><div class="flex items-center justify-between gap-2">' +
           '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Estado rápido del servicio</span>' +
@@ -5886,36 +5773,7 @@
         window.scrollTo(0, 0);
       });
 
-      elBtnMode.addEventListener("click", () => {
-        if (isOperator()) {
-          state.appMode = "conductor";
-          saveState();
-          closeModal("dispatch-modal");
-          closeModal("add-plate-modal");
-          renderApp();
-          showToast("Modo Conductor activado");
-        } else {
-          document.getElementById("pin-input").value = "";
-          document.getElementById("pin-error").classList.add("hidden");
-          openModal("pin-modal");
-          setTimeout(() => document.getElementById("pin-input").focus(), 50);
-        }
-      });
-
-      document.getElementById("pin-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const entered = document.getElementById("pin-input").value.trim();
-        if (entered === String(OPERATOR_PIN)) {
-          state.appMode = "operador";
-          saveState();
-          closeModal("pin-modal");
-          renderApp();
-          showToast("Modo Operador activado");
-        } else {
-          document.getElementById("pin-error").classList.remove("hidden");
-          document.getElementById("pin-input").value = "";
-        }
-      });
+      // Web exclusiva para Operador de Central (sin cambio a conductor ni login externo)
 
       elPlatesContainer.addEventListener("click", (e) => {
         const card = e.target.closest("[data-open-unit]");
@@ -9296,17 +9154,9 @@
         });
       }
 
-      let activeTrackPreviewToken = "";
-      let isTrackingPreviewMode = false;
-
-      function renderTrackingView(rawParam, options) {
-        const opts = options && typeof options === "object" ? options : {};
-        const isPreview = Boolean(opts.preview);
+      function renderTrackingView(rawParam) {
         const trackEl = document.getElementById("tracking-view");
         if (!trackEl) return false;
-
-        activeTrackPreviewToken = extractTrackToken(rawParam);
-        isTrackingPreviewMode = isPreview;
 
         // Ocultar absolutamente toda la interfaz de operador / splash / modales
         const splashEl = document.getElementById("app-splash");
@@ -9320,261 +9170,54 @@
         document.body.classList.remove("overflow-hidden");
         trackEl.classList.remove("hidden");
 
-        const resolved = resolveTrackingData(activeTrackPreviewToken);
-        const backBtnHtml = isPreview
-          ? '<button id="btn-exit-track-preview" type="button" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap shadow-xs">← Volver al modo operador</button>'
-          : "";
+        const rawToken = extractTrackToken(rawParam);
+        const dotIdx = rawToken.indexOf(".");
+        const serviceIdCode = (dotIdx !== -1 ? rawToken.slice(0, dotIdx) : rawToken).trim();
+        const resolved = resolveTrackingData(rawToken);
+        const plateText = resolved && resolved.unit ? resolveDoorPlate(resolved.unit.plate || "") : "";
+        const isTaxi = resolved && resolved.unit ? resolved.unit.type !== "camioneta" : true;
+        const plateBg = isTaxi ? "bg-[#FACC15] border-[#0B192C]" : "bg-white border-[#0B192C]";
+        const deepLink = "petrorutas://track/" + encodeURIComponent(serviceIdCode || rawToken);
 
-        if (!resolved || !resolved.unit) {
-          trackEl.innerHTML =
-            '<div class="mx-auto w-full max-w-md space-y-4">' +
-            (backBtnHtml ? '<div class="flex justify-start">' + backBtnHtml + "</div>" : "") +
-            '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm space-y-3">' +
-            '<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#09111A] text-amber-300">' +
-            '<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>' +
-            "</div>" +
-            '<h1 class="font-display text-lg font-extrabold text-[#0B192C]">Servicio no encontrado</h1>' +
-            '<p class="text-xs text-slate-600 leading-relaxed">El código de seguimiento no existe o ya fue retirado. Verifica el enlace enviado por WhatsApp.</p>' +
-            '<button id="btn-track-refresh" type="button" class="min-h-[42px] w-full rounded-xl bg-[#0B192C] px-4 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Reintentar</button>' +
-            "</div></div>";
-        } else {
-          const u = resolved.unit;
-          const plate = resolveDoorPlate(u.plate || "");
-          const isTaxi = u.type !== "camioneta";
-          const stKey = VALID_SERVICE_STATUSES.includes(u.status) ? u.status : "en_ruta";
-          const stLabel = STATUS_LABELS[stKey] || "En ruta";
-          const stBadge = STATUS_BADGE_CLASSES[stKey] || STATUS_BADGE_CLASSES.en_ruta;
-          const originTxt = normalizeBasePayolText(u.origin || "").trim() || "Por confirmar";
-          const destTxt = normalizeBasePayolText(u.destination || "").trim() || "Por confirmar";
-          const mapsUrl = u.origin ? buildMapsPickupLink(u.origin) : "";
-          const driverName = String(u.driver || u.driverName || "").trim() || "Por asignar";
-          const driverPhoneLocal = normalizePhoneLocal(u.driverPhone || "");
-          const driverCallHref = buildCallHref(u.driverPhone || "");
-          const timeTxt = String(u.pickupTime || "Ahora").trim() || "Ahora";
-          const updatedTxt = u.updatedAt ? formatShortTime(u.updatedAt) : "";
+        trackEl.innerHTML =
+          '<div class="mx-auto w-full max-w-md space-y-4 pt-6">' +
+          '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">' +
+          '<div class="bg-[#09111A] px-5 py-4 text-white flex items-center justify-between gap-3">' +
+          '<div class="min-w-0">' +
+          '<p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">PETROSANTANDER · RUTAS</p>' +
+          '<h1 class="font-display text-base font-extrabold leading-tight mt-0.5">Seguimiento en la APK</h1>' +
+          "</div>" +
+          (plateText
+            ? '<div class="shrink-0 inline-flex items-center justify-center rounded-md border-[2.5px] ' + plateBg + ' px-3 py-1.5 shadow-sm">' +
+              '<span style="font-family: Arial, Helvetica, sans-serif; font-weight: 700; letter-spacing: 0.06em;" class="text-[#0B192C] text-base leading-none whitespace-nowrap">' +
+              escapeHtml(plateText) +
+              "</span></div>"
+            : "") +
+          "</div>" +
+          '<div class="p-5 space-y-4 text-center">' +
+          '<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 border border-amber-200 text-amber-700">' +
+          '<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg>' +
+          "</div>" +
+          '<p class="text-sm font-extrabold text-[#0B192C] leading-snug">El seguimiento en vivo vive exclusivamente en la APK Android de PETROSANTANDER-RUTAS.</p>' +
+          '<p class="text-xs text-slate-600 leading-relaxed">Esta versión web es exclusiva para el Operador de Central. Abre la aplicación móvil e ingresa con el rol <strong>Usuario</strong> usando este código de servicio:</p>' +
+          (serviceIdCode
+            ? '<div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between gap-3">' +
+              '<div class="text-left min-w-0">' +
+              '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">servicioId</p>' +
+              '<p class="font-mono-plate text-base font-extrabold text-[#0B192C] truncate">' + escapeHtml(serviceIdCode) + "</p>" +
+              "</div>" +
+              '<button id="btn-copy-apk-id" type="button" class="min-h-[36px] shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar ID</button>' +
+              "</div>"
+            : "") +
+          '<a href="' + escapeHtml(deepLink) + '" class="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-teal-700 transition-colors">Abrir en APK PETROSANTANDER</a>' +
+          '<p class="text-[11px] font-medium text-slate-500">Vista protegida · sin acceso al panel de central</p>' +
+          "</div></article></div>";
 
-          const steps = [
-            { key: "en_camino", label: "En camino" },
-            { key: "en_el_punto", label: "En el punto" },
-            { key: "en_ruta", label: "En ruta" },
-            { key: "finalizado", label: "Finalizado" },
-          ];
-          const stepIndexMap = { libre: -1, en_camino: 0, en_el_punto: 1, en_ruta: 2, finalizado: 3 };
-          const activeStepIdx = stepIndexMap[stKey] !== undefined ? stepIndexMap[stKey] : -1;
-
-          const plateBg = isTaxi ? "bg-[#FACC15] border-[#0B192C]" : "bg-white border-[#0B192C]";
-          const progressHtml = steps
-            .map((step, i) => {
-              const reached = activeStepIdx >= i;
-              const current = activeStepIdx === i;
-              return (
-                '<div class="flex flex-col items-center gap-1 min-w-0">' +
-                '<span class="h-2 w-full rounded-full ' + (reached ? (current ? "bg-[#0D9488]" : "bg-[#0B192C]") : "bg-slate-200") + '"></span>' +
-                '<span class="text-[10px] leading-tight text-center truncate w-full ' + (current ? "font-extrabold text-[#0D9488]" : reached ? "font-bold text-[#0B192C]" : "font-medium text-slate-400") + '">' +
-                escapeHtml(step.label) +
-                "</span></div>"
-              );
-            })
-            .join("");
-
-          trackEl.innerHTML =
-            '<div class="mx-auto w-full max-w-md space-y-4">' +
-            (backBtnHtml ? '<div class="flex items-center justify-between gap-2">' + backBtnHtml + '<span class="rounded-md bg-amber-100 border border-amber-300 px-2 py-1 text-[10px] font-extrabold text-amber-900 whitespace-nowrap">Vista previa</span></div>' : "") +
-            '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">' +
-            // Cabecera compacta solo lectura
-            '<div class="bg-[#09111A] px-5 py-4 text-white flex items-center justify-between gap-3">' +
-            '<div class="min-w-0">' +
-            '<p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">PETROSANTANDER · Seguimiento</p>' +
-            '<h1 class="font-display text-base font-extrabold leading-tight mt-0.5">' + (isTaxi ? "Taxi asignado" : "Camioneta Blanca") + "</h1>" +
-            "</div>" +
-            // Placa rectangular compacta en Arial negrilla SIN ciudad
-            '<div class="shrink-0 inline-flex items-center justify-center rounded-md border-[2.5px] ' + plateBg + ' px-3 py-1.5 shadow-sm">' +
-            '<span style="font-family: Arial, Helvetica, sans-serif; font-weight: 700; letter-spacing: 0.06em;" class="text-[#0B192C] text-base leading-none whitespace-nowrap">' +
-            escapeHtml(plate) +
-            "</span></div>" +
-            "</div>" +
-            // Estado + barra de progreso
-            '<div class="p-5 space-y-4">' +
-            '<div class="flex items-center justify-between gap-2">' +
-            '<span class="inline-flex items-center rounded-lg px-3 py-1 text-xs font-extrabold ' + stBadge + '">' + escapeHtml(stLabel) + "</span>" +
-            '<span class="text-[11px] font-semibold text-slate-500 tabular-nums">Hora: <strong class="text-[#0B192C]">' + escapeHtml(timeTxt) + "</strong>" + (updatedTxt ? " · Act. " + escapeHtml(updatedTxt) : "") + "</span>" +
-            "</div>" +
-            '<div class="grid grid-cols-4 gap-1.5">' + progressHtml + "</div>" +
-            // Recoger (Origen) y Destino (Arribo) separados
-            '<div class="space-y-2.5">' +
-            '<div class="rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 space-y-1.5">' +
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-teal-800">Recoger (Origen)</p>' +
-            '<p class="text-sm font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(originTxt) + "</p>" +
-            (mapsUrl
-              ? '<a href="' + escapeHtml(mapsUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-extrabold text-teal-900 hover:bg-teal-100 whitespace-nowrap">' +
-                '<svg class="h-3.5 w-3.5 shrink-0 text-[#0D9488]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>' +
-                "<span>Ver punto en Maps</span></a>"
-              : "") +
-            "</div>" +
-            '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">' +
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Destino (Arribo)</p>' +
-            '<p class="text-sm font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(destTxt) + "</p>" +
-            "</div>" +
-            "</div>" +
-            // Conductor y teléfono azul tel:
-            '<div class="rounded-xl border border-slate-200 bg-white p-3.5 flex items-center justify-between gap-3">' +
-            '<div class="min-w-0">' +
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Conductor</p>' +
-            '<p class="text-sm font-extrabold text-[#0B192C] truncate mt-0.5">' + escapeHtml(driverName) + "</p>" +
-            "</div>" +
-            (driverCallHref && driverPhoneLocal
-              ? '<a href="' + escapeHtml(driverCallHref) + '" class="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-sm font-extrabold text-blue-700 hover:bg-blue-100 whitespace-nowrap tabular-nums">' +
-                '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>' +
-                "<span>" + escapeHtml(driverPhoneLocal) + "</span></a>"
-              : '<span class="text-xs font-semibold text-slate-400 shrink-0">Sin teléfono</span>') +
-            "</div>" +
-            '<div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">' +
-            '<span class="text-[11px] font-medium text-slate-500">Vista de solo lectura para pasajero</span>' +
-            '<button id="btn-track-refresh" type="button" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-[11px] font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Actualizar estado</button>' +
-            "</div>" +
-            "</div></article></div>";
-        }
-
-        const btnExit = document.getElementById("btn-exit-track-preview");
-        if (btnExit) {
-          btnExit.onclick = exitTrackingPreview;
-        }
-        const btnRefresh = document.getElementById("btn-track-refresh");
-        if (btnRefresh) {
-          btnRefresh.onclick = () => {
-            state = loadState();
-            renderTrackingView(activeTrackPreviewToken, { preview: isTrackingPreviewMode });
-            showToast("Estado actualizado");
-          };
+        const btnCopy = document.getElementById("btn-copy-apk-id");
+        if (btnCopy && serviceIdCode) {
+          btnCopy.onclick = () => copyWithButtonFeedback(btnCopy, serviceIdCode, "servicioId copiado para la APK");
         }
         return true;
-      }
-
-      function exitTrackingPreview() {
-        const trackEl = document.getElementById("tracking-view");
-        if (trackEl) trackEl.classList.add("hidden");
-        document.querySelectorAll("body > header, body > main, body > footer").forEach((el) => {
-          el.classList.remove("hidden");
-        });
-        isTrackingPreviewMode = false;
-        activeTrackPreviewToken = "";
-        renderApp();
-      }
-
-      function openUserModal() {
-        const roleEl = document.getElementById("user-modal-role");
-        const dotEl = document.getElementById("user-modal-status-dot");
-        const statsEl = document.getElementById("user-modal-stats");
-        const activeTracksEl = document.getElementById("user-modal-active-tracks");
-        const errEl = document.getElementById("user-track-error");
-        const inputEl = document.getElementById("user-track-input");
-        if (errEl) {
-          errEl.textContent = "";
-          errEl.classList.add("hidden");
-        }
-        if (inputEl) inputEl.value = "";
-        const op = isOperator();
-        if (roleEl) roleEl.textContent = op ? "Modo Operador activo" : "Modo Consulta";
-        if (dotEl) {
-          dotEl.textContent = op ? "Operador" : "Lectura";
-          dotEl.className = op
-            ? "rounded-md border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 whitespace-nowrap shrink-0"
-            : "rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-slate-700 whitespace-nowrap shrink-0";
-        }
-        if (statsEl) {
-          const cards = [
-            { label: "Conductores", val: driversDB.length },
-            { label: "Usuarios", val: staffDB.length },
-            { label: "Rutas fijas", val: fixedRoutesDB.length },
-          ];
-          statsEl.innerHTML = cards
-            .map(
-              (c) =>
-                '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">' +
-                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(c.label) + "</p>" +
-                '<p class="mt-1 font-display text-xl font-black text-[#0B192C] tabular-nums leading-none">' + c.val + "</p></div>"
-            )
-            .join("");
-        }
-        if (activeTracksEl) {
-          const activeUnits = state.units.filter((u) => u && u.status !== "libre").slice(0, 6);
-          if (activeUnits.length === 0) {
-            activeTracksEl.innerHTML = '<p class="text-[11px] text-slate-500">No hay servicios activos para previsualizar aún.</p>';
-          } else {
-            activeTracksEl.innerHTML =
-              '<p class="text-[10px] font-extrabold uppercase tracking-wider text-teal-800 pt-1">Servicios activos (toca para simular vista pasajero)</p>' +
-              '<div class="flex flex-wrap gap-1.5">' +
-              activeUnits
-                .map((u) => {
-                  const stText = STATUS_LABELS[u.status] || u.status;
-                  return (
-                    '<button type="button" data-preview-track-id="' + escapeHtml(u.id) + '" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-teal-100 cursor-pointer whitespace-nowrap">' +
-                    '<span class="font-mono-plate">' + escapeHtml(resolveDoorPlate(u.plate)) + "</span>" +
-                    '<span class="text-slate-400">·</span>' +
-                    '<span class="text-[#0D9488]">' + escapeHtml(stText) + "</span>" +
-                    "</button>"
-                  );
-                })
-                .join("") +
-              "</div>";
-            activeTracksEl.querySelectorAll("[data-preview-track-id]").forEach((btn) => {
-              btn.onclick = () => {
-                const uid = btn.getAttribute("data-preview-track-id");
-                closeModal("user-modal");
-                renderTrackingView(uid, { preview: true });
-              };
-            });
-          }
-        }
-        openModal("user-modal");
-      }
-
-      const elBtnOpenUser = document.getElementById("btn-open-user");
-      if (elBtnOpenUser) {
-        elBtnOpenUser.addEventListener("click", openUserModal);
-      }
-      const elBtnUserOpenTrack = document.getElementById("btn-user-open-track");
-      const elUserTrackInput = document.getElementById("user-track-input");
-      const handleOpenUserTrack = () => {
-        const errEl = document.getElementById("user-track-error");
-        const val = elUserTrackInput ? elUserTrackInput.value.trim() : "";
-        if (!val) {
-          if (errEl) {
-            errEl.textContent = "Escribe una placa, ID de unidad o pega un enlace ?track=.";
-            errEl.classList.remove("hidden");
-          }
-          if (elUserTrackInput) elUserTrackInput.focus();
-          return;
-        }
-        const resolved = resolveTrackingData(val);
-        if (!resolved) {
-          if (errEl) {
-            errEl.textContent = "No se encontró ninguna ruta con ese código.";
-            errEl.classList.remove("hidden");
-          }
-          return;
-        }
-        if (errEl) errEl.classList.add("hidden");
-        closeModal("user-modal");
-        renderTrackingView(val, { preview: true });
-      };
-      if (elBtnUserOpenTrack) {
-        elBtnUserOpenTrack.addEventListener("click", handleOpenUserTrack);
-      }
-      if (elUserTrackInput) {
-        elUserTrackInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            handleOpenUserTrack();
-          }
-        });
-      }
-      const elUserOpenRoutes = document.getElementById("user-modal-open-routes");
-      if (elUserOpenRoutes) {
-        elUserOpenRoutes.addEventListener("click", () => {
-          closeModal("user-modal");
-          openDatabasesModal("routes");
-        });
       }
 
       document.addEventListener("click", (e) => {
@@ -9585,11 +9228,6 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-          const userModalEl = document.getElementById("user-modal");
-          if (userModalEl && !userModalEl.classList.contains("hidden")) {
-            closeModal("user-modal");
-            return;
-          }
           const previewEl = document.getElementById("card-preview-modal");
           if (previewEl && !previewEl.classList.contains("hidden")) {
             closeModal("card-preview-modal");
@@ -9612,7 +9250,6 @@
           }
           closeModal("dispatch-modal");
           closeModal("add-plate-modal");
-          closeModal("pin-modal");
           closeModal("ios-modal");
         }
       });
@@ -10919,8 +10556,9 @@
       window.addEventListener("storage", (e) => {
         if (e.key === STORAGE_KEY) {
           state = loadState();
-          if (activeTrackPreviewToken) {
-            renderTrackingView(activeTrackPreviewToken, { preview: isTrackingPreviewMode });
+          const currentTrack = new URLSearchParams(window.location.search).get("track");
+          if (currentTrack) {
+            renderTrackingView(currentTrack);
           } else {
             renderApp();
           }
@@ -10929,7 +10567,7 @@
 
       const initialTrackParam = new URLSearchParams(window.location.search).get("track");
       if (initialTrackParam) {
-        renderTrackingView(initialTrackParam, { preview: false });
+        renderTrackingView(initialTrackParam);
       } else {
         renderApp();
         initConteoRutas();
