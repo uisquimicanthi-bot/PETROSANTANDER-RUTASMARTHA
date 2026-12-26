@@ -869,7 +869,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <input id="db-csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" class="hidden" />
+                <input id="db-csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,application/vnd.ms-excel,*/*" class="hidden" />
                 <button id="db-csv-upload-btn" type="button" class="min-h-[36px] rounded-lg border border-teal-400 bg-white px-3 py-1.5 text-xs font-bold text-teal-900 hover:bg-teal-100/70 cursor-pointer whitespace-nowrap">Subir .CSV</button>
               </div>
               <button id="db-import-csv-btn" type="button" class="min-h-[36px] rounded-lg bg-[#0B192C] px-4 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Cargar filas</button>
@@ -3206,9 +3206,14 @@
 
       function normalizeDriverRecord(raw) {
         const d = raw || {};
-        const vType = String(d.vehicleType || d.type || "taxi").trim().toLowerCase().includes("camioneta")
-          ? "camioneta"
-          : "taxi";
+        const rawType = String(d.vehicleType || d.type || "taxi").trim().toLowerCase();
+        const vType =
+          rawType.includes("camioneta") ||
+          rawType.includes("ejecutivo") ||
+          rawType.includes("van") ||
+          rawType.includes("suv")
+            ? "camioneta"
+            : "taxi";
         return {
           id: String(d.id || ("drv-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
           plate: normalizePlate(d.plate || ""),
@@ -3217,6 +3222,7 @@
           fullName: String(d.fullName || d.driver || d.name || "").trim(),
           phone: normalizePhoneColombia(d.phone || d.driverPhone || ""),
           email: String(d.email || "").trim(),
+          zona: String(d.zona || "").trim(),
         };
       }
 
@@ -5546,10 +5552,10 @@
         if (elLoadMoreWrap && !isStaff) elLoadMoreWrap.classList.add("hidden");
         const elImportCsvBtn = document.getElementById("db-import-csv-btn");
         if (elImportCsvBtn) {
-          elImportCsvBtn.textContent = isStaff ? "Vista previa antes de guardar" : "Cargar filas";
+          elImportCsvBtn.textContent = isRoutes ? "Cargar filas" : "Vista previa antes de guardar";
         }
         const elCsvPreview = document.getElementById("db-csv-preview");
-        if (elCsvPreview && !isStaff) elCsvPreview.classList.add("hidden");
+        if (elCsvPreview && isRoutes) elCsvPreview.classList.add("hidden");
 
         elSearch.placeholder = isDrivers
           ? "Buscar por placa, móvil, nombre, teléfono o correo…"
@@ -5612,13 +5618,14 @@
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
                   '<div class="min-w-0 flex-1 flex items-center gap-2.5">' +
                   '<input type="checkbox" data-db-select-id="' + escapeHtml(d.id) + '" aria-label="Seleccionar ' + escapeHtml(d.plate || d.fullName) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
-                  '<span class="inline-flex min-w-[88px] items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2 py-1 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(d.plate) + "</span>" +
+                  '<span class="inline-flex min-w-[88px] items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2 py-1 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(d.plate || "SIN PLACA") + "</span>" +
                   '<div class="min-w-0 flex-1">' +
-                  '<div class="flex items-center flex-wrap gap-1.5">' +
-                  '<p class="text-sm font-extrabold text-[#0B192C] leading-tight truncate">' + escapeHtml(d.fullName) + "</p>" +
-                  '<span class="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">' +
+                  '<div class="flex items-center gap-1.5 flex-nowrap overflow-hidden">' +
+                  '<p class="text-sm font-extrabold text-[#0B192C] leading-tight truncate whitespace-nowrap">' + (d.fullName ? escapeHtml(d.fullName) : '<span class="text-amber-700 italic">Sin conductor</span>') + "</p>" +
+                  '<span class="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">' +
                   '<span class="rounded px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0 ' + badgeCls + '">' + (d.vehicleType === "taxi" ? "Taxi" : "Camioneta") + "</span>" +
                   (d.mobileNumber ? '<span class="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono-plate text-[10px] font-bold text-slate-600 whitespace-nowrap shrink-0">' + escapeHtml(d.mobileNumber) + "</span>" : "") +
+                  (d.zona ? '<span class="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 whitespace-nowrap shrink-0">' + escapeHtml(d.zona) + "</span>" : "") +
                   "</span>" +
                   "</div>" +
                   '<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">' +
@@ -6232,6 +6239,9 @@
         dbConfirmDeleteId = null;
         dbSelectedIds.clear();
         dbPendingStaffImport = null;
+        dbLastStaffRawText = "";
+        dbPendingDriverImport = null;
+        dbLastDriverRawText = "";
         hideCsvImportSummary();
         renderDatabasesModal();
       });
@@ -6240,6 +6250,8 @@
         dbEditingId = null;
         dbConfirmDeleteId = null;
         dbSelectedIds.clear();
+        dbPendingDriverImport = null;
+        dbLastDriverRawText = "";
         dbStaffRenderLimit = 150;
         hideCsvImportSummary();
         renderDatabasesModal();
@@ -6252,6 +6264,9 @@
           dbConfirmDeleteId = null;
           dbSelectedIds.clear();
           dbPendingStaffImport = null;
+          dbLastStaffRawText = "";
+          dbPendingDriverImport = null;
+          dbLastDriverRawText = "";
           dbRouteModeDraft = "express";
           dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
           hideCsvImportSummary();
@@ -6589,39 +6604,124 @@
         const headerTokens = new Set([
           "titulo",
           "title",
+          "prefijo",
+          "trato",
           "nombre",
           "nombre completo",
           "nombres",
           "full name",
+          "fullname",
           "usuario",
+          "pasajero",
+          "empleado",
+          "funcionario",
+          "cedula",
+          "cc",
+          "documento",
+          "identificacion",
+          "nit",
           "cargo",
           "cargo / area",
+          "cargo/area",
           "area",
           "role",
+          "puesto",
+          "direccion",
+          "direccion limpia",
+          "ubicacion",
+          "barrio",
           "telefono",
+          "telefono principal",
+          "telefono1",
+          "telefono 1",
+          "telefono2",
+          "telefono 2",
+          "telefono secundario",
           "celular",
+          "movil",
           "whatsapp",
+          "tel",
+          "tel2",
           "phone",
+          "contacto",
           "correo",
+          "correo electronico",
           "email",
+          "e-mail",
+          "mail",
           "genero",
+          "sexo",
+          "gender",
         ]);
         let hits = 0;
         joined.forEach((tok) => {
           if (headerTokens.has(tok)) hits += 1;
         });
-        return hits >= 2 || joined[0] === "titulo" || joined[0] === "title" || joined[1] === "nombre completo" || joined[0] === "nombre completo";
+        return (
+          hits >= 2 ||
+          joined[0] === "titulo" ||
+          joined[0] === "title" ||
+          joined[0] === "nombre" ||
+          joined[0] === "nombre completo" ||
+          joined[1] === "nombre completo" ||
+          joined[1] === "nombre"
+        );
       }
 
-      function mapTolerantStaffRow(cleanCols) {
-        const first = cleanCols[0] || "";
-        const second = cleanCols[1] || "";
-        const third = cleanCols[2] || "";
-        const fourth = cleanCols[3] || "";
-        const fifth = cleanCols[4] || "";
-        const sixth = cleanCols[5] || "";
-        const firstIsTitle = PASSENGER_TITLES.includes(first);
+      function buildStaffHeaderMap(cols) {
+        const map = {
+          title: -1,
+          fullName: -1,
+          role: -1,
+          phone: -1,
+          phone2: -1,
+          email: -1,
+          gender: -1,
+          cedula: -1,
+        };
+        cols.forEach((raw, idx) => {
+          const tok = normalizeHeaderToken(raw);
+          if (!tok) return;
+          if (map.title === -1 && /^(titulo|title|prefijo|trato)$/.test(tok)) {
+            map.title = idx;
+          } else if (
+            map.fullName === -1 &&
+            /^(nombre|nombre completo|nombres|full name|fullname|usuario|pasajero|empleado|funcionario)$/.test(tok)
+          ) {
+            map.fullName = idx;
+          } else if (
+            map.cedula === -1 &&
+            /^(cedula|cc|documento|identificacion|nit)$/.test(tok)
+          ) {
+            map.cedula = idx;
+          } else if (
+            map.role === -1 &&
+            /^(cargo|cargo \/ area|cargo\/area|area|role|puesto|direccion|direccion limpia|ubicacion|barrio)$/.test(tok)
+          ) {
+            map.role = idx;
+          } else if (
+            map.phone === -1 &&
+            /^(telefono|telefono principal|telefono1|telefono 1|celular|movil|whatsapp|tel|phone|contacto)$/.test(tok)
+          ) {
+            map.phone = idx;
+          } else if (
+            map.phone2 === -1 &&
+            /^(telefono2|telefono 2|telefono secundario|tel2|phone2)$/.test(tok)
+          ) {
+            map.phone2 = idx;
+          } else if (
+            map.email === -1 &&
+            /^(correo|correo electronico|email|e-mail|mail)$/.test(tok)
+          ) {
+            map.email = idx;
+          } else if (map.gender === -1 && /^(genero|sexo|gender)$/.test(tok)) {
+            map.gender = idx;
+          }
+        });
+        return map;
+      }
 
+      function mapTolerantStaffRow(cleanCols, headerMap) {
         let title = "Ninguno";
         let fullName = "";
         let role = "";
@@ -6629,43 +6729,67 @@
         let email = "";
         let gender = "neutro";
 
-        if (cleanCols.length >= 4 || firstIsTitle) {
-          title = firstIsTitle ? first : "Ninguno";
-          fullName = firstIsTitle ? second : (second || first);
-          role = firstIsTitle ? third : (second ? third : "");
-          phoneRaw = fourth || (looksLikePhoneToken(third) ? third : "");
-          if (looksLikePhoneToken(third) && !fourth) role = "";
-          email = fifth;
-          gender = sixth || "neutro";
-        } else if (cleanCols.length === 3) {
-          if (looksLikePhoneToken(third)) {
+        if (headerMap) {
+          const pick = (i) => (i >= 0 && i < cleanCols.length ? cleanCols[i] || "" : "");
+          title = pick(headerMap.title) || "Ninguno";
+          fullName = pick(headerMap.fullName);
+          role = pick(headerMap.role);
+          phoneRaw = pick(headerMap.phone) || pick(headerMap.phone2);
+          email = pick(headerMap.email);
+          gender = pick(headerMap.gender) || "neutro";
+        } else {
+          const first = cleanCols[0] || "";
+          const second = cleanCols[1] || "";
+          const third = cleanCols[2] || "";
+          const fourth = cleanCols[3] || "";
+          const fifth = cleanCols[4] || "";
+          const sixth = cleanCols[5] || "";
+          const firstIsTitle = PASSENGER_TITLES.includes(first);
+          const secondIsNumericOnly = /^\d{3,}$/.test(second.replace(/[\s.-]/g, ""));
+
+          if (cleanCols.length >= 4 && !firstIsTitle && secondIsNumericOnly && hasValidStaffName(first)) {
+            // Formato sin encabezado: nombre, cedula, direccion, telefono, telefono2
             fullName = first;
-            role = second;
-            phoneRaw = third;
-          } else {
-            fullName = first;
-            role = second;
-            email = third.includes("@") ? third : "";
-          }
-        } else if (cleanCols.length === 2) {
-          if (looksLikePhoneToken(second)) {
-            fullName = first;
-            phoneRaw = second;
-          } else if (looksLikePhoneToken(first)) {
-            phoneRaw = first;
-            fullName = second;
-          } else if (second.includes("@")) {
-            fullName = first;
-            email = second;
-          } else {
-            fullName = first;
-            role = second;
-          }
-        } else if (cleanCols.length === 1) {
-          if (looksLikePhoneToken(first)) {
-            phoneRaw = first;
-          } else {
-            fullName = first;
+            role = third;
+            phoneRaw = fourth || fifth;
+          } else if (cleanCols.length >= 4 || firstIsTitle) {
+            title = firstIsTitle ? first : "Ninguno";
+            fullName = firstIsTitle ? second : (second || first);
+            role = firstIsTitle ? third : (second ? third : "");
+            phoneRaw = fourth || (looksLikePhoneToken(third) ? third : "");
+            if (looksLikePhoneToken(third) && !fourth) role = "";
+            email = fifth;
+            gender = sixth || "neutro";
+          } else if (cleanCols.length === 3) {
+            if (looksLikePhoneToken(third)) {
+              fullName = first;
+              role = second;
+              phoneRaw = third;
+            } else {
+              fullName = first;
+              role = second;
+              email = third.includes("@") ? third : "";
+            }
+          } else if (cleanCols.length === 2) {
+            if (looksLikePhoneToken(second)) {
+              fullName = first;
+              phoneRaw = second;
+            } else if (looksLikePhoneToken(first)) {
+              phoneRaw = first;
+              fullName = second;
+            } else if (second.includes("@")) {
+              fullName = first;
+              email = second;
+            } else {
+              fullName = first;
+              role = second;
+            }
+          } else if (cleanCols.length === 1) {
+            if (looksLikePhoneToken(first)) {
+              phoneRaw = first;
+            } else {
+              fullName = first;
+            }
           }
         }
 
@@ -6720,6 +6844,7 @@
         };
 
         let ignoredHeader = false;
+        let headerMap = null;
         let skippedEmpty = 0;
         let skippedDuplicates = 0;
 
@@ -6731,9 +6856,13 @@
           }
           if (idx === 0 && isStaffHeaderRow(cleanCols)) {
             ignoredHeader = true;
+            const candidateMap = buildStaffHeaderMap(cleanCols);
+            if (candidateMap.fullName >= 0 || candidateMap.phone >= 0) {
+              headerMap = candidateMap;
+            }
             return;
           }
-          const mapped = mapTolerantStaffRow(cleanCols);
+          const mapped = mapTolerantStaffRow(cleanCols, headerMap);
           if (mapped.skipReason) {
             addOmit(mapped.skipReason);
             return;
@@ -6746,12 +6875,12 @@
           const inBatchDup =
             (nKey && batchNames.has(nKey)) || (pKey && batchPhones.has(pKey));
 
-          if (inBatchDup) {
+          if (opts.duplicateMode !== "force" && inBatchDup) {
             skippedDuplicates += 1;
             addOmit("duplicado en el archivo");
             return;
           }
-          if (existingMatch) {
+          if (opts.duplicateMode !== "force" && existingMatch) {
             if (opts.duplicateMode === "update") {
               const merged = normalizeStaffRecord({
                 id: existingMatch.id,
@@ -6803,6 +6932,61 @@
         };
       }
 
+      function applyStaffImportAnalysis(analysis, options) {
+        const opts = Object.assign({ replaceAll: false }, options || {});
+        const addedRows = analysis.validRows.slice();
+        if (analysis.forceWarnings) {
+          analysis.warningRows.forEach((w) => addedRows.push(w.record));
+        }
+        if (opts.replaceAll) {
+          staffDB = addedRows.slice();
+          saveStaffDB();
+          return {
+            added: addedRows.length,
+            updated: 0,
+            skippedDuplicates: analysis.skippedDuplicates,
+            skippedEmpty: analysis.skippedEmpty,
+            totalStaff: staffDB.length,
+          };
+        }
+        const updateMap = new Map();
+        analysis.updateRows.forEach((u) => {
+          updateMap.set(u.existingId, u.record);
+        });
+        if (updateMap.size > 0) {
+          staffDB = staffDB.map((existing) =>
+            updateMap.has(existing.id) ? updateMap.get(existing.id) : existing
+          );
+        }
+        for (let i = addedRows.length - 1; i >= 0; i -= 1) {
+          staffDB.unshift(addedRows[i]);
+        }
+        saveStaffDB();
+        return {
+          added: addedRows.length,
+          updated: updateMap.size,
+          skippedDuplicates: analysis.skippedDuplicates,
+          skippedEmpty: analysis.skippedEmpty,
+          totalStaff: staffDB.length,
+        };
+      }
+
+      // Función directa para cargar / actualizar staffDB desde texto CSV (Excel o AI Studio)
+      function importStaffCSV(csvText, options) {
+        const opts = Object.assign(
+          { duplicateMode: "skip", forceWarnings: false, replaceAll: false, silent: false },
+          options || {}
+        );
+        const analysis = analyzeStaffImportRows(String(csvText || ""), opts);
+        const stats = applyStaffImportAnalysis(analysis, { replaceAll: opts.replaceAll });
+        if (!opts.silent) {
+          renderDatabasesModal();
+          renderApp();
+        }
+        return Object.assign({}, stats, { analysis });
+      }
+      window.importStaffCSV = importStaffCSV;
+
       function renderStaffCsvPreview(analysis) {
         const box = document.getElementById("db-csv-preview");
         if (!box) return;
@@ -6830,7 +7014,7 @@
             '<thead class="bg-slate-50 font-extrabold uppercase text-slate-500"><tr>' +
             '<th class="px-2.5 py-1.5 text-left">Acción</th>' +
             '<th class="px-2.5 py-1.5 text-left">Nombre</th>' +
-            '<th class="px-2.5 py-1.5 text-left">Cargo</th>' +
+            '<th class="px-2.5 py-1.5 text-left">Cargo / Dir.</th>' +
             '<th class="px-2.5 py-1.5 text-left">Teléfono</th>' +
             "</tr></thead><tbody class='divide-y divide-slate-100 bg-white'>" +
             sampleItems
@@ -6840,9 +7024,9 @@
                   escapeHtml(item.tag) +
                   "</span></td><td class='px-2.5 py-1.5 font-bold text-[#0B192C]'>" +
                   escapeHtml((item.rec.title !== "Ninguno" ? item.rec.title + " " : "") + item.rec.fullName) +
-                  "</td><td class='px-2.5 py-1.5 text-slate-600'>" +
+                  "</td><td class='px-2.5 py-1.5 text-slate-600 max-w-[180px] truncate'>" +
                   escapeHtml(item.rec.role || "—") +
-                  "</td><td class='px-2.5 py-1.5 font-mono-plate text-slate-700'>" +
+                  "</td><td class='px-2.5 py-1.5 font-mono-plate text-slate-700 whitespace-nowrap'>" +
                   escapeHtml(item.rec.phone ? formatPhoneDisplay(item.rec.phone) : "—") +
                   "</td></tr>"
               )
@@ -6863,7 +7047,8 @@
           "</p>" +
           '<select id="db-csv-dup-mode" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-[#0B192C]">' +
           '<option value="skip"' + (analysis.duplicateMode === "skip" ? " selected" : "") + ">Omitir duplicados</option>" +
-          '<option value="update"' + (analysis.duplicateMode === "update" ? " selected" : "") + ">Actualizar / reemplazar existentes</option>" +
+          '<option value="update"' + (analysis.duplicateMode === "update" ? " selected" : "") + ">Actualizar existentes</option>" +
+          '<option value="force"' + (analysis.duplicateMode === "force" ? " selected" : "") + ">Importar de todos modos</option>" +
           "</select></div>" +
           (warnCount > 0
             ? '<label class="inline-flex items-center gap-2 text-[11px] font-bold text-amber-950 cursor-pointer select-none">' +
@@ -6889,7 +7074,9 @@
         const selDupMode = document.getElementById("db-csv-dup-mode");
         if (selDupMode) {
           selDupMode.addEventListener("change", () => {
-            dbStaffImportOptions.duplicateMode = selDupMode.value === "update" ? "update" : "skip";
+            const val = selDupMode.value;
+            dbStaffImportOptions.duplicateMode =
+              val === "update" || val === "force" ? val : "skip";
             const refreshed = analyzeStaffImportRows(dbLastStaffRawText, dbStaffImportOptions);
             dbPendingStaffImport = refreshed;
             renderStaffCsvPreview(refreshed);
@@ -6916,25 +7103,7 @@
         if (btnConfirm) {
           btnConfirm.addEventListener("click", () => {
             if (!dbPendingStaffImport || dbPendingStaffImport.totalToSave === 0) return;
-            const addedRows = dbPendingStaffImport.validRows.slice();
-            if (dbPendingStaffImport.forceWarnings) {
-              dbPendingStaffImport.warningRows.forEach((w) => addedRows.push(w.record));
-            }
-            const updateMap = new Map();
-            dbPendingStaffImport.updateRows.forEach((u) => {
-              updateMap.set(u.existingId, u.record);
-            });
-            if (updateMap.size > 0) {
-              staffDB = staffDB.map((existing) =>
-                updateMap.has(existing.id) ? updateMap.get(existing.id) : existing
-              );
-            }
-            for (let i = addedRows.length - 1; i >= 0; i -= 1) {
-              staffDB.unshift(addedRows[i]);
-            }
-            saveStaffDB();
-            const savedNew = addedRows.length;
-            const savedUpd = updateMap.size;
+            const stats = applyStaffImportAnalysis(dbPendingStaffImport);
             dbPendingStaffImport = null;
             dbLastStaffRawText = "";
             box.innerHTML = "";
@@ -6945,9 +7114,504 @@
             if (fi) fi.value = "";
             document.getElementById("db-csv-panel").classList.add("hidden");
             const parts = [];
-            if (savedNew > 0) parts.push(savedNew + (savedNew === 1 ? " nuevo" : " nuevos"));
-            if (savedUpd > 0) parts.push(savedUpd + (savedUpd === 1 ? " actualizado" : " actualizados"));
+            if (stats.added > 0) parts.push(stats.added + (stats.added === 1 ? " nuevo" : " nuevos"));
+            if (stats.updated > 0) parts.push(stats.updated + (stats.updated === 1 ? " actualizado" : " actualizados"));
             const msg = "Importación completada: " + parts.join(", ") + ".";
+            showCsvImportSummary(msg, "ok");
+            renderDatabasesModal();
+            renderApp();
+            showToast(msg);
+          });
+        }
+      }
+
+      let dbPendingDriverImport = null;
+      let dbLastDriverRawText = "";
+      let dbDriverImportOptions = {
+        duplicateMode: "update", // "update" | "skip"
+        forceWarnings: false,
+      };
+
+      function normalizeDupPlateKey(raw) {
+        return normalizePlate(raw || "").replace(/[^A-Z0-9]/g, "");
+      }
+
+      function normalizeDupMobileKey(raw) {
+        return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      }
+
+      function isDriverHeaderRow(cols) {
+        const joined = cols.slice(0, 7).map(normalizeHeaderToken);
+        const headerTokens = new Set([
+          "placa",
+          "plate",
+          "n. placa",
+          "nro placa",
+          "matricula",
+          "tipo",
+          "type",
+          "vehiculo",
+          "clase",
+          "servicio",
+          "movil",
+          "n movil",
+          "n. movil",
+          "nro movil",
+          "numero movil",
+          "mobile",
+          "interno",
+          "nombre",
+          "nombre completo",
+          "conductor",
+          "chofer",
+          "driver",
+          "telefono",
+          "telefono1",
+          "telefono 1",
+          "telefono2",
+          "telefono 2",
+          "celular",
+          "whatsapp",
+          "tel",
+          "phone",
+          "correo",
+          "email",
+          "zona",
+        ]);
+        let hits = 0;
+        joined.forEach((t) => {
+          if (headerTokens.has(t)) hits += 1;
+        });
+        return hits >= 2 || joined[0] === "placa" || joined[0] === "plate" || joined[0] === "conductor";
+      }
+
+      function buildDriverHeaderMap(cols) {
+        const map = {
+          plate: -1,
+          vehicleType: -1,
+          mobileNumber: -1,
+          fullName: -1,
+          phone: -1,
+          phone2: -1,
+          email: -1,
+          zona: -1,
+        };
+        cols.forEach((raw, idx) => {
+          const tok = normalizeHeaderToken(raw);
+          if (!tok) return;
+          if (map.plate === -1 && /^(placa|plate|n\.?\s*placa|nro\.?\s*placa|matricula)$/.test(tok)) {
+            map.plate = idx;
+          } else if (
+            map.vehicleType === -1 &&
+            /^(tipo|type|vehiculo|clase|servicio|modalidad)$/.test(tok)
+          ) {
+            map.vehicleType = idx;
+          } else if (
+            map.mobileNumber === -1 &&
+            /^(movil|n\.?\s*movil|nro\.?\s*movil|numero movil|mobile|interno|codigo)$/.test(tok)
+          ) {
+            map.mobileNumber = idx;
+          } else if (
+            map.fullName === -1 &&
+            /^(nombre|nombre completo|conductor|chofer|driver|operador|propietario)$/.test(tok)
+          ) {
+            map.fullName = idx;
+          } else if (
+            map.phone === -1 &&
+            /^(telefono|telefono principal|telefono1|telefono 1|celular|whatsapp|tel|phone|contacto)$/.test(tok)
+          ) {
+            map.phone = idx;
+          } else if (
+            map.phone2 === -1 &&
+            /^(telefono2|telefono 2|telefono secundario|tel2|phone2)$/.test(tok)
+          ) {
+            map.phone2 = idx;
+          } else if (
+            map.email === -1 &&
+            /^(correo|correo electronico|email|e-mail|mail)$/.test(tok)
+          ) {
+            map.email = idx;
+          } else if (map.zona === -1 && /^(zona|barrio|sector|ciudad)$/.test(tok)) {
+            map.zona = idx;
+          }
+        });
+        return map;
+      }
+
+      function mapTolerantDriverRow(cleanCols, headerMap) {
+        let plateRaw = "";
+        let typeRaw = "taxi";
+        let mobileRaw = "";
+        let fullName = "";
+        let phoneRaw = "";
+        let email = "";
+        let zona = "";
+
+        if (headerMap) {
+          const pick = (i) => (i >= 0 && i < cleanCols.length ? cleanCols[i] || "" : "");
+          plateRaw = pick(headerMap.plate);
+          typeRaw = pick(headerMap.vehicleType) || "taxi";
+          mobileRaw = pick(headerMap.mobileNumber);
+          fullName = pick(headerMap.fullName);
+          phoneRaw = pick(headerMap.phone) || pick(headerMap.phone2);
+          email = pick(headerMap.email);
+          zona = pick(headerMap.zona);
+        } else {
+          const c0 = cleanCols[0] || "";
+          const c1 = cleanCols[1] || "";
+          const c2 = cleanCols[2] || "";
+          const c3 = cleanCols[3] || "";
+          const c4 = cleanCols[4] || "";
+          const c5 = cleanCols[5] || "";
+          const c1IsType = /^(taxi|camioneta|ejecutivo|van|suv|camioneta blanca)$/i.test(c1);
+
+          if (c1IsType) {
+            // Formato estándar: placa, tipo, movil, nombre, telefono, correo
+            plateRaw = c0;
+            typeRaw = c1;
+            mobileRaw = c2;
+            fullName = c3;
+            phoneRaw = c4;
+            email = c5;
+          } else if (cleanCols.length >= 4 && (looksLikePhoneToken(c2) || !c2)) {
+            // Formato real: placa, conductor, telefono, telefono2, zona
+            plateRaw = c0;
+            fullName = c1;
+            phoneRaw = c2 || c3;
+            zona = c4;
+          } else if (cleanCols.length === 3) {
+            plateRaw = c0;
+            fullName = c1;
+            phoneRaw = looksLikePhoneToken(c2) ? c2 : "";
+            zona = looksLikePhoneToken(c2) ? "" : c2;
+          } else if (cleanCols.length === 2) {
+            plateRaw = c0;
+            if (looksLikePhoneToken(c1)) phoneRaw = c1;
+            else fullName = c1;
+          } else {
+            plateRaw = c0;
+          }
+        }
+
+        const plate = normalizePlate(plateRaw);
+        const phone = normalizeColombianPhoneTolerant(phoneRaw);
+        const hasPlate = plate.replace(/-/g, "").length >= 4;
+        const hasName = hasValidStaffName(fullName);
+        const hasPhone = normalizePhoneLocal(phone).length >= 7;
+
+        if (!hasPlate && !hasName && !hasPhone) {
+          return { skipReason: "fila vacía" };
+        }
+
+        const warnings = [];
+        if (!hasPlate) warnings.push("sin placa");
+        if (!hasName && !hasPhone) warnings.push("sin conductor ni teléfono");
+
+        const rec = normalizeDriverRecord({
+          plate: plate,
+          vehicleType: typeRaw || "taxi",
+          mobileNumber: mobileRaw,
+          fullName: fullName,
+          phone: phone,
+          email: email,
+          zona: zona,
+        });
+        return { record: rec, warnings };
+      }
+
+      function analyzeDriverImportRows(rawText, options) {
+        const opts = Object.assign({ duplicateMode: "update", forceWarnings: false }, options || {});
+        const rows = parseTolerantCsvRows(rawText);
+        const existingByPlate = new Map();
+        const existingByMobile = new Map();
+        driversDB.forEach((d) => {
+          const pk = normalizeDupPlateKey(d.plate);
+          const mk = normalizeDupMobileKey(d.mobileNumber);
+          if (pk && !existingByPlate.has(pk)) existingByPlate.set(pk, d);
+          if (mk && !existingByMobile.has(mk)) existingByMobile.set(mk, d);
+        });
+        const batchPlates = new Set();
+        const batchMobiles = new Set();
+        const validRows = [];
+        const updateRows = [];
+        const warningRows = [];
+        const omitReasons = new Map();
+        const addOmit = (reason) => {
+          omitReasons.set(reason, (omitReasons.get(reason) || 0) + 1);
+        };
+
+        let ignoredHeader = false;
+        let headerMap = null;
+        let skippedEmpty = 0;
+        let skippedDuplicates = 0;
+
+        rows.forEach((cleanCols, idx) => {
+          const hasAnyContent = cleanCols.some((c) => c.length > 0);
+          if (!hasAnyContent) {
+            skippedEmpty += 1;
+            return;
+          }
+          if (idx === 0 && isDriverHeaderRow(cleanCols)) {
+            ignoredHeader = true;
+            const candidateMap = buildDriverHeaderMap(cleanCols);
+            if (candidateMap.plate >= 0 || candidateMap.fullName >= 0) {
+              headerMap = candidateMap;
+            }
+            return;
+          }
+          const mapped = mapTolerantDriverRow(cleanCols, headerMap);
+          if (mapped.skipReason) {
+            skippedEmpty += 1;
+            return;
+          }
+          const candidate = mapped.record;
+          const pKey = normalizeDupPlateKey(candidate.plate);
+          const mKey = normalizeDupMobileKey(candidate.mobileNumber);
+          const existingMatch =
+            (pKey && existingByPlate.get(pKey)) || (mKey && existingByMobile.get(mKey)) || null;
+          const inBatchDup =
+            (pKey && batchPlates.has(pKey)) || (mKey && batchMobiles.has(mKey));
+
+          if (inBatchDup) {
+            skippedDuplicates += 1;
+            addOmit("duplicado en el archivo");
+            return;
+          }
+          if (existingMatch) {
+            if (opts.duplicateMode === "update") {
+              const merged = normalizeDriverRecord({
+                id: existingMatch.id,
+                plate: candidate.plate || existingMatch.plate,
+                vehicleType: candidate.vehicleType || existingMatch.vehicleType,
+                mobileNumber: candidate.mobileNumber || existingMatch.mobileNumber,
+                fullName: candidate.fullName || existingMatch.fullName,
+                phone: candidate.phone || existingMatch.phone,
+                email: candidate.email || existingMatch.email,
+                zona: candidate.zona || existingMatch.zona,
+              });
+              if (pKey) batchPlates.add(pKey);
+              if (mKey) batchMobiles.add(mKey);
+              updateRows.push({
+                existingId: existingMatch.id,
+                record: merged,
+                warnings: mapped.warnings,
+              });
+            } else {
+              skippedDuplicates += 1;
+              addOmit("duplicado existente");
+            }
+            return;
+          }
+
+          if (pKey) batchPlates.add(pKey);
+          if (mKey) batchMobiles.add(mKey);
+          if (mapped.warnings.length > 0) {
+            warningRows.push({ record: candidate, warnings: mapped.warnings });
+          } else {
+            validRows.push(candidate);
+          }
+        });
+
+        const activeWarnings = opts.forceWarnings ? warningRows : [];
+        const totalToSave = validRows.length + updateRows.length + activeWarnings.length;
+
+        return {
+          totalLines: rows.length,
+          ignoredHeader,
+          skippedEmpty,
+          skippedDuplicates,
+          omitReasons: Array.from(omitReasons.entries()),
+          validRows,
+          updateRows,
+          warningRows,
+          totalToSave,
+          duplicateMode: opts.duplicateMode,
+          forceWarnings: opts.forceWarnings,
+        };
+      }
+
+      function applyDriverImportAnalysis(analysis, options) {
+        const opts = Object.assign({ replaceAll: false }, options || {});
+        const addedRows = analysis.validRows.slice();
+        if (analysis.forceWarnings) {
+          analysis.warningRows.forEach((w) => addedRows.push(w.record));
+        }
+        if (opts.replaceAll) {
+          driversDB = addedRows.slice();
+          saveDriversDB();
+          return {
+            added: addedRows.length,
+            updated: 0,
+            skippedDuplicates: analysis.skippedDuplicates,
+            skippedEmpty: analysis.skippedEmpty,
+            totalDrivers: driversDB.length,
+          };
+        }
+        const updateMap = new Map();
+        analysis.updateRows.forEach((u) => {
+          updateMap.set(u.existingId, u.record);
+        });
+        if (updateMap.size > 0) {
+          driversDB = driversDB.map((existing) =>
+            updateMap.has(existing.id) ? updateMap.get(existing.id) : existing
+          );
+        }
+        for (let i = addedRows.length - 1; i >= 0; i -= 1) {
+          driversDB.unshift(addedRows[i]);
+        }
+        saveDriversDB();
+        return {
+          added: addedRows.length,
+          updated: updateMap.size,
+          skippedDuplicates: analysis.skippedDuplicates,
+          skippedEmpty: analysis.skippedEmpty,
+          totalDrivers: driversDB.length,
+        };
+      }
+
+      // Función directa para cargar / actualizar driversDB desde texto CSV (Excel o AI Studio)
+      function importDriversCSV(csvText, options) {
+        const opts = Object.assign(
+          { duplicateMode: "update", forceWarnings: false, replaceAll: false, silent: false },
+          options || {}
+        );
+        const analysis = analyzeDriverImportRows(String(csvText || ""), opts);
+        const stats = applyDriverImportAnalysis(analysis, { replaceAll: opts.replaceAll });
+        if (!opts.silent) {
+          renderDatabasesModal();
+          renderApp();
+        }
+        return Object.assign({}, stats, { analysis });
+      }
+      window.importDriversCSV = importDriversCSV;
+
+      function renderDriverCsvPreview(analysis) {
+        const box = document.getElementById("db-csv-preview");
+        if (!box) return;
+        const totalToSave = analysis.totalToSave;
+        const newCount = analysis.validRows.length;
+        const updateCount = analysis.updateRows.length;
+        const warnCount = analysis.warningRows.length;
+        const reasonsText = [];
+        if (analysis.ignoredHeader) reasonsText.push("1 encabezado ignorado");
+        if (analysis.skippedEmpty > 0) reasonsText.push(analysis.skippedEmpty + " vacías");
+        analysis.omitReasons.forEach(([r, c]) => {
+          reasonsText.push(c + " " + r);
+        });
+
+        const previewItems = [];
+        analysis.validRows.forEach((r) => previewItems.push({ rec: r, tag: "Nuevo", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" }));
+        analysis.updateRows.forEach((u) => previewItems.push({ rec: u.record, tag: "Actualizar", cls: "bg-blue-50 text-blue-800 border-blue-200" }));
+        if (analysis.forceWarnings) {
+          analysis.warningRows.forEach((w) => previewItems.push({ rec: w.record, tag: "Parcial", cls: "bg-amber-50 text-amber-900 border-amber-300" }));
+        }
+        const sampleItems = previewItems.slice(0, 5);
+        const sampleHtml = sampleItems.length
+          ? '<div class="overflow-x-auto rounded-lg border border-slate-200">' +
+            '<table class="min-w-full divide-y divide-slate-200 text-[11px]">' +
+            '<thead class="bg-slate-50 font-extrabold uppercase text-slate-500"><tr>' +
+            '<th class="px-2.5 py-1.5 text-left">Acción</th>' +
+            '<th class="px-2.5 py-1.5 text-left">Placa</th>' +
+            '<th class="px-2.5 py-1.5 text-left">Conductor</th>' +
+            '<th class="px-2.5 py-1.5 text-left">Teléfono</th>' +
+            "</tr></thead><tbody class='divide-y divide-slate-100 bg-white'>" +
+            sampleItems
+              .map(
+                (item) =>
+                  "<tr><td class='px-2.5 py-1.5 whitespace-nowrap'><span class='rounded border px-1.5 py-0.5 text-[10px] font-extrabold " + item.cls + "'>" +
+                  escapeHtml(item.tag) +
+                  "</span></td><td class='px-2.5 py-1.5 font-mono-plate font-black text-[#0B192C] whitespace-nowrap'>" +
+                  escapeHtml(item.rec.plate || "SIN PLACA") +
+                  "</td><td class='px-2.5 py-1.5 text-slate-700'>" +
+                  escapeHtml(item.rec.fullName || "—") +
+                  "</td><td class='px-2.5 py-1.5 font-mono-plate text-slate-700 whitespace-nowrap'>" +
+                  escapeHtml(item.rec.phone ? formatPhoneDisplay(item.rec.phone) : "—") +
+                  "</td></tr>"
+              )
+              .join("") +
+            "</tbody></table></div>" +
+            (previewItems.length > 5
+              ? '<p class="text-[11px] font-semibold text-slate-500">Mostrando las primeras 5 de ' + previewItems.length + " filas a procesar.</p>"
+              : "")
+          : '<p class="text-xs font-semibold text-rose-700">No hay filas listas para guardar. Prueba cambiar el modo o marcar «Forzar carga».</p>';
+
+        box.innerHTML =
+          '<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">' +
+          '<p class="text-xs font-extrabold text-[#0B192C]">Vista previa Flota: <span class="text-[#0D9488]">' +
+          newCount + " nuevos" +
+          "</span>" +
+          (updateCount > 0 ? ' · <span class="text-blue-700">' + updateCount + " se actualizarán</span>" : "") +
+          (warnCount > 0 ? ' · <span class="text-amber-800">' + warnCount + " parciales</span>" : "") +
+          "</p>" +
+          '<select id="db-csv-drv-dup-mode" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-[#0B192C]">' +
+          '<option value="update"' + (analysis.duplicateMode === "update" ? " selected" : "") + ">Actualizar existentes por placa/móvil</option>" +
+          '<option value="skip"' + (analysis.duplicateMode === "skip" ? " selected" : "") + ">Omitir duplicados</option>" +
+          "</select></div>" +
+          (warnCount > 0
+            ? '<label class="inline-flex items-center gap-2 text-[11px] font-bold text-amber-950 cursor-pointer select-none">' +
+              '<input id="db-csv-drv-force" type="checkbox" class="h-4 w-4 rounded border-amber-400 accent-amber-600"' +
+              (analysis.forceWarnings ? " checked" : "") +
+              " /><span>Forzar carga de filas parciales (" + warnCount + ")</span></label>"
+            : "") +
+          (reasonsText.length
+            ? '<p class="text-[11px] font-semibold text-slate-600">Omitidas / detalle: ' +
+              escapeHtml(reasonsText.join(" · ")) +
+              "</p>"
+            : "") +
+          sampleHtml +
+          '<div class="flex flex-wrap items-center justify-end gap-2 pt-1">' +
+          '<button type="button" id="db-csv-preview-cancel" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>' +
+          '<button type="button" id="db-csv-preview-confirm"' +
+          (totalToSave === 0 ? " disabled" : "") +
+          ' class="min-h-[34px] rounded-lg bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">Confirmar y guardar (' +
+          totalToSave +
+          ")</button></div>";
+        box.classList.remove("hidden");
+
+        const selDup = document.getElementById("db-csv-drv-dup-mode");
+        if (selDup) {
+          selDup.addEventListener("change", () => {
+            dbDriverImportOptions.duplicateMode = selDup.value === "skip" ? "skip" : "update";
+            const refreshed = analyzeDriverImportRows(dbLastDriverRawText, dbDriverImportOptions);
+            dbPendingDriverImport = refreshed;
+            renderDriverCsvPreview(refreshed);
+          });
+        }
+        const chkForce = document.getElementById("db-csv-drv-force");
+        if (chkForce) {
+          chkForce.addEventListener("change", () => {
+            dbDriverImportOptions.forceWarnings = Boolean(chkForce.checked);
+            const refreshed = analyzeDriverImportRows(dbLastDriverRawText, dbDriverImportOptions);
+            dbPendingDriverImport = refreshed;
+            renderDriverCsvPreview(refreshed);
+          });
+        }
+        const btnCancel = document.getElementById("db-csv-preview-cancel");
+        const btnConfirm = document.getElementById("db-csv-preview-confirm");
+        if (btnCancel) {
+          btnCancel.addEventListener("click", () => {
+            dbPendingDriverImport = null;
+            box.innerHTML = "";
+            box.classList.add("hidden");
+          });
+        }
+        if (btnConfirm) {
+          btnConfirm.addEventListener("click", () => {
+            if (!dbPendingDriverImport || dbPendingDriverImport.totalToSave === 0) return;
+            const stats = applyDriverImportAnalysis(dbPendingDriverImport);
+            dbPendingDriverImport = null;
+            dbLastDriverRawText = "";
+            box.innerHTML = "";
+            box.classList.add("hidden");
+            const ta = document.getElementById("db-csv-textarea");
+            const fi = document.getElementById("db-csv-file");
+            if (ta) ta.value = "";
+            if (fi) fi.value = "";
+            document.getElementById("db-csv-panel").classList.add("hidden");
+            const parts = [];
+            if (stats.added > 0) parts.push(stats.added + (stats.added === 1 ? " nuevo" : " nuevos"));
+            if (stats.updated > 0) parts.push(stats.updated + (stats.updated === 1 ? " actualizado" : " actualizados"));
+            const msg = "Flota actualizada: " + parts.join(", ") + ".";
             showCsvImportSummary(msg, "ok");
             renderDatabasesModal();
             renderApp();
@@ -6972,106 +7636,59 @@
           renderStaffCsvPreview(analysis);
           return;
         }
-        const rows = parseQuickCsv(rawText);
-        if (rows.length === 0) {
-          showCsvImportSummary("No se encontraron filas válidas. Pega filas desde Excel o sube un archivo .csv.", "error");
-          showToast("Pega al menos una fila de Excel o CSV");
-          return;
-        }
-
-        let added = 0;
-        let skippedNoPlate = 0;
-        let skippedNoName = 0;
-        let ignoredHeader = false;
-
         if (activeTab === "drivers") {
-          rows.forEach((cols, idx) => {
-            const first = normalizeHeaderToken(cols[0]);
-            const fourth = normalizeHeaderToken(cols[3]);
-            if (
-              idx === 0 &&
-              (first === "placa" || first === "plate" || first === "n. placa" || first === "nro placa" || fourth === "nombre completo" || fourth === "nombre")
-            ) {
-              ignoredHeader = true;
-              return;
-            }
-            const plate = normalizePlate(cols[0] || "");
-            const fullName = String(cols[3] || "").trim();
-            if (!plate) {
-              skippedNoPlate += 1;
-              return;
-            }
-            if (!fullName) {
-              skippedNoName += 1;
-              return;
-            }
-            driversDB.unshift(
-              normalizeDriverRecord({
-                plate: plate,
-                vehicleType: cols[1] || "taxi",
-                mobileNumber: cols[2] || "",
-                fullName: fullName,
-                phone: cols[4] || "",
-                email: cols[5] || "",
-              })
-            );
-            added += 1;
-          });
-          if (added > 0) saveDriversDB();
-        } else {
-          showCsvImportSummary("Abre Base Conductores o Base Usuarios Petrosantander para cargar filas desde Excel o CSV.", "warn");
+          const parsedDrv = parseTolerantCsvRows(rawText);
+          if (parsedDrv.length === 0) {
+            showCsvImportSummary("No se encontraron filas válidas. Pega filas desde Excel o sube un archivo .csv.", "error");
+            showToast("Pega al menos una fila de Excel o CSV");
+            return;
+          }
+          dbLastDriverRawText = String(rawText || "");
+          const analysis = analyzeDriverImportRows(dbLastDriverRawText, dbDriverImportOptions);
+          dbPendingDriverImport = analysis;
+          document.getElementById("db-csv-panel").classList.remove("hidden");
+          renderDriverCsvPreview(analysis);
           return;
         }
-
-        const totalSkipped = skippedNoPlate + skippedNoName;
-        const reasons = [];
-        if (skippedNoPlate > 0) {
-          reasons.push(skippedNoPlate === 1 ? "1 por placa vacía" : skippedNoPlate + " por placa vacía");
-        }
-        if (skippedNoName > 0) {
-          reasons.push(skippedNoName === 1 ? "1 por nombre vacío" : skippedNoName + " por nombre vacío");
-        }
-        let summary = added === 1 ? "Se cargó 1 fila" : "Se cargaron " + added + " filas";
-        if (totalSkipped > 0) {
-          summary += "; " + totalSkipped + (totalSkipped === 1 ? " omitida" : " omitidas") + " (" + reasons.join(", ") + ")";
-        }
-        if (ignoredHeader) {
-          summary += ". Encabezado ignorado";
-        }
-        summary += ".";
-
-        const ta = document.getElementById("db-csv-textarea");
-        const fi = document.getElementById("db-csv-file");
-        if (added > 0) {
-          if (ta) ta.value = "";
-          if (fi) fi.value = "";
-          document.getElementById("db-csv-panel").classList.add("hidden");
-        }
-        dbActiveTab = activeTab;
-        showCsvImportSummary(summary, added === 0 ? "error" : totalSkipped > 0 ? "warn" : "ok");
-        renderDatabasesModal();
-        renderApp();
-        showToast(added === 1 ? "Se cargó 1 fila" : "Se cargaron " + added + " filas");
+        showCsvImportSummary("Abre Base Conductores o Base Usuarios Petrosantander para cargar filas desde Excel o CSV.", "warn");
+        return;
       }
 
-      function readCsvFileAndImport(file) {
+      async function readCsvFileAndImport(file) {
         if (!file) return;
         const nameLower = String(file.name || "").toLowerCase();
-        const isAllowed =
-          nameLower.endsWith(".csv") ||
-          nameLower.endsWith(".tsv") ||
-          nameLower.endsWith(".txt") ||
-          file.type === "text/csv" ||
-          file.type === "text/tab-separated-values" ||
-          file.type === "text/plain";
-        if (!isAllowed) {
+        const typeLower = String(file.type || "").toLowerCase();
+        const isBinaryBlocked = /\.(png|jpe?g|gif|webp|bmp|pdf|zip|rar|7z|mp3|mp4|mov|avi|exe|docx?|xlsx?)$/.test(nameLower);
+        if (isBinaryBlocked) {
+          showCsvImportSummary("Formato no compatible. Sube un archivo .csv / .txt o pega las filas desde Excel.", "error");
+          showToast("Sube un archivo .csv válido");
+          return;
+        }
+        const isLikelyText =
+          !nameLower ||
+          /\.(csv|tsv|txt)$/.test(nameLower) ||
+          !typeLower ||
+          typeLower.startsWith("text/") ||
+          typeLower.includes("csv") ||
+          typeLower.includes("excel") ||
+          typeLower === "application/octet-stream";
+        if (!isLikelyText) {
           showCsvImportSummary("Archivo no compatible. Sube un archivo .csv o pega las filas desde Excel.", "error");
           showToast("Sube un archivo .csv válido");
           return;
         }
+        try {
+          if (typeof file.text === "function") {
+            const txt = await file.text();
+            importRowsFromText(String(txt || "").replace(/^\uFEFF/, ""));
+            return;
+          }
+        } catch (_err) {
+          // Usar FileReader como respaldo
+        }
         const reader = new FileReader();
         reader.onload = () => {
-          importRowsFromText(String(reader.result || ""));
+          importRowsFromText(String(reader.result || "").replace(/^\uFEFF/, ""));
         };
         reader.onerror = () => {
           showCsvImportSummary("No se pudo leer el archivo. Intenta pegar las filas directamente desde Excel.", "error");
@@ -7085,6 +7702,9 @@
       document.getElementById("db-close-csv").addEventListener("click", () => {
         document.getElementById("db-csv-panel").classList.add("hidden");
         dbPendingStaffImport = null;
+        dbLastStaffRawText = "";
+        dbPendingDriverImport = null;
+        dbLastDriverRawText = "";
         const pv = document.getElementById("db-csv-preview");
         if (pv) {
           pv.innerHTML = "";
@@ -7095,6 +7715,7 @@
       if (elCsvTextarea) {
         elCsvTextarea.addEventListener("input", () => {
           dbPendingStaffImport = null;
+          dbPendingDriverImport = null;
           const pv = document.getElementById("db-csv-preview");
           if (pv) {
             pv.innerHTML = "";
