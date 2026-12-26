@@ -899,6 +899,20 @@
                 <button id="db-dedup-staff-btn" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Eliminar duplicados</button>
               </div>
             </div>
+            <!-- Barra de selección masiva (aplica a Base Conductores, Base Usuarios Petrosantander y Rutas fijas) -->
+            <div id="db-bulk-bar" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <label class="inline-flex items-center gap-2 text-xs font-extrabold text-[#0B192C] cursor-pointer select-none whitespace-nowrap">
+                  <input id="db-select-all-visible" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-[#0B192C] cursor-pointer" />
+                  <span>Seleccionar todos</span>
+                </label>
+                <span id="db-selected-count" class="rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-extrabold text-slate-700 tabular-nums whitespace-nowrap">0 seleccionados</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="db-select-junk-btn" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Seleccionar basura</button>
+                <button id="db-bulk-delete-btn" type="button" disabled class="min-h-[32px] rounded-lg bg-red-600 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">Eliminar seleccionados</button>
+              </div>
+            </div>
             <div id="db-dedup-confirm-bar" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span id="db-dedup-confirm-text" class="font-bold text-amber-950"></span>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -911,6 +925,32 @@
               <button id="db-load-more-btn" type="button" class="min-h-[36px] rounded-xl border border-slate-300 bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap"></button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN: BORRADO MASIVO DE REGISTROS SELECCIONADOS -->
+    <div id="bulk-delete-modal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="bulk-delete-modal-title">
+      <div data-close-modal="bulk-delete-modal" class="absolute inset-0 bg-[#0B192C]/80 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-md rounded-2xl border border-red-200 bg-white p-5 shadow-2xl space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 id="bulk-delete-modal-title" class="font-display text-base font-extrabold text-red-900">Eliminar seleccionados</h3>
+            <p id="bulk-delete-modal-warning" class="mt-1 text-xs font-semibold text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="bulk-delete-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
+          <button id="bulk-delete-confirm-btn" type="button" class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar y eliminar</button>
         </div>
       </div>
     </div>
@@ -5557,6 +5597,7 @@
             );
           });
           elCount.textContent = filtered.length + " de " + driversDB.length + " conductores";
+          dbCurrentFilteredIds = filtered.map((d) => d.id);
           elList.innerHTML = filtered.length === 0
             ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron conductores.</div>'
             : filtered.map((d) => {
@@ -5565,9 +5606,12 @@
                   : "bg-teal-100 text-teal-900 border border-teal-300";
                 const phoneDisplay = d.phone ? formatPhoneDisplay(d.phone) : "Sin teléfono";
                 const isConfirm = dbConfirmDeleteId === d.id;
+                const isSelected = dbSelectedIds.has(d.id);
                 return (
-                  '<div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col gap-2.5 overflow-hidden sm:flex-row sm:items-center sm:justify-between">' +
-                  '<div class="min-w-0 flex-1 flex items-center gap-3">' +
+                  '<div class="rounded-xl border p-3.5 flex flex-col gap-2.5 overflow-hidden sm:flex-row sm:items-center sm:justify-between ' +
+                  (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
+                  '<div class="min-w-0 flex-1 flex items-center gap-2.5">' +
+                  '<input type="checkbox" data-db-select-id="' + escapeHtml(d.id) + '" aria-label="Seleccionar ' + escapeHtml(d.plate || d.fullName) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
                   '<span class="inline-flex min-w-[88px] items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2 py-1 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(d.plate) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
                   '<div class="flex items-center flex-wrap gap-1.5">' +
@@ -5580,7 +5624,7 @@
                   '<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">' +
                   (d.phone
                     ? '<span class="inline-flex items-center gap-2 whitespace-nowrap shrink-0">' +
-                      '<a href="tel:+' + escapeHtml(d.phone) + '" class="font-mono-plate font-bold text-[#0D9488] hover:underline">' + escapeHtml(phoneDisplay) + "</a>" +
+                      '<a href="tel:+' + escapeHtml(d.phone) + '" class="font-mono-plate font-bold text-blue-600 underline hover:text-blue-800">' + escapeHtml(phoneDisplay) + "</a>" +
                       '<a href="https://wa.me/' + escapeHtml(d.phone) + '" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-700 hover:underline">WA</a>' +
                       "</span>"
                     : '<span class="text-slate-400">Sin teléfono</span>') +
@@ -5632,6 +5676,7 @@
             );
           });
           elCount.textContent = filtered.length + " de " + staffDB.length + " usuarios";
+          dbCurrentFilteredIds = filtered.map((s) => s.id);
           const renderCap = Math.max(150, dbStaffRenderLimit || 150);
           const visibleStaff = filtered.slice(0, renderCap);
           const elLoadMoreWrapStaff = document.getElementById("db-load-more-wrap");
@@ -5651,9 +5696,12 @@
                 const display = (s.title && s.title !== "Ninguno" ? s.title + " " : "") + s.fullName;
                 const phoneDisplay = s.phone ? formatPhoneDisplay(s.phone) : "Sin teléfono";
                 const isConfirm = dbConfirmDeleteId === s.id;
+                const isSelected = dbSelectedIds.has(s.id);
                 return (
-                  '<div class="flex flex-col gap-3 p-3.5 rounded-xl border border-slate-200 bg-white overflow-hidden sm:flex-row sm:items-center sm:justify-between">' +
-                  '<div class="flex items-center gap-3 min-w-0 flex-1">' +
+                  '<div class="flex flex-col gap-3 p-3.5 rounded-xl border overflow-hidden sm:flex-row sm:items-center sm:justify-between ' +
+                  (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
+                  '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
+                  '<input type="checkbox" data-db-select-id="' + escapeHtml(s.id) + '" aria-label="Seleccionar ' + escapeHtml(display) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
                   '<div class="w-12 h-12 min-w-[48px] max-w-[48px] min-h-[48px] max-h-[48px] rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-slate-100 border border-slate-200">' +
                   renderExecutiveAvatarSvg(s.gender) +
                   "</div>" +
@@ -5820,17 +5868,21 @@
             );
           });
           elCount.textContent = filtered.length + " de " + fixedRoutesDB.length + " rutas fijas";
+          dbCurrentFilteredIds = filtered.map((r) => r.id);
           elList.innerHTML = filtered.length === 0
             ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron rutas fijas.</div>'
             : filtered.map((r) => {
                 const isCol = r.serviceMode === "colectivo";
                 const isConfirm = dbConfirmDeleteId === r.id;
+                const isSelected = dbSelectedIds.has(r.id);
                 const badgeCls = isCol
                   ? "bg-teal-100 text-teal-900 border border-teal-300"
                   : "bg-amber-100 text-amber-900 border border-amber-300";
                 return (
-                  '<div class="flex flex-col gap-3 p-3.5 rounded-xl border border-slate-200 bg-white overflow-hidden">' +
+                  '<div class="flex flex-col gap-3 p-3.5 rounded-xl border overflow-hidden ' +
+                  (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
                   '<div class="flex flex-wrap items-start justify-between gap-2">' +
+                  '<input type="checkbox" data-db-select-id="' + escapeHtml(r.id) + '" aria-label="Seleccionar ' + escapeHtml(r.name) + '" class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />" +
                   '<div class="min-w-0 flex-1 space-y-1">' +
                   '<div class="flex flex-wrap items-center gap-2">' +
                   '<p class="text-sm font-extrabold text-[#0B192C] leading-tight">' + escapeHtml(r.name) + "</p>" +
@@ -5950,16 +6002,136 @@
               saveFixedRoutesDB();
             }
             if (dbEditingId === targetId) dbEditingId = null;
+            dbSelectedIds.delete(targetId);
             dbConfirmDeleteId = null;
             renderDatabasesModal();
             renderApp();
             showToast("Registro eliminado");
           };
         });
+        elList.querySelectorAll("[data-db-select-id]").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const id = chk.getAttribute("data-db-select-id");
+            if (!id) return;
+            if (chk.checked) dbSelectedIds.add(id);
+            else dbSelectedIds.delete(id);
+            const card = chk.closest("div.rounded-xl");
+            if (card) {
+              card.classList.toggle("border-red-300", chk.checked);
+              card.classList.toggle("bg-red-50/40", chk.checked);
+              card.classList.toggle("border-slate-200", !chk.checked);
+              card.classList.toggle("bg-white", !chk.checked);
+            }
+            updateDbBulkBarUI();
+          });
+        });
+        updateDbBulkBarUI();
       }
 
       let dbStaffRenderLimit = 150;
       let dbPendingStaffImport = null;
+      let dbSelectedIds = new Set();
+      let dbCurrentFilteredIds = [];
+      let dbLastStaffRawText = "";
+      let dbStaffImportOptions = {
+        duplicateMode: "skip", // "skip" | "update"
+        forceWarnings: false,
+      };
+
+      const GARBAGE_FIELD_RE = /(conteo_rutas|pasajeros_asignados|activo\s*:|observacion\s*:|estado_geocodificacion|zona_inferida|taxi_asignado|direccion_original|direccion_limpia|telefono_principal|telefono_secundario|"id"\s*:|"nombre"\s*:|\{|\}|":)/i;
+
+      function isValidEmailBasic(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || "").trim());
+      }
+
+      function isGarbageRecord(rec, tab) {
+        if (!rec || typeof rec !== "object") return true;
+        if (tab === "staff") {
+          const blob = [rec.title, rec.fullName, rec.role, rec.email].join(" ");
+          if (GARBAGE_FIELD_RE.test(blob)) return true;
+          const hasPhone = normalizePhoneLocal(rec.phone).length >= 7;
+          const hasEmail = isValidEmailBasic(rec.email);
+          if (!hasPhone && !hasEmail) return true;
+          return false;
+        }
+        if (tab === "drivers") {
+          const blob = [rec.plate, rec.fullName, rec.mobileNumber, rec.email].join(" ");
+          if (GARBAGE_FIELD_RE.test(blob)) return true;
+          const hasPlate = normalizePlate(rec.plate).replace(/-/g, "").length >= 3;
+          const hasPhone = normalizePhoneLocal(rec.phone).length >= 7;
+          const hasEmail = isValidEmailBasic(rec.email);
+          return !hasPlate && !hasPhone && !hasEmail;
+        }
+        const blob = [rec.name, rec.origin, rec.destination, rec.note].join(" ");
+        if (GARBAGE_FIELD_RE.test(blob)) return true;
+        return !String(rec.origin || "").trim() && !String(rec.destination || "").trim();
+      }
+
+      function updateDbBulkBarUI() {
+        const elCount = document.getElementById("db-selected-count");
+        const elDelBtn = document.getElementById("db-bulk-delete-btn");
+        const elSelAll = document.getElementById("db-select-all-visible");
+        const selectedCount = dbSelectedIds.size;
+        if (elCount) {
+          elCount.textContent = selectedCount === 1 ? "1 seleccionado" : selectedCount + " seleccionados";
+        }
+        if (elDelBtn) {
+          elDelBtn.disabled = selectedCount === 0;
+        }
+        if (elSelAll) {
+          const visibleCount = dbCurrentFilteredIds.length;
+          if (visibleCount === 0) {
+            elSelAll.checked = false;
+            elSelAll.indeterminate = false;
+          } else {
+            let visibleSelected = 0;
+            dbCurrentFilteredIds.forEach((id) => {
+              if (dbSelectedIds.has(id)) visibleSelected += 1;
+            });
+            elSelAll.checked = visibleSelected === visibleCount;
+            elSelAll.indeterminate = visibleSelected > 0 && visibleSelected < visibleCount;
+          }
+        }
+      }
+
+      function openBulkDeleteModal() {
+        const count = dbSelectedIds.size;
+        if (count === 0) return;
+        const warn = document.getElementById("bulk-delete-modal-warning");
+        if (warn) {
+          warn.textContent =
+            "¿Eliminar " +
+            count +
+            (count === 1 ? " registro seleccionado?" : " registros seleccionados?") +
+            " Esta acción no se puede deshacer.";
+        }
+        openModal("bulk-delete-modal");
+      }
+
+      function executeBulkDeleteSelected() {
+        const idsToRemove = new Set(dbSelectedIds);
+        const count = idsToRemove.size;
+        if (count === 0) return;
+        if (dbActiveTab === "drivers") {
+          driversDB = driversDB.filter((x) => !idsToRemove.has(x.id));
+          saveDriversDB();
+        } else if (dbActiveTab === "staff") {
+          staffDB = staffDB.filter((x) => !idsToRemove.has(x.id));
+          saveStaffDB();
+        } else {
+          fixedRoutesDB = fixedRoutesDB.filter((x) => !idsToRemove.has(x.id));
+          saveFixedRoutesDB();
+        }
+        if (dbEditingId && idsToRemove.has(dbEditingId)) dbEditingId = null;
+        if (dbConfirmDeleteId && idsToRemove.has(dbConfirmDeleteId)) dbConfirmDeleteId = null;
+        dbSelectedIds.clear();
+        closeModal("bulk-delete-modal");
+        const msg = count === 1 ? "Se eliminó 1 registro seleccionado." : "Se eliminaron " + count + " registros seleccionados.";
+        showCsvImportSummary(msg, "ok");
+        renderDatabasesModal();
+        renderApp();
+        showToast(msg);
+      }
 
       function normalizeDupNameKey(name) {
         return String(name || "")
@@ -6016,6 +6188,7 @@
         }
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbSelectedIds.clear();
         dbPendingStaffImport = null;
         dbStaffRenderLimit = 150;
         const elPreview = document.getElementById("db-csv-preview");
@@ -6057,6 +6230,7 @@
         dbActiveTab = "drivers";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbSelectedIds.clear();
         dbPendingStaffImport = null;
         hideCsvImportSummary();
         renderDatabasesModal();
@@ -6065,6 +6239,7 @@
         dbActiveTab = "staff";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbSelectedIds.clear();
         dbStaffRenderLimit = 150;
         hideCsvImportSummary();
         renderDatabasesModal();
@@ -6075,12 +6250,52 @@
           dbActiveTab = "routes";
           dbEditingId = null;
           dbConfirmDeleteId = null;
+          dbSelectedIds.clear();
           dbPendingStaffImport = null;
           dbRouteModeDraft = "express";
           dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
           hideCsvImportSummary();
           renderDatabasesModal();
         });
+      }
+      const elSelectAllVisible = document.getElementById("db-select-all-visible");
+      if (elSelectAllVisible) {
+        elSelectAllVisible.addEventListener("change", () => {
+          if (elSelectAllVisible.checked) {
+            dbCurrentFilteredIds.forEach((id) => dbSelectedIds.add(id));
+          } else {
+            dbCurrentFilteredIds.forEach((id) => dbSelectedIds.delete(id));
+          }
+          renderDatabasesModal();
+        });
+      }
+      const elSelectJunkBtn = document.getElementById("db-select-junk-btn");
+      if (elSelectJunkBtn) {
+        elSelectJunkBtn.addEventListener("click", () => {
+          const activeList =
+            dbActiveTab === "drivers" ? driversDB : dbActiveTab === "staff" ? staffDB : fixedRoutesDB;
+          let matched = 0;
+          activeList.forEach((rec) => {
+            if (isGarbageRecord(rec, dbActiveTab)) {
+              dbSelectedIds.add(rec.id);
+              matched += 1;
+            }
+          });
+          if (matched === 0) {
+            showToast("No se detectaron registros basura");
+          } else {
+            showToast(matched === 1 ? "1 registro basura marcado" : matched + " registros basura marcados");
+          }
+          renderDatabasesModal();
+        });
+      }
+      const elBulkDeleteBtn = document.getElementById("db-bulk-delete-btn");
+      if (elBulkDeleteBtn) {
+        elBulkDeleteBtn.addEventListener("click", openBulkDeleteModal);
+      }
+      const elBulkDeleteConfirmBtn = document.getElementById("bulk-delete-confirm-btn");
+      if (elBulkDeleteConfirmBtn) {
+        elBulkDeleteConfirmBtn.addEventListener("click", executeBulkDeleteSelected);
       }
       const elClearStaffBtn = document.getElementById("db-clear-staff-btn");
       if (elClearStaffBtn) elClearStaffBtn.addEventListener("click", openClearStaffModal);
@@ -6310,160 +6525,385 @@
         if (box) box.classList.add("hidden");
       }
 
-      function analyzeStaffImportRows(rawText) {
-        const rows = parseQuickCsv(rawText);
-        const existingNames = new Set();
-        const existingPhones = new Set();
+      function cleanCsvCellToken(val) {
+        return String(val == null ? "" : val)
+          .replace(/^\uFEFF/, "")
+          .replace(/^[“”"]+|[“”"]+$/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function detectRowDelimiter(line) {
+        const countOutside = (str, ch) => {
+          let count = 0;
+          let inQ = false;
+          for (let i = 0; i < str.length; i += 1) {
+            const c = str[i];
+            if (c === '"') {
+              if (inQ && str[i + 1] === '"') i += 1;
+              else inQ = !inQ;
+            } else if (c === ch && !inQ) {
+              count += 1;
+            }
+          }
+          return count;
+        };
+        const tabCount = countOutside(line, "\t");
+        const semiCount = countOutside(line, ";");
+        const commaCount = countOutside(line, ",");
+        if (tabCount > 0 && tabCount >= semiCount && tabCount >= commaCount) return "\t";
+        if (semiCount > 0 && semiCount >= commaCount) return ";";
+        return ",";
+      }
+
+      function parseTolerantCsvRows(rawText) {
+        const cleaned = String(rawText || "").replace(/^\uFEFF/, "");
+        const lines = cleaned
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n")
+          .split("\n")
+          .map((l) => l.replace(/\uFEFF/g, "").trimEnd())
+          .filter((l) => l.trim().length > 0);
+        if (lines.length === 0) return [];
+        return lines.map((line) => {
+          const delim = detectRowDelimiter(line);
+          return splitCsvLine(line, delim).map(cleanCsvCellToken);
+        });
+      }
+
+      function normalizeColombianPhoneTolerant(raw) {
+        const digits = String(raw || "").replace(/\D/g, "");
+        if (!digits) return "";
+        if (digits.length === 10) return "57" + digits;
+        if (digits.startsWith("57") && digits.length >= 12) return digits;
+        return digits;
+      }
+
+      function looksLikePhoneToken(val) {
+        const digits = String(val || "").replace(/\D/g, "");
+        return digits.length >= 7 && digits.length <= 15 && !/[a-zA-ZáéíóúÁÉÍÓÚñÑ]{3,}/.test(String(val || ""));
+      }
+
+      function isStaffHeaderRow(cols) {
+        const joined = cols.slice(0, 6).map(normalizeHeaderToken);
+        const headerTokens = new Set([
+          "titulo",
+          "title",
+          "nombre",
+          "nombre completo",
+          "nombres",
+          "full name",
+          "usuario",
+          "cargo",
+          "cargo / area",
+          "area",
+          "role",
+          "telefono",
+          "celular",
+          "whatsapp",
+          "phone",
+          "correo",
+          "email",
+          "genero",
+        ]);
+        let hits = 0;
+        joined.forEach((tok) => {
+          if (headerTokens.has(tok)) hits += 1;
+        });
+        return hits >= 2 || joined[0] === "titulo" || joined[0] === "title" || joined[1] === "nombre completo" || joined[0] === "nombre completo";
+      }
+
+      function mapTolerantStaffRow(cleanCols) {
+        const first = cleanCols[0] || "";
+        const second = cleanCols[1] || "";
+        const third = cleanCols[2] || "";
+        const fourth = cleanCols[3] || "";
+        const fifth = cleanCols[4] || "";
+        const sixth = cleanCols[5] || "";
+        const firstIsTitle = PASSENGER_TITLES.includes(first);
+
+        let title = "Ninguno";
+        let fullName = "";
+        let role = "";
+        let phoneRaw = "";
+        let email = "";
+        let gender = "neutro";
+
+        if (cleanCols.length >= 4 || firstIsTitle) {
+          title = firstIsTitle ? first : "Ninguno";
+          fullName = firstIsTitle ? second : (second || first);
+          role = firstIsTitle ? third : (second ? third : "");
+          phoneRaw = fourth || (looksLikePhoneToken(third) ? third : "");
+          if (looksLikePhoneToken(third) && !fourth) role = "";
+          email = fifth;
+          gender = sixth || "neutro";
+        } else if (cleanCols.length === 3) {
+          if (looksLikePhoneToken(third)) {
+            fullName = first;
+            role = second;
+            phoneRaw = third;
+          } else {
+            fullName = first;
+            role = second;
+            email = third.includes("@") ? third : "";
+          }
+        } else if (cleanCols.length === 2) {
+          if (looksLikePhoneToken(second)) {
+            fullName = first;
+            phoneRaw = second;
+          } else if (looksLikePhoneToken(first)) {
+            phoneRaw = first;
+            fullName = second;
+          } else if (second.includes("@")) {
+            fullName = first;
+            email = second;
+          } else {
+            fullName = first;
+            role = second;
+          }
+        } else if (cleanCols.length === 1) {
+          if (looksLikePhoneToken(first)) {
+            phoneRaw = first;
+          } else {
+            fullName = first;
+          }
+        }
+
+        const phone = normalizeColombianPhoneTolerant(phoneRaw);
+        const warnings = [];
+        const hasValidName = hasValidStaffName(fullName);
+        const hasPhone = normalizePhoneLocal(phone).length >= 7;
+
+        if (!fullName && !hasPhone) {
+          return { skipReason: "sin nombre ni teléfono" };
+        }
+        if (GARBAGE_FIELD_RE.test([title, fullName, role, email].join(" "))) {
+          warnings.push("posible texto/JSON");
+        }
+        if (!hasValidName && hasPhone) {
+          warnings.push("solo teléfono (sin nombre)");
+          fullName = fullName || ("Usuario " + formatPhoneDisplay(phone));
+        } else if (!hasValidName && !hasPhone) {
+          return { skipReason: "sin nombre ni teléfono" };
+        }
+
+        const rec = normalizeStaffRecord({
+          title: title,
+          fullName: fullName,
+          role: role,
+          phone: phone,
+          email: email,
+          gender: gender,
+        });
+        return { record: rec, warnings };
+      }
+
+      function analyzeStaffImportRows(rawText, options) {
+        const opts = Object.assign({ duplicateMode: "skip", forceWarnings: false }, options || {});
+        const rows = parseTolerantCsvRows(rawText);
+        const existingByName = new Map();
+        const existingByPhone = new Map();
         staffDB.forEach((s) => {
           const nk = normalizeDupNameKey(s.fullName);
           const pk = normalizeDupPhoneKey(s.phone);
-          if (nk) existingNames.add(nk);
-          if (pk) existingPhones.add(pk);
+          if (nk && !existingByName.has(nk)) existingByName.set(nk, s);
+          if (pk && !existingByPhone.has(pk)) existingByPhone.set(pk, s);
         });
         const batchNames = new Set();
         const batchPhones = new Set();
         const validRows = [];
+        const updateRows = [];
+        const warningRows = [];
+        const omitReasons = new Map();
+        const addOmit = (reason) => {
+          omitReasons.set(reason, (omitReasons.get(reason) || 0) + 1);
+        };
+
         let ignoredHeader = false;
         let skippedEmpty = 0;
-        let skippedMalformed = 0;
-        let skippedDuplicateName = 0;
-        let skippedDuplicatePhone = 0;
+        let skippedDuplicates = 0;
 
-        rows.forEach((cols, idx) => {
-          const cleanCols = Array.isArray(cols)
-            ? cols.map((c) => String(c == null ? "" : c).replace(/^\uFEFF/, "").trim())
-            : [];
+        rows.forEach((cleanCols, idx) => {
           const hasAnyContent = cleanCols.some((c) => c.length > 0);
           if (!hasAnyContent) {
             skippedEmpty += 1;
             return;
           }
-          const first = normalizeHeaderToken(cleanCols[0]);
-          const second = normalizeHeaderToken(cleanCols[1]);
-          if (
-            idx === 0 &&
-            (first === "titulo" ||
-              first === "title" ||
-              second === "nombre completo" ||
-              second === "nombre" ||
-              first === "nombre completo" ||
-              first === "nombre")
-          ) {
+          if (idx === 0 && isStaffHeaderRow(cleanCols)) {
             ignoredHeader = true;
             return;
           }
-          const col0IsTitleOnly =
-            PASSENGER_TITLES.includes(cleanCols[0]) &&
-            cleanCols[0] !== "Ninguno" &&
-            !cleanCols[1];
-          if (col0IsTitleOnly) {
-            skippedMalformed += 1;
+          const mapped = mapTolerantStaffRow(cleanCols);
+          if (mapped.skipReason) {
+            addOmit(mapped.skipReason);
             return;
           }
-          const rawName = String(cleanCols[1] || cleanCols[0] || "").trim();
-          if (!rawName) {
-            skippedEmpty += 1;
-            return;
-          }
-          if (!hasValidStaffName(rawName)) {
-            skippedMalformed += 1;
-            return;
-          }
-          const candidate = normalizeStaffRecord({
-            title: cleanCols[1] ? cleanCols[0] : "Ninguno",
-            fullName: rawName,
-            role: cleanCols[2] || "",
-            phone: cleanCols[3] || "",
-            email: cleanCols[4] || "",
-            gender: cleanCols[5] || "neutro",
-          });
+          const candidate = mapped.record;
           const nKey = normalizeDupNameKey(candidate.fullName);
           const pKey = normalizeDupPhoneKey(candidate.phone);
-          if (nKey && (existingNames.has(nKey) || batchNames.has(nKey))) {
-            skippedDuplicateName += 1;
+          const existingMatch =
+            (nKey && existingByName.get(nKey)) || (pKey && existingByPhone.get(pKey)) || null;
+          const inBatchDup =
+            (nKey && batchNames.has(nKey)) || (pKey && batchPhones.has(pKey));
+
+          if (inBatchDup) {
+            skippedDuplicates += 1;
+            addOmit("duplicado en el archivo");
             return;
           }
-          if (pKey && (existingPhones.has(pKey) || batchPhones.has(pKey))) {
-            skippedDuplicatePhone += 1;
+          if (existingMatch) {
+            if (opts.duplicateMode === "update") {
+              const merged = normalizeStaffRecord({
+                id: existingMatch.id,
+                title: candidate.title !== "Ninguno" ? candidate.title : existingMatch.title,
+                fullName: candidate.fullName || existingMatch.fullName,
+                role: candidate.role || existingMatch.role,
+                phone: candidate.phone || existingMatch.phone,
+                email: candidate.email || existingMatch.email,
+                gender: candidate.gender !== "neutro" ? candidate.gender : existingMatch.gender,
+              });
+              if (nKey) batchNames.add(nKey);
+              if (pKey) batchPhones.add(pKey);
+              updateRows.push({
+                existingId: existingMatch.id,
+                record: merged,
+                warnings: mapped.warnings,
+              });
+            } else {
+              skippedDuplicates += 1;
+              addOmit("duplicado existente");
+            }
             return;
           }
+
           if (nKey) batchNames.add(nKey);
           if (pKey) batchPhones.add(pKey);
-          validRows.push(candidate);
+          if (mapped.warnings.length > 0) {
+            warningRows.push({ record: candidate, warnings: mapped.warnings });
+          } else {
+            validRows.push(candidate);
+          }
         });
+
+        const activeWarnings = opts.forceWarnings ? warningRows : [];
+        const totalToSave = validRows.length + updateRows.length + activeWarnings.length;
 
         return {
           totalLines: rows.length,
           ignoredHeader,
           skippedEmpty,
-          skippedMalformed,
-          skippedDuplicateName,
-          skippedDuplicatePhone,
-          skippedDuplicateTotal: skippedDuplicateName + skippedDuplicatePhone,
+          skippedDuplicates,
+          omitReasons: Array.from(omitReasons.entries()),
           validRows,
+          updateRows,
+          warningRows,
+          totalToSave,
+          duplicateMode: opts.duplicateMode,
+          forceWarnings: opts.forceWarnings,
         };
       }
 
       function renderStaffCsvPreview(analysis) {
         const box = document.getElementById("db-csv-preview");
         if (!box) return;
-        const validCount = analysis.validRows.length;
-        const details = [];
-        if (analysis.ignoredHeader) details.push("1 encabezado ignorado");
-        if (analysis.skippedEmpty > 0) details.push(analysis.skippedEmpty + " vacías");
-        if (analysis.skippedMalformed > 0) details.push(analysis.skippedMalformed + " mal formateadas");
-        if (analysis.skippedDuplicateName > 0) details.push(analysis.skippedDuplicateName + " duplicadas por nombre");
-        if (analysis.skippedDuplicatePhone > 0) details.push(analysis.skippedDuplicatePhone + " duplicadas por teléfono");
+        const totalToSave = analysis.totalToSave;
+        const newCount = analysis.validRows.length;
+        const updateCount = analysis.updateRows.length;
+        const warnCount = analysis.warningRows.length;
+        const reasonsText = [];
+        if (analysis.ignoredHeader) reasonsText.push("1 encabezado ignorado");
+        if (analysis.skippedEmpty > 0) reasonsText.push(analysis.skippedEmpty + " vacías");
+        analysis.omitReasons.forEach(([r, c]) => {
+          reasonsText.push(c + " " + r);
+        });
 
-        const sampleRows = analysis.validRows.slice(0, 5);
-        const sampleHtml = sampleRows.length
+        const previewItems = [];
+        analysis.validRows.forEach((r) => previewItems.push({ rec: r, tag: "Nueva", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" }));
+        analysis.updateRows.forEach((u) => previewItems.push({ rec: u.record, tag: "Actualizar", cls: "bg-blue-50 text-blue-800 border-blue-200" }));
+        if (analysis.forceWarnings) {
+          analysis.warningRows.forEach((w) => previewItems.push({ rec: w.record, tag: "Advertencia", cls: "bg-amber-50 text-amber-900 border-amber-300" }));
+        }
+        const sampleItems = previewItems.slice(0, 5);
+        const sampleHtml = sampleItems.length
           ? '<div class="overflow-x-auto rounded-lg border border-slate-200">' +
             '<table class="min-w-full divide-y divide-slate-200 text-[11px]">' +
             '<thead class="bg-slate-50 font-extrabold uppercase text-slate-500"><tr>' +
+            '<th class="px-2.5 py-1.5 text-left">Acción</th>' +
             '<th class="px-2.5 py-1.5 text-left">Nombre</th>' +
             '<th class="px-2.5 py-1.5 text-left">Cargo</th>' +
             '<th class="px-2.5 py-1.5 text-left">Teléfono</th>' +
             "</tr></thead><tbody class='divide-y divide-slate-100 bg-white'>" +
-            sampleRows
+            sampleItems
               .map(
-                (r) =>
-                  "<tr><td class='px-2.5 py-1.5 font-bold text-[#0B192C]'>" +
-                  escapeHtml((r.title !== "Ninguno" ? r.title + " " : "") + r.fullName) +
+                (item) =>
+                  "<tr><td class='px-2.5 py-1.5 whitespace-nowrap'><span class='rounded border px-1.5 py-0.5 text-[10px] font-extrabold " + item.cls + "'>" +
+                  escapeHtml(item.tag) +
+                  "</span></td><td class='px-2.5 py-1.5 font-bold text-[#0B192C]'>" +
+                  escapeHtml((item.rec.title !== "Ninguno" ? item.rec.title + " " : "") + item.rec.fullName) +
                   "</td><td class='px-2.5 py-1.5 text-slate-600'>" +
-                  escapeHtml(r.role || "—") +
+                  escapeHtml(item.rec.role || "—") +
                   "</td><td class='px-2.5 py-1.5 font-mono-plate text-slate-700'>" +
-                  escapeHtml(r.phone ? formatPhoneDisplay(r.phone) : "—") +
+                  escapeHtml(item.rec.phone ? formatPhoneDisplay(item.rec.phone) : "—") +
                   "</td></tr>"
               )
               .join("") +
             "</tbody></table></div>" +
-            (validCount > 5
-              ? '<p class="text-[11px] font-semibold text-slate-500">Mostrando las primeras 5 de ' + validCount + " filas válidas.</p>"
+            (previewItems.length > 5
+              ? '<p class="text-[11px] font-semibold text-slate-500">Mostrando las primeras 5 de ' + previewItems.length + " filas a procesar.</p>"
               : "")
-          : '<p class="text-xs font-semibold text-rose-700">No hay filas válidas nuevas para cargar con estas reglas.</p>';
+          : '<p class="text-xs font-semibold text-rose-700">No hay filas listas para guardar. Prueba cambiar el modo de duplicados o marcar «Forzar carga de filas con advertencia».</p>';
 
         box.innerHTML =
-          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">' +
           '<p class="text-xs font-extrabold text-[#0B192C]">Vista previa: <span class="text-[#0D9488]">' +
-          validCount +
-          (validCount === 1 ? " fila válida" : " filas válidas") +
-          "</span> listas para cargar</p>" +
-          "</div>" +
-          (details.length
-            ? '<p class="text-[11px] font-semibold text-amber-900">Omitidas: ' +
-              escapeHtml(details.join(" · ")) +
+          newCount + " válidas" +
+          "</span>" +
+          (updateCount > 0 ? ' · <span class="text-blue-700">' + updateCount + " se actualizarán</span>" : "") +
+          (warnCount > 0 ? ' · <span class="text-amber-800">' + warnCount + " con advertencia</span>" : "") +
+          "</p>" +
+          '<select id="db-csv-dup-mode" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-[#0B192C]">' +
+          '<option value="skip"' + (analysis.duplicateMode === "skip" ? " selected" : "") + ">Omitir duplicados</option>" +
+          '<option value="update"' + (analysis.duplicateMode === "update" ? " selected" : "") + ">Actualizar / reemplazar existentes</option>" +
+          "</select></div>" +
+          (warnCount > 0
+            ? '<label class="inline-flex items-center gap-2 text-[11px] font-bold text-amber-950 cursor-pointer select-none">' +
+              '<input id="db-csv-force-warnings" type="checkbox" class="h-4 w-4 rounded border-amber-400 accent-amber-600"' +
+              (analysis.forceWarnings ? " checked" : "") +
+              " /><span>Forzar carga de filas con advertencia (" + warnCount + ")</span></label>"
+            : "") +
+          (reasonsText.length
+            ? '<p class="text-[11px] font-semibold text-slate-600">Omitidas / detalle: ' +
+              escapeHtml(reasonsText.join(" · ")) +
               "</p>"
             : "") +
           sampleHtml +
           '<div class="flex flex-wrap items-center justify-end gap-2 pt-1">' +
           '<button type="button" id="db-csv-preview-cancel" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>' +
           '<button type="button" id="db-csv-preview-confirm"' +
-          (validCount === 0 ? " disabled" : "") +
+          (totalToSave === 0 ? " disabled" : "") +
           ' class="min-h-[34px] rounded-lg bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">Confirmar y guardar (' +
-          validCount +
+          totalToSave +
           ")</button></div>";
         box.classList.remove("hidden");
 
+        const selDupMode = document.getElementById("db-csv-dup-mode");
+        if (selDupMode) {
+          selDupMode.addEventListener("change", () => {
+            dbStaffImportOptions.duplicateMode = selDupMode.value === "update" ? "update" : "skip";
+            const refreshed = analyzeStaffImportRows(dbLastStaffRawText, dbStaffImportOptions);
+            dbPendingStaffImport = refreshed;
+            renderStaffCsvPreview(refreshed);
+          });
+        }
+        const chkForceWarn = document.getElementById("db-csv-force-warnings");
+        if (chkForceWarn) {
+          chkForceWarn.addEventListener("change", () => {
+            dbStaffImportOptions.forceWarnings = Boolean(chkForceWarn.checked);
+            const refreshed = analyzeStaffImportRows(dbLastStaffRawText, dbStaffImportOptions);
+            dbPendingStaffImport = refreshed;
+            renderStaffCsvPreview(refreshed);
+          });
+        }
         const btnCancel = document.getElementById("db-csv-preview-cancel");
         const btnConfirm = document.getElementById("db-csv-preview-confirm");
         if (btnCancel) {
@@ -6475,15 +6915,28 @@
         }
         if (btnConfirm) {
           btnConfirm.addEventListener("click", () => {
-            if (!dbPendingStaffImport || dbPendingStaffImport.validRows.length === 0) return;
-            const addedRows = dbPendingStaffImport.validRows;
-            const skippedDup = dbPendingStaffImport.skippedDuplicateTotal;
-            const skippedBad = dbPendingStaffImport.skippedEmpty + dbPendingStaffImport.skippedMalformed;
+            if (!dbPendingStaffImport || dbPendingStaffImport.totalToSave === 0) return;
+            const addedRows = dbPendingStaffImport.validRows.slice();
+            if (dbPendingStaffImport.forceWarnings) {
+              dbPendingStaffImport.warningRows.forEach((w) => addedRows.push(w.record));
+            }
+            const updateMap = new Map();
+            dbPendingStaffImport.updateRows.forEach((u) => {
+              updateMap.set(u.existingId, u.record);
+            });
+            if (updateMap.size > 0) {
+              staffDB = staffDB.map((existing) =>
+                updateMap.has(existing.id) ? updateMap.get(existing.id) : existing
+              );
+            }
             for (let i = addedRows.length - 1; i >= 0; i -= 1) {
               staffDB.unshift(addedRows[i]);
             }
             saveStaffDB();
+            const savedNew = addedRows.length;
+            const savedUpd = updateMap.size;
             dbPendingStaffImport = null;
+            dbLastStaffRawText = "";
             box.innerHTML = "";
             box.classList.add("hidden");
             const ta = document.getElementById("db-csv-textarea");
@@ -6491,38 +6944,38 @@
             if (ta) ta.value = "";
             if (fi) fi.value = "";
             document.getElementById("db-csv-panel").classList.add("hidden");
-            let msg =
-              addedRows.length === 1
-                ? "Se cargó 1 usuario válido"
-                : "Se cargaron " + addedRows.length + " usuarios válidos";
-            if (skippedDup > 0 || skippedBad > 0) {
-              const extras = [];
-              if (skippedDup > 0) extras.push(skippedDup + " duplicados omitidos");
-              if (skippedBad > 0) extras.push(skippedBad + " vacías/mal formateadas omitidas");
-              msg += " (" + extras.join(", ") + ")";
-            }
-            msg += ".";
-            showCsvImportSummary(msg, skippedDup > 0 || skippedBad > 0 ? "warn" : "ok");
+            const parts = [];
+            if (savedNew > 0) parts.push(savedNew + (savedNew === 1 ? " nuevo" : " nuevos"));
+            if (savedUpd > 0) parts.push(savedUpd + (savedUpd === 1 ? " actualizado" : " actualizados"));
+            const msg = "Importación completada: " + parts.join(", ") + ".";
+            showCsvImportSummary(msg, "ok");
             renderDatabasesModal();
             renderApp();
-            showToast(addedRows.length === 1 ? "Se cargó 1 usuario válido" : "Se cargaron " + addedRows.length + " usuarios válidos");
+            showToast(msg);
           });
         }
       }
 
       function importRowsFromText(rawText) {
+        const activeTab = dbActiveTab;
+        if (activeTab === "staff") {
+          const parsedStaff = parseTolerantCsvRows(rawText);
+          if (parsedStaff.length === 0) {
+            showCsvImportSummary("No se encontraron filas válidas. Pega filas desde Excel o sube un archivo .csv.", "error");
+            showToast("Pega al menos una fila de Excel o CSV");
+            return;
+          }
+          dbLastStaffRawText = String(rawText || "");
+          const analysis = analyzeStaffImportRows(dbLastStaffRawText, dbStaffImportOptions);
+          dbPendingStaffImport = analysis;
+          document.getElementById("db-csv-panel").classList.remove("hidden");
+          renderStaffCsvPreview(analysis);
+          return;
+        }
         const rows = parseQuickCsv(rawText);
         if (rows.length === 0) {
           showCsvImportSummary("No se encontraron filas válidas. Pega filas desde Excel o sube un archivo .csv.", "error");
           showToast("Pega al menos una fila de Excel o CSV");
-          return;
-        }
-        const activeTab = dbActiveTab;
-        if (activeTab === "staff") {
-          const analysis = analyzeStaffImportRows(rawText);
-          dbPendingStaffImport = analysis;
-          document.getElementById("db-csv-panel").classList.remove("hidden");
-          renderStaffCsvPreview(analysis);
           return;
         }
 
@@ -6853,6 +7306,11 @@
           const previewEl = document.getElementById("card-preview-modal");
           if (previewEl && !previewEl.classList.contains("hidden")) {
             closeModal("card-preview-modal");
+            return;
+          }
+          const bulkDelEl = document.getElementById("bulk-delete-modal");
+          if (bulkDelEl && !bulkDelEl.classList.contains("hidden")) {
+            closeModal("bulk-delete-modal");
             return;
           }
           const clearStaffEl = document.getElementById("clear-staff-modal");
