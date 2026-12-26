@@ -423,6 +423,20 @@
         <!-- Derecha: Botones compactos y bien alineados -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
+            id="btn-open-wa-queue"
+            type="button"
+            aria-label="Cola de avisos WhatsApp"
+            title="Cola de avisos WhatsApp (tarjetica + enlace + bitácora)"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-600/90 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+            <span class="hidden sm:inline">Avisos WA</span>
+            <span id="wa-queue-pending-badge" class="hidden inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-black leading-none text-[#0B192C]">0</span>
+          </button>
+
+          <button
             id="btn-open-databases"
             type="button"
             aria-label="Bases de datos"
@@ -431,7 +445,7 @@
           >
             <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-              <path d="M3 5v14a9 3 0 0 0 18 0V5"></path>
+              <path d="M3 5v14a9 9 0 0 0 18 0V5"></path>
               <path d="M3 12a9 3 0 0 0 18 0"></path>
             </svg>
             <span class="hidden sm:inline">Bases de datos</span>
@@ -961,6 +975,47 @@
       </div>
     </div>
 
+    <!-- MODAL: COLA DE AVISOS WHATSAPP (TARJETICA + ENLACE + BITÁCORA) -->
+    <div id="wa-queue-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="wa-queue-title">
+      <div data-close-modal="wa-queue-modal" class="absolute inset-0 bg-[#0B192C]/70 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between gap-3 bg-[#09111A] px-4 py-3.5 sm:px-5 text-white shrink-0">
+          <div class="min-w-0">
+            <h2 id="wa-queue-title" class="font-display text-base sm:text-lg font-extrabold tracking-tight truncate">Cola de avisos WhatsApp</h2>
+            <p class="text-[11px] font-medium text-slate-300 truncate">Tarjetica de presentación · Placa sin ciudad · Enlace de ubicación / APK</p>
+          </div>
+          <button type="button" data-close-modal="wa-queue-modal" aria-label="Cerrar cola de avisos" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-5 shrink-0">
+          <div id="wa-queue-summary" class="text-xs font-extrabold text-[#0B192C]">0 pendientes · 0 avisados</div>
+          <div id="wa-queue-filters" class="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
+            <button type="button" data-wa-filter="all" class="min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap cursor-pointer border">Todos</button>
+            <button type="button" data-wa-filter="driver" class="min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap cursor-pointer border">Conductores</button>
+            <button type="button" data-wa-filter="user" class="min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap cursor-pointer border">Usuarios</button>
+            <button type="button" data-wa-filter="pending" class="min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap cursor-pointer border">Pendientes</button>
+            <button type="button" data-wa-filter="notified" class="min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap cursor-pointer border">Avisados</button>
+          </div>
+        </div>
+
+        <div id="wa-queue-list" class="flex-1 overflow-y-auto px-4 py-3 sm:px-5 space-y-2.5 bg-slate-100/60"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5 shrink-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-wa-queue-copy-log" type="button" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#0B192C] px-3 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Copiar bitácora</button>
+            <button id="btn-wa-queue-export-csv" type="button" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 cursor-pointer whitespace-nowrap">Exportar CSV</button>
+            <button id="btn-wa-queue-reset-log" type="button" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar marcas</button>
+          </div>
+          <button type="button" data-close-modal="wa-queue-modal" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL: GUÍA INSTALACIÓN iOS -->
     <div id="ios-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
       <div data-close-modal="ios-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
@@ -990,6 +1045,7 @@
       const DRIVERS_DB_KEY = "petrosantander_drivers_db_v1";
       const STAFF_DB_KEY = "petrosantander_staff_db_v1";
       const FIXED_ROUTES_DB_KEY = "petrosantander_fixed_routes_db_v1";
+      const WA_NOTIFY_LOG_KEY = "petrosantander_wa_notify_log_v1";
       const ROUTE_CATEGORY_OPTIONS = [
         { key: "natura", label: "Ruta Natura", short: "Natura", day: "" },
         { key: "payon", label: "Ruta Payón / Paicol", short: "Payón / Paicol", day: "" },
@@ -1683,34 +1739,41 @@
         const data = service || {};
         const svcMode = normalizeServiceMode(data.serviceMode);
         const tipo = data.type === "taxi" ? "Taxi" : "Camioneta Blanca";
+        const plate = resolveDoorPlate(data.plate);
+        const serviceId = String(data.id || plate || "sin-id").trim();
+        const stamp = formatServiceTimestamp(data.updatedAt || data.createdAt);
         const hora = String(data.pickupTime || "").trim() || "Ahora";
-        const origen = String(data.origin || "").trim() || "Por confirmar";
-        const destino = String(data.destination || "").trim() || "Por confirmar";
-        const obs = String(data.note || "").trim();
+        const origen = normalizeBasePayolText(data.origin || "").trim() || "Por confirmar";
+        const destino = normalizeBasePayolText(data.destination || "").trim() || "Por confirmar";
+        const refOp = resolveOperationalReference(data);
+        const obs = normalizeBasePayolText(data.note || "").trim();
+        const closingLine = buildServiceClosingLine(data);
 
         if (svcMode === "colectivo") {
           const stopsInfo = getSelectedStop(data);
           const lines = [
-            "*SERVICIO COLECTIVO · PETROSANTANDER*",
-            "Modalidad: Colectivo (" + stopsInfo.stops.length + " usuarios)",
+            "*PETROSANTANDER · AVISO DE SERVICIO*",
+            "ID " + serviceId + " · " + stamp,
+            "Placa: " + plate + " · " + tipo + " · Colectivo (" + stopsInfo.stops.length + " usuarios)",
             "Hora de recogida: " + hora,
             "Recoger (Origen): " + origen,
-            "",
-            "*Paradas / Usuarios:*",
+            "Destino (Arribo): " + destino,
           ];
+          if (refOp) lines.push("Referencia: " + refOp);
+          lines.push("");
+          lines.push("*Paradas / Usuarios:*");
           stopsInfo.stops.forEach((st, i) => {
             const nombreCargo = formatStopTitleAndRole(st);
-            const dir = st.address || "Dirección por confirmar";
+            const dir = normalizeBasePayolText(st.address || "") || "Dirección por confirmar";
             const tel = st.phone ? formatPhoneDisplay(st.phone) : "";
             const waLink = st.phone ? buildDirectWaLink(st.phone) : "";
             lines.push((i + 1) + ". *" + nombreCargo + "*");
             lines.push("   Dirección: " + dir + (tel ? " · Tel: " + tel : ""));
             if (waLink) lines.push("   WhatsApp: " + waLink);
           });
-          lines.push("");
-          lines.push("Destino (Arribo): " + destino);
-          lines.push("Vehículo: " + tipo);
           if (obs) lines.push("Observación: " + obs);
+          lines.push("");
+          lines.push(closingLine);
           return lines.join("\n");
         }
 
@@ -1720,13 +1783,15 @@
         const telUsuario = formatPhoneDisplay(data.passengerPhone);
         const waUsuario = buildDirectWaLink(data.passengerPhone);
         const lines = [
-          "*SERVICIO EXPRESS · PETROSANTANDER*",
-          "Modalidad: Express (Punto A → B)",
+          "*PETROSANTANDER · AVISO DE SERVICIO*",
+          "ID " + serviceId + " · " + stamp,
+          "Placa: " + plate + " · " + tipo + " · Express (Punto A → B)",
           "Hora de recogida: " + hora,
           "Recoger (Origen): " + origen,
           "Destino (Arribo): " + destino,
-          "Pasajero: " + pasajero,
         ];
+        if (refOp) lines.push("Referencia: " + refOp);
+        lines.push("Pasajero: " + pasajero);
         if (cargo) {
           lines.push("Cargo / Área: " + cargo);
         }
@@ -1737,10 +1802,11 @@
         if (waUsuario) {
           lines.push("WhatsApp del usuario: " + waUsuario);
         }
-        lines.push("Vehículo: " + tipo);
         if (obs) {
           lines.push("Observación: " + obs);
         }
+        lines.push("");
+        lines.push(closingLine);
         return lines.join("\n");
       }
 
@@ -1748,21 +1814,27 @@
         const data = service || {};
         const svcMode = normalizeServiceMode(data.serviceMode);
         const tipo = data.type === "taxi" ? "Taxi" : "Camioneta Blanca";
+        const plate = resolveDoorPlate(data.plate);
+        const serviceId = String(data.id || plate || "sin-id").trim();
+        const stamp = formatServiceTimestamp(data.updatedAt || data.createdAt);
         const hora = String(data.pickupTime || "").trim() || "Ahora";
-        const origen = String(data.origin || "").trim() || "Por confirmar";
-        const destino = String(data.destination || "").trim() || "Por confirmar";
+        const origen = normalizeBasePayolText(data.origin || "").trim() || "Por confirmar";
+        const destino = normalizeBasePayolText(data.destination || "").trim() || "Por confirmar";
+        const refOp = resolveOperationalReference(data);
         const conductor = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const telConductor = formatPhoneDisplay(data.driverPhone);
         const waConductor = buildDirectWaLink(data.driverPhone);
-        const obs = String(data.note || "").trim();
+        const obs = normalizeBasePayolText(data.note || "").trim();
+        const closingLine = buildServiceClosingLine(data);
 
         if (svcMode === "colectivo") {
           const info = getSelectedStop(data, stopIndex);
           const stop = info.stop;
-          const recogida = stop.address || origen;
+          const recogida = normalizeBasePayolText(stop.address || "") || origen;
           const lines = [
-            "*CONFIRMACIÓN COLECTIVO · PETROSANTANDER*",
-            "Adjunto tarjeta con la placa y detalles del vehículo (" + tipo + ").",
+            "*PETROSANTANDER · AVISO DE SERVICIO*",
+            "ID " + serviceId + " · " + stamp,
+            "Placa: " + plate + " · " + tipo + " · Colectivo",
             "Pasajero (Parada " + (info.index + 1) + "): " + formatStopTitleAndRole(stop),
             "Conductor: " + conductor,
             "Teléfono del conductor: " + telConductor,
@@ -1774,15 +1846,18 @@
           lines.push("Tu dirección de recogida: " + recogida);
           lines.push("Destino (Arribo): " + destino);
           lines.push("Hora de recogida: " + hora);
+          if (refOp) lines.push("Referencia: " + refOp);
           if (obs) lines.push("Observación: " + obs);
+          lines.push("");
+          lines.push(closingLine);
           return lines.join("\n");
         }
 
         const groupLabel = formatExpressGroupLabel(data.passengerCount);
         const lines = [
-          "*CONFIRMACIÓN EXPRESS · PETROSANTANDER*",
-          "Adjunto tarjeta con la placa y detalles del vehículo (" + tipo + ").",
-          "Modalidad: Express (Punto A → B)",
+          "*PETROSANTANDER · AVISO DE SERVICIO*",
+          "ID " + serviceId + " · " + stamp,
+          "Placa: " + plate + " · " + tipo + " · Express (Punto A → B)",
           "Conductor: " + conductor,
           "Teléfono del conductor: " + telConductor,
         ];
@@ -1792,16 +1867,15 @@
         lines.push("Recoger (Origen): " + origen);
         lines.push("Destino (Arribo): " + destino);
         lines.push("Hora de recogida: " + hora);
+        if (refOp) lines.push("Referencia: " + refOp);
         if (groupLabel) {
           lines.push("Ocupación: " + groupLabel);
         }
         if (obs) {
           lines.push("Observación: " + obs);
         }
-        const trackUrl = buildTrackingUrl(data);
-        if (trackUrl) {
-          lines.push("Seguimiento: " + trackUrl);
-        }
+        lines.push("");
+        lines.push(closingLine);
         return lines.join("\n");
       }
 
@@ -1942,12 +2016,244 @@
         return null;
       }
 
+      function formatServiceTimestamp(isoValue) {
+        const dt = isoValue ? new Date(isoValue) : new Date();
+        const safe = isNaN(dt.getTime()) ? new Date() : dt;
+        const pad = (n) => String(n).padStart(2, "0");
+        return (
+          pad(safe.getDate()) + "/" +
+          pad(safe.getMonth() + 1) + "/" +
+          safe.getFullYear() + " " +
+          pad(safe.getHours()) + ":" +
+          pad(safe.getMinutes())
+        );
+      }
+
+      function formatShortClock(isoValue) {
+        if (!isoValue) return "";
+        const dt = new Date(isoValue);
+        if (isNaN(dt.getTime())) return "";
+        const pad = (n) => String(n).padStart(2, "0");
+        return pad(dt.getHours()) + ":" + pad(dt.getMinutes());
+      }
+
+      function resolveOperationalReference(service) {
+        const data = service || {};
+        const cat = String(data.routeCategory || "").trim().toLowerCase();
+        const stopTexts = Array.isArray(data.routeStops)
+          ? data.routeStops.map((s) => (s && s.address) || "").join(" ")
+          : "";
+        const haystack = normalizeBasePayolText([
+          data.origin || "",
+          data.destination || "",
+          data.note || "",
+          data.fixedRouteName || "",
+          data.name || "",
+          stopTexts,
+        ].join(" ")).toLowerCase();
+
+        const refs = [];
+        if (
+          cat === "payon" ||
+          /payol|paicol|payon|sabana de torres/.test(haystack)
+        ) {
+          refs.push("Base Payol (Sabana de Torres)");
+        }
+        if (
+          cat === "lunes_canaveral" ||
+          (/lunes/.test(haystack) && /cañaveral|canaveral/.test(haystack))
+        ) {
+          refs.push("Lunes · Cañaveral");
+        }
+        if (
+          cat === "viernes_bomberos" ||
+          (/viernes/.test(haystack) && /bomberos|bahia|bahía/.test(haystack))
+        ) {
+          refs.push("Viernes · Bahía Bomberos");
+        }
+        return refs.join(" · ");
+      }
+
+      function buildServiceClosingLine(service) {
+        const data = service || {};
+        const serviceId = String(data.id || resolveDoorPlate(data.plate) || "servicio").trim();
+        const trackUrl = buildTrackingUrl(data) || ("petrorutas://track/" + encodeURIComponent(serviceId));
+        return "Para mayor información, ver ubicación del carro o datos del conductor, oprima este enlace: " + trackUrl;
+      }
+
+      function loadWaNotifyLog() {
+        try {
+          const raw = localStorage.getItem(WA_NOTIFY_LOG_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch (_err) {
+          return {};
+        }
+      }
+
+      function saveWaNotifyLog(logMap) {
+        try {
+          localStorage.setItem(WA_NOTIFY_LOG_KEY, JSON.stringify(logMap || {}));
+        } catch (_err) {
+          // Ignorar errores de cuota de almacenamiento
+        }
+      }
+
+      function buildWaNotifyKey(servicioId, role, stopIndex) {
+        const sid = String(servicioId || "servicio").trim();
+        const r = role === "driver" ? "driver" : "user";
+        const idx = typeof stopIndex === "number" && stopIndex >= 0 ? stopIndex : 0;
+        return r === "driver" ? sid + "|driver" : sid + "|user|" + idx;
+      }
+
+      function getWaNotifyEntry(servicioId, role, stopIndex) {
+        const map = loadWaNotifyLog();
+        return map[buildWaNotifyKey(servicioId, role, stopIndex)] || null;
+      }
+
+      function markWaNotified(info) {
+        if (!info || !info.servicioId) return null;
+        const map = loadWaNotifyLog();
+        const key = buildWaNotifyKey(info.servicioId, info.role, info.stopIndex);
+        const nowIso = new Date().toISOString();
+        const entry = {
+          key,
+          servicioId: String(info.servicioId),
+          plate: resolveDoorPlate(info.plate || ""),
+          role: info.role === "driver" ? "driver" : "user",
+          stopIndex: typeof info.stopIndex === "number" ? info.stopIndex : 0,
+          recipient: String(info.recipient || "").trim(),
+          phone: normalizePhoneLocal(info.phone || ""),
+          reference: String(info.reference || "").trim(),
+          notifiedAt: nowIso,
+          clock: formatShortClock(nowIso),
+        };
+        map[key] = entry;
+        saveWaNotifyLog(map);
+        updateWaQueueHeaderBadge();
+        return entry;
+      }
+
+      function buildWaQueueRows() {
+        const units = state && Array.isArray(state.units) ? state.units : [];
+        const logMap = loadWaNotifyLog();
+        const rows = [];
+
+        units.forEach((unit) => {
+          if (!unit) return;
+          const hasRouteData = Boolean(
+            (unit.origin && String(unit.origin).trim()) ||
+            (unit.destination && String(unit.destination).trim()) ||
+            (unit.passengerName && String(unit.passengerName).trim())
+          );
+          if (unit.status === "libre" && !hasRouteData) return;
+
+          const plate = resolveDoorPlate(unit.plate);
+          const svcMode = normalizeServiceMode(unit.serviceMode);
+          const refOp = resolveOperationalReference(unit);
+          const driverPhoneLocal = normalizePhoneLocal(unit.driverPhone);
+          const driverRecipient = String(unit.driver || unit.driverName || "").trim() || ("Conductor " + plate);
+          const dKey = buildWaNotifyKey(unit.id, "driver", 0);
+          const dLog = logMap[dKey] || null;
+
+          rows.push({
+            key: dKey,
+            unit,
+            servicioId: String(unit.id || plate),
+            plate,
+            role: "driver",
+            roleLabel: "Conductor",
+            stopIndex: 0,
+            recipient: driverRecipient,
+            phoneLocal: driverPhoneLocal,
+            origin: normalizeBasePayolText(unit.origin || "").trim() || "Por confirmar",
+            destination: normalizeBasePayolText(unit.destination || "").trim() || "Por confirmar",
+            reference: refOp,
+            serviceModeLabel: svcMode === "colectivo" ? "Colectivo" : "Express",
+            status: dLog ? "Avisado" : "Pendiente",
+            notifiedAt: dLog ? dLog.notifiedAt : "",
+            clock: dLog ? (dLog.clock || formatShortClock(dLog.notifiedAt)) : "",
+          });
+
+          if (svcMode === "colectivo") {
+            const loadedStops = getLoadedStops(unit);
+            const stopsToUse = loadedStops.length > 0 ? loadedStops : normalizeRouteStops(unit.routeStops, unit).slice(0, 1);
+            stopsToUse.forEach((st, idx) => {
+              const uKey = buildWaNotifyKey(unit.id, "user", idx);
+              const uLog = logMap[uKey] || null;
+              const uPhone = normalizePhoneLocal((st && st.phone) || unit.passengerPhone);
+              const uName = formatStopTitleAndRole(st || {}) || ("Usuario Parada " + (idx + 1));
+              rows.push({
+                key: uKey,
+                unit,
+                servicioId: String(unit.id || plate),
+                plate,
+                role: "user",
+                roleLabel: "Usuario P" + (idx + 1),
+                stopIndex: idx,
+                recipient: uName,
+                phoneLocal: uPhone,
+                origin: normalizeBasePayolText((st && st.address) || unit.origin || "").trim() || "Por confirmar",
+                destination: normalizeBasePayolText(unit.destination || "").trim() || "Por confirmar",
+                reference: refOp,
+                serviceModeLabel: "Colectivo",
+                status: uLog ? "Avisado" : "Pendiente",
+                notifiedAt: uLog ? uLog.notifiedAt : "",
+                clock: uLog ? (uLog.clock || formatShortClock(uLog.notifiedAt)) : "",
+              });
+            });
+          } else {
+            const uKey = buildWaNotifyKey(unit.id, "user", 0);
+            const uLog = logMap[uKey] || null;
+            const uPhone = normalizePhoneLocal(unit.passengerPhone);
+            const uName = formatPassengerDisplay(unit) || "Usuario por asignar";
+            rows.push({
+              key: uKey,
+              unit,
+              servicioId: String(unit.id || plate),
+              plate,
+              role: "user",
+              roleLabel: "Usuario",
+              stopIndex: 0,
+              recipient: uName,
+              phoneLocal: uPhone,
+              origin: normalizeBasePayolText(unit.origin || "").trim() || "Por confirmar",
+              destination: normalizeBasePayolText(unit.destination || "").trim() || "Por confirmar",
+              reference: refOp,
+              serviceModeLabel: "Express",
+              status: uLog ? "Avisado" : "Pendiente",
+              notifiedAt: uLog ? uLog.notifiedAt : "",
+              clock: uLog ? (uLog.clock || formatShortClock(uLog.notifiedAt)) : "",
+            });
+          }
+        });
+
+        return rows;
+      }
+
+      function updateWaQueueHeaderBadge() {
+        const badge = document.getElementById("wa-queue-pending-badge");
+        if (!badge) return;
+        const rows = buildWaQueueRows();
+        const pendingCount = rows.filter((r) => r.status !== "Avisado").length;
+        if (pendingCount > 0) {
+          badge.textContent = String(pendingCount);
+          badge.classList.remove("hidden");
+        } else {
+          badge.textContent = "0";
+          badge.classList.add("hidden");
+        }
+      }
+
       function buildQuickWaMessage(service, mode, stopIndex) {
         const data = service || {};
         const cardMode = mode === "driver" ? "driver" : "user";
         const svcMode = normalizeServiceMode(data.serviceMode);
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, stopIndex) : null;
         const plate = resolveDoorPlate(data.plate);
+        const serviceId = String(data.id || plate || "servicio").trim();
+        const stamp = formatServiceTimestamp(data.updatedAt || data.createdAt);
         const driverPhoneLocal = normalizePhoneLocal(data.driverPhone);
         const userPhoneRaw = svcMode === "colectivo"
           ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
@@ -1957,8 +2263,15 @@
         const destino = normalizeBasePayolText(data.destination || "").trim() || "Por confirmar";
         const hora = String(data.pickupTime || "").trim() || "Ahora";
         const tipo = data.type === "camioneta" ? "Camioneta Blanca" : "Taxi";
-        const trackUrl = buildTrackingUrl(data);
-        const lines = [];
+        const modalidadLabel = svcMode === "colectivo" ? "Colectivo" : "Express";
+        const refOp = resolveOperationalReference(data);
+        const obs = normalizeBasePayolText(data.note || "").trim();
+        const lines = [
+          "*PETROSANTANDER · AVISO DE SERVICIO*",
+          "ID " + serviceId + " · " + stamp,
+          "Placa: " + plate + " · " + tipo + " · " + modalidadLabel,
+          "Recogida: " + hora,
+        ];
 
         if (cardMode === "driver") {
           if (svcMode === "colectivo") {
@@ -1973,23 +2286,21 @@
           } else {
             lines.push("*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*");
           }
-          lines.push("Vehículo: " + tipo + " · Placa " + plate);
-          lines.push("Hora: " + hora);
           lines.push("Recoger (Origen): " + origen);
           lines.push("Destino (Arribo): " + destino);
-          const obs = normalizeBasePayolText(data.note || "").trim();
+          if (refOp) lines.push("Referencia: " + refOp);
           if (obs) lines.push("Observación: " + obs);
         } else {
           lines.push("*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*");
           lines.push("Conductor: " + (String(data.driver || data.driverName || "").trim() || "Por asignar"));
-          lines.push("Vehículo: " + tipo + " · Placa " + plate);
-          lines.push("Hora: " + hora);
           lines.push("Recoger (Origen): " + origen);
           lines.push("Destino (Arribo): " + destino);
+          if (refOp) lines.push("Referencia: " + refOp);
+          if (obs) lines.push("Observación: " + obs);
         }
-        if (trackUrl) {
-          lines.push("Seguimiento: " + trackUrl);
-        }
+
+        lines.push("");
+        lines.push(buildServiceClosingLine(data));
         return lines.join("\n");
       }
 
@@ -1999,6 +2310,7 @@
         const cardMode = mode === "driver" ? "driver" : "user";
         const svcMode = normalizeServiceMode(data.serviceMode);
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
+        const stopIdx = stopInfo ? stopInfo.index : 0;
         const driverPhoneRaw = data.driverPhone;
         const userPhoneRaw = svcMode === "colectivo"
           ? (stopInfo && stopInfo.stop && stopInfo.stop.phone) || data.passengerPhone
@@ -2021,8 +2333,27 @@
         const waMessage = buildQuickWaMessage(data, cardMode, stopInfo ? stopInfo.index : undefined);
         const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
         openExternalSafe(waHref);
+
+        const recipientName = cardMode === "driver"
+          ? (String(data.driver || data.driverName || "").trim() || ("Conductor " + resolveDoorPlate(data.plate)))
+          : (svcMode === "colectivo" && stopInfo && stopInfo.stop
+              ? formatStopTitleAndRole(stopInfo.stop)
+              : formatPassengerDisplay(data));
+        const notifiedEntry = markWaNotified({
+          servicioId: String(data.id || resolveDoorPlate(data.plate)),
+          plate: resolveDoorPlate(data.plate),
+          role: cardMode,
+          stopIndex: stopIdx,
+          recipient: recipientName,
+          phone: cardMode === "driver" ? driverPhoneRaw : userPhoneRaw,
+          reference: resolveOperationalReference(data),
+        });
+        if (typeof opts.onNotified === "function") {
+          opts.onNotified(notifiedEntry);
+        }
+
         showToast(cardMode === "driver" ? "Abriendo WhatsApp del conductor" : "Abriendo WhatsApp del usuario");
-        return { ok: true, href: waHref };
+        return { ok: true, href: waHref, notifiedEntry };
       }
 
       function openExternalSafe(href) {
@@ -3342,23 +3673,7 @@
           return { ok: false, missingPhone: true };
         }
 
-        let waMessage;
-        if (cardMode === "driver") {
-          if (svcMode === "colectivo") {
-            const loadedStops = getLoadedStops(data);
-            if (loadedStops.length > 0) {
-              waMessage = loadedStops
-                .map((st, idx) => "*LLAMAR AL USUARIO " + (idx + 1) + ": " + (normalizePhoneLocal(st.phone) || "NO REGISTRADO") + "*")
-                .join("\n");
-            } else {
-              waMessage = "*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*";
-            }
-          } else {
-            waMessage = "*LLAMAR AL USUARIO: " + (userPhoneLocal || "NO REGISTRADO") + "*";
-          }
-        } else {
-          waMessage = "*LLAMAR AL CONDUCTOR: " + (driverPhoneLocal || "NO REGISTRADO") + "*";
-        }
+        const waMessage = buildQuickWaMessage(data, cardMode, stopInfo ? stopInfo.index : undefined);
         const waHref = "https://wa.me/" + targetPhoneWa + "?text=" + encodeURIComponent(waMessage);
 
         const safePlate = plate.toLowerCase().replace(/[^a-z0-9-]+/g, "") || "ttx-381";
@@ -3834,6 +4149,7 @@
         if (elBtnOpenDbHeader) {
           elBtnOpenDbHeader.classList.remove("hidden");
         }
+        updateWaQueueHeaderBadge();
 
         if (elBtnMode) {
           elBtnMode.className =
@@ -4335,7 +4651,9 @@
           '<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5">' +
           '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">ID APK (servicioId)</span>' +
           '<span class="font-mono-plate text-xs font-extrabold text-[#0B192C]">' + escapeHtml(unit.id) + "</span>" +
-          "</div></div></section>" +
+          "</div>" +
+          '<button id="btn-open-queue-from-dispatch" type="button" class="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-1.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition-colors cursor-pointer whitespace-nowrap">Cola de avisos WhatsApp</button>' +
+          "</div></section>" +
           // Estado rápido (persiste inmediatamente para que el enlace ?track= se actualice en vivo)
           '<div><div class="flex items-center justify-between gap-2">' +
           '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Estado rápido del servicio</span>' +
@@ -5310,6 +5628,14 @@
               return;
             }
             copyWithButtonFeedback(elCopyTrackLink, url, "Enlace de seguimiento (?track=) copiado");
+          };
+        }
+
+        const elOpenQueueFromDispatch = document.getElementById("btn-open-queue-from-dispatch");
+        if (elOpenQueueFromDispatch) {
+          elOpenQueueFromDispatch.onclick = () => {
+            persistDraftSilently();
+            openWaQueueModal();
           };
         }
 
@@ -9220,6 +9546,266 @@
         return true;
       }
 
+      // =======================================================================
+      // 6B. COLA DE AVISOS WHATSAPP (TARJETICA + ENLACE + BITÁCORA CSV)
+      // =======================================================================
+      let waQueueFilter = "all";
+      let waQueueResetArmed = false;
+      let waQueueResetTimer = null;
+
+      function csvEscapeCell(val) {
+        const s = String(val == null ? "" : val).replace(/\r?\n/g, " ");
+        if (/[",;\t]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function buildWaLogRows() {
+        return buildWaQueueRows().map((r) => ({
+          servicioId: r.servicioId,
+          placa: r.plate,
+          rol: r.roleLabel,
+          destinatario: r.recipient,
+          telefono: r.phoneLocal || "",
+          referencia: r.reference || "General",
+          estado: r.status,
+          horaAviso: r.notifiedAt ? formatServiceTimestamp(r.notifiedAt) : "",
+        }));
+      }
+
+      function buildWaLogText() {
+        const rows = buildWaLogRows();
+        const header = "BITÁCORA DE AVISOS WHATSAPP · PETROSANTANDER (" + formatServiceTimestamp(new Date().toISOString()) + ")";
+        if (rows.length === 0) {
+          return header + "\nSin servicios activos en la cola.";
+        }
+        const lines = [header, "servicioId | Placa | Rol | Destinatario | Teléfono | Referencia | Estado | Hora aviso"];
+        rows.forEach((r) => {
+          lines.push([
+            r.servicioId,
+            r.placa,
+            r.rol,
+            r.destinatario,
+            r.telefono || "—",
+            r.referencia,
+            r.estado,
+            r.horaAviso || "—",
+          ].join(" | "));
+        });
+        return lines.join("\n");
+      }
+
+      function buildWaLogCsv() {
+        const rows = buildWaLogRows();
+        const header = ["servicioId", "placa", "rol", "destinatario", "telefono", "referencia", "estado", "hora_aviso"];
+        const lines = [header.join(",")];
+        rows.forEach((r) => {
+          lines.push([
+            csvEscapeCell(r.servicioId),
+            csvEscapeCell(r.placa),
+            csvEscapeCell(r.rol),
+            csvEscapeCell(r.destinatario),
+            csvEscapeCell(r.telefono),
+            csvEscapeCell(r.referencia),
+            csvEscapeCell(r.estado),
+            csvEscapeCell(r.horaAviso),
+          ].join(","));
+        });
+        return "\uFEFF" + lines.join("\r\n");
+      }
+
+      function renderWaQueueModal() {
+        const listEl = document.getElementById("wa-queue-list");
+        const summaryEl = document.getElementById("wa-queue-summary");
+        const filtersEl = document.getElementById("wa-queue-filters");
+        if (!listEl || !summaryEl) return;
+
+        const allRows = buildWaQueueRows();
+        const pendingCount = allRows.filter((r) => r.status !== "Avisado").length;
+        const notifiedCount = allRows.length - pendingCount;
+        summaryEl.textContent = pendingCount + " pendientes · " + notifiedCount + " avisados (" + allRows.length + " total)";
+        updateWaQueueHeaderBadge();
+
+        if (filtersEl) {
+          filtersEl.querySelectorAll("[data-wa-filter]").forEach((btn) => {
+            const active = btn.getAttribute("data-wa-filter") === waQueueFilter;
+            btn.className = active
+              ? "min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap cursor-pointer border border-[#0B192C] bg-[#0B192C] text-white"
+              : "min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap cursor-pointer border border-slate-300 bg-white text-slate-700 hover:bg-slate-100";
+          });
+        }
+
+        const filtered = allRows.filter((r) => {
+          if (waQueueFilter === "driver") return r.role === "driver";
+          if (waQueueFilter === "user") return r.role === "user";
+          if (waQueueFilter === "pending") return r.status !== "Avisado";
+          if (waQueueFilter === "notified") return r.status === "Avisado";
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML =
+            '<div class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">' +
+            '<p class="text-sm font-extrabold text-[#0B192C]">Sin avisos en esta vista</p>' +
+            '<p class="mt-1 text-xs font-medium text-slate-500">Asigna o despacha una unidad con origen o destino para poblar la cola de avisos.</p>' +
+            "</div>";
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((r) => {
+          const isNotified = r.status === "Avisado";
+          const roleClass = r.role === "driver"
+            ? "bg-emerald-100 text-emerald-900 border-emerald-200"
+            : "bg-indigo-100 text-[#0B192C] border-indigo-200";
+          const statusBadge = isNotified
+            ? '<span class="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 whitespace-nowrap">✓ Avisado' + (r.clock ? " · " + escapeHtml(r.clock) : "") + "</span>"
+            : '<span class="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap">Pendiente</span>';
+          const plateBg = r.unit.type === "camioneta"
+            ? "border-slate-400 bg-white text-[#0B192C]"
+            : "border-[#0B192C] bg-[#F5C518] text-[#0B192C]";
+          const callHref = buildCallHref(r.phoneLocal);
+          const phoneHtml = callHref
+            ? '<a href="' + escapeHtml(callHref) + '" class="font-bold text-blue-600 underline underline-offset-2 hover:text-blue-800 whitespace-nowrap">' + escapeHtml(formatPhoneDisplay(r.phoneLocal)) + "</a>"
+            : '<span class="font-bold text-amber-700 whitespace-nowrap">Sin teléfono</span>';
+          const refHtml = r.reference
+            ? '<span class="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-900 whitespace-nowrap">' + escapeHtml(r.reference) + "</span>"
+            : "";
+
+          return (
+            '<article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm space-y-2">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="flex flex-wrap items-center gap-1.5 min-w-0">' +
+            '<span class="inline-flex items-center rounded border-2 px-1.5 py-0.5 text-[11px] font-bold leading-none tracking-wider ' + plateBg + '" style="font-family: Arial, Helvetica, sans-serif;">' + escapeHtml(r.plate) + "</span>" +
+            '<span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap ' + roleClass + '">' + escapeHtml(r.roleLabel) + "</span>" +
+            '<span class="font-mono-plate text-[10px] font-bold text-slate-500 whitespace-nowrap">ID ' + escapeHtml(r.servicioId) + "</span>" +
+            refHtml +
+            "</div>" +
+            statusBadge +
+            "</div>" +
+            '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
+            '<span class="font-extrabold text-[#0B192C] truncate">' + escapeHtml(r.recipient) + "</span>" +
+            phoneHtml +
+            "</div>" +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-lg bg-slate-50 p-2 text-[11px]">' +
+            '<div class="min-w-0"><span class="font-extrabold text-slate-500 uppercase text-[10px]">Recoger (Origen): </span><span class="font-semibold text-[#0B192C]">' + escapeHtml(r.origin) + "</span></div>" +
+            '<div class="min-w-0"><span class="font-extrabold text-slate-500 uppercase text-[10px]">Destino (Arribo): </span><span class="font-semibold text-[#0B192C]">' + escapeHtml(r.destination) + "</span></div>" +
+            "</div>" +
+            '<div class="flex items-center gap-2 pt-0.5">' +
+            '<button type="button" data-wa-send-key="' + escapeHtml(r.key) + '" class="flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl ' + (isNotified ? "bg-[#0B192C] hover:bg-[#162A45]" : "bg-emerald-600 hover:bg-emerald-700") + ' px-3 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap">' + (isNotified ? "Reenviar aviso" : "Avisar") + "</button>" +
+            '<button type="button" data-wa-png-key="' + escapeHtml(r.key) + '" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#0D9488] bg-teal-50 px-3 text-xs font-extrabold text-teal-900 hover:bg-teal-100 transition-colors cursor-pointer whitespace-nowrap">Tarjeta PNG</button>' +
+            "</div></article>"
+          );
+        }).join("");
+
+        listEl.querySelectorAll("[data-wa-send-key]").forEach((btn) => {
+          btn.onclick = () => {
+            const key = btn.getAttribute("data-wa-send-key");
+            const row = buildWaQueueRows().find((item) => item.key === key);
+            if (!row) return;
+            const res = sendInstantWhatsApp(row.unit, row.role, {
+              stopIndex: row.stopIndex,
+              onNotified: () => renderWaQueueModal(),
+            });
+            if (res && res.ok) renderWaQueueModal();
+          };
+        });
+
+        listEl.querySelectorAll("[data-wa-png-key]").forEach((btn) => {
+          btn.onclick = async () => {
+            const key = btn.getAttribute("data-wa-png-key");
+            const row = buildWaQueueRows().find((item) => item.key === key);
+            if (!row) return;
+            btn.disabled = true;
+            const prevText = btn.textContent;
+            btn.textContent = "PNG…";
+            try {
+              const res = await shareDispatchCard(row.unit, row.role, {
+                stopIndex: row.stopIndex,
+              });
+              if (res && res.ok) {
+                markWaNotified({
+                  servicioId: row.servicioId,
+                  plate: row.plate,
+                  role: row.role,
+                  stopIndex: row.stopIndex,
+                  recipient: row.recipient,
+                  phone: row.phoneLocal,
+                  reference: row.reference,
+                });
+                renderWaQueueModal();
+              }
+            } finally {
+              btn.disabled = false;
+              btn.textContent = prevText;
+            }
+          };
+        });
+      }
+
+      function openWaQueueModal() {
+        renderWaQueueModal();
+        openModal("wa-queue-modal");
+      }
+
+      const elBtnOpenWaQueue = document.getElementById("btn-open-wa-queue");
+      if (elBtnOpenWaQueue) {
+        elBtnOpenWaQueue.addEventListener("click", () => openWaQueueModal());
+      }
+
+      const elWaQueueFilters = document.getElementById("wa-queue-filters");
+      if (elWaQueueFilters) {
+        elWaQueueFilters.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-wa-filter]");
+          if (!btn) return;
+          waQueueFilter = btn.getAttribute("data-wa-filter") || "all";
+          renderWaQueueModal();
+        });
+      }
+
+      const elWaQueueCopyLog = document.getElementById("btn-wa-queue-copy-log");
+      if (elWaQueueCopyLog) {
+        elWaQueueCopyLog.addEventListener("click", () => {
+          copyWithButtonFeedback(elWaQueueCopyLog, buildWaLogText(), "Bitácora copiada al portapapeles");
+        });
+      }
+
+      const elWaQueueExportCsv = document.getElementById("btn-wa-queue-export-csv");
+      if (elWaQueueExportCsv) {
+        elWaQueueExportCsv.addEventListener("click", () => {
+          const csv = buildWaLogCsv();
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          const stamp = new Date().toISOString().slice(0, 10);
+          downloadBlob(blob, "bitacora-avisos-wa-" + stamp + ".csv");
+          showToast("Bitácora CSV exportada");
+        });
+      }
+
+      const elWaQueueResetLog = document.getElementById("btn-wa-queue-reset-log");
+      if (elWaQueueResetLog) {
+        elWaQueueResetLog.addEventListener("click", () => {
+          if (!waQueueResetArmed) {
+            waQueueResetArmed = true;
+            elWaQueueResetLog.textContent = "¿Confirmar limpieza?";
+            elWaQueueResetLog.classList.add("border-red-400", "text-red-700", "bg-red-50");
+            if (waQueueResetTimer) clearTimeout(waQueueResetTimer);
+            waQueueResetTimer = setTimeout(() => {
+              waQueueResetArmed = false;
+              elWaQueueResetLog.textContent = "Limpiar marcas";
+              elWaQueueResetLog.classList.remove("border-red-400", "text-red-700", "bg-red-50");
+            }, 4000);
+            return;
+          }
+          waQueueResetArmed = false;
+          if (waQueueResetTimer) clearTimeout(waQueueResetTimer);
+          elWaQueueResetLog.textContent = "Limpiar marcas";
+          elWaQueueResetLog.classList.remove("border-red-400", "text-red-700", "bg-red-50");
+          saveWaNotifyLog({});
+          renderWaQueueModal();
+          showToast("Marcas de aviso limpiadas");
+        });
+      }
+
       document.addEventListener("click", (e) => {
         const trigger = e.target.closest("[data-close-modal]");
         if (!trigger) return;
@@ -9228,6 +9814,11 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const waQueueEl = document.getElementById("wa-queue-modal");
+          if (waQueueEl && !waQueueEl.classList.contains("hidden")) {
+            closeModal("wa-queue-modal");
+            return;
+          }
           const previewEl = document.getElementById("card-preview-modal");
           if (previewEl && !previewEl.classList.contains("hidden")) {
             closeModal("card-preview-modal");
