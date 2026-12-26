@@ -574,6 +574,41 @@
             </div>
           </button>
         </div>
+
+        <!-- MÓDULO: CONTEO DE RUTAS · PETRO SANTANDER (148 usuarios / 49 taxis) -->
+        <div id="conteo-rutas-section" class="mt-7 sm:mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 bg-slate-50 px-4 py-3.5 sm:px-6 sm:py-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center rounded-md bg-[#0B192C] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Petro Santander</span>
+                <span class="text-[11px] font-bold text-slate-500">Área Metropolitana de Bucaramanga</span>
+              </div>
+              <h2 class="mt-1 font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0B192C]">Conteo de Rutas</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="cr-btn-export-csv" type="button" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#0D9488] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-teal-700 transition-colors cursor-pointer whitespace-nowrap">
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Exportar CSV</span>
+              </button>
+              <button id="cr-btn-reset-ask" type="button" class="inline-flex min-h-[38px] items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap">
+                Restablecer
+              </button>
+              <div id="cr-reset-confirm-box" class="hidden inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5">
+                <span class="text-[11px] font-bold text-amber-900 whitespace-nowrap">¿Restablecer JSON?</span>
+                <button id="cr-btn-reset-yes" type="button" class="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-amber-700 cursor-pointer whitespace-nowrap">Sí</button>
+                <button id="cr-btn-reset-no" type="button" class="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">No</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cr-body" class="p-4 sm:p-6">
+            <div class="py-8 text-center text-sm font-semibold text-slate-500">Cargando base de datos de rutas…</div>
+          </div>
+        </div>
       </section>
 
       <!-- VISTA 2: LISTA DE PLACAS -->
@@ -6462,7 +6497,1241 @@
         }
       });
 
+      // =======================================================================
+      // 8. CONTEO DE RUTAS · PETRO SANTANDER (datos_petro_rutas.json)
+      // =======================================================================
+      const CONTEO_STORAGE_KEY = "petrosantander_conteo_rutas_v1";
+      const CONTEO_DATA_URL = "./datos_petro_rutas.json";
+      const CONTEO_ESTADOS_RUTA = ["Pendiente", "Asignado", "En ruta", "Completado"];
+
+      let conteoState = {
+        loaded: false,
+        loading: false,
+        error: "",
+        data: null,
+        tab: "usuarios", // "usuarios" | "taxis"
+        allowInactiveTaxis: false,
+        filters: {
+          search: "",
+          zona: "",
+          placa: "",
+          cedula: "",
+          cedulaMode: "todas", // "todas" | "con" | "sin"
+          estadoRuta: "",
+          geocoding: "",
+          taxiStatus: "todos", // "todos" | "activos" | "inactivos"
+        },
+        summary: {
+          totalUsuarios: 0,
+          totalTaxis: 0,
+          taxisActivos: 0,
+          taxisInactivos: 0,
+          alertasGeocodificacion: 0,
+          totalRutasGeneral: 0,
+          totalRutasAsignadas: 0,
+          totalRutasSinTaxi: 0,
+          byZone: [],
+        },
+      };
+
+      function normalizeConteoDataset(raw) {
+        const usuarios = Array.isArray(raw && raw.usuarios)
+          ? raw.usuarios.map((u) => ({
+              id: String(u.id || "").trim(),
+              nombre: String(u.nombre || "").trim(),
+              cedula: String(u.cedula || "").trim(),
+              direccion_original: String(u.direccion_original || u.direccion_limpia || "").trim(),
+              direccion_limpia: String(u.direccion_limpia || "").trim(),
+              ciudad_default: String(
+                u.ciudad_default || "Área Metropolitana de Bucaramanga, Santander, Colombia"
+              ).trim(),
+              telefono_principal: String(u.telefono_principal || "").trim(),
+              telefono_secundario: String(u.telefono_secundario || "").trim(),
+              observacion_telefono: String(u.observacion_telefono || "").trim(),
+              origen: String(u.origen || "").trim(),
+              zona_inferida: String(u.zona_inferida || "PENDIENTE_REVISION").trim() || "PENDIENTE_REVISION",
+              estado_geocodificacion: String(u.estado_geocodificacion || "AMBIGUA").trim(),
+              estado_ruta: CONTEO_ESTADOS_RUTA.includes(u.estado_ruta) ? u.estado_ruta : "Pendiente",
+              taxi_asignado: u.taxi_asignado ? String(u.taxi_asignado).trim().toUpperCase() : null,
+              conteo_rutas: Math.max(0, Math.floor(Number(u.conteo_rutas) || 0)),
+            }))
+          : [];
+
+        const taxis = Array.isArray(raw && raw.taxis)
+          ? raw.taxis.map((t) => ({
+              id: String(t.id || "").trim(),
+              placa: String(t.placa || "").trim().toUpperCase(),
+              conductor: String(t.conductor || "").trim(),
+              telefono: String(t.telefono || "").trim(),
+              zona: String(t.zona || "PENDIENTE_REVISION").trim() || "PENDIENTE_REVISION",
+              observacion: String(t.observacion || "").trim(),
+              activo: Boolean(t.activo),
+              pasajeros_asignados: [],
+              conteo_rutas: 0,
+            }))
+          : [];
+
+        return {
+          proyecto: String((raw && raw.proyecto) || "PETRO SANTANDER · CONTEO DE RUTAS"),
+          metadata: Object.assign({}, (raw && raw.metadata) || {}),
+          usuarios,
+          taxis,
+        };
+      }
+
+      function recalculateConteoRutas(data) {
+        if (!data) return null;
+        const taxiMap = new Map();
+        data.taxis.forEach((t) => {
+          t.placa = String(t.placa || "").trim().toUpperCase();
+          t.pasajeros_asignados = [];
+          t.conteo_rutas = 0;
+          taxiMap.set(t.placa, t);
+        });
+
+        let totalRutasGeneral = 0;
+        let totalRutasAsignadas = 0;
+        let totalRutasSinTaxi = 0;
+        let alertasGeocodificacion = 0;
+
+        const zoneMap = new Map();
+        const ensureZone = (z) => {
+          const key = String(z || "PENDIENTE_REVISION").trim() || "PENDIENTE_REVISION";
+          if (!zoneMap.has(key)) {
+            zoneMap.set(key, {
+              zona: key,
+              usuarios: 0,
+              taxisActivos: 0,
+              taxisInactivos: 0,
+              rutasUsuarios: 0,
+              rutasTaxis: 0,
+            });
+          }
+          return zoneMap.get(key);
+        };
+
+        data.usuarios.forEach((u) => {
+          const rutas = Math.max(0, Math.floor(Number(u.conteo_rutas) || 0));
+          u.conteo_rutas = rutas;
+          totalRutasGeneral += rutas;
+
+          if (u.estado_geocodificacion !== "LISTO_GEOCODING") {
+            alertasGeocodificacion += 1;
+          }
+
+          const uZone = ensureZone(u.zona_inferida);
+          uZone.usuarios += 1;
+          uZone.rutasUsuarios += rutas;
+
+          if (u.taxi_asignado && taxiMap.has(u.taxi_asignado)) {
+            const taxi = taxiMap.get(u.taxi_asignado);
+            taxi.pasajeros_asignados.push(u.id);
+            taxi.conteo_rutas += rutas;
+            totalRutasAsignadas += rutas;
+          } else {
+            if (u.taxi_asignado && !taxiMap.has(u.taxi_asignado)) {
+              u.taxi_asignado = null;
+            }
+            totalRutasSinTaxi += rutas;
+          }
+        });
+
+        let taxisActivos = 0;
+        let taxisInactivos = 0;
+        data.taxis.forEach((t) => {
+          const tZone = ensureZone(t.zona);
+          if (t.activo) {
+            taxisActivos += 1;
+            tZone.taxisActivos += 1;
+          } else {
+            taxisInactivos += 1;
+            tZone.taxisInactivos += 1;
+          }
+          tZone.rutasTaxis += t.conteo_rutas;
+        });
+
+        const byZone = Array.from(zoneMap.values()).sort((a, b) => {
+          if (a.zona === "PENDIENTE_REVISION" && b.zona !== "PENDIENTE_REVISION") return 1;
+          if (b.zona === "PENDIENTE_REVISION" && a.zona !== "PENDIENTE_REVISION") return -1;
+          const diffRutas = b.rutasUsuarios + b.rutasTaxis - (a.rutasUsuarios + a.rutasTaxis);
+          if (diffRutas !== 0) return diffRutas;
+          return a.zona.localeCompare(b.zona, "es");
+        });
+
+        const summary = {
+          totalUsuarios: data.usuarios.length,
+          totalTaxis: data.taxis.length,
+          taxisActivos,
+          taxisInactivos,
+          alertasGeocodificacion,
+          totalRutasGeneral,
+          totalRutasAsignadas,
+          totalRutasSinTaxi,
+          byZone,
+        };
+
+        data.metadata = Object.assign({}, data.metadata || {}, {
+          total_usuarios: summary.totalUsuarios,
+          total_taxis: summary.totalTaxis,
+          taxis_activos: summary.taxisActivos,
+          taxis_pendientes: summary.taxisInactivos,
+          total_rutas_general: summary.totalRutasGeneral,
+          total_rutas_asignadas: summary.totalRutasAsignadas,
+        });
+
+        conteoState.summary = summary;
+        return summary;
+      }
+
+      function saveConteoData() {
+        if (!conteoState.data) return;
+        try {
+          localStorage.setItem(CONTEO_STORAGE_KEY, JSON.stringify(conteoState.data));
+        } catch (_err) {
+          // Ignorar cuota de almacenamiento llena
+        }
+      }
+
+      function csvEscapeCell(val) {
+        let s = String(val == null ? "" : val);
+        if (/^[=+\-@\t\r]/.test(s)) {
+          s = "'" + s;
+        }
+        if (/[",\n\r;]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function buildConteoCsvString(data, summary) {
+        const lines = [];
+        const pushRow = (cols) => lines.push(cols.map(csvEscapeCell).join(","));
+
+        pushRow(["SECCION: USUARIOS Y ASIGNACIONES"]);
+        pushRow([
+          "ID",
+          "Nombre",
+          "Cedula",
+          "Direccion limpia",
+          "Telefono principal",
+          "Observacion telefono",
+          "Zona inferida",
+          "Estado geocodificacion",
+          "Aviso geocodificacion",
+          "Estado ruta",
+          "Taxi asignado",
+          "Conteo rutas",
+        ]);
+        data.usuarios.forEach((u) => {
+          const avisoGeo =
+            u.estado_geocodificacion === "LISTO_GEOCODING"
+              ? "OK"
+              : "REVISAR DIRECCION (" + u.estado_geocodificacion + ")";
+          pushRow([
+            u.id,
+            u.nombre,
+            u.cedula || "",
+            u.direccion_limpia,
+            normalizePhoneLocal(u.telefono_principal),
+            u.observacion_telefono || "",
+            u.zona_inferida,
+            u.estado_geocodificacion,
+            avisoGeo,
+            u.estado_ruta,
+            u.taxi_asignado || "",
+            u.conteo_rutas,
+          ]);
+        });
+
+        pushRow([]);
+        pushRow(["SECCION: RESUMEN POR TAXI"]);
+        pushRow([
+          "ID",
+          "Placa",
+          "Conductor",
+          "Telefono",
+          "Zona",
+          "Activo",
+          "Observacion",
+          "Pasajeros asignados (cantidad)",
+          "Pasajeros asignados (IDs)",
+          "Conteo rutas",
+        ]);
+        data.taxis.forEach((t) => {
+          pushRow([
+            t.id,
+            t.placa,
+            t.conductor,
+            normalizePhoneLocal(t.telefono),
+            t.zona,
+            t.activo ? "SI" : "NO",
+            t.observacion || "",
+            t.pasajeros_asignados.length,
+            t.pasajeros_asignados.join(" | "),
+            t.conteo_rutas,
+          ]);
+        });
+
+        pushRow([]);
+        pushRow(["SECCION: RESUMEN POR ZONA"]);
+        pushRow([
+          "Zona",
+          "Usuarios",
+          "Taxis activos",
+          "Taxis inactivos",
+          "Rutas por zona usuario",
+          "Rutas por zona taxi",
+        ]);
+        summary.byZone.forEach((z) => {
+          pushRow([
+            z.zona,
+            z.usuarios,
+            z.taxisActivos,
+            z.taxisInactivos,
+            z.rutasUsuarios,
+            z.rutasTaxis,
+          ]);
+        });
+
+        pushRow([]);
+        pushRow(["SECCION: TOTAL GENERAL"]);
+        pushRow(["Metrica", "Valor"]);
+        pushRow(["Total usuarios", summary.totalUsuarios]);
+        pushRow(["Total taxis", summary.totalTaxis]);
+        pushRow(["Taxis activos", summary.taxisActivos]);
+        pushRow(["Taxis deshabilitados / alerta", summary.taxisInactivos]);
+        pushRow(["Alertas geocodificacion", summary.alertasGeocodificacion]);
+        pushRow(["Total rutas general", summary.totalRutasGeneral]);
+        pushRow(["Total rutas asignadas a taxis", summary.totalRutasAsignadas]);
+        pushRow(["Total rutas sin taxi", summary.totalRutasSinTaxi]);
+
+        return "\uFEFF" + lines.join("\r\n");
+      }
+
+      function exportConteoRutasCsv() {
+        if (!conteoState.data) {
+          showToast("Datos aún cargando");
+          return;
+        }
+        recalculateConteoRutas(conteoState.data);
+        const csvContent = buildConteoCsvString(conteoState.data, conteoState.summary);
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "reporte_conteo_rutas_petrosantander.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("CSV exportado: reporte_conteo_rutas_petrosantander.csv");
+      }
+
+      function renderCrPhoneLink(rawPhone, obsText) {
+        const local = normalizePhoneLocal(rawPhone);
+        if (!local) {
+          return '<span class="inline-flex items-center rounded bg-rose-50 border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 whitespace-nowrap">Sin teléfono</span>';
+        }
+        const href = buildCallHref(rawPhone);
+        const obsBadge = obsText
+          ? '<span class="ml-1 inline-flex items-center rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 whitespace-nowrap" title="' +
+            escapeHtml(obsText) +
+            '">⚠ ' +
+            escapeHtml(obsText) +
+            "</span>"
+          : "";
+        return (
+          '<a href="' +
+          escapeHtml(href) +
+          '" class="text-blue-600 underline font-semibold tabular-nums whitespace-nowrap">' +
+          escapeHtml(local) +
+          "</a>" +
+          obsBadge
+        );
+      }
+
+      function renderCrGeoBadge(status) {
+        if (status === "LISTO_GEOCODING") {
+          return '<span class="inline-flex items-center rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800 whitespace-nowrap">LISTO</span>';
+        }
+        const isAmbigua = status === "AMBIGUA";
+        const cls = isAmbigua
+          ? "border-rose-300 bg-rose-50 text-rose-800"
+          : "border-amber-300 bg-amber-50 text-amber-900";
+        const label = isAmbigua ? "⚠ AMBIGUA" : "⚠ REVISAR_BARRIO_MUNICIPIO";
+        return (
+          '<span class="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap ' +
+          cls +
+          '" title="Verificar dirección antes de geocodificar">' +
+          label +
+          "</span>"
+        );
+      }
+
+      function renderCrEstadoBadge(estado) {
+        if (estado === "Completado") {
+          return "border-teal-300 bg-teal-50 text-teal-900";
+        }
+        if (estado === "En ruta") {
+          return "border-amber-300 bg-amber-50 text-amber-900";
+        }
+        if (estado === "Asignado") {
+          return "border-blue-300 bg-blue-50 text-blue-900";
+        }
+        return "border-slate-300 bg-slate-50 text-slate-700";
+      }
+
+      function getFilteredUsuarios() {
+        if (!conteoState.data) return [];
+        const f = conteoState.filters;
+        const q = f.search.trim().toLowerCase();
+        const cedQ = f.cedula.trim().toLowerCase();
+        return conteoState.data.usuarios.filter((u) => {
+          if (f.zona && u.zona_inferida !== f.zona) return false;
+          if (f.placa === "__SIN_TAXI__" && u.taxi_asignado) return false;
+          if (f.placa && f.placa !== "__SIN_TAXI__" && u.taxi_asignado !== f.placa) return false;
+          if (f.cedulaMode === "con" && !u.cedula) return false;
+          if (f.cedulaMode === "sin" && u.cedula) return false;
+          if (cedQ && !u.cedula.toLowerCase().includes(cedQ)) return false;
+          if (f.estadoRuta && u.estado_ruta !== f.estadoRuta) return false;
+          if (f.geocoding === "LISTO_GEOCODING" && u.estado_geocodificacion !== "LISTO_GEOCODING") return false;
+          if (f.geocoding === "CON_AVISO" && u.estado_geocodificacion === "LISTO_GEOCODING") return false;
+          if (f.geocoding === "AMBIGUA" && u.estado_geocodificacion !== "AMBIGUA") return false;
+          if (
+            f.geocoding === "REVISAR_BARRIO_MUNICIPIO" &&
+            u.estado_geocodificacion !== "REVISAR_BARRIO_MUNICIPIO"
+          ) {
+            return false;
+          }
+          if (q) {
+            const hay = [
+              u.id,
+              u.nombre,
+              u.cedula,
+              u.direccion_limpia,
+              normalizePhoneLocal(u.telefono_principal),
+              u.zona_inferida,
+              u.taxi_asignado || "",
+              u.estado_ruta,
+            ]
+              .join(" ")
+              .toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function getFilteredTaxis() {
+        if (!conteoState.data) return [];
+        const f = conteoState.filters;
+        const q = f.search.trim().toLowerCase();
+        return conteoState.data.taxis.filter((t) => {
+          if (f.zona && t.zona !== f.zona) return false;
+          if (f.placa && f.placa !== "__SIN_TAXI__" && t.placa !== f.placa) return false;
+          if (f.taxiStatus === "activos" && !t.activo) return false;
+          if (f.taxiStatus === "inactivos" && t.activo) return false;
+          if (q) {
+            const hay = [
+              t.id,
+              t.placa,
+              t.conductor,
+              normalizePhoneLocal(t.telefono),
+              t.zona,
+              t.observacion,
+            ]
+              .join(" ")
+              .toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function buildTaxiSelectOptions(selectedPlate) {
+        if (!conteoState.data) return "";
+        const activeTaxis = conteoState.data.taxis.filter((t) => t.activo);
+        const inactiveTaxis = conteoState.data.taxis.filter((t) => !t.activo);
+        let html = '<option value="">Sin asignar</option>';
+        if (activeTaxis.length) {
+          html += '<optgroup label="Taxis activos (' + activeTaxis.length + ')">';
+          activeTaxis.forEach((t) => {
+            const sel = selectedPlate === t.placa ? " selected" : "";
+            const label = t.placa + " · " + t.zona + (t.conductor ? " (" + t.conductor + ")" : "");
+            html += '<option value="' + escapeHtml(t.placa) + '"' + sel + ">" + escapeHtml(label) + "</option>";
+          });
+          html += "</optgroup>";
+        }
+        if (inactiveTaxis.length) {
+          html += '<optgroup label="Deshabilitados / Alerta (' + inactiveTaxis.length + ')">';
+          inactiveTaxis.forEach((t) => {
+            const sel = selectedPlate === t.placa ? " selected" : "";
+            const isDis = !conteoState.allowInactiveTaxis && selectedPlate !== t.placa;
+            const disAttr = isDis ? " disabled" : "";
+            const reason = t.observacion ? " · " + t.observacion : " · " + t.zona;
+            const label = "⚠ " + t.placa + reason;
+            html +=
+              '<option value="' +
+              escapeHtml(t.placa) +
+              '"' +
+              sel +
+              disAttr +
+              ">" +
+              escapeHtml(label) +
+              "</option>";
+          });
+          html += "</optgroup>";
+        }
+        return html;
+      }
+
+      function renderConteoRutas() {
+        const container = document.getElementById("cr-body");
+        if (!container) return;
+
+        if (conteoState.loading) {
+          container.innerHTML =
+            '<div class="py-10 text-center text-sm font-semibold text-slate-500">Cargando 148 usuarios y 49 taxis…</div>';
+          return;
+        }
+        if (conteoState.error) {
+          container.innerHTML =
+            '<div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-center space-y-2">' +
+            '<p class="text-sm font-bold text-rose-800">' +
+            escapeHtml(conteoState.error) +
+            "</p>" +
+            '<button type="button" data-cr-action="retry-load" class="rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white cursor-pointer">Reintentar</button>' +
+            "</div>";
+          return;
+        }
+        if (!conteoState.data) return;
+
+        const sum = conteoState.summary;
+        const f = conteoState.filters;
+        const allZones = sum.byZone.map((z) => z.zona);
+        const filteredUsers = getFilteredUsuarios();
+        const filteredTaxis = getFilteredTaxis();
+
+        const kpiHtml =
+          '<div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">' +
+          '<div class="rounded-xl border border-[#0B192C]/15 bg-[#0B192C] p-3 text-white">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Total rutas</p>' +
+          '<p class="mt-0.5 font-display text-2xl font-black tabular-nums">' +
+          sum.totalRutasGeneral +
+          "</p>" +
+          '<p class="mt-0.5 text-[11px] font-semibold text-slate-300 tabular-nums">Asignadas: ' +
+          sum.totalRutasAsignadas +
+          (sum.totalRutasSinTaxi > 0 ? " · Sin taxi: " + sum.totalRutasSinTaxi : "") +
+          "</p></div>" +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Usuarios</p>' +
+          '<p class="mt-0.5 font-display text-2xl font-black text-[#0B192C] tabular-nums">' +
+          sum.totalUsuarios +
+          "</p>" +
+          '<p class="mt-0.5 text-[11px] font-bold text-amber-800 tabular-nums">⚠ ' +
+          sum.alertasGeocodificacion +
+          " dir. por revisar</p></div>" +
+          '<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Taxis activos</p>' +
+          '<p class="mt-0.5 font-display text-2xl font-black text-emerald-900 tabular-nums">' +
+          sum.taxisActivos +
+          "</p>" +
+          '<p class="mt-0.5 text-[11px] font-semibold text-emerald-800 tabular-nums">Habilitados para asignar</p></div>' +
+          '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-amber-900">Taxis en alerta</p>' +
+          '<p class="mt-0.5 font-display text-2xl font-black text-amber-900 tabular-nums">' +
+          sum.taxisInactivos +
+          "</p>" +
+          '<p class="mt-0.5 text-[11px] font-semibold text-amber-800 tabular-nums">Deshabilitados por defecto</p></div>' +
+          "</div>";
+
+        const zoneCardsHtml =
+          '<div class="mt-4">' +
+          '<div class="flex items-center justify-between gap-2 mb-2">' +
+          '<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Recálculo automático por zona</h3>' +
+          (f.zona
+            ? '<button type="button" data-cr-action="clear-zone" class="text-[11px] font-bold text-[#0D9488] underline cursor-pointer">Ver todas las zonas</button>'
+            : '<span class="text-[11px] font-semibold text-slate-400">Toca una zona para filtrar</span>') +
+          "</div>" +
+          '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">' +
+          sum.byZone
+            .map((z) => {
+              const isSelected = f.zona === z.zona;
+              const isPending = z.zona === "PENDIENTE_REVISION";
+              const cls = isSelected
+                ? "border-[#0D9488] bg-teal-50 ring-2 ring-[#0D9488]/20"
+                : isPending
+                ? "border-amber-200 bg-amber-50/70 hover:border-amber-400"
+                : "border-slate-200 bg-white hover:border-slate-400";
+              return (
+                '<button type="button" data-cr-zone="' +
+                escapeHtml(z.zona) +
+                '" class="text-left rounded-xl border p-2.5 transition-colors cursor-pointer ' +
+                cls +
+                '">' +
+                '<div class="flex items-center justify-between gap-1">' +
+                '<span class="text-[10px] font-extrabold uppercase tracking-wide truncate ' +
+                (isPending ? "text-amber-900" : "text-slate-700") +
+                '">' +
+                escapeHtml(z.zona) +
+                "</span>" +
+                '<span class="shrink-0 rounded bg-[#0B192C] px-1.5 py-0.5 text-[10px] font-black text-white tabular-nums">' +
+                z.rutasUsuarios +
+                "</span></div>" +
+                '<p class="mt-1 text-[10px] font-semibold text-slate-500 tabular-nums">' +
+                z.usuarios +
+                " usu. · " +
+                z.taxisActivos +
+                " tax. act." +
+                (z.rutasTaxis !== z.rutasUsuarios && z.rutasTaxis > 0
+                  ? " · " + z.rutasTaxis + " rt. tax"
+                  : "") +
+                "</p></button>"
+              );
+            })
+            .join("") +
+          "</div></div>";
+
+        const zoneOpts =
+          '<option value="">Todas las zonas</option>' +
+          allZones
+            .map(
+              (z) =>
+                '<option value="' +
+                escapeHtml(z) +
+                '"' +
+                (f.zona === z ? " selected" : "") +
+                ">" +
+                escapeHtml(z) +
+                "</option>"
+            )
+            .join("");
+
+        const placaOpts =
+          '<option value="">Todas las placas</option>' +
+          '<option value="__SIN_TAXI__"' +
+          (f.placa === "__SIN_TAXI__" ? " selected" : "") +
+          ">Sin taxi asignado</option>" +
+          conteoState.data.taxis
+            .map((t) => {
+              const label = t.placa + (t.activo ? "" : " (⚠ Inactivo)");
+              return (
+                '<option value="' +
+                escapeHtml(t.placa) +
+                '"' +
+                (f.placa === t.placa ? " selected" : "") +
+                ">" +
+                escapeHtml(label) +
+                "</option>"
+              );
+            })
+            .join("");
+
+        const estadoOpts =
+          '<option value="">Todos los estados</option>' +
+          CONTEO_ESTADOS_RUTA.map(
+            (st) =>
+              '<option value="' +
+              escapeHtml(st) +
+              '"' +
+              (f.estadoRuta === st ? " selected" : "") +
+              ">" +
+              escapeHtml(st) +
+              "</option>"
+          ).join("");
+
+        const tabsAndFiltersHtml =
+          '<div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-slate-200 pt-4">' +
+          '<div class="inline-flex rounded-xl bg-slate-100 p-1 w-full sm:w-auto">' +
+          '<button type="button" data-cr-tab="usuarios" class="flex-1 sm:flex-none rounded-lg px-4 py-2 text-xs font-extrabold cursor-pointer whitespace-nowrap ' +
+          (conteoState.tab === "usuarios"
+            ? "bg-[#0B192C] text-white shadow-xs"
+            : "text-slate-600 hover:text-[#0B192C]") +
+          '">Usuarios (' +
+          filteredUsers.length +
+          "/" +
+          sum.totalUsuarios +
+          ")</button>" +
+          '<button type="button" data-cr-tab="taxis" class="flex-1 sm:flex-none rounded-lg px-4 py-2 text-xs font-extrabold cursor-pointer whitespace-nowrap ' +
+          (conteoState.tab === "taxis"
+            ? "bg-[#0B192C] text-white shadow-xs"
+            : "text-slate-600 hover:text-[#0B192C]") +
+          '">Taxis (' +
+          filteredTaxis.length +
+          "/" +
+          sum.totalTaxis +
+          ")</button></div>" +
+          '<div class="flex flex-wrap items-center gap-2.5">' +
+          '<label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer select-none">' +
+          '<input id="cr-toggle-inactive" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-amber-600"' +
+          (conteoState.allowInactiveTaxis ? " checked" : "") +
+          " />" +
+          "<span>Permitir asignar taxis inactivos</span></label>" +
+          '<button type="button" data-cr-action="clear-filters" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar filtros</button>' +
+          "</div></div>" +
+          '<div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">' +
+          '<input id="cr-filter-search" type="search" value="' +
+          escapeHtml(f.search) +
+          '" placeholder="Buscar nombre, dir., tel., ID…" class="lg:col-span-2 min-h-[38px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+          '<input id="cr-filter-cedula" type="text" inputmode="numeric" value="' +
+          escapeHtml(f.cedula) +
+          '" placeholder="Filtrar por cédula…" class="min-h-[38px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
+          '<select id="cr-filter-zona" class="min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
+          zoneOpts +
+          "</select>" +
+          '<select id="cr-filter-placa" class="min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
+          placaOpts +
+          "</select>" +
+          (conteoState.tab === "usuarios"
+            ? '<select id="cr-filter-estado" class="min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
+              estadoOpts +
+              "</select>"
+            : '<select id="cr-filter-taxi-status" class="min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
+              '<option value="todos"' +
+              (f.taxiStatus === "todos" ? " selected" : "") +
+              ">Todos los taxis</option>" +
+              '<option value="activos"' +
+              (f.taxiStatus === "activos" ? " selected" : "") +
+              ">Solo activos (" + sum.taxisActivos + ")</option>" +
+              '<option value="inactivos"' +
+              (f.taxiStatus === "inactivos" ? " selected" : "") +
+              ">Deshabilitados / Alerta (" + sum.taxisInactivos + ")</option></select>") +
+          "</div>" +
+          (conteoState.tab === "usuarios"
+            ? '<div class="mt-2 flex flex-wrap items-center gap-2">' +
+              '<select id="cr-filter-geo" class="min-h-[34px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 focus:border-[#0B192C] focus:outline-none">' +
+              '<option value=""' +
+              (f.geocoding === "" ? " selected" : "") +
+              ">Geocodificación: Todas</option>" +
+              '<option value="LISTO_GEOCODING"' +
+              (f.geocoding === "LISTO_GEOCODING" ? " selected" : "") +
+              ">Solo LISTO_GEOCODING</option>" +
+              '<option value="CON_AVISO"' +
+              (f.geocoding === "CON_AVISO" ? " selected" : "") +
+              ">⚠ Solo con aviso (≠ LISTO)</option>" +
+              '<option value="AMBIGUA"' +
+              (f.geocoding === "AMBIGUA" ? " selected" : "") +
+              ">⚠ Solo AMBIGUA</option>" +
+              '<option value="REVISAR_BARRIO_MUNICIPIO"' +
+              (f.geocoding === "REVISAR_BARRIO_MUNICIPIO" ? " selected" : "") +
+              ">⚠ Solo REVISAR_BARRIO_MUNICIPIO</option></select>" +
+              '<select id="cr-filter-cedula-mode" class="min-h-[34px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 focus:border-[#0B192C] focus:outline-none">' +
+              '<option value="todas"' +
+              (f.cedulaMode === "todas" ? " selected" : "") +
+              ">Cédula: Todas</option>" +
+              '<option value="con"' +
+              (f.cedulaMode === "con" ? " selected" : "") +
+              ">Con cédula</option>" +
+              '<option value="sin"' +
+              (f.cedulaMode === "sin" ? " selected" : "") +
+              ">Sin cédula</option></select>" +
+              "</div>"
+            : "");
+
+        let listHtml = "";
+        if (conteoState.tab === "usuarios") {
+          if (filteredUsers.length === 0) {
+            listHtml =
+              '<div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 py-8 text-center text-sm font-semibold text-slate-500">No hay usuarios que coincidan con los filtros.</div>';
+          } else {
+            listHtml =
+              '<div class="mt-4 overflow-x-auto rounded-xl border border-slate-200">' +
+              '<table class="min-w-full divide-y divide-slate-200 text-xs">' +
+              '<thead class="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' +
+              "<tr>" +
+              '<th class="px-3 py-2.5 text-left">Usuario / Cédula</th>' +
+              '<th class="px-3 py-2.5 text-left">Dirección y geocodificación</th>' +
+              '<th class="px-3 py-2.5 text-left">Teléfono</th>' +
+              '<th class="px-3 py-2.5 text-left">Zona</th>' +
+              '<th class="px-3 py-2.5 text-left min-w-[205px]">Asignar taxi</th>' +
+              '<th class="px-3 py-2.5 text-left min-w-[125px]">Estado ruta</th>' +
+              '<th class="px-3 py-2.5 text-center min-w-[100px]">Rutas</th>' +
+              "</tr></thead>" +
+              '<tbody class="divide-y divide-slate-100 bg-white">' +
+              filteredUsers
+                .map((u) => {
+                  const hasGeoWarn = u.estado_geocodificacion !== "LISTO_GEOCODING";
+                  const rowCls = hasGeoWarn ? "bg-amber-50/25" : "";
+                  const zonaCls =
+                    u.zona_inferida === "PENDIENTE_REVISION"
+                      ? "bg-amber-100 text-amber-900 border-amber-200"
+                      : "bg-slate-100 text-slate-700 border-slate-200";
+                  return (
+                    '<tr class="hover:bg-slate-50/80 transition-colors ' +
+                    rowCls +
+                    '">' +
+                    '<td class="px-3 py-2.5 align-top">' +
+                    '<div class="font-extrabold text-[#0B192C]">' +
+                    escapeHtml(u.nombre || "Sin nombre") +
+                    "</div>" +
+                    '<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500 tabular-nums">' +
+                    '<span class="font-mono-plate text-[10px] font-bold text-slate-400">' +
+                    escapeHtml(u.id) +
+                    "</span>" +
+                    "<span>·</span>" +
+                    (u.cedula
+                      ? "<span>CC " + escapeHtml(u.cedula) + "</span>"
+                      : '<span class="text-rose-700 font-bold">Sin cédula</span>') +
+                    "</div></td>" +
+                    '<td class="px-3 py-2.5 align-top max-w-[260px]">' +
+                    '<div class="font-medium text-slate-800 break-words">' +
+                    escapeHtml(u.direccion_limpia || "Sin dirección") +
+                    "</div>" +
+                    '<div class="mt-1 flex flex-wrap items-center gap-1">' +
+                    renderCrGeoBadge(u.estado_geocodificacion) +
+                    (hasGeoWarn
+                      ? '<span class="text-[10px] font-semibold text-amber-800">Verificar dirección</span>'
+                      : "") +
+                    "</div></td>" +
+                    '<td class="px-3 py-2.5 align-top">' +
+                    renderCrPhoneLink(u.telefono_principal, u.observacion_telefono) +
+                    "</td>" +
+                    '<td class="px-3 py-2.5 align-top">' +
+                    '<span class="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap ' +
+                    zonaCls +
+                    '">' +
+                    escapeHtml(u.zona_inferida) +
+                    "</span></td>" +
+                    '<td class="px-3 py-2.5 align-top">' +
+                    '<select data-cr-assign-user="' +
+                    escapeHtml(u.id) +
+                    '" aria-label="Asignar taxi a ' +
+                    escapeHtml(u.nombre) +
+                    '" class="w-full min-h-[34px] rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
+                    buildTaxiSelectOptions(u.taxi_asignado) +
+                    "</select></td>" +
+                    '<td class="px-3 py-2.5 align-top">' +
+                    '<select data-cr-estado-user="' +
+                    escapeHtml(u.id) +
+                    '" aria-label="Estado de ruta de ' +
+                    escapeHtml(u.nombre) +
+                    '" class="w-full min-h-[34px] rounded-lg border px-2 py-1 text-[11px] font-extrabold focus:outline-none ' +
+                    renderCrEstadoBadge(u.estado_ruta) +
+                    '">' +
+                    CONTEO_ESTADOS_RUTA.map(
+                      (st) =>
+                        '<option value="' +
+                        escapeHtml(st) +
+                        '"' +
+                        (u.estado_ruta === st ? " selected" : "") +
+                        ">" +
+                        escapeHtml(st) +
+                        "</option>"
+                    ).join("") +
+                    "</select></td>" +
+                    '<td class="px-3 py-2.5 align-top">' +
+                    '<div class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5">' +
+                    '<button type="button" data-cr-step="-1" data-cr-user="' +
+                    escapeHtml(u.id) +
+                    '" aria-label="Restar ruta" class="flex h-7 w-7 items-center justify-center rounded-md bg-white border border-slate-200 text-xs font-black text-slate-700 hover:bg-slate-100 cursor-pointer">−</button>' +
+                    '<span class="min-w-[22px] text-center text-xs font-black text-[#0B192C] tabular-nums">' +
+                    u.conteo_rutas +
+                    "</span>" +
+                    '<button type="button" data-cr-step="1" data-cr-user="' +
+                    escapeHtml(u.id) +
+                    '" aria-label="Sumar ruta" class="flex h-7 w-7 items-center justify-center rounded-md bg-[#0B192C] text-xs font-black text-white hover:bg-slate-800 cursor-pointer">+</button>' +
+                    "</div></td></tr>"
+                  );
+                })
+                .join("") +
+              "</tbody></table></div>";
+          }
+        } else {
+          if (filteredTaxis.length === 0) {
+            listHtml =
+              '<div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 py-8 text-center text-sm font-semibold text-slate-500">No hay taxis que coincidan con los filtros.</div>';
+          } else {
+            const userById = new Map(conteoState.data.usuarios.map((u) => [u.id, u]));
+            listHtml =
+              '<div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">' +
+              filteredTaxis
+                .map((t) => {
+                  const cardCls = t.activo
+                    ? "border-slate-200 bg-white"
+                    : "border-amber-300 bg-amber-50/40";
+                  const statusBadge = t.activo
+                    ? '<span class="inline-flex items-center rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 whitespace-nowrap">ACTIVO</span>'
+                    : '<span class="inline-flex items-center rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-800 whitespace-nowrap">⚠ DESHABILITADO</span>';
+                  const zonaCls =
+                    t.zona === "PENDIENTE_REVISION"
+                      ? "bg-amber-100 text-amber-900 border-amber-300"
+                      : "bg-slate-100 text-slate-700 border-slate-200";
+                  const assignedChips = t.pasajeros_asignados.length
+                    ? t.pasajeros_asignados
+                        .map((uid) => {
+                          const u = userById.get(uid);
+                          const label = u ? u.nombre + " (" + u.conteo_rutas + ")" : uid;
+                          return (
+                            '<span class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-[#0B192C]">' +
+                            escapeHtml(label) +
+                            '<button type="button" data-cr-unassign-user="' +
+                            escapeHtml(uid) +
+                            '" title="Quitar de ' +
+                            escapeHtml(t.placa) +
+                            '" class="ml-0.5 text-rose-600 hover:text-rose-800 font-black cursor-pointer">×</button>' +
+                            "</span>"
+                          );
+                        })
+                        .join("")
+                    : '<span class="text-[11px] font-medium text-slate-400">Sin pasajeros asignados</span>';
+                  return (
+                    '<div class="rounded-xl border p-3.5 space-y-2.5 ' +
+                    cardCls +
+                    '">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                    '<div class="flex items-center gap-2 min-w-0">' +
+                    renderPlateMarkup(t.placa, "taxi", "plate-badge-modal") +
+                    '<div class="min-w-0">' +
+                    '<div class="text-xs font-extrabold text-[#0B192C] truncate">' +
+                    (t.conductor ? escapeHtml(t.conductor) : '<span class="text-rose-700">Sin conductor</span>') +
+                    "</div>" +
+                    '<div class="text-[11px] font-semibold text-slate-500">' +
+                    renderCrPhoneLink(t.telefono, "") +
+                    "</div></div></div>" +
+                    '<div class="flex flex-col items-end gap-1 shrink-0">' +
+                    statusBadge +
+                    '<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap ' +
+                    zonaCls +
+                    '">' +
+                    escapeHtml(t.zona) +
+                    "</span></div></div>" +
+                    (t.observacion
+                      ? '<div class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900">⚠ ' +
+                        escapeHtml(t.observacion) +
+                        "</div>"
+                      : "") +
+                    '<div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">' +
+                    assignedChips +
+                    "</div>" +
+                    '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">' +
+                    '<div class="flex items-center gap-2">' +
+                    '<span class="rounded-lg bg-[#0B192C] px-2.5 py-1 text-xs font-black text-white tabular-nums">' +
+                    t.conteo_rutas +
+                    " rutas</span>" +
+                    '<button type="button" data-cr-taxi-plus="' +
+                    escapeHtml(t.placa) +
+                    '" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer">+1 ruta</button>' +
+                    "</div>" +
+                    '<button type="button" data-cr-toggle-taxi="' +
+                    escapeHtml(t.placa) +
+                    '" class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold cursor-pointer ' +
+                    (t.activo
+                      ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700") +
+                    '">' +
+                    (t.activo ? "Deshabilitar" : "Habilitar") +
+                    "</button></div></div>"
+                  );
+                })
+                .join("") +
+              "</div>";
+          }
+        }
+
+        container.innerHTML = kpiHtml + zoneCardsHtml + tabsAndFiltersHtml + listHtml;
+        bindCrDynamicFilterInputs();
+      }
+
+      function bindCrDynamicFilterInputs() {
+        const searchEl = document.getElementById("cr-filter-search");
+        const cedulaEl = document.getElementById("cr-filter-cedula");
+        const zonaEl = document.getElementById("cr-filter-zona");
+        const placaEl = document.getElementById("cr-filter-placa");
+        const estadoEl = document.getElementById("cr-filter-estado");
+        const geoEl = document.getElementById("cr-filter-geo");
+        const cedModeEl = document.getElementById("cr-filter-cedula-mode");
+        const taxiStatusEl = document.getElementById("cr-filter-taxi-status");
+        const toggleInactiveEl = document.getElementById("cr-toggle-inactive");
+
+        const refocusInput = (id, pos) => {
+          const next = document.getElementById(id);
+          if (next) {
+            next.focus();
+            try {
+              next.setSelectionRange(pos, pos);
+            } catch (_err) {}
+          }
+        };
+
+        if (searchEl) {
+          searchEl.addEventListener("input", (e) => {
+            const pos = e.target.selectionStart || 0;
+            conteoState.filters.search = e.target.value;
+            renderConteoRutas();
+            refocusInput("cr-filter-search", pos);
+          });
+        }
+        if (cedulaEl) {
+          cedulaEl.addEventListener("input", (e) => {
+            const pos = e.target.selectionStart || 0;
+            conteoState.filters.cedula = e.target.value;
+            renderConteoRutas();
+            refocusInput("cr-filter-cedula", pos);
+          });
+        }
+        if (zonaEl) {
+          zonaEl.addEventListener("change", (e) => {
+            conteoState.filters.zona = e.target.value;
+            renderConteoRutas();
+          });
+        }
+        if (placaEl) {
+          placaEl.addEventListener("change", (e) => {
+            conteoState.filters.placa = e.target.value;
+            renderConteoRutas();
+          });
+        }
+        if (estadoEl) {
+          estadoEl.addEventListener("change", (e) => {
+            conteoState.filters.estadoRuta = e.target.value;
+            renderConteoRutas();
+          });
+        }
+        if (geoEl) {
+          geoEl.addEventListener("change", (e) => {
+            conteoState.filters.geocoding = e.target.value;
+            renderConteoRutas();
+          });
+        }
+        if (cedModeEl) {
+          cedModeEl.addEventListener("change", (e) => {
+            conteoState.filters.cedulaMode = e.target.value;
+            renderConteoRutas();
+          });
+        }
+        if (taxiStatusEl) {
+          taxiStatusEl.addEventListener("change", (e) => {
+            conteoState.filters.taxiStatus = e.target.value;
+            renderConteoRutas();
+          });
+        }
+        if (toggleInactiveEl) {
+          toggleInactiveEl.addEventListener("change", (e) => {
+            conteoState.allowInactiveTaxis = Boolean(e.target.checked);
+            renderConteoRutas();
+          });
+        }
+      }
+
+      function assignUserToTaxi(userId, plate) {
+        if (!conteoState.data) return;
+        const user = conteoState.data.usuarios.find((u) => u.id === userId);
+        if (!user) return;
+        const cleanPlate = String(plate || "").trim().toUpperCase();
+        if (!cleanPlate) {
+          user.taxi_asignado = null;
+          user.conteo_rutas = 0;
+          if (user.estado_ruta === "Asignado") user.estado_ruta = "Pendiente";
+        } else {
+          const taxi = conteoState.data.taxis.find((t) => t.placa === cleanPlate);
+          if (!taxi) return;
+          if (!taxi.activo && !conteoState.allowInactiveTaxis) {
+            showToast("Taxi deshabilitado. Activa 'Permitir asignar taxis inactivos' para asignarlo.");
+            renderConteoRutas();
+            return;
+          }
+          user.taxi_asignado = taxi.placa;
+          if (user.conteo_rutas === 0) user.conteo_rutas = 1;
+          if (user.estado_ruta === "Pendiente") user.estado_ruta = "Asignado";
+          if (!taxi.activo) {
+            showToast("Asignado a " + taxi.placa + " (taxi en alerta)");
+          } else {
+            showToast(user.nombre + " asignado a " + taxi.placa);
+          }
+        }
+        recalculateConteoRutas(conteoState.data);
+        saveConteoData();
+        renderConteoRutas();
+      }
+
+      async function fetchFreshConteoData() {
+        conteoState.loading = true;
+        conteoState.error = "";
+        renderConteoRutas();
+        try {
+          const res = await fetch(CONTEO_DATA_URL, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const raw = await res.json();
+          conteoState.data = normalizeConteoDataset(raw);
+          recalculateConteoRutas(conteoState.data);
+          saveConteoData();
+          conteoState.loaded = true;
+        } catch (_err) {
+          conteoState.error = "No se pudo cargar datos_petro_rutas.json.";
+        } finally {
+          conteoState.loading = false;
+          renderConteoRutas();
+        }
+      }
+
+      function initConteoRutas() {
+        const section = document.getElementById("conteo-rutas-section");
+        if (!section) return;
+
+        const btnExport = document.getElementById("cr-btn-export-csv");
+        if (btnExport) btnExport.addEventListener("click", exportConteoRutasCsv);
+
+        const btnResetAsk = document.getElementById("cr-btn-reset-ask");
+        const boxReset = document.getElementById("cr-reset-confirm-box");
+        const btnResetYes = document.getElementById("cr-btn-reset-yes");
+        const btnResetNo = document.getElementById("cr-btn-reset-no");
+        if (btnResetAsk && boxReset) {
+          btnResetAsk.addEventListener("click", () => {
+            btnResetAsk.classList.add("hidden");
+            boxReset.classList.remove("hidden");
+          });
+        }
+        if (btnResetNo && btnResetAsk && boxReset) {
+          btnResetNo.addEventListener("click", () => {
+            boxReset.classList.add("hidden");
+            btnResetAsk.classList.remove("hidden");
+          });
+        }
+        if (btnResetYes && btnResetAsk && boxReset) {
+          btnResetYes.addEventListener("click", async () => {
+            boxReset.classList.add("hidden");
+            btnResetAsk.classList.remove("hidden");
+            try {
+              localStorage.removeItem(CONTEO_STORAGE_KEY);
+            } catch (_err) {}
+            await fetchFreshConteoData();
+            showToast("Base de conteo de rutas restablecida");
+          });
+        }
+
+        section.addEventListener("click", (e) => {
+          const tabBtn = e.target.closest("[data-cr-tab]");
+          if (tabBtn) {
+            conteoState.tab = tabBtn.getAttribute("data-cr-tab");
+            renderConteoRutas();
+            return;
+          }
+          const zoneBtn = e.target.closest("[data-cr-zone]");
+          if (zoneBtn) {
+            const z = zoneBtn.getAttribute("data-cr-zone");
+            conteoState.filters.zona = conteoState.filters.zona === z ? "" : z;
+            renderConteoRutas();
+            return;
+          }
+          const actionBtn = e.target.closest("[data-cr-action]");
+          if (actionBtn) {
+            const act = actionBtn.getAttribute("data-cr-action");
+            if (act === "clear-zone") {
+              conteoState.filters.zona = "";
+              renderConteoRutas();
+            } else if (act === "clear-filters") {
+              conteoState.filters = {
+                search: "",
+                zona: "",
+                placa: "",
+                cedula: "",
+                cedulaMode: "todas",
+                estadoRuta: "",
+                geocoding: "",
+                taxiStatus: "todos",
+              };
+              renderConteoRutas();
+            } else if (act === "retry-load") {
+              fetchFreshConteoData();
+            }
+            return;
+          }
+          const stepBtn = e.target.closest("[data-cr-step]");
+          if (stepBtn && conteoState.data) {
+            const uid = stepBtn.getAttribute("data-cr-user");
+            const delta = Number(stepBtn.getAttribute("data-cr-step")) || 0;
+            const u = conteoState.data.usuarios.find((x) => x.id === uid);
+            if (u) {
+              u.conteo_rutas = Math.max(0, u.conteo_rutas + delta);
+              recalculateConteoRutas(conteoState.data);
+              saveConteoData();
+              renderConteoRutas();
+            }
+            return;
+          }
+          const unassignBtn = e.target.closest("[data-cr-unassign-user]");
+          if (unassignBtn) {
+            assignUserToTaxi(unassignBtn.getAttribute("data-cr-unassign-user"), "");
+            return;
+          }
+          const toggleTaxiBtn = e.target.closest("[data-cr-toggle-taxi]");
+          if (toggleTaxiBtn && conteoState.data) {
+            const plate = toggleTaxiBtn.getAttribute("data-cr-toggle-taxi");
+            const t = conteoState.data.taxis.find((x) => x.placa === plate);
+            if (t) {
+              t.activo = !t.activo;
+              recalculateConteoRutas(conteoState.data);
+              saveConteoData();
+              renderConteoRutas();
+              if (t.activo && (!t.telefono || t.zona === "PENDIENTE_REVISION" || !t.conductor)) {
+                showToast("Taxi " + t.placa + " habilitado con aviso: revisa zona/teléfono");
+              } else {
+                showToast("Taxi " + t.placa + (t.activo ? " habilitado" : " deshabilitado"));
+              }
+            }
+            return;
+          }
+          const taxiPlusBtn = e.target.closest("[data-cr-taxi-plus]");
+          if (taxiPlusBtn && conteoState.data) {
+            const plate = taxiPlusBtn.getAttribute("data-cr-taxi-plus");
+            const t = conteoState.data.taxis.find((x) => x.placa === plate);
+            if (t) {
+              if (!t.pasajeros_asignados.length) {
+                showToast("Asigna primero un usuario a " + t.placa + " para sumar rutas");
+                return;
+              }
+              const lastUid = t.pasajeros_asignados[t.pasajeros_asignados.length - 1];
+              const u = conteoState.data.usuarios.find((x) => x.id === lastUid);
+              if (u) {
+                u.conteo_rutas += 1;
+                recalculateConteoRutas(conteoState.data);
+                saveConteoData();
+                renderConteoRutas();
+                showToast("+1 ruta registrada en " + t.placa);
+              }
+            }
+          }
+        });
+
+        section.addEventListener("change", (e) => {
+          const assignSel = e.target.closest("[data-cr-assign-user]");
+          if (assignSel) {
+            assignUserToTaxi(assignSel.getAttribute("data-cr-assign-user"), assignSel.value);
+            return;
+          }
+          const estadoSel = e.target.closest("[data-cr-estado-user]");
+          if (estadoSel && conteoState.data) {
+            const uid = estadoSel.getAttribute("data-cr-estado-user");
+            const u = conteoState.data.usuarios.find((x) => x.id === uid);
+            if (u && CONTEO_ESTADOS_RUTA.includes(estadoSel.value)) {
+              u.estado_ruta = estadoSel.value;
+              saveConteoData();
+              renderConteoRutas();
+            }
+          }
+        });
+
+        try {
+          const saved = localStorage.getItem(CONTEO_STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.usuarios) && Array.isArray(parsed.taxis)) {
+              conteoState.data = normalizeConteoDataset(parsed);
+              recalculateConteoRutas(conteoState.data);
+              conteoState.loaded = true;
+              renderConteoRutas();
+              return;
+            }
+          }
+        } catch (_err) {
+          // Si falla localStorage, cargar desde JSON
+        }
+
+        fetchFreshConteoData();
+      }
+
       renderApp();
+      initConteoRutas();
 
       // Desvanecer pantalla de carga inicial tras el primer pintado
       const elSplash = document.getElementById("app-splash");
