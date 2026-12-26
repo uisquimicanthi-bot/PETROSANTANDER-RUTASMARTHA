@@ -1,13 +1,23 @@
-# PETROSANTANDER-RUTAS · APK Unificada (Android)
+# PETROSANTANDER-RUTAS · APK Android Corporativa (v1.0.0)
 
-Aplicación Android con la misma identidad visual de la web (`#09111A`, `#0B192C`, `#F59E0B`, `#0D9488`, placas rectangulares compactas en Arial/sans-serif negrilla sin ciudad, `Base Payol (Sabana de Torres)`, `Lunes · Cañaveral` y `Viernes · Bahía Bomberos`).
+Aplicación Android multipantalla con la identidad corporativa azul oscuro / ámbar / teal, escudo oficial **PETROSANTANDER-RUTAS / ARRIVESAFE** (`ic_launcher` / `ic_launcher_round` y encabezados), placas rectangulares sin nombre de ciudad (`TTX-381`, `TPZ-518`, `WLU-421`), y respaldo offline con sincronización opcional vía `SYNC_BASE_URL`.
 
-## Roles incluidos
-1. **Usuario** (`UserTrackingActivity`): vista aislada de solo lectura para su `servicioId` (estado, GPS del móvil `lat/lng`, **Recoger (Origen)** y **Destino (Arribo)** separados, enlace a Maps y teléfono en azul `tel:`).
-2. **Conductor** (`DriverActivity`): servicio activo, autorización de GPS persistente tras el primer ingreso, transmisión en primer plano de `lat/lng` y botones de estado (`En camino`, `Llegó al punto`, `En ruta`, `Finalizado`).
-3. **Administrador (Central)** (`AdminDashboardActivity`): tablero de control de servicios activos por `servicioId`, GPS en vivo, reasignación rápida y gestión de sesiones/roles (revocar o reiniciar autorización GPS).
+## Pantallas y flujos
+1. **Pantalla 1 — Banner de entrada (`RoleLoginActivity`)**:
+   - **INGRESO CONDUCTORES**: cédula o código (`M-101`, `M-102`, `M-203`) + PIN de turno (`1010`, `2020`, `3030`) + selección de móvil/placa activa.
+   - **INGRESO USUARIOS**: acceso sin fricción por cédula o celular (con o sin prefijo `+57`/`57`) + PIN corto opcional.
+   - **INGRESO ADMINISTRADOR (Central / Despacho)**: acceso protegido (PIN local demo: `2025`).
+   - Deep link desde WhatsApp/web: `petrorutas://track/<servicioId>`.
+2. **Pantalla 2 — Mis rutas del día (`UserRoutesActivity` + `UserTrackingActivity`)**:
+   - Rutas asignadas (**Expreso** y **Colectivo** hasta 3 pasajeros), estado en tiempo real, botón **Llamar** (`tel:`) al conductor y ubicación en Google Maps.
+3. **Pantalla 3 — Conductor (`DriverActivity`)**:
+   - Ruta activa, toggle de **GPS persistente** en primer plano, anclas rápidas (`Base Payol (Sabana de Torres)`, `Lunes · C.C. Cañaveral`, `Viernes · Bahía Bomberos`) y botones de estado (`En camino`, `En el punto`, `En ruta`, `Finalizado`).
+4. **Pantalla 4 — Administrador Central / Despacho (`AdminDashboardActivity`)**:
+   - Pestañas **Resumen** (KPIs, despliegue de rutas y reasignación), **Avisos WA** (cola individual manual con tarjetica + enlace, sin envío masivo automático), **Sesiones** (revocar sesión / reiniciar permiso GPS) y tarjeta para copiar/compartir el enlace del Release **v1.0.0**.
 
-## Compilar APK con GitHub Actions
-El flujo `.github/workflows/build-apk.yml` compila automáticamente el proyecto y publica el artefacto **`PETROSANTANDER-RUTAS-APK`** (`app-debug.apk`).
+## Compilar con GitHub Actions
+El workflow `.github/workflows/build-apk.yml` (JDK 17, Gradle 8.7, Android SDK 34) compila `app-debug.apk` y publica el artefacto **`PETROSANTANDER-RUTAS-APK`**.
 
-Opcionalmente, define la variable de repositorio `SYNC_BASE_URL` en GitHub Settings → Secrets and variables → Actions para habilitar la sincronización REST/Firebase por `servicioId`.
+Variables opcionales de repositorio en GitHub Actions:
+- `SYNC_BASE_URL`: endpoint REST/Firebase para sincronización por `servicioId`.
+- `RELEASE_APK_URL`: URL del Release `v1.0.0` que se muestra en Central/Despacho.

@@ -16,8 +16,14 @@ android {
 
         // Endpoint opcional de sincronización remota (ej. Firebase Realtime DB / REST).
         // Se puede sobrescribir en GitHub Actions con -PSYNC_BASE_URL=...
-        val syncBaseUrl = (project.findProperty("SYNC_BASE_URL") as String?) ?: ""
+        val syncBaseUrl = ((project.findProperty("SYNC_BASE_URL") as String?) ?: "").replace("\"", "\\\"")
         buildConfigField("String", "SYNC_BASE_URL", "\"$syncBaseUrl\"")
+
+        // Enlace opcional del Release v1.0.0 del APK para compartir desde Central/Despacho.
+        // Se puede sobrescribir en GitHub Actions con -PRELEASE_APK_URL=...
+        val releaseApkUrl = ((project.findProperty("RELEASE_APK_URL") as String?)
+            ?: "https://github.com/petrosantander-rutas/app/releases/tag/v1.0.0").replace("\"", "\\\"")
+        buildConfigField("String", "RELEASE_APK_URL", "\"$releaseApkUrl\"")
     }
 
     buildFeatures {

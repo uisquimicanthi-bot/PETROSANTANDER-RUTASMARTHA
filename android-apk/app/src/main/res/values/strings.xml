@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PETROSANTANDER-RUTAS</string>
+    <string name="app_brand_kicker">ARRIVESAFE · PETROSANTANDER COLOMBIA</string>
+    <string name="app_version_label">Release v1.0.0</string>
     <string name="tracking_channel_name">Seguimiento GPS en ruta</string>
     <string name="tracking_notif_title">GPS activo · PETROSANTANDER-RUTAS</string>
     <string name="tracking_notif_text">Transmitiendo ubicación del móvil para el servicio activo.</string>

@@ -4,6 +4,7 @@
         <item name="android:statusBarColor">@color/ps_dark_header</item>
         <item name="android:navigationBarColor">@color/ps_dark_header</item>
         <item name="android:windowBackground">@color/ps_bg</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="colorPrimary">@color/ps_navy</item>
         <item name="colorSecondary">@color/ps_amber</item>
     </style>

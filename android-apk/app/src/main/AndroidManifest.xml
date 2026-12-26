@@ -10,15 +10,18 @@
 
     <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="false"
         android:theme="@style/Theme.PetroRutas">
 
-        <!-- Pantalla inicial de acceso con selector de 3 roles -->
+        <!-- Pantalla 1: Banner de acceso corporativo con 3 roles -->
         <activity
             android:name=".ui.RoleLoginActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -34,17 +37,22 @@
             </intent-filter>
         </activity>
 
-        <!-- Rol Usuario: vista aislada de solo lectura para su servicioId -->
+        <!-- Pantalla 2: Mis rutas del día (Usuario / Ingeniero) -->
+        <activity
+            android:name=".ui.UserRoutesActivity"
+            android:exported="false" />
+
+        <!-- Detalle en vivo de solo lectura para un servicioId -->
         <activity
             android:name=".ui.UserTrackingActivity"
             android:exported="false" />
 
-        <!-- Rol Conductor: servicio activo, GPS persistente y botones de estado -->
+        <!-- Pantalla 3: Conductor (ruta activa, anclas rápidas, estados y GPS persistente) -->
         <activity
             android:name=".ui.DriverActivity"
             android:exported="false" />
 
-        <!-- Rol Administrador (Central): control, estados en vivo, reasignación y sesiones -->
+        <!-- Pantalla 4: Administrador (Central / Despacho, cola de avisos y Release v1.0.0) -->
         <activity
             android:name=".ui.AdminDashboardActivity"
             android:exported="false" />
