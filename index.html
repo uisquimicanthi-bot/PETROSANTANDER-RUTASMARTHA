@@ -841,6 +841,7 @@
             <input id="db-search" type="search" placeholder="Buscar por placa, móvil o nombre…" class="block min-h-[42px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
               <button id="db-toggle-csv" type="button" class="min-h-[38px] rounded-lg bg-[#0D9488] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Pegar desde Excel / CSV</button>
+              <button id="db-clear-staff-btn" type="button" class="min-h-[38px] rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-red-700 cursor-pointer whitespace-nowrap shadow-xs">Vaciar base de usuarios</button>
             </div>
           </div>
 
@@ -873,6 +874,8 @@
               </div>
               <button id="db-import-csv-btn" type="button" class="min-h-[36px] rounded-lg bg-[#0B192C] px-4 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Cargar filas</button>
             </div>
+            <!-- Vista previa validada antes de guardar (Base Usuarios Petrosantander) -->
+            <div id="db-csv-preview" class="hidden rounded-xl border border-amber-300 bg-white p-3 space-y-2.5 shadow-xs"></div>
           </div>
 
           <!-- Formulario agregar / editar registro -->
@@ -890,11 +893,54 @@
 
           <!-- Lista de registros -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span id="db-count-label" class="text-xs font-bold text-slate-500 tabular-nums"></span>
+              <div id="db-staff-tools" class="hidden flex flex-wrap items-center gap-2">
+                <button id="db-dedup-staff-btn" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Eliminar duplicados</button>
+              </div>
+            </div>
+            <div id="db-dedup-confirm-bar" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="db-dedup-confirm-text" class="font-bold text-amber-950"></span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="db-dedup-confirm-yes" type="button" class="min-h-[32px] rounded-lg bg-amber-600 px-3 text-[11px] font-extrabold text-white hover:bg-amber-700 cursor-pointer whitespace-nowrap">Confirmar</button>
+                <button id="db-dedup-confirm-no" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-white px-3 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Cancelar</button>
+              </div>
             </div>
             <div id="db-records-list" class="space-y-2"></div>
+            <div id="db-load-more-wrap" class="hidden pt-1 text-center">
+              <button id="db-load-more-btn" type="button" class="min-h-[36px] rounded-xl border border-slate-300 bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap"></button>
+            </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN SEGURA: VACIAR BASE DE USUARIOS (REQUIERE ESCRIBIR BORRAR) -->
+    <div id="clear-staff-modal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="clear-staff-modal-title">
+      <div data-close-modal="clear-staff-modal" class="absolute inset-0 bg-[#0B192C]/80 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-md rounded-2xl border border-red-200 bg-white p-5 shadow-2xl space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 id="clear-staff-modal-title" class="font-display text-base font-extrabold text-red-900">Vaciar base de usuarios</h3>
+            <p id="clear-staff-modal-warning" class="mt-1 text-xs font-semibold text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <label for="clear-staff-confirm-input" class="block text-xs font-bold text-slate-700">Escribe <span class="font-mono-plate font-black text-red-700">BORRAR</span> para confirmar:</label>
+          <input id="clear-staff-confirm-input" type="text" autocomplete="off" spellcheck="false" placeholder="BORRAR" class="block min-h-[42px] w-full rounded-xl border border-red-300 bg-red-50/40 px-3.5 py-2 font-mono-plate text-sm font-black uppercase tracking-widest text-red-900 focus:border-red-600 focus:ring-2 focus:ring-red-200 focus:outline-none" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="clear-staff-cancel-btn" type="button" data-close-modal="clear-staff-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
+          <button id="clear-staff-confirm-btn" type="button" disabled class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar y vaciar</button>
         </div>
       </div>
     </div>
@@ -5450,6 +5496,20 @@
         }
         if (elToggleCsv) elToggleCsv.classList.toggle("hidden", isRoutes);
         if (isRoutes && elCsvPanel) elCsvPanel.classList.add("hidden");
+        const elClearStaffBtn = document.getElementById("db-clear-staff-btn");
+        if (elClearStaffBtn) elClearStaffBtn.classList.toggle("hidden", isRoutes);
+        const elStaffTools = document.getElementById("db-staff-tools");
+        if (elStaffTools) elStaffTools.classList.toggle("hidden", !isStaff);
+        const elDedupConfirm = document.getElementById("db-dedup-confirm-bar");
+        if (elDedupConfirm && !isStaff) elDedupConfirm.classList.add("hidden");
+        const elLoadMoreWrap = document.getElementById("db-load-more-wrap");
+        if (elLoadMoreWrap && !isStaff) elLoadMoreWrap.classList.add("hidden");
+        const elImportCsvBtn = document.getElementById("db-import-csv-btn");
+        if (elImportCsvBtn) {
+          elImportCsvBtn.textContent = isStaff ? "Vista previa antes de guardar" : "Cargar filas";
+        }
+        const elCsvPreview = document.getElementById("db-csv-preview");
+        if (elCsvPreview && !isStaff) elCsvPreview.classList.add("hidden");
 
         elSearch.placeholder = isDrivers
           ? "Buscar por placa, móvil, nombre, teléfono o correo…"
@@ -5572,15 +5632,28 @@
             );
           });
           elCount.textContent = filtered.length + " de " + staffDB.length + " usuarios";
+          const renderCap = Math.max(150, dbStaffRenderLimit || 150);
+          const visibleStaff = filtered.slice(0, renderCap);
+          const elLoadMoreWrapStaff = document.getElementById("db-load-more-wrap");
+          const elLoadMoreBtnStaff = document.getElementById("db-load-more-btn");
+          if (elLoadMoreWrapStaff && elLoadMoreBtnStaff) {
+            const remaining = filtered.length - visibleStaff.length;
+            if (remaining > 0) {
+              elLoadMoreWrapStaff.classList.remove("hidden");
+              elLoadMoreBtnStaff.textContent = "Mostrar más (" + remaining + " restantes)";
+            } else {
+              elLoadMoreWrapStaff.classList.add("hidden");
+            }
+          }
           elList.innerHTML = filtered.length === 0
             ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron usuarios.</div>'
-            : filtered.map((s) => {
+            : visibleStaff.map((s) => {
                 const display = (s.title && s.title !== "Ninguno" ? s.title + " " : "") + s.fullName;
                 const phoneDisplay = s.phone ? formatPhoneDisplay(s.phone) : "Sin teléfono";
                 const isConfirm = dbConfirmDeleteId === s.id;
                 return (
-                  '<div class="flex flex-col gap-3 p-3.5 rounded-xl border border-slate-200 bg-white overflow-hidden">' +
-                  '<div class="flex items-center gap-3 min-w-0">' +
+                  '<div class="flex flex-col gap-3 p-3.5 rounded-xl border border-slate-200 bg-white overflow-hidden sm:flex-row sm:items-center sm:justify-between">' +
+                  '<div class="flex items-center gap-3 min-w-0 flex-1">' +
                   '<div class="w-12 h-12 min-w-[48px] max-w-[48px] min-h-[48px] max-h-[48px] rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-slate-100 border border-slate-200">' +
                   renderExecutiveAvatarSvg(s.gender) +
                   "</div>" +
@@ -5589,18 +5662,20 @@
                   (s.role ? '<p class="text-xs font-semibold text-teal-700 truncate">' + escapeHtml(s.role) + "</p>" : "") +
                   '<div class="flex items-center gap-2 whitespace-nowrap font-mono text-xs">' +
                   (s.phone
-                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="font-bold text-[#0B192C] hover:underline whitespace-nowrap shrink-0">' + escapeHtml(phoneDisplay) + "</a>" +
+                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="font-bold text-blue-600 underline hover:text-blue-800 whitespace-nowrap shrink-0">' + escapeHtml(phoneDisplay) + "</a>" +
                       '<a href="https://wa.me/' + escapeHtml(s.phone) + '" target="_blank" rel="noopener noreferrer" class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-sans font-extrabold text-emerald-700 hover:bg-emerald-100 whitespace-nowrap shrink-0">WA</a>'
                     : '<span class="font-sans text-slate-400">Sin teléfono</span>') +
                   "</div>" +
                   (s.email ? '<p class="text-xs text-slate-500 truncate">' + escapeHtml(s.email) + "</p>" : "") +
                   "</div></div>" +
-                  '<div class="flex items-center gap-2 pt-2 border-t border-slate-100">' +
+                  '<div class="flex items-center gap-2 pt-2 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">' +
                   (isConfirm
                     ? '<button type="button" data-db-del-yes="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white cursor-pointer whitespace-nowrap">Confirmar</button>' +
                       '<button type="button" data-db-del-no="1" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap">No</button>'
                     : '<button type="button" data-db-edit="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar</button>' +
-                      '<button type="button" data-db-del="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer whitespace-nowrap">Eliminar</button>') +
+                      '<button type="button" data-db-del="' + escapeHtml(s.id) + '" aria-label="Eliminar ' + escapeHtml(s.fullName) + '" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer whitespace-nowrap">' +
+                      '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>' +
+                      "<span>Eliminar</span></button>") +
                   "</div></div>"
                 );
               }).join("");
@@ -5883,12 +5958,106 @@
         });
       }
 
+      let dbStaffRenderLimit = 150;
+      let dbPendingStaffImport = null;
+
+      function normalizeDupNameKey(name) {
+        return String(name || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function normalizeDupPhoneKey(rawPhone) {
+        const local = normalizePhoneLocal(rawPhone);
+        return local.length >= 7 ? local : "";
+      }
+
+      function hasValidStaffName(rawName) {
+        const cleaned = String(rawName || "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
+        if (!cleaned) return false;
+        const letters = cleaned.match(/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/g) || [];
+        return letters.length >= 2;
+      }
+
+      function findDuplicateStaffInfo(list) {
+        const seenNames = new Set();
+        const seenPhones = new Set();
+        const unique = [];
+        const duplicateIds = [];
+        (Array.isArray(list) ? list : []).forEach((s) => {
+          const nKey = normalizeDupNameKey(s.fullName);
+          const pKey = normalizeDupPhoneKey(s.phone);
+          const isDup =
+            (nKey && seenNames.has(nKey)) ||
+            (pKey && seenPhones.has(pKey));
+          if (isDup) {
+            duplicateIds.push(s.id);
+          } else {
+            if (nKey) seenNames.add(nKey);
+            if (pKey) seenPhones.add(pKey);
+            unique.push(s);
+          }
+        });
+        return { unique, duplicateIds };
+      }
+
+      function clearStaffDatabaseAll() {
+        staffDB = [];
+        saveStaffDB();
+        if (FIREBASE_READY && typeof window.__firebaseSyncSaveStaff === "function") {
+          try {
+            window.__firebaseSyncSaveStaff([]);
+          } catch (_err) {
+            // Ignorar error de sincronización opcional
+          }
+        }
+        dbEditingId = null;
+        dbConfirmDeleteId = null;
+        dbPendingStaffImport = null;
+        dbStaffRenderLimit = 150;
+        const elPreview = document.getElementById("db-csv-preview");
+        if (elPreview) {
+          elPreview.innerHTML = "";
+          elPreview.classList.add("hidden");
+        }
+        const elDedupConfirm = document.getElementById("db-dedup-confirm-bar");
+        if (elDedupConfirm) elDedupConfirm.classList.add("hidden");
+        dbActiveTab = "staff";
+        showCsvImportSummary("Base de usuarios vaciada correctamente", "ok");
+        renderDatabasesModal();
+        renderApp();
+        showToast("Base de usuarios vaciada correctamente");
+      }
+
+      function openClearStaffModal() {
+        const modal = document.getElementById("clear-staff-modal");
+        const warn = document.getElementById("clear-staff-modal-warning");
+        const inp = document.getElementById("clear-staff-confirm-input");
+        const btnOk = document.getElementById("clear-staff-confirm-btn");
+        if (!modal || !warn || !inp || !btnOk) return;
+        const total = staffDB.length;
+        warn.textContent =
+          total === 0
+            ? "La Base Usuarios Petrosantander ya está en 0 registros. Escribe BORRAR si igualmente deseas reiniciar el almacenamiento."
+            : "Vas a eliminar TODOS los " +
+              total +
+              " usuarios registrados en Base Usuarios Petrosantander (estado actual y almacenamiento local). Esta acción no se puede deshacer.";
+        inp.value = "";
+        btnOk.disabled = true;
+        openModal("clear-staff-modal");
+        window.setTimeout(() => inp.focus(), 60);
+      }
+
       document.getElementById("btn-open-databases").addEventListener("click", () => openDatabasesModal("drivers"));
       document.getElementById("btn-list-open-db").addEventListener("click", () => openDatabasesModal("drivers"));
       document.getElementById("db-tab-drivers").addEventListener("click", () => {
         dbActiveTab = "drivers";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbPendingStaffImport = null;
         hideCsvImportSummary();
         renderDatabasesModal();
       });
@@ -5896,6 +6065,7 @@
         dbActiveTab = "staff";
         dbEditingId = null;
         dbConfirmDeleteId = null;
+        dbStaffRenderLimit = 150;
         hideCsvImportSummary();
         renderDatabasesModal();
       });
@@ -5905,13 +6075,83 @@
           dbActiveTab = "routes";
           dbEditingId = null;
           dbConfirmDeleteId = null;
+          dbPendingStaffImport = null;
           dbRouteModeDraft = "express";
           dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
           hideCsvImportSummary();
           renderDatabasesModal();
         });
       }
-      document.getElementById("db-search").addEventListener("input", renderDatabasesModal);
+      const elClearStaffBtn = document.getElementById("db-clear-staff-btn");
+      if (elClearStaffBtn) elClearStaffBtn.addEventListener("click", openClearStaffModal);
+      const elClearStaffInput = document.getElementById("clear-staff-confirm-input");
+      const elClearStaffConfirmBtn = document.getElementById("clear-staff-confirm-btn");
+      if (elClearStaffInput && elClearStaffConfirmBtn) {
+        elClearStaffInput.addEventListener("input", () => {
+          elClearStaffConfirmBtn.disabled =
+            elClearStaffInput.value.trim().toUpperCase() !== "BORRAR";
+        });
+        elClearStaffConfirmBtn.addEventListener("click", () => {
+          if (elClearStaffInput.value.trim().toUpperCase() !== "BORRAR") return;
+          closeModal("clear-staff-modal");
+          clearStaffDatabaseAll();
+        });
+      }
+      const elLoadMoreBtn = document.getElementById("db-load-more-btn");
+      if (elLoadMoreBtn) {
+        elLoadMoreBtn.addEventListener("click", () => {
+          dbStaffRenderLimit += 150;
+          renderDatabasesModal();
+        });
+      }
+      const elDedupBtn = document.getElementById("db-dedup-staff-btn");
+      const elDedupBar = document.getElementById("db-dedup-confirm-bar");
+      const elDedupText = document.getElementById("db-dedup-confirm-text");
+      const elDedupYes = document.getElementById("db-dedup-confirm-yes");
+      const elDedupNo = document.getElementById("db-dedup-confirm-no");
+      if (elDedupBtn && elDedupBar && elDedupText) {
+        elDedupBtn.addEventListener("click", () => {
+          const info = findDuplicateStaffInfo(staffDB);
+          if (info.duplicateIds.length === 0) {
+            elDedupBar.classList.add("hidden");
+            showCsvImportSummary("No se encontraron usuarios duplicados por nombre ni teléfono.", "ok");
+            showToast("No hay usuarios duplicados");
+            return;
+          }
+          elDedupText.textContent =
+            "Se encontraron " +
+            info.duplicateIds.length +
+            (info.duplicateIds.length === 1 ? " usuario duplicado" : " usuarios duplicados") +
+            " (mismo nombre o teléfono). ¿Deseas eliminarlos?";
+          elDedupBar.classList.remove("hidden");
+        });
+      }
+      if (elDedupNo && elDedupBar) {
+        elDedupNo.addEventListener("click", () => elDedupBar.classList.add("hidden"));
+      }
+      if (elDedupYes && elDedupBar) {
+        elDedupYes.addEventListener("click", () => {
+          const info = findDuplicateStaffInfo(staffDB);
+          const removed = info.duplicateIds.length;
+          staffDB = info.unique;
+          saveStaffDB();
+          elDedupBar.classList.add("hidden");
+          dbConfirmDeleteId = null;
+          dbEditingId = null;
+          const msg =
+            removed === 1
+              ? "Se eliminó 1 usuario duplicado. Quedan " + staffDB.length + " usuarios."
+              : "Se eliminaron " + removed + " usuarios duplicados. Quedan " + staffDB.length + " usuarios.";
+          showCsvImportSummary(msg, "ok");
+          renderDatabasesModal();
+          renderApp();
+          showToast(msg);
+        });
+      }
+      document.getElementById("db-search").addEventListener("input", () => {
+        dbStaffRenderLimit = 150;
+        renderDatabasesModal();
+      });
       document.getElementById("db-cancel-edit").addEventListener("click", () => {
         dbEditingId = null;
         dbRouteModeDraft = "express";
@@ -6070,6 +6310,206 @@
         if (box) box.classList.add("hidden");
       }
 
+      function analyzeStaffImportRows(rawText) {
+        const rows = parseQuickCsv(rawText);
+        const existingNames = new Set();
+        const existingPhones = new Set();
+        staffDB.forEach((s) => {
+          const nk = normalizeDupNameKey(s.fullName);
+          const pk = normalizeDupPhoneKey(s.phone);
+          if (nk) existingNames.add(nk);
+          if (pk) existingPhones.add(pk);
+        });
+        const batchNames = new Set();
+        const batchPhones = new Set();
+        const validRows = [];
+        let ignoredHeader = false;
+        let skippedEmpty = 0;
+        let skippedMalformed = 0;
+        let skippedDuplicateName = 0;
+        let skippedDuplicatePhone = 0;
+
+        rows.forEach((cols, idx) => {
+          const cleanCols = Array.isArray(cols)
+            ? cols.map((c) => String(c == null ? "" : c).replace(/^\uFEFF/, "").trim())
+            : [];
+          const hasAnyContent = cleanCols.some((c) => c.length > 0);
+          if (!hasAnyContent) {
+            skippedEmpty += 1;
+            return;
+          }
+          const first = normalizeHeaderToken(cleanCols[0]);
+          const second = normalizeHeaderToken(cleanCols[1]);
+          if (
+            idx === 0 &&
+            (first === "titulo" ||
+              first === "title" ||
+              second === "nombre completo" ||
+              second === "nombre" ||
+              first === "nombre completo" ||
+              first === "nombre")
+          ) {
+            ignoredHeader = true;
+            return;
+          }
+          const col0IsTitleOnly =
+            PASSENGER_TITLES.includes(cleanCols[0]) &&
+            cleanCols[0] !== "Ninguno" &&
+            !cleanCols[1];
+          if (col0IsTitleOnly) {
+            skippedMalformed += 1;
+            return;
+          }
+          const rawName = String(cleanCols[1] || cleanCols[0] || "").trim();
+          if (!rawName) {
+            skippedEmpty += 1;
+            return;
+          }
+          if (!hasValidStaffName(rawName)) {
+            skippedMalformed += 1;
+            return;
+          }
+          const candidate = normalizeStaffRecord({
+            title: cleanCols[1] ? cleanCols[0] : "Ninguno",
+            fullName: rawName,
+            role: cleanCols[2] || "",
+            phone: cleanCols[3] || "",
+            email: cleanCols[4] || "",
+            gender: cleanCols[5] || "neutro",
+          });
+          const nKey = normalizeDupNameKey(candidate.fullName);
+          const pKey = normalizeDupPhoneKey(candidate.phone);
+          if (nKey && (existingNames.has(nKey) || batchNames.has(nKey))) {
+            skippedDuplicateName += 1;
+            return;
+          }
+          if (pKey && (existingPhones.has(pKey) || batchPhones.has(pKey))) {
+            skippedDuplicatePhone += 1;
+            return;
+          }
+          if (nKey) batchNames.add(nKey);
+          if (pKey) batchPhones.add(pKey);
+          validRows.push(candidate);
+        });
+
+        return {
+          totalLines: rows.length,
+          ignoredHeader,
+          skippedEmpty,
+          skippedMalformed,
+          skippedDuplicateName,
+          skippedDuplicatePhone,
+          skippedDuplicateTotal: skippedDuplicateName + skippedDuplicatePhone,
+          validRows,
+        };
+      }
+
+      function renderStaffCsvPreview(analysis) {
+        const box = document.getElementById("db-csv-preview");
+        if (!box) return;
+        const validCount = analysis.validRows.length;
+        const details = [];
+        if (analysis.ignoredHeader) details.push("1 encabezado ignorado");
+        if (analysis.skippedEmpty > 0) details.push(analysis.skippedEmpty + " vacías");
+        if (analysis.skippedMalformed > 0) details.push(analysis.skippedMalformed + " mal formateadas");
+        if (analysis.skippedDuplicateName > 0) details.push(analysis.skippedDuplicateName + " duplicadas por nombre");
+        if (analysis.skippedDuplicatePhone > 0) details.push(analysis.skippedDuplicatePhone + " duplicadas por teléfono");
+
+        const sampleRows = analysis.validRows.slice(0, 5);
+        const sampleHtml = sampleRows.length
+          ? '<div class="overflow-x-auto rounded-lg border border-slate-200">' +
+            '<table class="min-w-full divide-y divide-slate-200 text-[11px]">' +
+            '<thead class="bg-slate-50 font-extrabold uppercase text-slate-500"><tr>' +
+            '<th class="px-2.5 py-1.5 text-left">Nombre</th>' +
+            '<th class="px-2.5 py-1.5 text-left">Cargo</th>' +
+            '<th class="px-2.5 py-1.5 text-left">Teléfono</th>' +
+            "</tr></thead><tbody class='divide-y divide-slate-100 bg-white'>" +
+            sampleRows
+              .map(
+                (r) =>
+                  "<tr><td class='px-2.5 py-1.5 font-bold text-[#0B192C]'>" +
+                  escapeHtml((r.title !== "Ninguno" ? r.title + " " : "") + r.fullName) +
+                  "</td><td class='px-2.5 py-1.5 text-slate-600'>" +
+                  escapeHtml(r.role || "—") +
+                  "</td><td class='px-2.5 py-1.5 font-mono-plate text-slate-700'>" +
+                  escapeHtml(r.phone ? formatPhoneDisplay(r.phone) : "—") +
+                  "</td></tr>"
+              )
+              .join("") +
+            "</tbody></table></div>" +
+            (validCount > 5
+              ? '<p class="text-[11px] font-semibold text-slate-500">Mostrando las primeras 5 de ' + validCount + " filas válidas.</p>"
+              : "")
+          : '<p class="text-xs font-semibold text-rose-700">No hay filas válidas nuevas para cargar con estas reglas.</p>';
+
+        box.innerHTML =
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<p class="text-xs font-extrabold text-[#0B192C]">Vista previa: <span class="text-[#0D9488]">' +
+          validCount +
+          (validCount === 1 ? " fila válida" : " filas válidas") +
+          "</span> listas para cargar</p>" +
+          "</div>" +
+          (details.length
+            ? '<p class="text-[11px] font-semibold text-amber-900">Omitidas: ' +
+              escapeHtml(details.join(" · ")) +
+              "</p>"
+            : "") +
+          sampleHtml +
+          '<div class="flex flex-wrap items-center justify-end gap-2 pt-1">' +
+          '<button type="button" id="db-csv-preview-cancel" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>' +
+          '<button type="button" id="db-csv-preview-confirm"' +
+          (validCount === 0 ? " disabled" : "") +
+          ' class="min-h-[34px] rounded-lg bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">Confirmar y guardar (' +
+          validCount +
+          ")</button></div>";
+        box.classList.remove("hidden");
+
+        const btnCancel = document.getElementById("db-csv-preview-cancel");
+        const btnConfirm = document.getElementById("db-csv-preview-confirm");
+        if (btnCancel) {
+          btnCancel.addEventListener("click", () => {
+            dbPendingStaffImport = null;
+            box.innerHTML = "";
+            box.classList.add("hidden");
+          });
+        }
+        if (btnConfirm) {
+          btnConfirm.addEventListener("click", () => {
+            if (!dbPendingStaffImport || dbPendingStaffImport.validRows.length === 0) return;
+            const addedRows = dbPendingStaffImport.validRows;
+            const skippedDup = dbPendingStaffImport.skippedDuplicateTotal;
+            const skippedBad = dbPendingStaffImport.skippedEmpty + dbPendingStaffImport.skippedMalformed;
+            for (let i = addedRows.length - 1; i >= 0; i -= 1) {
+              staffDB.unshift(addedRows[i]);
+            }
+            saveStaffDB();
+            dbPendingStaffImport = null;
+            box.innerHTML = "";
+            box.classList.add("hidden");
+            const ta = document.getElementById("db-csv-textarea");
+            const fi = document.getElementById("db-csv-file");
+            if (ta) ta.value = "";
+            if (fi) fi.value = "";
+            document.getElementById("db-csv-panel").classList.add("hidden");
+            let msg =
+              addedRows.length === 1
+                ? "Se cargó 1 usuario válido"
+                : "Se cargaron " + addedRows.length + " usuarios válidos";
+            if (skippedDup > 0 || skippedBad > 0) {
+              const extras = [];
+              if (skippedDup > 0) extras.push(skippedDup + " duplicados omitidos");
+              if (skippedBad > 0) extras.push(skippedBad + " vacías/mal formateadas omitidas");
+              msg += " (" + extras.join(", ") + ")";
+            }
+            msg += ".";
+            showCsvImportSummary(msg, skippedDup > 0 || skippedBad > 0 ? "warn" : "ok");
+            renderDatabasesModal();
+            renderApp();
+            showToast(addedRows.length === 1 ? "Se cargó 1 usuario válido" : "Se cargaron " + addedRows.length + " usuarios válidos");
+          });
+        }
+      }
+
       function importRowsFromText(rawText) {
         const rows = parseQuickCsv(rawText);
         if (rows.length === 0) {
@@ -6078,6 +6518,14 @@
           return;
         }
         const activeTab = dbActiveTab;
+        if (activeTab === "staff") {
+          const analysis = analyzeStaffImportRows(rawText);
+          dbPendingStaffImport = analysis;
+          document.getElementById("db-csv-panel").classList.remove("hidden");
+          renderStaffCsvPreview(analysis);
+          return;
+        }
+
         let added = 0;
         let skippedNoPlate = 0;
         let skippedNoName = 0;
@@ -6117,35 +6565,6 @@
             added += 1;
           });
           if (added > 0) saveDriversDB();
-        } else if (activeTab === "staff") {
-          rows.forEach((cols, idx) => {
-            const first = normalizeHeaderToken(cols[0]);
-            const second = normalizeHeaderToken(cols[1]);
-            if (
-              idx === 0 &&
-              (first === "titulo" || first === "title" || second === "nombre completo" || second === "nombre" || first === "nombre completo")
-            ) {
-              ignoredHeader = true;
-              return;
-            }
-            const fullName = String(cols[1] || cols[0] || "").trim();
-            if (!fullName) {
-              skippedNoName += 1;
-              return;
-            }
-            staffDB.unshift(
-              normalizeStaffRecord({
-                title: cols[1] ? cols[0] : "Ninguno",
-                fullName: fullName,
-                role: cols[2] || "",
-                phone: cols[3] || "",
-                email: cols[4] || "",
-                gender: cols[5] || "neutro",
-              })
-            );
-            added += 1;
-          });
-          if (added > 0) saveStaffDB();
         } else {
           showCsvImportSummary("Abre Base Conductores o Base Usuarios Petrosantander para cargar filas desde Excel o CSV.", "warn");
           return;
@@ -6212,7 +6631,24 @@
       });
       document.getElementById("db-close-csv").addEventListener("click", () => {
         document.getElementById("db-csv-panel").classList.add("hidden");
+        dbPendingStaffImport = null;
+        const pv = document.getElementById("db-csv-preview");
+        if (pv) {
+          pv.innerHTML = "";
+          pv.classList.add("hidden");
+        }
       });
+      const elCsvTextarea = document.getElementById("db-csv-textarea");
+      if (elCsvTextarea) {
+        elCsvTextarea.addEventListener("input", () => {
+          dbPendingStaffImport = null;
+          const pv = document.getElementById("db-csv-preview");
+          if (pv) {
+            pv.innerHTML = "";
+            pv.classList.add("hidden");
+          }
+        });
+      }
       document.getElementById("db-csv-summary-close").addEventListener("click", hideCsvImportSummary);
       document.getElementById("db-import-csv-btn").addEventListener("click", () => {
         const ta = document.getElementById("db-csv-textarea");
@@ -6417,6 +6853,11 @@
           const previewEl = document.getElementById("card-preview-modal");
           if (previewEl && !previewEl.classList.contains("hidden")) {
             closeModal("card-preview-modal");
+            return;
+          }
+          const clearStaffEl = document.getElementById("clear-staff-modal");
+          if (clearStaffEl && !clearStaffEl.classList.contains("hidden")) {
+            closeModal("clear-staff-modal");
             return;
           }
           const dbEl = document.getElementById("databases-modal");
