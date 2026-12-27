@@ -423,6 +423,23 @@
         <!-- Derecha: Botones compactos y bien alineados -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
+            id="btn-open-route-builder"
+            type="button"
+            aria-label="Armar rutas por zona"
+            title="Armar rutas agrupando pasajeros por zona (máx. 3 por taxi)"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300/70 bg-[#F59E0B] px-2 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h6l3 6 3-6h6"></path>
+              <circle cx="5" cy="18" r="2"></circle>
+              <circle cx="12" cy="18" r="2"></circle>
+              <circle cx="19" cy="18" r="2"></circle>
+              <path d="M5 16v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"></path>
+            </svg>
+            <span class="hidden sm:inline">Armar rutas</span>
+          </button>
+
+          <button
             id="btn-open-live-control"
             type="button"
             aria-label="Control en vivo de móviles"
@@ -1036,6 +1053,77 @@
         <div class="flex items-center justify-end gap-2 pt-1">
           <button id="clear-staff-cancel-btn" type="button" data-close-modal="clear-staff-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
           <button id="clear-staff-confirm-btn" type="button" disabled class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar y vaciar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: ARMAR RUTAS (AGRUPACIÓN POR ZONA · MÁX. 3 POR TAXI · COPIAR PARA EXCEL) -->
+    <div id="route-builder-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="route-builder-title">
+      <div data-close-modal="route-builder-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between gap-3 bg-[#09111A] px-4 py-3.5 sm:px-5 text-white shrink-0">
+          <div class="min-w-0">
+            <h2 id="route-builder-title" class="font-display text-base sm:text-lg font-extrabold tracking-tight truncate">Armar rutas</h2>
+            <p id="rb-db-subtitle" class="text-[11px] font-medium text-slate-300 truncate">Agrupa por zona · Máx. 3 pasajeros por taxi · Usa las bases actuales</p>
+          </div>
+          <button type="button" data-close-modal="route-builder-modal" aria-label="Cerrar Armar rutas" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto bg-slate-100/70 px-4 py-3.5 sm:px-5 space-y-3.5">
+          <section class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="rb-in" class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Listado de pasajeros (uno por línea)</label>
+              <span id="rb-count-pill" class="inline-flex rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-900 whitespace-nowrap">0 usuarios · 0 conductores</span>
+            </div>
+            <textarea id="rb-in" rows="6" placeholder="Pegue los nombres, uno por línea" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20"></textarea>
+
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label for="rb-datetime" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Fecha y hora</label>
+                <input id="rb-datetime" type="text" placeholder="Fecha y hora (ej. 4 dic, 2:40 p. m.)" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+              </div>
+              <div>
+                <label for="rb-mode" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Modalidad de recogida</label>
+                <select id="rb-mode" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none">
+                  <option value="0">Salen todos de un punto</option>
+                  <option value="1">Recoger en varias partes y llevar a un destino</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label id="rb-origin-label" for="rb-origin" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Punto de salida</label>
+              <input id="rb-origin" type="text" value="Bahía Bomberos de Girón" aria-label="Punto de salida o destino" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button id="rb-go" type="button" class="flex-1 inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 active:scale-[0.99] transition-colors cursor-pointer whitespace-nowrap">Armar rutas</button>
+              <button id="rb-clear" type="button" class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar</button>
+            </div>
+          </section>
+
+          <div id="rb-out" class="space-y-3"></div>
+
+          <details id="rb-users-details" class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs">
+            <summary class="cursor-pointer select-none text-xs sm:text-sm font-extrabold text-[#0B192C]">Base de usuarios: buscar, corregir o agregar (staffDB)</summary>
+            <div class="mt-3 space-y-2.5">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="rb-user-search" type="search" placeholder="Buscar nombre en la base actual…" class="flex-1 min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+                <button id="rb-user-add" type="button" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Agregar usuario nuevo</button>
+              </div>
+              <div id="rb-user-results" class="space-y-2"></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5 shrink-0">
+          <p class="text-[11px] font-medium text-slate-500">Los cambios en usuarios se guardan en la misma base de la app.</p>
+          <button type="button" data-close-modal="route-builder-modal" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cerrar</button>
         </div>
       </div>
     </div>
@@ -12416,6 +12504,641 @@
         }
 
         fetchFreshConteoData();
+      }
+
+      // =======================================================================
+      // MÓDULO: ARMAR RUTAS (USA staffDB Y driversDB SIN DUPLICAR BASES)
+      // =======================================================================
+      const RB_ZONES = [
+        "Girón",
+        "Bucaramanga occidente",
+        "Bucaramanga norte y centro",
+        "Bucaramanga oriente y Cabecera",
+        "Bucaramanga sur",
+        "Floridablanca Cañaveral",
+        "Floridablanca sur",
+        "Piedecuesta",
+        "Mesa de Ruitoque",
+        "Aeropuerto",
+        "Sin zona",
+      ];
+      const RB_SIN_ZONA_IDX = RB_ZONES.length - 1;
+      let rbLastPicked = {};
+
+      function rbNormTokens(str) {
+        return String(str || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z ]/g, " ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+      }
+
+      function rbNormText(str) {
+        return String(str || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function rbInferZoneIndex(staffRec) {
+        const s = staffRec || {};
+        const explicitZone = rbNormText(s.zone || "");
+        if (explicitZone) {
+          const exactIdx = RB_ZONES.findIndex((z) => rbNormText(z) === explicitZone);
+          if (exactIdx >= 0) return exactIdx;
+          if (explicitZone.includes("aeropuerto") || explicitZone.includes("palonegro")) return 9;
+          if (explicitZone.includes("ruitoque")) return 8;
+          if (explicitZone.includes("piedecuesta")) return 7;
+          if (explicitZone.includes("floridablanca sur") || explicitZone.includes("calle 200") || explicitZone.includes("200")) return 6;
+          if (explicitZone.includes("canaveral") || explicitZone.includes("florida")) return 5;
+          if (explicitZone.includes("bucaramanga sur") || explicitZone.includes("provenza") || explicitZone.includes("diamante") || explicitZone.includes("fontana")) return 4;
+          if (explicitZone.includes("oriente") || explicitZone.includes("cabecera") || explicitZone.includes("sotomayor")) return 3;
+          if (explicitZone.includes("norte") || explicitZone.includes("centro") || explicitZone.includes("san alonso") || explicitZone.includes("san francisco")) return 2;
+          if (explicitZone.includes("occidente") || explicitZone.includes("real de minas") || explicitZone.includes("mutis")) return 1;
+          if (explicitZone.includes("giron")) return 0;
+        }
+        const hay = rbNormText([s.address || "", s.role || "", s.referencePoint || ""].join(" "));
+        if (!hay) return RB_SIN_ZONA_IDX;
+        if (/(aeropuerto|aeropuero|palonegro)/.test(hay)) return 9;
+        if (/(ruitoque|tres esquinas|acapulco)/.test(hay)) return 8;
+        if (/(piedecuesta|pdta|transpiedecuesta|portanova|caracoli minuto|hoyo grande|paseo del puente|portal del molino|reserva de la loma|torre de la cuesta|vereda pajonal)/.test(hay)) return 7;
+        if (/(calle 200|cll?\.?\s*200|cl\.?\s*200|por la 200|mediterrane|montevechio|villa margarita|los andes|204a|bellomonte|ventura|altos de aranjuez|firenze|olimpo|santorine)/.test(hay)) return 6;
+        if (/(canaveral|circunvalar 29|gardena|irawa|gaira|la florida|casa bosque|portal de castilla|lagos 2|la cumbre|prados de canaveral|casco antiguo floridablanca|mirador del valle|country living|torres del bosque|rosales|parque campestre|tairona|malibu|club house gold)/.test(hay)) return 5;
+        if (/(diamante|fontana|hacienda san juan|provenza|asturias|libertad|azalia|villa sara)/.test(hay)) return 4;
+        if (/(ricaurte|cabecera|lisboa antigua|portal del llano|nuevo sotomayor|sotomayor|candiles|pan de azucar|carrera 22 # 54|cra 39|cra 40)/.test(hay)) return 3;
+        if (/(serrania del hato|antonia santos|salonica|aurora real|san alonso|san jorge|la universidad|girardot|san francisco|zeratto|conjunto bora|belmonte|edifi?cio las nieves|altamira|carrera 24 17)/.test(hay)) return 2;
+        if (/(gran ladera|real de minas|mutis|monte redondo|porto real)/.test(hay)) return 1;
+        if (/(giron|villas de san juan|quintas de san isidro|portal campestre|bahia bomberos|los caobos|puerto viento|brisas del campo)/.test(hay)) return 0;
+        return RB_SIN_ZONA_IDX;
+      }
+
+      function rbGetStaffAddress(s) {
+        if (!s) return "";
+        const raw = String(s.address || "").trim();
+        if (raw && raw.toLowerCase() !== "(barrio pendiente)" && raw.toLowerCase() !== "barrio pendiente") {
+          return raw;
+        }
+        return String(s.role || s.referencePoint || "").trim();
+      }
+
+      function rbFindMatches(line) {
+        const w = rbNormTokens(line);
+        if (!w.length) return [];
+        const pool = Array.isArray(staffDB) ? staffDB : [];
+        const exact = pool.filter((u) => rbNormTokens(u.fullName).join(" ") === w.join(" "));
+        if (exact.length) return exact;
+        return pool.filter((u) => {
+          const a = rbNormTokens(u.fullName);
+          return (a.length > 0 && w.every((x) => a.includes(x))) || (a.length > 1 && a.every((x) => w.includes(x)));
+        });
+      }
+
+      function rbUpdateCounts() {
+        const pill = document.getElementById("rb-count-pill");
+        const sub = document.getElementById("rb-db-subtitle");
+        const uCount = Array.isArray(staffDB) ? staffDB.length : 0;
+        const dCount = Array.isArray(driversDB) ? driversDB.length : 0;
+        if (pill) pill.textContent = uCount + " usuarios · " + dCount + " conductores";
+        if (sub) sub.textContent = "Agrupa por zona · Máx. 3 pasajeros por taxi · " + uCount + " usuarios y " + dCount + " conductores";
+      }
+
+      function rbCopyTextWithFeedback(btnEl, text, fallbackEl, okLabel) {
+        const finishOk = () => {
+          if (btnEl) btnEl.textContent = okLabel || "Copiado. Ya puede pegar";
+          showToast(okLabel || "Copiado. Ya puede pegar");
+          if (btnEl) {
+            setTimeout(() => { btnEl.textContent = "Copiar para Excel"; }, 2200);
+          }
+        };
+        const tryExec = () => {
+          try {
+            if (fallbackEl) {
+              fallbackEl.hidden = false;
+              fallbackEl.classList.remove("hidden");
+              fallbackEl.focus();
+              fallbackEl.select();
+              const ok = document.execCommand("copy");
+              if (ok) { finishOk(); return; }
+            }
+          } catch (_err) {
+            // Continuar al aviso manual
+          }
+          if (btnEl) btnEl.textContent = "Mantenga pulsado el cuadro y copie";
+          showToast("Mantenga pulsado el cuadro y copie");
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(finishOk, tryExec);
+        } else {
+          tryExec();
+        }
+      }
+
+      function rbRenderUserCard(rec, container, onSaved) {
+        const isNew = !rec || !rec.id;
+        const card = document.createElement("div");
+        card.className = "rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2";
+
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 gap-2 sm:grid-cols-2";
+
+        const inpName = document.createElement("input");
+        inpName.type = "text";
+        inpName.value = (rec && rec.fullName) || "";
+        inpName.placeholder = "Nombre completo";
+        inpName.className = "min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0B192C]";
+
+        const inpPhone = document.createElement("input");
+        inpPhone.type = "tel";
+        inpPhone.value = rec && rec.phone ? normalizePhoneLocal(rec.phone) : "";
+        inpPhone.placeholder = "Celular (10 dígitos)";
+        inpPhone.className = "min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-[#0B192C]";
+
+        const inpAddr = document.createElement("input");
+        inpAddr.type = "text";
+        inpAddr.value = rbGetStaffAddress(rec);
+        inpAddr.placeholder = "Dirección / barrio";
+        inpAddr.className = "sm:col-span-2 min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#0B192C]";
+
+        const selZone = document.createElement("select");
+        selZone.className = "min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C]";
+        RB_ZONES.forEach((z, idx) => selZone.add(new Option(z, String(idx))));
+        selZone.value = String(rec ? rbInferZoneIndex(rec) : RB_SIN_ZONA_IDX);
+
+        const btnSave = document.createElement("button");
+        btnSave.type = "button";
+        btnSave.textContent = isNew ? "Agregar a staffDB" : "Guardar";
+        btnSave.className = "min-h-[38px] rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer";
+
+        btnSave.onclick = () => {
+          const cleanName = normalizeUpperName(inpName.value);
+          if (!cleanName) {
+            showToast("Ingresa el nombre del usuario");
+            inpName.focus();
+            return;
+          }
+          const zIdx = Number(selZone.value);
+          const zLabel = RB_ZONES[zIdx] || "Sin zona";
+          const addrVal = inpAddr.value.trim();
+          const phoneVal = normalizePhoneColombia(inpPhone.value.trim());
+
+          if (!isNew) {
+            const target = staffDB.find((item) => item.id === rec.id);
+            if (target) {
+              const updated = normalizeStaffRecord(Object.assign({}, target, {
+                fullName: cleanName,
+                phone: phoneVal,
+                address: addrVal,
+                role: target.role || addrVal,
+                zone: zLabel,
+              }));
+              Object.assign(target, updated);
+              rec = target;
+            }
+          } else {
+            const existing = staffDB.find((item) => rbNormTokens(item.fullName).join(" ") === rbNormTokens(cleanName).join(" "));
+            if (existing) {
+              const updated = normalizeStaffRecord(Object.assign({}, existing, {
+                phone: phoneVal || existing.phone,
+                address: addrVal || existing.address,
+                zone: zLabel,
+              }));
+              Object.assign(existing, updated);
+              rec = existing;
+            } else {
+              const created = normalizeStaffRecord({
+                fullName: cleanName,
+                phone: phoneVal,
+                address: addrVal,
+                role: addrVal,
+                zone: zLabel,
+              });
+              staffDB.unshift(created);
+              rec = created;
+            }
+          }
+          saveStaffDB();
+          rbUpdateCounts();
+          btnSave.textContent = "Guardado ✓";
+          showToast("Usuario guardado en la base de la app");
+          if (typeof onSaved === "function") onSaved(rec);
+        };
+
+        grid.append(inpName, inpPhone, inpAddr, selZone, btnSave);
+        card.append(grid);
+        container.append(card);
+      }
+
+      function rbBuildRoutes(pickedMap) {
+        rbLastPicked = pickedMap && typeof pickedMap === "object" ? pickedMap : {};
+        const out = document.getElementById("rb-out");
+        const elIn = document.getElementById("rb-in");
+        const elDt = document.getElementById("rb-datetime");
+        const elMode = document.getElementById("rb-mode");
+        const elOrigin = document.getElementById("rb-origin");
+        if (!out || !elIn || !elMode || !elOrigin) return;
+
+        out.textContent = "";
+        const passengers = [];
+        const unresolved = [];
+        const lines = elIn.value
+          .split("\n")
+          .map((s) => s.replace(/^[\s\d.)*-]+/, "").trim())
+          .filter(Boolean);
+
+        if (!lines.length) {
+          out.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs font-semibold text-slate-500">Pega al menos un nombre de pasajero para armar las rutas.</div>';
+          return;
+        }
+
+        lines.forEach((line) => {
+          const matches = rbLastPicked[line] ? [rbLastPicked[line]] : rbFindMatches(line);
+          if (matches.length === 1) {
+            if (!passengers.some((p) => p.id === matches[0].id)) {
+              passengers.push(matches[0]);
+            }
+          } else {
+            unresolved.push([line, matches]);
+          }
+        });
+
+        unresolved.forEach(([rawLine, matches]) => {
+          const box = document.createElement("div");
+          box.className = "rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2";
+          const title = document.createElement("p");
+          title.className = "text-xs font-extrabold text-amber-950";
+          title.textContent = (matches.length ? "¿Cuál es? " : "No está en la base: ") + rawLine;
+          box.append(title);
+
+          if (matches.length) {
+            matches.forEach((u) => {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = "w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-left text-xs font-bold text-[#0B192C] hover:bg-amber-100 cursor-pointer";
+              b.textContent = normalizeUpperName(u.fullName) + " · " + (rbGetStaffAddress(u) || "Sin dirección");
+              b.onclick = () => {
+                rbLastPicked[rawLine] = u;
+                rbBuildRoutes(rbLastPicked);
+              };
+              box.append(b);
+            });
+          } else {
+            const addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "inline-flex min-h-[34px] items-center rounded-lg bg-[#0B192C] px-3 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer";
+            addBtn.textContent = "Agregar «" + rawLine + "» a la base";
+            addBtn.onclick = () => {
+              const det = document.getElementById("rb-users-details");
+              const res = document.getElementById("rb-user-results");
+              if (det) det.open = true;
+              if (res) {
+                res.textContent = "";
+                rbRenderUserCard({ fullName: rawLine, phone: "", address: "", zone: "Sin zona" }, res, (saved) => {
+                  rbLastPicked[rawLine] = saved;
+                  rbBuildRoutes(rbLastPicked);
+                });
+                res.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            };
+            box.append(addBtn);
+          }
+          out.append(box);
+        });
+
+        const routes = [];
+        RB_ZONES.forEach((zoneName, zIdx) => {
+          const group = passengers
+            .filter((u) => rbInferZoneIndex(u) === zIdx)
+            .sort((a, b) => rbGetStaffAddress(a).localeCompare(rbGetStaffAddress(b)));
+          if (!group.length) return;
+          if (zIdx === RB_SIN_ZONA_IDX) {
+            group.forEach((u) => {
+              const box = document.createElement("div");
+              box.className = "rounded-xl border border-rose-300 bg-rose-50 p-3 space-y-2";
+              const msg = document.createElement("p");
+              msg.className = "text-xs font-bold text-rose-900 break-words";
+              msg.textContent = "Sin zona, asígnela en la base: " + normalizeUpperName(u.fullName) + (rbGetStaffAddress(u) ? " · " + rbGetStaffAddress(u) : "");
+              const row = document.createElement("div");
+              row.className = "flex flex-wrap items-center gap-2";
+              const sel = document.createElement("select");
+              sel.className = "flex-1 min-w-[160px] min-h-[34px] rounded-lg border border-rose-300 bg-white px-2 text-xs font-semibold text-[#0B192C]";
+              RB_ZONES.forEach((zn, i) => sel.add(new Option(zn, String(i))));
+              sel.value = String(RB_SIN_ZONA_IDX);
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "min-h-[34px] rounded-lg bg-[#0D9488] px-3 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap";
+              btn.textContent = "Guardar zona";
+              btn.onclick = () => {
+                const chosenIdx = Number(sel.value);
+                if (chosenIdx === RB_SIN_ZONA_IDX) return;
+                const target = staffDB.find((item) => item.id === u.id);
+                if (target) {
+                  target.zone = RB_ZONES[chosenIdx];
+                  saveStaffDB();
+                  showToast("Zona asignada: " + RB_ZONES[chosenIdx]);
+                  rbBuildRoutes(rbLastPicked);
+                }
+              };
+              row.append(sel, btn);
+              box.append(msg, row);
+              out.append(box);
+            });
+            return;
+          }
+          const k = Math.ceil(group.length / 3);
+          for (let j = 0; j < k; j++) {
+            const sliceSize = Math.ceil(group.length / (k - j));
+            routes.push([zoneName, group.splice(0, sliceSize)]);
+          }
+        });
+
+        if (!routes.length) return;
+
+        const summary = document.createElement("p");
+        summary.className = "text-xs sm:text-sm font-extrabold text-[#0B192C] px-1";
+        summary.textContent = routes.length + (routes.length === 1 ? " taxi" : " taxis") + " · " + routes.reduce((acc, r) => acc + r[1].length, 0) + " pasajeros";
+        out.append(summary);
+
+        const activeDrivers = Array.isArray(driversDB) ? driversDB : [];
+        const driverOptions = ["Sin asignar"].concat(
+          activeDrivers.map((d) => [resolveDoorPlate(d.plate), normalizeUpperName(d.fullName)].filter(Boolean).join(" "))
+        );
+
+        const txtFns = [];
+        const tsvFns = [];
+
+        const allWrap = document.createElement("div");
+        allWrap.className = "rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2 shadow-xs";
+        const allLabel = document.createElement("p");
+        allLabel.className = "text-xs font-extrabold text-[#0B192C]";
+        allLabel.textContent = "Todas las rutas (mantenga pulsado para copiar):";
+        const allArea = document.createElement("textarea");
+        allArea.rows = 8;
+        allArea.readOnly = true;
+        allArea.className = "w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-[#0B192C]";
+        const paintAll = () => {
+          allArea.value = txtFns.map((f) => f()).join("\n\n");
+        };
+
+        routes.forEach(([zoneName, group], idx) => {
+          const card = document.createElement("div");
+          card.className = "rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-xs";
+
+          const header = document.createElement("div");
+          header.className = "flex flex-wrap items-center justify-between gap-2";
+          const title = document.createElement("b");
+          title.className = "text-sm font-extrabold text-[#0B192C]";
+          const isPickupMode = () => elMode.value === "1";
+          title.textContent = "Ruta " + (idx + 1) + ": " + (isPickupMode() ? "recoger en " : "") + zoneName;
+          const paxBadge = document.createElement("span");
+          paxBadge.className = "inline-flex rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap";
+          paxBadge.textContent = group.length + "/3 pax";
+          header.append(title, paxBadge);
+
+          const selDrv = document.createElement("select");
+          selDrv.className = "w-full min-h-[38px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0B192C]";
+          driverOptions.forEach((optLabel, i) => selDrv.add(new Option(optLabel, String(i))));
+          selDrv.value = "0";
+
+          const listDiv = document.createElement("div");
+          listDiv.className = "space-y-1.5";
+          group.forEach((u, j) => {
+            const row = document.createElement("div");
+            row.className = "rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2";
+            const nameP = document.createElement("p");
+            nameP.className = "text-xs font-extrabold text-[#0B192C] break-words";
+            nameP.textContent = (j + 1) + ". " + normalizeUpperName(u.fullName);
+            const addrP = document.createElement("p");
+            addrP.className = "text-[11px] text-slate-600 break-words";
+            addrP.textContent = rbGetStaffAddress(u) || "Sin dirección";
+            row.append(nameP, addrP);
+            const phoneLocal = normalizePhoneLocal(u.phone);
+            if (phoneLocal) {
+              const telA = document.createElement("a");
+              telA.href = "tel:+57" + phoneLocal;
+              telA.className = "inline-block mt-0.5 font-mono text-[11px] font-bold text-slate-700 no-underline";
+              telA.textContent = phoneLocal;
+              row.append(telA);
+            }
+            listDiv.append(row);
+          });
+
+          const getSelectedDriver = () => {
+            const i = Number(selDrv.value);
+            return i >= 1 && i - 1 < activeDrivers.length ? activeDrivers[i - 1] : null;
+          };
+
+          const buildRouteText = () => {
+            const d = getSelectedDriver();
+            const dtText = elDt ? elDt.value.trim() : "";
+            const origText = elOrigin.value.trim();
+            const taxiStr = d
+              ? [resolveDoorPlate(d.plate), normalizeUpperName(d.fullName), normalizePhoneLocal(d.phone)].filter(Boolean).join(" ")
+              : "por asignar";
+            return (
+              "*Ruta " + (idx + 1) + " - " + (isPickupMode() ? "Recogida en " : "") + zoneName + "*\n" +
+              dtText + (isPickupMode() ? " · Destino: " : " · Sale de ") + origText + "\n" +
+              "Taxi: " + taxiStr + "\n" +
+              group.map((u, j) => (j + 1) + ". " + normalizeUpperName(u.fullName) + " - " + normalizePhoneLocal(u.phone) + " - " + rbGetStaffAddress(u)).join("\n")
+            );
+          };
+
+          const buildRouteTsv = () => {
+            const d = getSelectedDriver();
+            const plate = d ? resolveDoorPlate(d.plate) : "";
+            const dName = d ? normalizeUpperName(d.fullName) : "";
+            const dPhone = d ? normalizePhoneLocal(d.phone) : "";
+            const pickup = isPickupMode();
+            const dtText = elDt ? elDt.value.trim() : "";
+            const origText = elOrigin.value.trim();
+            return group
+              .map((u, j) => [
+                dtText,
+                idx + 1,
+                zoneName,
+                plate,
+                dName,
+                dPhone,
+                j + 1,
+                normalizeUpperName(u.fullName),
+                normalizePhoneLocal(u.phone),
+                pickup ? rbGetStaffAddress(u) : origText,
+                pickup ? origText : rbGetStaffAddress(u),
+              ].join("\t"))
+              .join("\n");
+          };
+
+          txtFns.push(buildRouteText);
+          tsvFns.push(buildRouteTsv);
+          selDrv.onchange = paintAll;
+
+          const actions = document.createElement("div");
+          actions.className = "flex flex-wrap items-center gap-2 pt-1";
+
+          const btnWa = document.createElement("button");
+          btnWa.type = "button";
+          btnWa.className = "flex-1 min-h-[38px] rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700 cursor-pointer whitespace-nowrap";
+          btnWa.textContent = "Enviar por WhatsApp";
+          btnWa.onclick = () => {
+            openExternalSafe("https://wa.me/?text=" + encodeURIComponent(buildRouteText()));
+          };
+
+          const btnLoad = document.createElement("button");
+          btnLoad.type = "button";
+          btnLoad.className = "min-h-[38px] rounded-xl border-2 border-[#0D9488] bg-teal-50 px-3 py-1.5 text-xs font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap";
+          btnLoad.textContent = "Cargar a servicios";
+          btnLoad.onclick = () => {
+            const d = getSelectedDriver();
+            const pickup = isPickupMode();
+            const svcMode = group.length > 1 ? "colectivo" : "express";
+            const plate = d ? resolveDoorPlate(d.plate) : ("RUTA-" + (idx + 1));
+            const stops = group.map((u, j) => normalizeRouteStop({
+              name: normalizeUpperName(u.fullName),
+              role: u.role || "",
+              title: u.title || "Ninguno",
+              phone: normalizePhoneColombia(u.phone),
+              address: rbGetStaffAddress(u),
+              gender: u.gender || "neutro",
+            }, j));
+            const first = stops[0];
+            const newUnit = {
+              id: "rb-" + Date.now() + "-" + idx,
+              plate,
+              type: d && d.vehicleType === "camioneta" ? "camioneta" : "taxi",
+              mobileNumber: d ? String(d.mobileNumber || "") : "",
+              driver: d ? normalizeUpperName(d.fullName) : "Por asignar",
+              driverName: d ? normalizeUpperName(d.fullName) : "Por asignar",
+              driverPhone: d ? normalizePhoneColombia(d.phone) : "",
+              serviceMode: svcMode,
+              status: "en_camino",
+              origin: pickup ? (first ? first.address : zoneName) : elOrigin.value.trim(),
+              destination: pickup ? elOrigin.value.trim() : (first ? first.address : zoneName),
+              pickupTime: elDt ? elDt.value.trim() : "",
+              passengerName: first ? first.name : "",
+              passengerTitle: first ? first.title : "Ninguno",
+              passengerRole: first ? first.role : "",
+              passengerPhone: first ? first.phone : "",
+              passengerGender: first ? first.gender : "neutro",
+              passengerCount: group.length,
+              routeStops: stops,
+              selectedStopIndex: 0,
+              note: "Ruta " + (idx + 1) + " · " + zoneName,
+              updatedAt: new Date().toISOString(),
+            };
+            state.units.unshift(newUnit);
+            saveState();
+            renderApp();
+            showToast("Ruta " + (idx + 1) + " cargada a servicios");
+            btnLoad.textContent = "Cargada ✓";
+          };
+
+          actions.append(btnWa, btnLoad);
+          card.append(header, selDrv, listDiv, actions);
+          out.append(card);
+        });
+
+        const btnCopyExcel = document.createElement("button");
+        btnCopyExcel.type = "button";
+        btnCopyExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer";
+        btnCopyExcel.textContent = "Copiar para Excel";
+
+        const excelOut = document.createElement("textarea");
+        excelOut.id = "rb-excel-out";
+        excelOut.rows = 6;
+        excelOut.readOnly = true;
+        excelOut.hidden = true;
+        excelOut.className = "hidden w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-mono text-[#0B192C]";
+
+        btnCopyExcel.onclick = () => {
+          const header = [
+            "fecha_hora",
+            "ruta",
+            "zona",
+            "placa",
+            "conductor",
+            "telefono_conductor",
+            "orden",
+            "pasajero",
+            "telefono_pasajero",
+            "origen",
+            "destino",
+          ].join("\t");
+          const tsv = header + "\n" + tsvFns.map((f) => f()).join("\n");
+          excelOut.value = tsv;
+          excelOut.hidden = false;
+          excelOut.classList.remove("hidden");
+          rbCopyTextWithFeedback(btnCopyExcel, tsv, excelOut, "Copiado. Ya puede pegar");
+        };
+
+        allWrap.append(allLabel, allArea, btnCopyExcel, excelOut);
+        out.append(allWrap);
+        paintAll();
+      }
+
+      function openRouteBuilderModal() {
+        rbUpdateCounts();
+        openModal("route-builder-modal");
+      }
+
+      const elBtnOpenRouteBuilder = document.getElementById("btn-open-route-builder");
+      if (elBtnOpenRouteBuilder) {
+        elBtnOpenRouteBuilder.addEventListener("click", openRouteBuilderModal);
+      }
+
+      const elRbGo = document.getElementById("rb-go");
+      if (elRbGo) {
+        elRbGo.addEventListener("click", () => rbBuildRoutes({}));
+      }
+
+      const elRbClear = document.getElementById("rb-clear");
+      if (elRbClear) {
+        elRbClear.addEventListener("click", () => {
+          const elIn = document.getElementById("rb-in");
+          const elOut = document.getElementById("rb-out");
+          if (elIn) elIn.value = "";
+          if (elOut) elOut.textContent = "";
+          rbLastPicked = {};
+        });
+      }
+
+      const elRbMode = document.getElementById("rb-mode");
+      if (elRbMode) {
+        elRbMode.addEventListener("change", () => {
+          const isPickup = elRbMode.value === "1";
+          const lb = document.getElementById("rb-origin-label");
+          const elO = document.getElementById("rb-origin");
+          const elOut = document.getElementById("rb-out");
+          if (lb) lb.textContent = isPickup ? "Destino" : "Punto de salida";
+          if (elO) elO.value = isPickup ? "Cañaveral" : "Bahía Bomberos de Girón";
+          if (elOut) elOut.textContent = "";
+        });
+      }
+
+      const elRbSearch = document.getElementById("rb-user-search");
+      const elRbResults = document.getElementById("rb-user-results");
+      if (elRbSearch && elRbResults) {
+        elRbSearch.addEventListener("input", () => {
+          elRbResults.textContent = "";
+          const q = rbNormTokens(elRbSearch.value).join(" ");
+          if (q.length > 2) {
+            staffDB
+              .filter((u) => rbNormTokens(u.fullName).join(" ").includes(q))
+              .slice(0, 6)
+              .forEach((u) => rbRenderUserCard(u, elRbResults));
+          }
+        });
+      }
+
+      const elRbAddUser = document.getElementById("rb-user-add");
+      if (elRbAddUser && elRbResults) {
+        elRbAddUser.addEventListener("click", () => {
+          elRbResults.textContent = "";
+          rbRenderUserCard({ fullName: "", phone: "", address: "", zone: "Sin zona" }, elRbResults);
+        });
       }
 
       window.addEventListener("storage", (e) => {
