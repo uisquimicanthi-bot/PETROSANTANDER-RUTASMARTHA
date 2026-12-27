@@ -35,6 +35,16 @@
                     android:scheme="petrorutas"
                     android:host="track" />
             </intent-filter>
+            <!-- Enlace base limpio desde WhatsApp (resuelve servicioId internamente) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="uisquimicanthi-bot.github.io"
+                    android:pathPrefix="/PETROSANTANDER-RUTASMARTHA" />
+            </intent-filter>
         </activity>
 
         <!-- Pantalla 2: Mis rutas del día (Usuario / Ingeniero) -->

@@ -26,7 +26,7 @@ enum class ServiceStatus(val key: String, val label: String) {
 }
 
 enum class ServiceMode(val key: String, val label: String) {
-    EXPRESO("expreso", "Expreso"),
+    EXPRESO("expreso", "Individual"),
     COLECTIVO("colectivo", "Colectivo");
 
     companion object {

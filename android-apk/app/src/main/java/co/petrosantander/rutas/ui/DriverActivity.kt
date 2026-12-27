@@ -523,7 +523,7 @@ class DriverActivity : AppCompatActivity() {
 
                     addView(
                         TextView(this@DriverActivity).apply {
-                            text = "Parada ${idx + 1} · ${pax.name}"
+                            text = "PARADA ${idx + 1}: ${pax.name.trim().uppercase(java.util.Locale("es", "CO"))}"
                             setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                             typeface = Typeface.create("sans-serif", Typeface.BOLD)

@@ -211,7 +211,7 @@ object UiHelpers {
         val bg = if (isColectivo) R.color.ps_indigo_bg else R.color.ps_navy_soft
         val border = if (isColectivo) R.color.ps_indigo_border else R.color.ps_border
         val textCol = if (isColectivo) R.color.ps_indigo_text else R.color.ps_navy
-        val txt = if (isColectivo) "COLECTIVO · ${minOf(passengerCount, 3)} PAX" else "EXPRESO"
+        val txt = if (isColectivo) "COLECTIVO · ${minOf(passengerCount, 3)} PAX" else "INDIVIDUAL"
         return TextView(context).apply {
             text = txt
             setTextColor(ContextCompat.getColor(context, textCol))

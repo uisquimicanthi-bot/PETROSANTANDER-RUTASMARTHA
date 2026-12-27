@@ -684,10 +684,21 @@ object ServiceRepository {
         prefs(context).edit().putString(KEY_NOTIF_LOG, obj.toString()).apply()
     }
 
+    const val PUBLIC_INFO_BASE_URL = "https://uisquimicanthi-bot.github.io/PETROSANTANDER-RUTASMARTHA/"
+
+    fun findLastOrActiveService(context: Context): ServiceRecord? {
+        val lastId = prefs(context).getString(KEY_LAST_SERVICIO_ID, "").orEmpty().trim()
+        if (lastId.isNotEmpty()) {
+            findServiceByIdOrPlate(context, lastId)?.let { return it }
+        }
+        val all = getAllServices(context)
+        return all.firstOrNull { !it.archived && it.status != ServiceStatus.FINALIZADO && it.status != ServiceStatus.CANCELADO }
+            ?: all.firstOrNull()
+    }
+
     fun buildTarjeticaMessage(svc: ServiceRecord, isDriver: Boolean, stopIndex: Int = 0): String {
         val stamp = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "CO")).format(Date(svc.updatedAt))
         val tipo = if (svc.type == "camioneta") "Camioneta Blanca" else "Taxi"
-        val ref = svc.anchorTag.ifBlank { resolveAnchorReference(svc) }
         val pax = svc.effectivePassengers.getOrNull(stopIndex) ?: svc.effectivePassengers.first()
 
         val sb = StringBuilder()
@@ -697,16 +708,23 @@ object ServiceRepository {
         sb.append("Recogida: ${svc.pickupTime}\n")
         if (isDriver) {
             sb.append("*LLAMAR AL USUARIO: ${normalizePhoneLocal(pax.phone).ifEmpty { "NO REGISTRADO" }}*\n")
-            sb.append("Pasajero: ${pax.name}\n")
+            sb.append("Pasajero: ${pax.name.uppercase(Locale.getDefault())}\n")
         } else {
             sb.append("*LLAMAR AL CONDUCTOR: ${normalizePhoneLocal(svc.driverPhone).ifEmpty { "NO REGISTRADO" }}*\n")
-            sb.append("Conductor: ${svc.driverName.ifBlank { "Por asignar" }}\n")
+            sb.append("Conductor: ${svc.driverName.ifBlank { "POR ASIGNAR" }.uppercase(Locale.getDefault())}\n")
         }
-        sb.append("Recoger (Origen): ${svc.origin.ifBlank { "Por confirmar" }}\n")
-        sb.append("Destino (Arribo): ${svc.destination.ifBlank { "Por confirmar" }}\n")
-        if (ref.isNotBlank()) sb.append("Referencia: $ref\n")
+        if (!isDriver && svc.serviceMode == ServiceMode.COLECTIVO) {
+            svc.effectivePassengers.forEachIndexed { idx, p ->
+                sb.append("PARADA ${idx + 1}: ${p.name.trim().ifBlank { "PASAJERO ${idx + 1}" }.uppercase(Locale.getDefault())}\n")
+            }
+        } else {
+            sb.append("Origen: ${svc.origin.ifBlank { "Por confirmar" }}\n")
+        }
+        sb.append("Destino: ${svc.destination.ifBlank { "Por confirmar" }}\n")
+        val obs = normalizeBasePayol(svc.note).trim()
+        if (obs.isNotEmpty()) sb.append("Observación: $obs\n")
         if (svc.delayReason.isNotBlank()) sb.append("Demora: ${svc.delayReason}\n")
-        sb.append("\nPara mayor información, ver ubicación del carro o datos del conductor, oprima este enlace: petrorutas://track/${svc.servicioId}")
+        sb.append("\nPara mayor información, abrir el enlace:\n$PUBLIC_INFO_BASE_URL")
         return sb.toString()
     }
 

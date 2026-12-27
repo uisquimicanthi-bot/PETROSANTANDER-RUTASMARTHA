@@ -314,17 +314,10 @@ class UserTrackingActivity : AppCompatActivity() {
                     ).apply { bottomMargin = dp(this@UserTrackingActivity, 6) }
                     addView(
                         TextView(this@UserTrackingActivity).apply {
-                            text = "Parada ${idx + 1} · ${pax.name}"
+                            text = "PARADA ${idx + 1}: ${pax.name.trim().uppercase(java.util.Locale("es", "CO"))}"
                             setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                        }
-                    )
-                    addView(
-                        TextView(this@UserTrackingActivity).apply {
-                            text = pax.pickupAddress.ifBlank { rec.origin }
-                            setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_indigo_text))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                         }
                     )
                 }

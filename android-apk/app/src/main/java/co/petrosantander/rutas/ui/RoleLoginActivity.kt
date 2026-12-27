@@ -71,11 +71,20 @@ class RoleLoginActivity : AppCompatActivity() {
         // Sincronización silenciosa si SYNC_BASE_URL está configurada (respaldo offline inmediato)
         ServiceRepository.syncFromRemoteIfConfigured(this)
 
-        val deepLinkId = intent?.data?.lastPathSegment?.trim().orEmpty()
-        if (deepLinkId.isNotEmpty()) {
-            val found = ServiceRepository.findServiceByIdOrPlate(this, deepLinkId)
+        val incomingData = intent?.data
+        if (incomingData != null) {
+            val rawSegment = incomingData.lastPathSegment?.trim().orEmpty()
+            val isCleanBase = incomingData.host.equals("uisquimicanthi-bot.github.io", ignoreCase = true) &&
+                (rawSegment.isEmpty() || rawSegment.equals("PETROSANTANDER-RUTASMARTHA", ignoreCase = true))
+            val found = if (isCleanBase) {
+                ServiceRepository.findLastOrActiveService(this)
+            } else if (rawSegment.isNotEmpty()) {
+                ServiceRepository.findServiceByIdOrPlate(this, rawSegment)
+            } else {
+                null
+            }
             if (found != null) {
-                ServiceRepository.saveLastLogin(this, UserRole.USUARIO, found.servicioId, "Enlace directo", deepLinkId)
+                ServiceRepository.saveLastLogin(this, UserRole.USUARIO, found.servicioId, "Enlace directo", found.servicioId)
                 startActivity(
                     Intent(this, UserTrackingActivity::class.java)
                         .putExtra(UserTrackingActivity.EXTRA_SERVICIO_ID, found.servicioId)
@@ -163,7 +172,7 @@ class RoleLoginActivity : AppCompatActivity() {
             )
             addView(
                 TextView(this@RoleLoginActivity).apply {
-                    text = "Plataforma corporativa de transporte · Expreso y Colectivo"
+                    text = "CONTROL DE FLOTA & RUTAS · INDIVIDUAL Y COLECTIVO"
                     setTextColor(Color.parseColor("#CBD5E1"))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                     gravity = Gravity.CENTER
