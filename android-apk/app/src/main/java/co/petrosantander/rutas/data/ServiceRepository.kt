@@ -241,7 +241,7 @@ object ServiceRepository {
     )
 
     fun getUserAccounts(): List<UserAccount> = listOf(
-        UserAccount("1098765432", "3105559012", "Ing. Jorge Ramírez", "Operaciones Campo Payol", "1234"),
+        UserAccount("1098765432", "3105559012", "Ing. Jorge Ramírez", "Operaciones Campo Payoa", "1234"),
         UserAccount("1098112233", "3168890011", "Ing. Laura Mejía", "Ingeniería de Producción", "4321"),
         UserAccount("1098998877", "3124456677", "Ing. Carlos Mendoza", "Seguridad Industrial HSE", "")
     )
@@ -979,7 +979,7 @@ object ServiceRepository {
         val originText = normalizeBasePayol(rawOrigin)
         val cleaned = normalizeBasePayol(rawDest)
         val isBomberosOrigin = originText.contains("bomberos", ignoreCase = true)
-        if (mode == ServiceMode.COLECTIVO && isBomberosOrigin && (
+        if (isBomberosOrigin && (
                 isNumericOrBareId(cleaned) ||
                 Regex("^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\\s*bomberos.*|bomberos.*)$", RegexOption.IGNORE_CASE).matches(cleaned)
             )
@@ -1357,7 +1357,7 @@ object ServiceRepository {
                 sourceQueue = "web",
                 delayReason = "Tráfico pesado",
                 delayReportedAt = now - 4 * 60_000L,
-                note = "Lunes · C.C. Cañaveral — enlace de bus hacia Payol"
+                note = "Lunes · C.C. Cañaveral — enlace de bus hacia Payoa"
             ),
             ServiceRecord(
                 servicioId = "fr-viernes",

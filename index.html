@@ -1845,7 +1845,6 @@
         const cleaned = normalizeAddressForMaps(rawDest || "");
         const isBomberosOrigin = /bomberos/i.test(originText);
         if (
-          mode === "colectivo" &&
           isBomberosOrigin &&
           (isNumericOrBareId(cleaned) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(cleaned))
         ) {
@@ -13172,7 +13171,15 @@
             );
           };
 
-          const buildRouteTsv = () => {
+          const rbSanitizeExportCell = (val) =>
+            String(val == null ? "" : val)
+              .replace(/[\r\n\t]+/g, " ")
+              .replace(/[“”]/g, '"')
+              .replace(/"+/g, "")
+              .replace(/\s{2,}/g, " ")
+              .trim();
+
+          const buildRouteRows = () => {
             const d = getSelectedDriver();
             const plate = d ? resolveDoorPlate(d.plate) : "";
             const dName = d ? normalizeUpperName(d.fullName) : "";
@@ -13180,8 +13187,17 @@
             const pickup = isPickupMode();
             const dtText = elDt ? elDt.value.trim() : "";
             const origText = elOrigin.value.trim();
-            return group
-              .map((u, j) => [
+            return group.map((u, j) => {
+              const userAddr = rbGetStaffAddress(u);
+              const rowOrigin = pickup ? userAddr : origText;
+              const rawDest = pickup ? origText : userAddr;
+              const rowDest = resolveReadableDestination(
+                rawDest,
+                rowOrigin,
+                group.length > 1 ? "colectivo" : "express",
+                {}
+              );
+              return [
                 dtText,
                 idx + 1,
                 zoneName,
@@ -13191,14 +13207,19 @@
                 j + 1,
                 normalizeUpperName(u.fullName),
                 normalizePhoneLocal(u.phone),
-                pickup ? rbGetStaffAddress(u) : origText,
-                pickup ? origText : rbGetStaffAddress(u),
-              ].join("\t"))
-              .join("\n");
+                rowOrigin,
+                rowDest,
+              ].map(rbSanitizeExportCell);
+            });
           };
 
+          const buildRouteTsv = () =>
+            buildRouteRows()
+              .map((cols) => cols.join("\t"))
+              .join("\n");
+
           txtFns.push(buildRouteText);
-          tsvFns.push(buildRouteTsv);
+          tsvFns.push({ rows: buildRouteRows, tsv: buildRouteTsv });
           selDrv.onchange = paintAll;
 
           const actions = document.createElement("div");
@@ -13266,42 +13287,108 @@
           out.append(card);
         });
 
+        const EXCEL_COLUMNS = [
+          "fecha_hora",
+          "ruta",
+          "zona",
+          "placa",
+          "conductor",
+          "telefono_conductor",
+          "orden",
+          "pasajero",
+          "telefono_pasajero",
+          "origen",
+          "destino",
+        ];
+
+        const buildAllExportRows = () =>
+          tsvFns.reduce((acc, entry) => acc.concat(entry.rows()), []);
+
+        const buildAllTsv = () =>
+          EXCEL_COLUMNS.join("\t") +
+          "\n" +
+          buildAllExportRows()
+            .map((cols) => cols.join("\t"))
+            .join("\n");
+
+        const csvEscapeCell = (val) => {
+          const clean = String(val == null ? "" : val)
+            .replace(/[\r\n\t]+/g, " ")
+            .replace(/"+/g, "")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+          return /[",;]/.test(clean) ? '"' + clean.replace(/"/g, '""') + '"' : clean;
+        };
+
+        const buildAllCsvBom = () =>
+          "\uFEFF" +
+          [EXCEL_COLUMNS.join(",")]
+            .concat(buildAllExportRows().map((cols) => cols.map(csvEscapeCell).join(",")))
+            .join("\r\n");
+
+        const exportBtnsRow = document.createElement("div");
+        exportBtnsRow.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
+
         const btnCopyExcel = document.createElement("button");
+        btnCopyExcel.id = "rb-copy-excel-btn";
         btnCopyExcel.type = "button";
-        btnCopyExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer";
+        btnCopyExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap";
         btnCopyExcel.textContent = "Copiar para Excel";
+
+        const btnDownloadExcel = document.createElement("button");
+        btnDownloadExcel.id = "rb-download-excel-btn";
+        btnDownloadExcel.type = "button";
+        btnDownloadExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5";
+        btnDownloadExcel.innerHTML =
+          '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
+          '<polyline points="7 10 12 15 17 10"></polyline>' +
+          '<line x1="12" y1="15" x2="12" y2="3"></line>' +
+          "</svg><span>Descargar Excel (.csv)</span>";
+
+        const previewDetails = document.createElement("details");
+        previewDetails.className = "rounded-xl border border-slate-200 bg-slate-50 px-3 py-2";
+        const previewSummary = document.createElement("summary");
+        previewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-slate-700";
+        previewSummary.textContent = "Vista previa compacta (Excel / CSV)";
 
         const excelOut = document.createElement("textarea");
         excelOut.id = "rb-excel-out";
-        excelOut.rows = 6;
+        excelOut.rows = 4;
         excelOut.readOnly = true;
-        excelOut.hidden = true;
-        excelOut.className = "hidden w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-mono text-[#0B192C]";
+        excelOut.className = "mt-2 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-mono text-[#0B192C]";
+        previewDetails.append(previewSummary, excelOut);
 
         btnCopyExcel.onclick = () => {
-          const header = [
-            "fecha_hora",
-            "ruta",
-            "zona",
-            "placa",
-            "conductor",
-            "telefono_conductor",
-            "orden",
-            "pasajero",
-            "telefono_pasajero",
-            "origen",
-            "destino",
-          ].join("\t");
-          const tsv = header + "\n" + tsvFns.map((f) => f()).join("\n");
+          const tsv = buildAllTsv();
           excelOut.value = tsv;
-          excelOut.hidden = false;
-          excelOut.classList.remove("hidden");
           rbCopyTextWithFeedback(btnCopyExcel, tsv, excelOut, "Copiado. Ya puede pegar");
         };
 
-        allWrap.append(allLabel, allArea, btnCopyExcel, excelOut);
+        btnDownloadExcel.onclick = () => {
+          const tsv = buildAllTsv();
+          excelOut.value = tsv;
+          const csvBom = buildAllCsvBom();
+          const d = new Date();
+          const pad2 = (n) => String(n).padStart(2, "0");
+          const fname = "rutas_petrosantander_" + d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + ".csv";
+          const blob = new Blob([csvBom], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+          showToast("Descargado: " + fname + " (UTF-8 Excel / Sheets)");
+        };
+
+        exportBtnsRow.append(btnCopyExcel, btnDownloadExcel);
+        allWrap.append(allLabel, allArea, exportBtnsRow, previewDetails);
         out.append(allWrap);
         paintAll();
+        excelOut.value = buildAllTsv();
       }
 
       function openRouteBuilderModal() {

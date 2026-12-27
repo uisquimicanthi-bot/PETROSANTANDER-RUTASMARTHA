@@ -531,7 +531,7 @@ class DriverActivity : AppCompatActivity() {
                     )
                     addView(
                         TextView(this@DriverActivity).apply {
-                            text = ServiceRepository.normalizeBasePayol(address)
+                            text = ServiceRepository.normalizeAddressForMaps(address)
                             setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                             setPadding(0, dp(this@DriverActivity, 2), 0, dp(this@DriverActivity, 8))
@@ -587,7 +587,11 @@ class DriverActivity : AppCompatActivity() {
             )
 
             addView(
-                UiHelpers.createRouteTimeline(this@DriverActivity, rec.origin, rec.destination).apply {
+                UiHelpers.createRouteTimeline(
+                    this@DriverActivity,
+                    ServiceRepository.normalizeAddressForMaps(rec.origin),
+                    ServiceRepository.resolveReadableDestination(rec.destination, rec.origin, rec.serviceMode, rec.anchorTag, rec.note)
+                ).apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = dp(this@DriverActivity, 6) }
