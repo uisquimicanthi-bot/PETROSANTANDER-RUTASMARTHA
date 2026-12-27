@@ -3493,8 +3493,11 @@
             '<span class="inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
             "</div>";
 
+          const isResidenciaDest = dest === "Residencia";
           rightRowsHtml =
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">Paradas / Usuarios en orden</p>' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">' +
+            (isResidenciaDest ? "Usuarios · Dirección de entrega en orden" : "Paradas / Usuarios en orden") +
+            "</p>" +
             displayStops
               .map((st, i) => {
                 const stopName = formatStopDisplay(st);
@@ -3506,7 +3509,10 @@
                   '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
                   '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(stopName) + "</p>" +
-                  '<p class="mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(dir) + "</p>" +
+                  '<p class="mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' +
+                  (isResidenciaDest ? '<span class="font-bold text-slate-500">Entrega: </span>' : "") +
+                  escapeHtml(dir) +
+                  "</p>" +
                   (phoneRaw
                     ? '<p class="mt-0.5 font-mono-plate text-xs font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(phoneText) + "</p>"
                     : "") +
@@ -3545,16 +3551,30 @@
                 "</div></div>"
               : vehicleLeftHtml;
 
+          const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
+          const stopZeroAddr = normalizeAddressForMaps((data.routeStops && data.routeStops[0] && data.routeStops[0].address) || "");
+          const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
+          const driverDeliveryAddr = dest === "Residencia"
+            ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : ""))
+            : "";
+
           rightRowsHtml =
             cardMode === "driver"
               ? rowHtml(
                   "Pasajero" + (groupLabel ? " · " + groupLabel : ""),
                   '<span class="block uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>" +
-                    '<span class="block mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(origin) + "</span>",
+                    '<span class="block mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(origin) + "</span>" +
+                    '<span class="block mt-0.5 text-xs">' + plainPhoneHtml(passengerPhoneRaw, passengerPhoneText) + "</span>",
                   false
                 ) +
-                rowHtml("Teléfono del usuario", plainPhoneHtml(passengerPhoneRaw, passengerPhoneText), false) +
-                rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
+                rowHtml(
+                  "Destino (Arribo)",
+                  '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>" +
+                    (driverDeliveryAddr
+                      ? '<span class="block mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words"><span class="font-bold text-slate-500">Entrega: </span>' + escapeHtml(driverDeliveryAddr) + "</span>"
+                      : ""),
+                  false
+                ) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
               : rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
                 rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
@@ -3636,10 +3656,12 @@
         let precomputedStopCards = null;
         let precomputedRows = null;
         if (svcMode === "colectivo" && cardMode === "driver") {
+          const isResidenciaDest = dest === "Residencia";
           let totalH = 182;
           precomputedStopCards = displayStops.map((st) => {
             const nameText = formatStopDisplay(st);
-            const addrText = normalizeAddressForMaps(st.address || "") || "Dirección por confirmar";
+            const rawAddr = normalizeAddressForMaps(st.address || "") || "Dirección por confirmar";
+            const addrText = isResidenciaDest ? "Entrega: " + rawAddr : rawAddr;
             const phoneRaw = normalizePhoneColombia(st.phone);
             const phoneText = phoneRaw ? formatPhoneDisplay(phoneRaw) : "";
             mctx.font = '800 17px "Outfit", system-ui, sans-serif';
@@ -3668,10 +3690,28 @@
               { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
             ];
           } else if (cardMode === "driver") {
+            const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
+            const stopZeroAddr = normalizeAddressForMaps((data.routeStops && data.routeStops[0] && data.routeStops[0].address) || "");
+            const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
+            const driverDeliveryAddr = dest === "Residencia"
+              ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : ""))
+              : "";
             rowsDraft = [
-              { label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: normalizeUpperName(passenger), mono: false, wrap: true, subAddress: origin },
-              { label: "TELÉFONO DEL USUARIO", value: passengerPhoneRaw ? passengerPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
-              { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
+              {
+                label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""),
+                value: normalizeUpperName(passenger),
+                mono: false,
+                wrap: true,
+                subAddress: origin,
+                subPhone: passengerPhoneRaw ? passengerPhone : "",
+              },
+              {
+                label: "DESTINO (ARRIBO)",
+                value: dest,
+                mono: false,
+                wrap: true,
+                subAddress: driverDeliveryAddr ? "Entrega: " + driverDeliveryAddr : "",
+              },
               { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
             ];
           } else {
@@ -3691,7 +3731,7 @@
             const valLines = r.wrap ? wrapCanvasText(mctx, r.value, rw) : [String(r.value || "—")];
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             const subLines = r.subAddress ? wrapCanvasText(mctx, r.subAddress, rw) : [];
-            const rowH = 22 + valLines.length * lineH + (subLines.length ? 4 + subLines.length * 20 : 0) + 18;
+            const rowH = 22 + valLines.length * lineH + (subLines.length ? 4 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 18;
             sumH += rowH;
             return Object.assign({}, r, { valLines, subLines, fontSize: baseFontSize, lineH, rowH });
           });
@@ -4039,6 +4079,14 @@
                 ctx.fillText(ln, rx, y);
                 y += 20;
               });
+            }
+
+            if (row.subPhone) {
+              y += 3;
+              ctx.fillStyle = "#1D4ED8";
+              ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
+              ctx.fillText(row.subPhone, rx, y);
+              y += 21;
             }
 
             if (idx < rowsList.length - 1) {

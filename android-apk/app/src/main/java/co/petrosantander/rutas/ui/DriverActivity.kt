@@ -507,8 +507,17 @@ class DriverActivity : AppCompatActivity() {
                     "Cómo llegar · Direcciones (${rec.effectivePassengers.size})"
                 )
             )
+            val resolvedDest = ServiceRepository.resolveReadableDestination(
+                rec.destination,
+                rec.origin,
+                rec.serviceMode,
+                rec.anchorTag,
+                rec.note
+            )
+            val isResidenciaDest = resolvedDest == "Residencia"
             rec.effectivePassengers.forEachIndexed { idx, pax ->
                 val address = pax.pickupAddress.ifBlank { rec.origin }
+                val normalizedAddr = ServiceRepository.normalizeAddressForMaps(address)
                 val pCard = LinearLayout(this@DriverActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     background = UiHelpers.roundedBg(
@@ -531,33 +540,35 @@ class DriverActivity : AppCompatActivity() {
                     )
                     addView(
                         TextView(this@DriverActivity).apply {
-                            text = ServiceRepository.normalizeAddressForMaps(address)
+                            text = if (isResidenciaDest) "Entrega: $normalizedAddr" else normalizedAddr
+                            isSingleLine = false
                             setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                            setPadding(0, dp(this@DriverActivity, 2), 0, dp(this@DriverActivity, 8))
+                            setPadding(0, dp(this@DriverActivity, 2), 0, dp(this@DriverActivity, 6))
                         }
                     )
-                    val pBtns = LinearLayout(this@DriverActivity).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        addView(
-                            UiHelpers.createActionButton(
-                                context = this@DriverActivity,
-                                label = "Ir con Google Maps",
-                                bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
-                                textColor = Color.WHITE,
-                                minHeightDp = 38
-                            ) {
-                                UiHelpers.openMapsNavigation(this@DriverActivity, address)
-                            }.apply {
-                                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                                    marginEnd = dp(this@DriverActivity, 8)
-                                }
-                            }
-                        )
-                        addView(UiHelpers.createPhoneLinkChip(this@DriverActivity, pax.phone))
-                    }
-                    addView(pBtns)
+                    addView(
+                        UiHelpers.createPhoneLinkChip(this@DriverActivity, pax.phone).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { bottomMargin = dp(this@DriverActivity, 8) }
+                        }
+                    )
+                    addView(
+                        UiHelpers.createActionButton(
+                            context = this@DriverActivity,
+                            label = "Ir con Google Maps",
+                            bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
+                            textColor = Color.WHITE,
+                            minHeightDp = 38
+                        ) {
+                            UiHelpers.openMapsNavigation(this@DriverActivity, address)
+                        }.apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                            )
+                        }
+                    )
                 }
                 addView(pCard)
             }
