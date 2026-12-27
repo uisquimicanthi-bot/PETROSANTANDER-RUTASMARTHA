@@ -432,10 +432,10 @@ object UiHelpers {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = roundedBg(
-                fillColor = ContextCompat.getColor(context, R.color.ps_phone_bg),
+                fillColor = ContextCompat.getColor(context, R.color.ps_surface_alt),
                 radiusDp = 10f,
                 context = context,
-                strokeColor = ContextCompat.getColor(context, R.color.ps_phone_border),
+                strokeColor = ContextCompat.getColor(context, R.color.ps_border),
                 strokeWidthDp = 1f
             )
             setPadding(dp(context, 10), dp(context, 7), dp(context, 11), dp(context, 7))
@@ -443,6 +443,7 @@ object UiHelpers {
                 addView(
                     ImageView(context).apply {
                         setImageResource(R.drawable.ic_phone)
+                        setColorFilter(ContextCompat.getColor(context, R.color.ps_text_primary))
                         layoutParams = LinearLayout.LayoutParams(dp(context, 15), dp(context, 15)).apply {
                             marginEnd = dp(context, 6)
                         }
@@ -456,9 +457,10 @@ object UiHelpers {
                     setTextColor(
                         ContextCompat.getColor(
                             context,
-                            if (clean.isNotEmpty()) R.color.ps_phone_blue else R.color.ps_text_muted
+                            if (clean.isNotEmpty()) R.color.ps_text_primary else R.color.ps_text_muted
                         )
                     )
+                    paintFlags = paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                     typeface = Typeface.create("sans-serif", Typeface.BOLD)
                 }

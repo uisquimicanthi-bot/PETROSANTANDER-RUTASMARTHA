@@ -351,7 +351,7 @@ class UserTrackingActivity : AppCompatActivity() {
                     )
                     addView(
                         TextView(this@UserTrackingActivity).apply {
-                            text = rec.driverName.ifBlank { "Por asignar" }
+                            text = rec.driverName.ifBlank { "Por asignar" }.uppercase(java.util.Locale("es", "CO"))
                             setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
                             typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -359,7 +359,6 @@ class UserTrackingActivity : AppCompatActivity() {
                     )
                 }
             )
-            addView(UiHelpers.createPhoneLinkChip(this@UserTrackingActivity, rec.driverPhone))
         }
         card.addView(driverRow)
 

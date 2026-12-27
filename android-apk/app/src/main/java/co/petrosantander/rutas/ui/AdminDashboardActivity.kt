@@ -825,7 +825,7 @@ class AdminDashboardActivity : AppCompatActivity() {
         val paxEdit = EditText(this).apply { hint = "Pasajero / Ingeniero" }
         val paxPhoneEdit = EditText(this).apply { hint = "Cel. pasajero" }
         val originEdit = EditText(this).apply { hint = "Recoger (Origen)" }
-        val destEdit = EditText(this).apply { hint = "Destino (Arribo)"; setText("Base Payol (Sabana de Torres)") }
+        val destEdit = EditText(this).apply { hint = "Destino (Arribo)"; setText("Base Payoa (Sabana de Torres)") }
         val timeEdit = EditText(this).apply { hint = "Hora (ej: 06:30)"; setText("Ahora") }
         val colectivoCheck = CheckBox(this).apply { text = "Servicio colectivo (varias paradas)" }
         val queueCheck = CheckBox(this).apply {
@@ -854,7 +854,7 @@ class AdminDashboardActivity : AppCompatActivity() {
                     origin = originEdit.text.toString(),
                     destination = destEdit.text.toString(),
                     pickupTime = timeEdit.text.toString(),
-                    anchorTag = "Base Payol (Sabana de Torres)",
+                    anchorTag = "Base Payoa (Sabana de Torres)",
                     sendToQueueOnly = queueCheck.isChecked,
                     sourceQueue = "central"
                 )

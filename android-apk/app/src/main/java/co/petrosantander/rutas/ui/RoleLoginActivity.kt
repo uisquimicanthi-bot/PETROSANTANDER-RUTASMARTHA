@@ -318,7 +318,7 @@ class RoleLoginActivity : AppCompatActivity() {
 
             addView(
                 TextView(this@RoleLoginActivity).apply {
-                    text = "Anclas oficiales: Base Payol (Sabana de Torres) · Lunes · C.C. Cañaveral · Viernes · Bahía Bomberos"
+                    text = "Anclas oficiales: Base Payoa (Sabana de Torres) · Lunes · C.C. Cañaveral · Viernes · Bahía Bomberos"
                     setTextColor(ContextCompat.getColor(this@RoleLoginActivity, R.color.ps_text_muted))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                     setPadding(0, dp(this@RoleLoginActivity, 10), 0, 0)

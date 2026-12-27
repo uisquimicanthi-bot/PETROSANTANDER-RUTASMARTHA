@@ -342,7 +342,7 @@ class UserRoutesActivity : AppCompatActivity() {
                         )
                         addView(
                             TextView(this@UserRoutesActivity).apply {
-                                text = activeSvc.driverName.ifBlank { "Por asignar" }
+                                text = activeSvc.driverName.ifBlank { "Por asignar" }.uppercase(java.util.Locale("es", "CO"))
                                 setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy))
                                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                                 typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -350,7 +350,6 @@ class UserRoutesActivity : AppCompatActivity() {
                         )
                     }
                 )
-                addView(UiHelpers.createPhoneLinkChip(this@UserRoutesActivity, activeSvc.driverPhone))
             }
             addView(driverRow)
         }

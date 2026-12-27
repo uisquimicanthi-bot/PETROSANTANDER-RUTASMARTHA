@@ -49,7 +49,7 @@ object ServiceRepository {
     private const val EN_CAMINO_DELAY_MS = 12 * 60_000L // 12 minutos en camino sin llegar
 
     val OFFICIAL_ANCHORS: List<String> = listOf(
-        "Base Payol (Sabana de Torres)",
+        "Base Payoa (Sabana de Torres)",
         "Lunes · C.C. Cañaveral",
         "Viernes · Bahía Bomberos"
     )
@@ -519,7 +519,7 @@ object ServiceRepository {
         }
         val txt = normalizeBasePayol("${svc.origin} ${svc.anchorTag}").lowercase(Locale.getDefault())
         return when {
-            txt.contains("payol") || txt.contains("sabana de torres") -> 7.3917 to -73.4957
+            txt.contains("payoa") || txt.contains("payol") || txt.contains("sabana de torres") -> 7.3917 to -73.4957
             txt.contains("torre espinosa") -> 7.0689 to -73.1056
             txt.contains("cañaveral") || txt.contains("canaveral") -> 7.0663 to -73.1070
             txt.contains("natura") -> 7.0698 to -73.1045
@@ -590,7 +590,7 @@ object ServiceRepository {
         val newId = "srv-" + UUID.randomUUID().toString().take(4).lowercase(Locale.US)
         val cleanPhone = normalizePhoneLocal(passengerPhone)
         val cleanOrigin = normalizeBasePayol(origin.trim()).ifEmpty { "Por confirmar" }
-        val cleanDest = normalizeBasePayol(destination.trim()).ifEmpty { "Base Payol (Sabana de Torres)" }
+        val cleanDest = normalizeBasePayol(destination.trim()).ifEmpty { "Base Payoa (Sabana de Torres)" }
         val now = System.currentTimeMillis()
         val matchedDriver = getDriverAccounts().firstOrNull { normalizePlate(it.assignedPlate) == normalizePlate(cleanPlate) }
         val record = ServiceRecord(
@@ -729,7 +729,7 @@ object ServiceRepository {
         val text = normalizeBasePayol("${svc.origin} ${svc.destination} ${svc.note} ${svc.anchorTag}")
             .lowercase(Locale.getDefault())
         return when {
-            text.contains("payol") || text.contains("sabana de torres") -> "Base Payol (Sabana de Torres)"
+            text.contains("payoa") || text.contains("payol") || text.contains("sabana de torres") -> "Base Payoa (Sabana de Torres)"
             text.contains("lunes") && (text.contains("ñaveral") || text.contains("canaveral")) -> "Lunes · C.C. Cañaveral"
             text.contains("viernes") && text.contains("bomberos") -> "Viernes · Bahía Bomberos"
             else -> ""
@@ -947,9 +947,75 @@ object ServiceRepository {
         return if (digits.length > 10 && digits.startsWith("57")) digits.substring(2) else digits
     }
 
-    fun normalizeBasePayol(raw: String): String =
-        raw.replace(Regex("\\bbase\\s+v[aá]lladol(?:id)?\\b", RegexOption.IGNORE_CASE), "Base Payol")
-            .replace(Regex("\\bv[aá]lladol(?:id)?\\b", RegexOption.IGNORE_CASE), "Payol")
+    fun normalizeBasePayol(raw: String): String {
+        val baseFixed = raw
+            .replace(Regex("\\bbase\\s+(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\\b", RegexOption.IGNORE_CASE), "Base Payoa")
+            .replace(Regex("\\bcampo\\s+(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\\b", RegexOption.IGNORE_CASE), "Campo Payoa")
+            .replace(Regex("\\b(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\\b", RegexOption.IGNORE_CASE), "Payoa")
+        return normalizeAddressForMaps(baseFixed)
+    }
+
+    fun normalizeAddressForMaps(raw: String): String {
+        var s = raw.replace(Regex("\\s+"), " ").trim()
+        if (s.isEmpty()) return ""
+        s = s
+            .replace(Regex("\\b(?:n[uú]mero|n[uú]m\\.?|nro\\.?|no\\.?|n[°º]\\.?)\\s*(?=\\d)", RegexOption.IGNORE_CASE), "# ")
+            .replace(Regex("(\\d[a-zA-Z]?)\\s+n\\.?\\s*(?=\\d)", RegexOption.IGNORE_CASE), "$1 # ")
+            .replace(Regex("\\s*#\\s*"), " # ")
+            .replace(Regex("(#\\s*)+"), "# ")
+            .replace(Regex("\\s+,"), ",")
+            .replace(Regex("\\s{2,}"), " ")
+            .trim()
+
+        val lowerWords = setOf("de", "del", "la", "las", "el", "los", "y", "e", "en", "a", "al", "por", "con", "sin", "para")
+        val keepUpper = setOf("HSE", "UIS", "S.A.", "SAS", "C.C.", "C.E.", "KM")
+        val properMap = mapOf(
+            "canaveral" to "Cañaveral", "cañaveral" to "Cañaveral",
+            "giron" to "Girón", "girón" to "Girón",
+            "bahia" to "Bahía", "bahía" to "Bahía",
+            "payoa" to "Payoa", "floridablanca" to "Floridablanca",
+            "bucaramanga" to "Bucaramanga", "piedecuesta" to "Piedecuesta",
+            "sabana" to "Sabana", "torres" to "Torres",
+            "bomberos" to "Bomberos", "natura" to "Natura",
+            "palonegro" to "Palonegro", "aeropuerto" to "Aeropuerto",
+            "espinosa" to "Espinosa", "sonesta" to "Sonesta",
+            "caracoli" to "Caracolí", "caracolí" to "Caracolí",
+            "paicol" to "Paicol", "cll" to "Cll", "cra" to "Cra",
+            "kr" to "Kr", "dg" to "Dg", "tv" to "Tv", "av" to "Av",
+            "brr" to "Brr", "mz" to "Mz", "cs" to "Cs", "apto" to "Apto",
+            "int" to "Int", "ed" to "Ed", "conj" to "Conj", "urb" to "Urb",
+            "et" to "Et", "of" to "Of", "bis" to "Bis", "bga" to "Bga"
+        )
+        val esLocale = Locale("es", "CO")
+        val tokenRegex = Regex("^([(\"']*)(.*?)([.,;:)\"']*)$")
+        var capNext = true
+        return s.split(" ").mapIndexed { idx, tok ->
+            if (tok.isEmpty() || tok in listOf("#", "·", "→", "/", "-")) {
+                capNext = true
+                return@mapIndexed tok
+            }
+            val m = tokenRegex.find(tok) ?: return@mapIndexed tok
+            val lead = m.groupValues[1]
+            val core = m.groupValues[2]
+            val trail = m.groupValues[3]
+            if (core.isEmpty()) {
+                if (trail.any { it in ",.:;·" }) capNext = true
+                return@mapIndexed tok
+            }
+            val up = core.uppercase(esLocale)
+            val result = when {
+                up in keepUpper -> up
+                core.any { it.isDigit() } -> core.replace(Regex("(\\d)([a-zA-Z]+)")) { mr ->
+                    mr.groupValues[1] + mr.groupValues[2].uppercase(esLocale)
+                }
+                properMap.containsKey(core.lowercase(esLocale)) -> properMap[core.lowercase(esLocale)]!!
+                !capNext && idx > 0 && core.lowercase(esLocale) in lowerWords -> core.lowercase(esLocale)
+                else -> core.lowercase(esLocale).replaceFirstChar { it.titlecase(esLocale) }
+            }
+            capNext = trail.any { it in ",.:;" }
+            "$lead$result$trail"
+        }.joinToString(" ").replace(Regex("\\s+,"), ",").replace(Regex("\\s{2,}"), " ").trim()
+    }
 
     private fun loadNotifLog(context: Context): Map<String, Long> {
         val raw = prefs(context).getString(KEY_NOTIF_LOG, null) ?: return emptyMap()
@@ -1187,13 +1253,13 @@ object ServiceRepository {
                 passengerPhone = "3105559012",
                 passengerIdNumber = "1098765432",
                 passengers = listOf(
-                    PassengerStop("Ing. Jorge Ramírez", "3105559012", "Torre Espinosa (Cañaveral)", "Operaciones Payol"),
+                    PassengerStop("Ing. Jorge Ramírez", "3105559012", "Torre Espinosa (Cañaveral)", "Operaciones Payoa"),
                     PassengerStop("Ing. Laura Mejía", "3168890011", "C.C. Cañaveral · Entrada 2", "Producción"),
                     PassengerStop("Ing. Carlos Mendoza", "3124456677", "Anillo Vial · Estación Primax", "HSE")
                 ),
                 origin = "Torre Espinosa (Cañaveral)",
-                destination = "Base Payol (Sabana de Torres)",
-                anchorTag = "Base Payol (Sabana de Torres)",
+                destination = "Base Payoa (Sabana de Torres)",
+                anchorTag = "Base Payoa (Sabana de Torres)",
                 pickupTime = "06:00",
                 status = ServiceStatus.EN_RUTA,
                 lat = 7.1210,
@@ -1207,7 +1273,7 @@ object ServiceRepository {
                 takenByDriver = true,
                 archived = false,
                 sourceQueue = "central",
-                note = "Turno mañana · Base Payol (Sabana de Torres)"
+                note = "Turno mañana · Base Payoa (Sabana de Torres)"
             ),
             ServiceRecord(
                 servicioId = "fr-lunes",

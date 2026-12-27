@@ -531,8 +531,8 @@ class DriverActivity : AppCompatActivity() {
                     )
                     addView(
                         TextView(this@DriverActivity).apply {
-                            text = address
-                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_teal_text))
+                            text = ServiceRepository.normalizeBasePayol(address)
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                             setPadding(0, dp(this@DriverActivity, 2), 0, dp(this@DriverActivity, 8))
                         }

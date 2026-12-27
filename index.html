@@ -11,7 +11,7 @@
     <meta property="og:title" content="PETROSANTANDER — Control de Flota &amp; Rutas" />
     <meta
       property="og:description"
-      content="Control y despacho rápido por placas: Torre Espinosa, Aeropuerto Palonegro, Natura (Anillo Vial), Base Payol e Interno Bucaramanga."
+      content="Control y despacho rápido por placas: Torre Espinosa, Aeropuerto Palonegro, Natura (Anillo Vial), Base Payoa e Interno Bucaramanga."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1" />
@@ -1163,6 +1163,7 @@
             <button id="btn-wa-queue-copy-log" type="button" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#0B192C] px-3 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Copiar bitácora</button>
             <button id="btn-wa-queue-export-csv" type="button" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 cursor-pointer whitespace-nowrap">Exportar CSV</button>
             <button id="btn-wa-queue-reset-log" type="button" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar marcas</button>
+            <button id="btn-wa-queue-clear-all" type="button" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer whitespace-nowrap">Vaciar cola</button>
           </div>
           <button type="button" data-close-modal="wa-queue-modal" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cerrar</button>
         </div>
@@ -1231,12 +1232,13 @@
       const STAFF_DB_KEY = "petrosantander_staff_db_v1";
       const FIXED_ROUTES_DB_KEY = "petrosantander_fixed_routes_db_v1";
       const WA_NOTIFY_LOG_KEY = "petrosantander_wa_notify_log_v1";
+      const WA_QUEUE_DISMISSED_KEY = "petrosantander_wa_queue_dismissed_v1";
       const DEMO_CLEANED_KEY = "petrosantander_demo_cleaned_v1";
       const LAST_SERVICE_ID_KEY = "petrosantander_last_service_id_v1";
       const PUBLIC_INFO_BASE_URL = "https://uisquimicanthi-bot.github.io/PETROSANTANDER-RUTASMARTHA/";
       const ROUTE_CATEGORY_OPTIONS = [
         { key: "natura", label: "Ruta Natura", short: "Natura", day: "" },
-        { key: "payon", label: "Ruta Payón / Paicol", short: "Payón / Paicol", day: "" },
+        { key: "payon", label: "Ruta Payoa / Paicol", short: "Payoa / Paicol", day: "" },
         { key: "lunes_canaveral", label: "Lunes · Cañaveral", short: "Lunes · Cañaveral", day: "LUNES" },
         { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos", short: "Viernes · Bahía Bomberos", day: "VIERNES" },
         { key: "otra", label: "Otra ruta", short: "Otra", day: "" },
@@ -1263,12 +1265,12 @@
         },
         {
           id: "fr-payon",
-          name: "Ruta Payón / Paicol",
+          name: "Ruta Payoa / Paicol",
           routeCategory: "payon",
           serviceDay: "",
           serviceMode: "express",
           origin: "Área metropolitana",
-          destination: "Base Payol (Sabana de Torres)",
+          destination: "Base Payoa (Sabana de Torres)",
           pickupTime: "06:00",
           passengerCount: "1",
           passengerTitle: "",
@@ -1277,7 +1279,7 @@
           passengerGender: "neutro",
           passengerPhone: "",
           routeStops: [],
-          note: "Enlace / traslado hacia Sabana de Torres (Campo Payón / Paicol).",
+          note: "Enlace / traslado hacia Sabana de Torres (Campo Payoa / Paicol).",
         },
         {
           id: "fr-lunes-canaveral",
@@ -1298,7 +1300,7 @@
             { id: "frs-lc-1", title: "Ing.", fullName: "", role: "Operaciones", address: "Área metropolitana", phone: "", gender: "neutro" },
             { id: "frs-lc-2", title: "Ing.", fullName: "", role: "HSE / Interventoría", address: "Torre Espinosa (Cañaveral)", phone: "", gender: "neutro" },
           ],
-          note: "Enlace de bus hacia Campo Payón / Paicol.",
+          note: "Enlace de bus hacia Campo Payoa / Paicol.",
         },
         {
           id: "fr-viernes-bomberos",
@@ -1319,7 +1321,7 @@
             { id: "frs-vb-1", title: "Ing.", fullName: "", role: "Operaciones", address: "Bahía Bomberos (Girón)", phone: "", gender: "neutro" },
             { id: "frs-vb-2", title: "Tec.", fullName: "", role: "Soporte Campo", address: "Bahía Bomberos (Girón)", phone: "", gender: "neutro" },
           ],
-          note: "Regreso a domicilio tras terminar semana en Campo Payón / Paicol.",
+          note: "Regreso a domicilio tras terminar semana en Campo Payoa / Paicol.",
         },
       ];
       const VEHICLE_ASSETS = {
@@ -1359,13 +1361,13 @@
         { label: "Bahía Bomberos (Girón)", short: "Bahía Bomberos", category: "Punto" },
         { label: "Centro Comercial Cañaveral", short: "C.C. Cañaveral", category: "Buseta campo" },
         { label: "Centro Empresarial Natura", short: "Natura (Sede)", category: "Sede empresa" },
-        { label: "Campo Payón", short: "Campo Payón", category: "Campo" },
+        { label: "Campo Payoa", short: "Campo Payoa", category: "Campo" },
         { label: "Torre Espinosa (Cañaveral)", short: "Torre Espinosa", category: "Sede" },
         { label: "Hotel Sonesta (C.C. Cañaveral / Caracolí)", short: "Hotel Sonesta", category: "Hotel" },
         { label: "Hotel Rosales (Parque La Pera, Cañaveral)", short: "Hotel Rosales", category: "Hotel" },
         { label: "Restaurante El Republicano", short: "El Republicano", category: "Restaurante" },
         { label: "Aeropuerto Palonegro", short: "Aeropuerto", category: "Aeropuerto" },
-        { label: "Base Payol (Sabana de Torres)", short: "Base Payol", category: "Base" },
+        { label: "Base Payoa (Sabana de Torres)", short: "Base Payoa", category: "Base" },
         { label: "Interno Bucaramanga", short: "Interno BGA", category: "Urbano" },
       ];
 
@@ -1376,14 +1378,14 @@
           destination: "Centro Empresarial Natura",
         },
         {
-          label: "Centro Comercial Cañaveral → Campo Payón",
+          label: "Centro Comercial Cañaveral → Campo Payoa",
           origin: "Centro Comercial Cañaveral",
-          destination: "Campo Payón",
+          destination: "Campo Payoa",
         },
         {
-          label: "Bahía Bomberos (Girón) → Campo Payón",
+          label: "Bahía Bomberos (Girón) → Campo Payoa",
           origin: "Bahía Bomberos (Girón)",
-          destination: "Campo Payón",
+          destination: "Campo Payoa",
         },
         {
           label: "Hotel Sonesta → Centro Empresarial Natura",
@@ -1406,9 +1408,9 @@
           destination: "Torre Espinosa (Cañaveral)",
         },
         {
-          label: "Base Payol (Sabana de Torres)",
+          label: "Base Payoa (Sabana de Torres)",
           origin: "Torre Espinosa (Cañaveral)",
-          destination: "Base Payol (Sabana de Torres)",
+          destination: "Base Payoa (Sabana de Torres)",
         },
         {
           label: "Interno Bucaramanga",
@@ -1586,7 +1588,7 @@
           driver: "Diego Contreras",
           driverPhone: "",
           origin: "Torre Espinosa",
-          destination: "Base Payol (Sabana de Torres)",
+          destination: "Base Payoa (Sabana de Torres)",
           pickupTime: "06:00",
           passengerTitle: "Ing.",
           passengerName: "Jorge Ramírez",
@@ -1773,9 +1775,111 @@
         return String(raw || "").replace(/\s+/g, " ").trim().toLocaleUpperCase("es-CO");
       }
 
+      function normalizeAddressForMaps(raw) {
+        let s = normalizeBasePayolText(String(raw || "")).replace(/\s+/g, " ").trim();
+        if (!s) return "";
+        // Normalizar NO / No. / Nro / N° / Num / Número / N seguido de dígito -> #
+        s = s
+          .replace(/\b(?:n[uú]mero|n[uú]m\.?|nro\.?|no\.?|n[°º]\.?)\s*(?=\d)/gi, "# ")
+          .replace(/(\d[a-zA-Z]?)\s+n\.?\s*(?=\d)/gi, "$1 # ")
+          .replace(/\s*#\s*/g, " # ")
+          .replace(/(#\s*)+/g, "# ")
+          .replace(/\s+,/g, ",")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+
+        // Tipo oración / formato normal en direcciones, barrios y conjuntos
+        const lowerWords = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "en", "a", "al", "por", "con", "sin", "para"]);
+        const keepUpper = new Set(["HSE", "UIS", "S.A.", "SAS", "C.C.", "C.E.", "KM"]);
+        const properMap = {
+          "canaveral": "Cañaveral",
+          "cañaveral": "Cañaveral",
+          "giron": "Girón",
+          "girón": "Girón",
+          "bahia": "Bahía",
+          "bahía": "Bahía",
+          "payoa": "Payoa",
+          "floridablanca": "Floridablanca",
+          "bucaramanga": "Bucaramanga",
+          "piedecuesta": "Piedecuesta",
+          "sabana": "Sabana",
+          "torres": "Torres",
+          "bomberos": "Bomberos",
+          "natura": "Natura",
+          "palonegro": "Palonegro",
+          "aeropuerto": "Aeropuerto",
+          "espinosa": "Espinosa",
+          "sonesta": "Sonesta",
+          "caracoli": "Caracolí",
+          "caracolí": "Caracolí",
+          "paicol": "Paicol",
+          "cll": "Cll",
+          "cra": "Cra",
+          "kr": "Kr",
+          "dg": "Dg",
+          "tv": "Tv",
+          "av": "Av",
+          "brr": "Brr",
+          "mz": "Mz",
+          "cs": "Cs",
+          "apto": "Apto",
+          "int": "Int",
+          "ed": "Ed",
+          "conj": "Conj",
+          "urb": "Urb",
+          "et": "Et",
+          "of": "Of",
+          "bis": "Bis",
+          "bga": "Bga",
+        };
+        const tokens = s.split(" ");
+        let capNext = true;
+        s = tokens
+          .map((tok, idx) => {
+            if (!tok) return tok;
+            if (tok === "#" || tok === "·" || tok === "→" || tok === "/" || tok === "-") {
+              capNext = true;
+              return tok;
+            }
+            const m = tok.match(/^([("']*)(.*?)([.,;:)"']*)$/);
+            if (!m) return tok;
+            const [, lead, core, trail] = m;
+            if (!core) {
+              if (/[,.:;·]/.test(trail)) capNext = true;
+              return tok;
+            }
+            const up = core.toUpperCase();
+            if (keepUpper.has(up)) {
+              capNext = /[,.:;]/.test(trail);
+              return lead + up + trail;
+            }
+            // Sufijos alfanuméricos tipo 11B-14, 52A, 33B
+            if (/\d/.test(core)) {
+              const normNum = core.replace(/(\d)([a-zA-Z]+)/g, (_, d, l) => d + l.toUpperCase());
+              capNext = /[,.:;]/.test(trail);
+              return lead + normNum + trail;
+            }
+            const low = core.toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(properMap, low)) {
+              capNext = /[,.:;]/.test(trail);
+              return lead + properMap[low] + trail;
+            }
+            let out;
+            if (!capNext && idx > 0 && lowerWords.has(low)) {
+              out = low;
+            } else {
+              out = low.charAt(0).toLocaleUpperCase("es-CO") + low.slice(1);
+            }
+            capNext = /[,.:;]/.test(trail);
+            return lead + out + trail;
+          })
+          .join(" ");
+        return s.replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
+      }
+
       function ensureAddressWithBarrio(rawAddr, rawZone) {
-        const addr = String(rawAddr || "").replace(/\s+/g, " ").trim();
-        const zone = String(rawZone || "").replace(/\s+/g, " ").trim();
+        const addr = normalizeAddressForMaps(rawAddr);
+        const zone = normalizeAddressForMaps(rawZone);
         if (!addr) {
           return zone ? zone + " (Barrio pendiente)" : "Barrio pendiente";
         }
@@ -1784,7 +1888,7 @@
         if (hasBarrioWord || detected !== "Otra" || (zone && addr.toLowerCase().includes(zone.toLowerCase()))) {
           return addr;
         }
-        return zone ? addr + " · Barrio " + zone : addr + " · (Barrio pendiente)";
+        return zone ? addr + ", Barrio " + zone : addr + " (Barrio pendiente)";
       }
 
       function normalizeRouteStop(raw, idx) {
@@ -1795,7 +1899,7 @@
           title: rawTitle && rawTitle !== "Ninguno" ? rawTitle : "",
           fullName: normalizeUpperName(s.fullName || s.name || ""),
           role: String(s.role || "").trim(),
-          address: String(s.address || s.pickup || "").trim(),
+          address: normalizeAddressForMaps(s.address || s.pickup || ""),
           phone: normalizePhoneColombia(s.phone),
           gender: normalizePassengerGender(s.gender),
         };
@@ -1872,8 +1976,9 @@
         const s = String(raw || "");
         if (!s) return "";
         return s
-          .replace(/\bbase\s+v[aá]lladol(?:id)?\b/gi, "Base Payol")
-          .replace(/\bv[aá]lladol(?:id)?\b/gi, "Payol");
+          .replace(/\bbase\s+(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\b/gi, "Base Payoa")
+          .replace(/\bcampo\s+(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\b/gi, "Campo Payoa")
+          .replace(/\b(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\b/gi, "Payoa");
       }
 
       const VALID_SERVICE_STATUSES = ["libre", "en_camino", "en_el_punto", "en_ruta", "finalizado", "cancelado"];
@@ -1890,13 +1995,15 @@
           copy.destination = split.destination;
         }
         if (typeof copy.destination !== "string") copy.destination = "";
-        copy.origin = normalizeBasePayolText(copy.origin);
-        copy.destination = normalizeBasePayolText(copy.destination);
+        copy.origin = normalizeAddressForMaps(copy.origin);
+        copy.destination = normalizeAddressForMaps(copy.destination);
         if (typeof copy.note === "string") copy.note = normalizeBasePayolText(copy.note);
         if (typeof copy.driver !== "string") copy.driver = copy.driverName || "";
+        if (copy.driver && copy.driver.trim()) copy.driver = normalizeUpperName(copy.driver);
         if (typeof copy.mobileNumber !== "string") copy.mobileNumber = "";
         if (typeof copy.passengerTitle !== "string" || copy.passengerTitle === "Ninguno") copy.passengerTitle = "";
         if (typeof copy.passengerName !== "string") copy.passengerName = "";
+        if (copy.passengerName && copy.passengerName.trim()) copy.passengerName = normalizeUpperName(copy.passengerName);
         if (typeof copy.passengerRole !== "string") copy.passengerRole = "";
         copy.passengerGender = normalizePassengerGender(copy.passengerGender);
         copy.driverPhone = normalizePhoneColombia(copy.driverPhone);
@@ -2152,9 +2259,9 @@
         const refs = [];
         if (
           cat === "payon" ||
-          /payol|paicol|payon|sabana de torres/.test(haystack)
+          /payoa|payol|paicol|payon|sabana de torres/.test(haystack)
         ) {
-          refs.push("Base Payol (Sabana de Torres)");
+          refs.push("Base Payoa (Sabana de Torres)");
         }
         if (
           cat === "lunes_canaveral" ||
@@ -2226,8 +2333,63 @@
         };
         map[key] = entry;
         saveWaNotifyLog(map);
+        const dismissed = loadWaQueueDismissed();
+        if (dismissed[key]) {
+          delete dismissed[key];
+          saveWaQueueDismissed(dismissed);
+        }
         updateWaQueueHeaderBadge();
         return entry;
+      }
+
+      function loadWaQueueDismissed() {
+        try {
+          const raw = localStorage.getItem(WA_QUEUE_DISMISSED_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch (_err) {
+          return {};
+        }
+      }
+
+      function saveWaQueueDismissed(map) {
+        try {
+          localStorage.setItem(WA_QUEUE_DISMISSED_KEY, JSON.stringify(map || {}));
+        } catch (_err) {
+          // Ignorar errores de cuota de almacenamiento
+        }
+      }
+
+      function dismissWaQueueKey(key) {
+        if (!key) return;
+        const k = String(key);
+        const dismissed = loadWaQueueDismissed();
+        dismissed[k] = true;
+        saveWaQueueDismissed(dismissed);
+        const logMap = loadWaNotifyLog();
+        if (Object.prototype.hasOwnProperty.call(logMap, k)) {
+          delete logMap[k];
+          saveWaNotifyLog(logMap);
+        }
+        const chatMap = loadChatOpenLog();
+        if (Object.prototype.hasOwnProperty.call(chatMap, k)) {
+          delete chatMap[k];
+          saveChatOpenLog(chatMap);
+        }
+        updateWaQueueHeaderBadge();
+      }
+
+      function clearAllWaQueueItems() {
+        const rows = buildWaQueueRows();
+        const dismissed = loadWaQueueDismissed();
+        rows.forEach((r) => {
+          if (r && r.key) dismissed[String(r.key)] = true;
+        });
+        saveWaQueueDismissed(dismissed);
+        saveWaNotifyLog({});
+        saveChatOpenLog({});
+        updateWaQueueHeaderBadge();
       }
 
       // =======================================================================
@@ -2530,8 +2692,8 @@
             stopIndex: 0,
             recipient: driverRecipient,
             phoneLocal: driverPhoneLocal,
-            origin: normalizeBasePayolText(unit.origin || "").trim() || "Por confirmar",
-            destination: normalizeBasePayolText(unit.destination || "").trim() || "Por confirmar",
+            origin: normalizeAddressForMaps(unit.origin || "") || "Por confirmar",
+            destination: normalizeAddressForMaps(unit.destination || "") || "Por confirmar",
             reference: refOp,
             serviceModeLabel: svcMode === "colectivo" ? "Colectivo" : "Individual",
             status: dLog ? "Avisado" : "Pendiente",
@@ -2557,8 +2719,8 @@
                 stopIndex: idx,
                 recipient: uName,
                 phoneLocal: uPhone,
-                origin: normalizeBasePayolText((st && st.address) || unit.origin || "").trim() || "Por confirmar",
-                destination: normalizeBasePayolText(unit.destination || "").trim() || "Por confirmar",
+                origin: normalizeAddressForMaps((st && st.address) || unit.origin || "") || "Por confirmar",
+                destination: normalizeAddressForMaps(unit.destination || "") || "Por confirmar",
                 reference: refOp,
                 serviceModeLabel: "Colectivo",
                 status: uLog ? "Avisado" : "Pendiente",
@@ -2581,8 +2743,8 @@
               stopIndex: 0,
               recipient: uName,
               phoneLocal: uPhone,
-              origin: normalizeBasePayolText(unit.origin || "").trim() || "Por confirmar",
-              destination: normalizeBasePayolText(unit.destination || "").trim() || "Por confirmar",
+              origin: normalizeAddressForMaps(unit.origin || "") || "Por confirmar",
+              destination: normalizeAddressForMaps(unit.destination || "") || "Por confirmar",
               reference: refOp,
               serviceModeLabel: "Individual",
               status: uLog ? "Avisado" : "Pendiente",
@@ -2592,7 +2754,8 @@
           }
         });
 
-        return rows;
+        const dismissedMap = loadWaQueueDismissed();
+        return rows.filter((r) => !dismissedMap[r.key]);
       }
 
       function updateWaQueueHeaderBadge() {
@@ -3112,6 +3275,40 @@
         ctx.fillText(out + "…", x, y);
       }
 
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const clean = String(text || "").replace(/\s+/g, " ").trim();
+        if (!clean) return ["—"];
+        const words = clean.split(" ");
+        const lines = [];
+        let current = "";
+        for (let i = 0; i < words.length; i += 1) {
+          const w = words[i];
+          const test = current ? current + " " + w : w;
+          if (!current || ctx.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            lines.push(current);
+            if (ctx.measureText(w).width > maxWidth) {
+              let chunk = "";
+              for (let j = 0; j < w.length; j += 1) {
+                const next = chunk + w[j];
+                if (chunk && ctx.measureText(next).width > maxWidth) {
+                  lines.push(chunk);
+                  chunk = w[j];
+                } else {
+                  chunk = next;
+                }
+              }
+              current = chunk;
+            } else {
+              current = w;
+            }
+          }
+        }
+        if (current) lines.push(current);
+        return lines.length ? lines : ["—"];
+      }
+
       function renderExecutiveAvatarSvg(gender) {
         const g = normalizePassengerGender(gender);
         const badgeBg = "#F1F5F9";
@@ -3225,8 +3422,8 @@
         const accentBg = isTaxi ? "bg-[#F59E0B] text-[#0B192C]" : "bg-[#0D9488] text-white";
         const stripeBg = isTaxi ? "bg-[#F59E0B]" : "bg-[#0D9488]";
         const plate = resolveDoorPlate(data.plate);
-        const origin = String(data.origin || "").trim() || "Por confirmar";
-        const dest = String(data.destination || "").trim() || "Por confirmar";
+        const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
+        const dest = normalizeAddressForMaps(data.destination || "") || "Por confirmar";
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
@@ -3258,10 +3455,10 @@
           );
         }
 
-        const phoneLinkHtml = (raw, labelText) =>
+        const plainPhoneHtml = (raw, labelText) =>
           raw
-            ? '<a href="tel:+' + escapeHtml(raw) + '" class="font-mono-plate text-[#0B192C] no-underline font-semibold hover:text-[#0D9488] tabular-nums">' + escapeHtml(labelText) + "</a>"
-            : '<span class="font-mono-plate text-slate-400">' + escapeHtml(labelText) + "</span>";
+            ? '<span class="font-mono-plate font-semibold text-slate-700 tabular-nums no-underline">' + escapeHtml(labelText) + "</span>"
+            : '<span class="font-mono-plate text-slate-400">Por confirmar</span>';
 
         const vehicleLeftHtml =
           '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-3 gap-2">' +
@@ -3289,9 +3486,9 @@
             "</div>" +
             '<div class="w-full space-y-1.5 border-t border-slate-200 pt-2">' +
             '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Recoger (Origen)</p>' +
-            '<p class="text-xs font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(origin) + "</p>" +
+            '<p class="text-xs font-semibold text-[#0B192C] leading-snug break-words">' + escapeHtml(origin) + "</p>" +
             '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 pt-1">Destino (Arribo)</p>' +
-            '<p class="text-xs font-extrabold text-[#0B192C] leading-snug">' + escapeHtml(dest) + "</p>" +
+            '<p class="text-xs font-semibold text-[#0B192C] leading-snug break-words">' + escapeHtml(dest) + "</p>" +
             '<p class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums pt-0.5">Hora: ' + escapeHtml(pickup) + "</p>" +
             "</div>" +
             '<span class="inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
@@ -3301,15 +3498,19 @@
             '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">Paradas / Usuarios en orden</p>' +
             displayStops
               .map((st, i) => {
-                const titleRole = formatStopTitleAndRole(st);
-                const dir = st.address || "Dirección por confirmar";
-                const phoneText = formatPhoneDisplay(st.phone);
+                const stopName = formatStopDisplay(st);
+                const dir = normalizeAddressForMaps(st.address || "") || "Dirección por confirmar";
+                const phoneRaw = normalizePhoneColombia(st.phone);
+                const phoneText = formatPhoneDisplay(phoneRaw);
                 return (
                   '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-start gap-2.5">' +
                   '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
-                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(normalizeUpperName(titleRole)) + "</p>" +
-                  '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(dir) + "</p>" +
+                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(stopName) + "</p>" +
+                  '<p class="mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(dir) + "</p>" +
+                  (phoneRaw
+                    ? '<p class="mt-0.5 font-mono-plate text-xs font-bold text-slate-700 tabular-nums">' + escapeHtml(phoneText) + "</p>"
+                    : "") +
                   "</div></div>"
                 );
               })
@@ -3324,9 +3525,9 @@
             )
             .join("");
           rightRowsHtml =
-            rowHtml("Conductor", escapeHtml(normalizeUpperName(driver)), false) +
+            rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
             rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", false) +
-            rowHtml("Destino (Arribo)", escapeHtml(dest), false) +
+            rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
             rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
         } else {
           leftPanelHtml =
@@ -3349,15 +3550,15 @@
               ? rowHtml(
                   "Pasajero" + (groupLabel ? " · " + groupLabel : ""),
                   '<span class="block uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>" +
-                    (passengerRole ? '<span class="block text-xs font-bold text-slate-500 break-words">' + escapeHtml(passengerRole) + "</span>" : ""),
+                    '<span class="block mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(origin) + "</span>",
                   false
                 ) +
-                rowHtml("Recoger (Origen)", escapeHtml(origin), false) +
-                rowHtml("Destino (Arribo)", escapeHtml(dest), false) +
+                rowHtml("Teléfono del usuario", plainPhoneHtml(passengerPhoneRaw, passengerPhoneText), false) +
+                rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
-              : rowHtml("Conductor", escapeHtml(normalizeUpperName(driver)), false) +
-                rowHtml("Recoger (Origen)", escapeHtml(origin) + (groupLabel ? ' <span class="text-xs font-bold text-[#0D9488]">· ' + escapeHtml(groupLabel) + "</span>" : ""), false) +
-                rowHtml("Destino (Arribo)", escapeHtml(dest), false) +
+              : rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
+                rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>" + (groupLabel ? ' <span class="text-xs font-bold text-[#0D9488]">· ' + escapeHtml(groupLabel) + "</span>" : ""), false) +
+                rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
         }
 
@@ -3403,14 +3604,15 @@
         const plateBg = "#FFFFFF";
         const typeLabel = isTaxi ? "TAXI" : "EJECUTIVO";
         const plate = resolveDoorPlate(data.plate);
-        const origin = String(data.origin || "").trim() || "Por confirmar";
-        const dest = String(data.destination || "").trim() || "Por confirmar";
+        const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
+        const dest = normalizeAddressForMaps(data.destination || "") || "Por confirmar";
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhone = formatPhoneDisplay(data.driverPhone);
         const passenger = formatPassengerDisplay(data);
         const passengerRole = String(data.passengerRole || "").trim();
-        const passengerPhone = formatPhoneDisplay(data.passengerPhone);
+        const passengerPhoneRaw = normalizePhoneColombia(data.passengerPhone);
+        const passengerPhone = formatPhoneDisplay(passengerPhoneRaw);
         const groupLabel = formatExpressGroupLabel(data.passengerCount);
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
         const loadedStops = svcMode === "colectivo" ? getLoadedStops(data) : [];
@@ -3424,7 +3626,73 @@
         }
 
         const W = 1080;
-        const H = 628;
+        const rx = 534;
+        const rw = W - 50 - rx;
+        let H = 628;
+        const measureCanvas = document.createElement("canvas");
+        const mctx = measureCanvas.getContext("2d");
+        let precomputedStopCards = null;
+        let precomputedRows = null;
+        if (svcMode === "colectivo" && cardMode === "driver") {
+          let totalH = 182;
+          precomputedStopCards = displayStops.map((st) => {
+            const nameText = formatStopDisplay(st);
+            const addrText = normalizeAddressForMaps(st.address || "") || "Dirección por confirmar";
+            const phoneRaw = normalizePhoneColombia(st.phone);
+            const phoneText = phoneRaw ? formatPhoneDisplay(phoneRaw) : "";
+            mctx.font = '800 17px "Outfit", system-ui, sans-serif';
+            const nameLines = wrapCanvasText(mctx, nameText, rw - 86);
+            mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+            const addrLines = wrapCanvasText(mctx, addrText, rw - 86);
+            const cardH = Math.max(96, 20 + nameLines.length * 21 + 6 + addrLines.length * 20 + (phoneText ? 24 : 8) + 12);
+            const item = { nameLines, addrLines, phoneText, cardH };
+            totalH += cardH + 14;
+            return item;
+          });
+          H = Math.max(628, totalH + 104);
+        } else {
+          let rowsDraft;
+          if (svcMode === "colectivo" && cardMode === "user") {
+            rowsDraft = [
+              { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
+              ...displayStops.map((st, idx) => ({
+                label: "PARADA " + (idx + 1),
+                value: formatStopDisplay(st),
+                mono: false,
+                wrap: true,
+              })),
+              { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
+              { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
+            ];
+          } else if (cardMode === "driver") {
+            rowsDraft = [
+              { label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: normalizeUpperName(passenger), mono: false, wrap: true, subAddress: origin },
+              { label: "TELÉFONO DEL USUARIO", value: passengerPhoneRaw ? passengerPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
+              { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
+              { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
+            ];
+          } else {
+            rowsDraft = [
+              { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
+              { label: "RECOGER (ORIGEN)" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: origin, mono: false, wrap: true },
+              { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
+              { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
+            ];
+          }
+          const baseFontSize = rowsDraft.length >= 7 ? 17 : rowsDraft.length >= 6 ? 19 : 21;
+          const lineH = baseFontSize + 6;
+          let sumH = 152;
+          precomputedRows = rowsDraft.map((r) => {
+            mctx.font = (r.mono ? "800 " : "700 ") + baseFontSize + 'px "' + (r.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
+            const valLines = r.wrap ? wrapCanvasText(mctx, r.value, rw) : [String(r.value || "—")];
+            mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+            const subLines = r.subAddress ? wrapCanvasText(mctx, r.subAddress, rw) : [];
+            const rowH = 22 + valLines.length * lineH + (subLines.length ? 4 + subLines.length * 20 : 0) + 18;
+            sumH += rowH;
+            return Object.assign({}, r, { valLines, subLines, fontSize: baseFontSize, lineH, rowH });
+          });
+          H = Math.max(628, sumH + 104);
+        }
         const canvas = document.createElement("canvas");
         canvas.width = W;
         canvas.height = H;
@@ -3595,9 +3863,6 @@
           ctx.fillText(typeLabel, 276, 488);
         };
 
-        const rx = 534;
-        const rw = W - 50 - rx;
-
         if (svcMode === "colectivo" && cardMode === "driver") {
           const paxCount = displayStops.length;
           // Resumen numérico izquierdo de colectivo
@@ -3624,22 +3889,35 @@
           ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.fillText("RECOGER (ORIGEN)", 276, 334);
           ctx.fillStyle = "#0B192C";
-          ctx.font = '700 15px "Outfit", system-ui, sans-serif';
-          drawTruncatedLine(ctx, origin, 276, 354, 410);
+          ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+          const origLinesLeft = wrapCanvasText(ctx, origin, 410);
+          let leftY = 352;
+          origLinesLeft.forEach((ln) => {
+            ctx.fillText(ln, 276, leftY);
+            leftY += 18;
+          });
 
+          leftY += 8;
           ctx.fillStyle = "#64748B";
           ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText("DESTINO (ARRIBO)", 276, 384);
+          ctx.fillText("DESTINO (ARRIBO)", 276, leftY);
+          leftY += 18;
           ctx.fillStyle = "#0B192C";
-          ctx.font = '800 17px "Outfit", system-ui, sans-serif';
-          drawTruncatedLine(ctx, dest, 276, 406, 410);
+          ctx.font = '700 15px "Outfit", system-ui, sans-serif';
+          const destLinesLeft = wrapCanvasText(ctx, dest, 410);
+          destLinesLeft.forEach((ln) => {
+            ctx.fillText(ln, 276, leftY);
+            leftY += 19;
+          });
 
+          leftY += 10;
           ctx.fillStyle = "#0D9488";
           ctx.font = '800 17px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillText("HORA: " + pickup, 276, 440);
+          ctx.fillText("HORA: " + pickup, 276, leftY);
+          leftY += 22;
 
           // Placa compacta abajo del resumen (horizontal, Arial bold, sin ciudad)
-          drawRoundedRect(ctx, 196, 466, 160, 44, 8);
+          drawRoundedRect(ctx, 196, leftY, 160, 44, 8);
           ctx.fillStyle = plateBg;
           ctx.fill();
           ctx.lineWidth = 3.5;
@@ -3647,20 +3925,17 @@
           ctx.stroke();
           ctx.fillStyle = "#0F172A";
           ctx.font = "900 22px Arial, sans-serif";
-          ctx.fillText(plate, 276, 489);
+          ctx.fillText(plate, 276, leftY + 23);
 
-          // Panel derecho: bloques ordenados de 2-3 usuarios (nombre/cargo arriba, dirección abajo)
+          // Panel derecho: paradas (SOLO NOMBRE en MAYÚSCULAS, dirección completa debajo sin truncar, teléfono usuario sin subrayado)
           ctx.textAlign = "left";
           ctx.fillStyle = "#64748B";
           ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText("PARADAS / USUARIOS EN ORDEN", rx, 160);
+          ctx.fillText("PARADAS / USUARIOS EN ORDEN", rx, 158);
 
-          const cardGap = 114;
-          const cardH = 98;
-          const listStartY = displayStops.length === 1 ? 242 : displayStops.length === 2 ? 210 : 182;
-          displayStops.forEach((st, i) => {
-            const cy = listStartY + i * cardGap;
-            drawRoundedRect(ctx, rx, cy, rw, cardH, 14);
+          let cy = 180;
+          (precomputedStopCards || []).forEach((sc, i) => {
+            drawRoundedRect(ctx, rx, cy, rw, sc.cardH, 14);
             ctx.fillStyle = "#F8FAFC";
             ctx.fill();
             ctx.lineWidth = 1.5;
@@ -3668,23 +3943,41 @@
             ctx.stroke();
 
             // Número de parada circular
-            drawRoundedRect(ctx, rx + 14, cy + 28, 42, 42, 21);
+            drawRoundedRect(ctx, rx + 14, cy + 20, 42, 42, 21);
             ctx.fillStyle = "#0B192C";
             ctx.fill();
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = "#F59E0B";
             ctx.font = '900 20px "Outfit", system-ui, sans-serif';
-            ctx.fillText(String(i + 1), rx + 35, cy + 50);
+            ctx.fillText(String(i + 1), rx + 35, cy + 42);
 
             ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            let ty = cy + 16;
             ctx.fillStyle = "#0B192C";
-            ctx.font = '800 18px "Outfit", system-ui, sans-serif';
-            drawTruncatedLine(ctx, normalizeUpperName(formatStopTitleAndRole(st)), rx + 70, cy + 34, rw - 86);
+            ctx.font = '800 17px "Outfit", system-ui, sans-serif';
+            sc.nameLines.forEach((ln) => {
+              ctx.fillText(ln, rx + 70, ty);
+              ty += 21;
+            });
 
+            ty += 4;
             ctx.fillStyle = "#475569";
             ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
-            drawTruncatedLine(ctx, st.address || "Dirección por confirmar", rx + 70, cy + 64, rw - 86);
+            sc.addrLines.forEach((ln) => {
+              ctx.fillText(ln, rx + 70, ty);
+              ty += 20;
+            });
+
+            if (sc.phoneText) {
+              ty += 4;
+              ctx.fillStyle = "#334155";
+              ctx.font = '700 14px "JetBrains Mono", ui-monospace, monospace';
+              ctx.fillText(sc.phoneText, rx + 70, ty);
+            }
+
+            cy += sc.cardH + 14;
           });
         } else {
           if (svcMode === "express" && cardMode === "driver") {
@@ -3709,67 +4002,51 @@
             ctx.fillText(groupLabel ? groupLabel.toUpperCase() : "PASAJERO INDIVIDUAL", 276, 420);
             ctx.fillStyle = "#0B192C";
             ctx.font = '800 22px "Outfit", system-ui, sans-serif';
-            drawTruncatedLine(ctx, normalizeUpperName(passenger), 276, 452, 412);
+            const avNameLines = wrapCanvasText(ctx, normalizeUpperName(passenger), 412);
+            avNameLines.slice(0, 2).forEach((ln, li) => ctx.fillText(ln, 276, 452 + li * 25));
+            const afterNameY = 452 + Math.min(2, avNameLines.length) * 25 + 6;
             ctx.fillStyle = "#0D9488";
-            ctx.font = '700 17px "Plus Jakarta Sans", system-ui, sans-serif';
-            drawTruncatedLine(ctx, passengerRole || "Equipo Petrosantander", 276, 484, 412);
+            ctx.font = '700 16px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.fillText(passengerRole || "Equipo Petrosantander", 276, afterNameY);
             ctx.fillStyle = "#475569";
             ctx.font = '700 13px "JetBrains Mono", ui-monospace, monospace';
-            ctx.fillText(typeLabel + " · " + plate, 276, 514);
+            ctx.fillText(typeLabel + " · " + plate, 276, afterNameY + 26);
           } else {
             await drawVehicleAndPlate();
           }
 
           ctx.textAlign = "left";
-          let rows;
-          if (svcMode === "colectivo" && cardMode === "user") {
-            rows = [
-              { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, isPhone: false },
-              ...displayStops.map((st, idx) => ({
-                label: "PARADA " + (idx + 1),
-                value: formatStopDisplay(st),
-                mono: false,
-                isPhone: false,
-              })),
-              { label: "DESTINO (ARRIBO)", value: dest, mono: false, isPhone: false },
-              { label: "HORA DE RECOGIDA", value: pickup, mono: true, isPhone: false },
-            ];
-          } else {
-            rows = cardMode === "driver"
-              ? [
-                  { label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: normalizeUpperName(passenger) + (passengerRole ? " · " + passengerRole : ""), mono: false, isPhone: false },
-                  { label: "RECOGER (ORIGEN)", value: origin, mono: false, isPhone: false },
-                  { label: "DESTINO (ARRIBO)", value: dest, mono: false, isPhone: false },
-                  { label: "HORA DE RECOGIDA", value: pickup, mono: true, isPhone: false },
-                ]
-              : [
-                  { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, isPhone: false },
-                  { label: "RECOGER (ORIGEN)" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: origin, mono: false, isPhone: false },
-                  { label: "DESTINO (ARRIBO)", value: dest, mono: false, isPhone: false },
-                  { label: "HORA DE RECOGIDA", value: pickup, mono: true, isPhone: false },
-                ];
-          }
-
-          const isSixRows = rows.length >= 6;
-          const isSevenRows = rows.length >= 7;
-          const startY = isSevenRows ? 148 : isSixRows ? 154 : 166;
-          const rowGap = isSevenRows ? 54 : isSixRows ? 64 : 74;
-
-          rows.forEach((row, idx) => {
-            const y = startY + idx * rowGap;
+          ctx.textBaseline = "top";
+          let y = 148;
+          const rowsList = precomputedRows || [];
+          rowsList.forEach((row, idx) => {
             ctx.fillStyle = "#64748B";
             ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
             ctx.fillText(row.label, rx, y);
-            ctx.fillStyle = "#0B192C";
-            const fontSize = isSevenRows ? 17 : isSixRows ? 19 : 22;
-            ctx.font = row.mono
-              ? "800 " + fontSize + 'px "JetBrains Mono", ui-monospace, monospace'
-              : "700 " + fontSize + 'px "Outfit", system-ui, sans-serif';
-            const ty = y + (isSevenRows ? 20 : isSixRows ? 23 : 26);
-            drawTruncatedLine(ctx, row.value, rx, ty, rw);
-            if (idx < rows.length - 1) {
+            y += 18;
+
+            ctx.fillStyle = row.isPlainPhone ? "#334155" : "#0B192C";
+            ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
+            row.valLines.forEach((ln) => {
+              ctx.fillText(ln, rx, y);
+              y += row.lineH;
+            });
+
+            if (row.subLines && row.subLines.length) {
+              y += 3;
+              ctx.fillStyle = "#475569";
+              ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+              row.subLines.forEach((ln) => {
+                ctx.fillText(ln, rx, y);
+                y += 20;
+              });
+            }
+
+            if (idx < rowsList.length - 1) {
+              y += 8;
               ctx.fillStyle = "#E2E8F0";
-              ctx.fillRect(rx, y + (isSevenRows ? 35 : isSixRows ? 40 : 44), rw, 1.5);
+              ctx.fillRect(rx, y, rw, 1.5);
+              y += 12;
             }
           });
         }
@@ -4019,7 +4296,7 @@
         if (hay.includes("bombero") || (hay.includes("viernes") && !hay.includes("canaveral"))) return "viernes_bomberos";
         if (hay.includes("canaveral") || hay.includes("lunes")) return "lunes_canaveral";
         if (hay.includes("natura")) return "natura";
-        if (hay.includes("payon") || hay.includes("paicol") || hay.includes("payol") || hay.includes("sabana") || /valladol/i.test(hay)) return "payon";
+        if (hay.includes("payoa") || hay.includes("payon") || hay.includes("paicol") || hay.includes("payol") || hay.includes("sabana") || /valladol/i.test(hay)) return "payon";
         return "otra";
       }
 
@@ -4120,8 +4397,8 @@
       function normalizeFixedRouteRecord(raw) {
         const r = raw && typeof raw === "object" ? raw : {};
         const svcMode = normalizeServiceMode(r.serviceMode);
-        const origin = normalizeBasePayolText(r.origin || "").trim();
-        const destination = normalizeBasePayolText(r.destination || "").trim();
+        const origin = normalizeAddressForMaps(r.origin || "");
+        const destination = normalizeAddressForMaps(r.destination || "");
         const fallbackName = origin && destination ? origin + " → " + destination : origin || destination || "Ruta fija";
         let name = normalizeBasePayolText(r.name || "").trim() || fallbackName;
         // Corregir cualquier rastro heredado de "Viernes · Cañaveral"
@@ -4937,9 +5214,9 @@
                   '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-start gap-2.5">' +
                   '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
-                  '<p class="text-xs sm:text-sm font-extrabold text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopTitleAndRole(st)) + "</p>" +
-                  '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(st.address || "Dirección por confirmar") + "</p>" +
-                  (st.phone ? '<a href="tel:+' + escapeHtml(st.phone) + '" class="mt-0.5 inline-block font-mono-plate text-[11px] font-semibold text-slate-700 no-underline hover:text-[#0B192C]">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</a>" : "") +
+                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
+                  '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(normalizeAddressForMaps(st.address || "") || "Dirección por confirmar") + "</p>" +
+                  (st.phone ? '<p class="mt-0.5 font-mono-plate text-[11px] font-semibold text-slate-700 tabular-nums">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</p>" : "") +
                   "</div></div>"
                 )
                 .join("") +
@@ -5202,7 +5479,7 @@
           '<input id="d-origin" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Aeropuerto Palonegro, dirección exacta..." class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
           '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' + buildQuickPointChips("data-pick-origin") + "</div></div>" +
           '<div class="space-y-1.5"><label for="d-dest" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Destino (Arribo)</label>' +
-          '<input id="d-dest" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Torre Espinosa, Hotel..., Base Payol (Sabana de Torres)" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+          '<input id="d-dest" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Torre Espinosa, Hotel..., Base Payoa (Sabana de Torres)" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
           '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' + buildQuickPointChips("data-pick-dest") + "</div></div>" +
           "</div>" +
           '<details class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">' +
@@ -7232,12 +7509,12 @@
             '<div><label for="dfr-origin" class="block text-[11px] font-bold uppercase text-slate-600">Recoger (Origen) *</label>' +
             '<input id="dfr-origin" type="text" list="key-points-dl-routes" value="' + escapeHtml(rec ? rec.origin : "") + '" placeholder="Ej: Bahía Bomberos (Girón), dirección exacta..." class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
             '<div><label for="dfr-dest" class="block text-[11px] font-bold uppercase text-slate-600">Destino (Arribo) *</label>' +
-            '<input id="dfr-dest" type="text" list="key-points-dl-routes" value="' + escapeHtml(rec ? rec.destination : "") + '" placeholder="Ej: C.C. Cañaveral, Centro Empresarial Natura, Base Payol (Sabana de Torres)" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
+            '<input id="dfr-dest" type="text" list="key-points-dl-routes" value="' + escapeHtml(rec ? rec.destination : "") + '" placeholder="Ej: C.C. Cañaveral, Centro Empresarial Natura, Base Payoa (Sabana de Torres)" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]" /></div>' +
             "</div>" +
             expressDefaultsHtml +
             stopsEditorHtml +
             '<div><label for="dfr-note" class="block text-[11px] font-bold uppercase text-slate-600">Observación sugerida (opcional)</label>' +
-            '<input id="dfr-note" type="text" value="' + escapeHtml(rec ? rec.note : "") + '" placeholder="Ej: enlace bus Campo Payón / Paicol, equipaje" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-[#0B192C]" /></div>' +
+            '<input id="dfr-note" type="text" value="' + escapeHtml(rec ? rec.note : "") + '" placeholder="Ej: enlace bus Campo Payoa / Paicol, equipaje" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-[#0B192C]" /></div>' +
             "</div>";
 
           const elDfrMode = document.getElementById("dfr-mode");
@@ -7291,7 +7568,7 @@
             const routeFilters = [
               { key: "all", label: "Todas" },
               { key: "natura", label: "Ruta Natura" },
-              { key: "payon", label: "Ruta Payón / Paicol" },
+              { key: "payon", label: "Ruta Payoa / Paicol" },
               { key: "lunes_canaveral", label: "Lunes · Cañaveral" },
               { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos" },
             ];
@@ -9783,7 +10060,7 @@
               destLabel = "Regreso a domicilio";
               serviceDay = "VIERNES";
             } else if (catKey === "payon") {
-              destLabel = "Base Payol (Sabana de Torres)";
+              destLabel = "Base Payoa (Sabana de Torres)";
             } else {
               destLabel = "Centro Empresarial Natura";
             }
@@ -9904,7 +10181,7 @@
         const freqFilters = [
           { key: "all", label: "Todos" },
           { key: "natura", label: "Natura" },
-          { key: "payon", label: "Payón / Paicol" },
+          { key: "payon", label: "Payoa / Paicol" },
           { key: "lunes_canaveral", label: "Lunes · Cañaveral" },
           { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos" },
         ];
@@ -10308,6 +10585,8 @@
       let waQueueFilter = "all";
       let waQueueResetArmed = false;
       let waQueueResetTimer = null;
+      let waQueueClearAllArmed = false;
+      let waQueueClearAllTimer = null;
 
       function csvEscapeCell(val) {
         const s = String(val == null ? "" : val).replace(/\r?\n/g, " ");
@@ -10437,7 +10716,10 @@
             '<span class="font-mono-plate text-[10px] font-bold text-slate-500 whitespace-nowrap">ID ' + escapeHtml(r.servicioId) + "</span>" +
             refHtml +
             "</div>" +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
             statusBadge +
+            '<button type="button" data-wa-delete-key="' + escapeHtml(r.key) + '" title="Eliminar aviso de la cola" aria-label="Eliminar aviso ' + escapeHtml(r.servicioId) + '" class="inline-flex min-h-[24px] items-center justify-center rounded-md border border-rose-200 bg-rose-50 px-1.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer whitespace-nowrap">Eliminar</button>' +
+            "</div>" +
             "</div>" +
             '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
             '<span class="font-extrabold text-[#0B192C] truncate">' + escapeHtml(r.recipient) + "</span>" +
@@ -10488,6 +10770,17 @@
                 renderList();
               }, 120);
             }
+          };
+        });
+
+        listEl.querySelectorAll("[data-wa-delete-key]").forEach((btn) => {
+          btn.onclick = () => {
+            const key = btn.getAttribute("data-wa-delete-key");
+            if (!key) return;
+            dismissWaQueueKey(key);
+            renderWaQueueModal();
+            if (typeof renderList === "function") renderList();
+            showToast("Aviso eliminado de la cola");
           };
         });
 
@@ -10556,7 +10849,7 @@
         const txt = normalizeBasePayolText(
           String((unit && unit.origin) || "") + " " + String((unit && unit.note) || "")
         ).toLowerCase();
-        if (txt.includes("payol") || txt.includes("sabana de torres")) return { lat: 7.3917, lng: -73.4957 };
+        if (txt.includes("payoa") || txt.includes("payol") || txt.includes("sabana de torres")) return { lat: 7.3917, lng: -73.4957 };
         if (txt.includes("torre espinosa")) return { lat: 7.0689, lng: -73.1056 };
         if (txt.includes("cañaveral") || txt.includes("canaveral")) return { lat: 7.0663, lng: -73.1070 };
         if (txt.includes("natura")) return { lat: 7.0698, lng: -73.1045 };
@@ -10963,6 +11256,35 @@
         });
       }
 
+      const elWaQueueClearAll = document.getElementById("btn-wa-queue-clear-all");
+      if (elWaQueueClearAll) {
+        elWaQueueClearAll.addEventListener("click", () => {
+          if (!waQueueClearAllArmed) {
+            waQueueClearAllArmed = true;
+            elWaQueueClearAll.textContent = "¿Confirmar vaciar?";
+            elWaQueueClearAll.classList.add("bg-rose-600", "text-white", "border-rose-600");
+            elWaQueueClearAll.classList.remove("bg-rose-50", "text-rose-700", "border-rose-300");
+            if (waQueueClearAllTimer) clearTimeout(waQueueClearAllTimer);
+            waQueueClearAllTimer = setTimeout(() => {
+              waQueueClearAllArmed = false;
+              elWaQueueClearAll.textContent = "Vaciar cola";
+              elWaQueueClearAll.classList.remove("bg-rose-600", "text-white", "border-rose-600");
+              elWaQueueClearAll.classList.add("bg-rose-50", "text-rose-700", "border-rose-300");
+            }, 4000);
+            return;
+          }
+          waQueueClearAllArmed = false;
+          if (waQueueClearAllTimer) clearTimeout(waQueueClearAllTimer);
+          elWaQueueClearAll.textContent = "Vaciar cola";
+          elWaQueueClearAll.classList.remove("bg-rose-600", "text-white", "border-rose-600");
+          elWaQueueClearAll.classList.add("bg-rose-50", "text-rose-700", "border-rose-300");
+          clearAllWaQueueItems();
+          renderWaQueueModal();
+          if (typeof renderList === "function") renderList();
+          showToast("Cola de avisos vaciada");
+        });
+      }
+
       document.addEventListener("click", (e) => {
         const trigger = e.target.closest("[data-close-modal]");
         if (!trigger) return;
@@ -11090,6 +11412,7 @@
         loaded: false,
         loading: false,
         error: "",
+        usingFallback: false,
         data: null,
         tab: "usuarios", // "usuarios" | "taxis"
         allowInactiveTaxis: false,
@@ -11573,13 +11896,13 @@
 
         if (conteoState.loading) {
           container.innerHTML =
-            '<div class="py-10 text-center text-sm font-semibold text-slate-500">Cargando 148 usuarios y 49 taxis…</div>';
+            '<div class="py-10 text-center text-sm font-semibold text-slate-500">Cargando conteo de rutas…</div>';
           return;
         }
         if (conteoState.error) {
           container.innerHTML =
-            '<div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-center space-y-2">' +
-            '<p class="text-sm font-bold text-rose-800">' +
+            '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">' +
+            '<p class="text-sm font-semibold text-slate-700">' +
             escapeHtml(conteoState.error) +
             "</p>" +
             '<button type="button" data-cr-action="retry-load" class="rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white cursor-pointer">Reintentar</button>' +
@@ -11587,6 +11910,12 @@
           return;
         }
         if (!conteoState.data) return;
+
+        const fallbackNoticeHtml = conteoState.usingFallback
+          ? '<div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600">Sin archivo externo <span class="font-bold text-[#0B192C]">datos_petro_rutas.json</span>; trabajando con base local' +
+            (conteoState.data.usuarios.length === 0 && conteoState.data.taxis.length === 0 ? " vacía." : " sincronizada.") +
+            "</div>"
+          : "";
 
         const sum = conteoState.summary;
         const f = conteoState.filters;
@@ -12010,7 +12339,7 @@
           }
         }
 
-        container.innerHTML = kpiHtml + zoneCardsHtml + tabsAndFiltersHtml + listHtml;
+        container.innerHTML = fallbackNoticeHtml + kpiHtml + zoneCardsHtml + tabsAndFiltersHtml + listHtml;
         bindCrDynamicFilterInputs();
       }
 
@@ -12126,9 +12455,40 @@
         renderConteoRutas();
       }
 
+      function buildConteoFallbackFromBases() {
+        const usuarios = Array.isArray(staffDB)
+          ? staffDB.map((s, idx) => ({
+              id: String(s.id || "USR-" + (idx + 1)),
+              nombre: String(s.fullName || s.name || "").trim(),
+              cedula: String(s.documentId || s.cedula || "").trim(),
+              direccion_original: String(s.address || "").trim(),
+              direccion_limpia: String(s.address || "").trim(),
+              telefono_principal: String(s.phone || "").trim(),
+              zona_inferida: String(s.zone || "PENDIENTE_REVISION").trim() || "PENDIENTE_REVISION",
+              estado_geocodificacion: String(s.address || "").trim() ? "LISTO_GEOCODING" : "AMBIGUA",
+              estado_ruta: "Pendiente",
+              taxi_asignado: null,
+              conteo_rutas: Math.max(0, Math.floor(Number(s.tripCount) || 0)),
+            }))
+          : [];
+        const taxis = Array.isArray(driversDB)
+          ? driversDB.map((d, idx) => ({
+              id: String(d.id || "TAX-" + (idx + 1)),
+              placa: String(d.plate || "").trim().toUpperCase(),
+              conductor: String(d.fullName || "").trim(),
+              telefono: String(d.phone || "").trim(),
+              zona: String(d.zona || "PENDIENTE_REVISION").trim() || "PENDIENTE_REVISION",
+              observacion: String(d.referencePoint || "").trim(),
+              activo: Boolean(d.plate),
+            }))
+          : [];
+        return normalizeConteoDataset({ usuarios, taxis });
+      }
+
       async function fetchFreshConteoData() {
         conteoState.loading = true;
         conteoState.error = "";
+        conteoState.usingFallback = false;
         renderConteoRutas();
         try {
           const res = await fetch(CONTEO_DATA_URL, { cache: "no-store" });
@@ -12139,7 +12499,21 @@
           saveConteoData();
           conteoState.loaded = true;
         } catch (_err) {
-          conteoState.error = "No se pudo cargar datos_petro_rutas.json.";
+          conteoState.error = "";
+          let restored = null;
+          try {
+            const saved = localStorage.getItem(CONTEO_STORAGE_KEY);
+            if (saved) {
+              const parsed = JSON.parse(saved);
+              if (parsed && Array.isArray(parsed.usuarios) && Array.isArray(parsed.taxis)) {
+                restored = normalizeConteoDataset(parsed);
+              }
+            }
+          } catch (_lsErr) {}
+          conteoState.data = restored || buildConteoFallbackFromBases();
+          conteoState.usingFallback = true;
+          recalculateConteoRutas(conteoState.data);
+          conteoState.loaded = true;
         } finally {
           conteoState.loading = false;
           renderConteoRutas();
@@ -12176,6 +12550,8 @@
             try {
               localStorage.removeItem(CONTEO_STORAGE_KEY);
             } catch (_err) {}
+            conteoState.data = null;
+            conteoState.usingFallback = false;
             await fetchFreshConteoData();
             showToast("Base de conteo de rutas restablecida");
           });
