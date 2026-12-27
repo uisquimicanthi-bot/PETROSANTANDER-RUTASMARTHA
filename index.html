@@ -2220,6 +2220,274 @@
         return entry;
       }
 
+      // =======================================================================
+      // ENVÍO RÁPIDO 2 PASOS AL PASAJERO (PNG + WA.ME VALIDADO + "CHAT ABIERTO")
+      // =======================================================================
+      const CHAT_OPEN_LOG_KEY = "petrosantander_chat_open_log_v1";
+      const cardPaxStopSelection = {};
+
+      function loadChatOpenLog() {
+        try {
+          const raw = localStorage.getItem(CHAT_OPEN_LOG_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch (_err) {
+          return {};
+        }
+      }
+
+      function saveChatOpenLog(logMap) {
+        try {
+          localStorage.setItem(CHAT_OPEN_LOG_KEY, JSON.stringify(logMap || {}));
+        } catch (_err) {
+          // Ignorar errores de cuota
+        }
+      }
+
+      function buildChatOpenKey(servicioId, stopIndex) {
+        const sid = String(servicioId || "servicio").trim();
+        const idx = typeof stopIndex === "number" && stopIndex >= 0 ? stopIndex : 0;
+        return sid + "|user|" + idx;
+      }
+
+      function getChatOpenEntry(servicioId, stopIndex) {
+        const map = loadChatOpenLog();
+        return map[buildChatOpenKey(servicioId, stopIndex)] || null;
+      }
+
+      function markChatOpened(info) {
+        if (!info || !info.servicioId) return null;
+        const map = loadChatOpenLog();
+        const key = buildChatOpenKey(info.servicioId, info.stopIndex);
+        const nowIso = new Date().toISOString();
+        const entry = {
+          key,
+          servicioId: String(info.servicioId),
+          plate: resolveDoorPlate(info.plate || ""),
+          stopIndex: typeof info.stopIndex === "number" ? info.stopIndex : 0,
+          passengerName: String(info.passengerName || "").trim(),
+          phone: String(info.phone || "").trim(),
+          status: "Chat abierto",
+          openedAt: nowIso,
+          clock: formatShortClock(nowIso),
+        };
+        map[key] = entry;
+        saveChatOpenLog(map);
+        return entry;
+      }
+
+      function normalizePassengerWaNumber(raw) {
+        const digits = String(raw || "").replace(/\D/g, "");
+        if (!digits) return { valid: false, local10: "", wa57: "" };
+        if (digits.length === 12 && digits.startsWith("57")) {
+          return { valid: true, local10: digits.slice(2), wa57: digits };
+        }
+        if (digits.length === 10) {
+          return { valid: true, local10: digits, wa57: "57" + digits };
+        }
+        return { valid: false, local10: "", wa57: "" };
+      }
+
+      function sanitizeFilenameSlug(text, fallback) {
+        const clean = String(text || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 42);
+        return clean || (fallback || "dato");
+      }
+
+      function extractServiceDateTimeParts(service) {
+        const data = service || {};
+        const rawPickup = String(data.pickupTime || "").trim();
+        const refDate = data.updatedAt ? new Date(data.updatedAt) : data.createdAt ? new Date(data.createdAt) : new Date();
+        const safeDate = Number.isNaN(refDate.getTime()) ? new Date() : refDate;
+        const yyyy = String(safeDate.getFullYear());
+        const mm = String(safeDate.getMonth() + 1).padStart(2, "0");
+        const dd = String(safeDate.getDate()).padStart(2, "0");
+        const hh = String(safeDate.getHours()).padStart(2, "0");
+        const min = String(safeDate.getMinutes()).padStart(2, "0");
+
+        let dateDisplay = dd + "/" + mm + "/" + yyyy;
+        let timeDisplay = rawPickup || (hh + ":" + min);
+        let dateSlug = yyyy + "-" + mm + "-" + dd;
+        let timeSlug = sanitizeFilenameSlug(rawPickup || (hh + "-" + min), hh + "-" + min);
+
+        if (rawPickup.includes(",")) {
+          const commaParts = rawPickup.split(",");
+          const maybeDate = commaParts[0].trim();
+          const maybeTime = commaParts.slice(1).join(",").trim();
+          if (maybeDate && maybeTime) {
+            dateDisplay = maybeDate;
+            timeDisplay = maybeTime;
+            dateSlug = sanitizeFilenameSlug(maybeDate, dateSlug);
+            timeSlug = sanitizeFilenameSlug(maybeTime, timeSlug);
+          }
+        }
+        return { dateDisplay, timeDisplay, dateSlug, timeSlug };
+      }
+
+      function isPlaceholderDriverName(name) {
+        const n = String(name || "").trim().toLowerCase();
+        return !n || n === "sin asignar" || n === "por asignar" || n === "sin conductor" || n === "-" || n === "—";
+      }
+
+      function getPassengerDirectWaState(service, stopIndex) {
+        const data = service || {};
+        const svcMode = normalizeServiceMode(data.serviceMode);
+        const rawIdx = typeof stopIndex === "number" && stopIndex >= 0 ? stopIndex : (Number.isInteger(data.selectedStopIndex) ? data.selectedStopIndex : 0);
+        const loadedStops = svcMode === "colectivo" ? getLoadedStops(data) : [];
+        const allStops = svcMode === "colectivo" ? (loadedStops.length > 0 ? loadedStops : normalizeRouteStops(data.routeStops, data)) : [];
+        const safeStopIdx = svcMode === "colectivo" ? Math.max(0, Math.min(Math.max(0, allStops.length - 1), rawIdx)) : 0;
+        const activeStop = svcMode === "colectivo" ? (allStops[safeStopIdx] || null) : null;
+
+        const passengerNameRaw = svcMode === "colectivo" && activeStop
+          ? (formatStopTitleAndRole(activeStop) || String(activeStop.name || "").trim())
+          : (formatPassengerDisplay(data) || String(data.passengerName || "").trim());
+        const passengerName = passengerNameRaw || "Pasajero";
+        const passengerPhoneRaw = svcMode === "colectivo" && activeStop
+          ? (activeStop.phone || data.passengerPhone || "")
+          : (data.passengerPhone || "");
+
+        const paxWa = normalizePassengerWaNumber(passengerPhoneRaw);
+        const driverName = String(data.driver || data.driverName || "").trim();
+        const driverPhoneLocal = normalizePhoneLocal(data.driverPhone || "");
+        const plate = resolveDoorPlate(data.plate || "");
+        const dt = extractServiceDateTimeParts(data);
+
+        const missing = [];
+        if (!paxWa.valid) missing.push("celular válido de 10 dígitos del pasajero");
+        if (isPlaceholderDriverName(driverName)) missing.push("nombre del conductor");
+        if (driverPhoneLocal.length < 7) missing.push("teléfono del conductor");
+
+        const message =
+          "Hola " + passengerName +
+          ", su servicio es el " + dt.dateDisplay +
+          " a las " + dt.timeDisplay +
+          (dt.timeDisplay.endsWith(".") ? "" : ".") +
+          " Por favor llame a su conductor " + driverName +
+          " al " + driverPhoneLocal +
+          ". Placa: " + plate + ".";
+
+        const valid = missing.length === 0;
+        const waHref = valid ? ("https://wa.me/" + paxWa.wa57 + "?text=" + encodeURIComponent(message)) : "";
+        const servicioId = String(data.id || plate || "servicio").trim();
+        const chatOpenEntry = getChatOpenEntry(servicioId, safeStopIdx);
+
+        return {
+          valid,
+          missing,
+          waHref,
+          waNumber: paxWa.wa57,
+          message,
+          passengerName,
+          driverName,
+          driverPhoneLocal,
+          plate,
+          dateDisplay: dt.dateDisplay,
+          timeDisplay: dt.timeDisplay,
+          dateSlug: dt.dateSlug,
+          timeSlug: dt.timeSlug,
+          servicioId,
+          stopIndex: safeStopIdx,
+          allStops,
+          chatOpenEntry,
+          key: buildChatOpenKey(servicioId, safeStopIdx),
+        };
+      }
+
+      function buildPassengerImageFilename(service, stopIndex) {
+        const info = getPassengerDirectWaState(service, stopIndex);
+        const paxSlug = sanitizeFilenameSlug(info.passengerName, "pasajero");
+        return "servicio-" + paxSlug + "-" + info.dateSlug + "-" + info.timeSlug + ".png";
+      }
+
+      async function downloadDispatchCardPng(service, stopIndex, btnEl) {
+        if (!service) return { ok: false };
+        const filename = buildPassengerImageFilename(service, stopIndex);
+        const prevText = btnEl ? btnEl.textContent : "";
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.textContent = "Generando PNG…";
+        }
+        try {
+          const blob = await generateDispatchCardBlob(service, "user", {
+            stopIndex: normalizeServiceMode(service.serviceMode) === "colectivo" ? stopIndex : undefined,
+          });
+          if (!blob) throw new Error("No se pudo generar el PNG");
+          downloadBlob(blob, filename);
+          showToast("Imagen guardada: " + filename);
+          return { ok: true, filename };
+        } catch (_err) {
+          showToast("No se pudo descargar la imagen en este dispositivo");
+          return { ok: false };
+        } finally {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = prevText || "1. Guardar imagen";
+          }
+        }
+      }
+
+      function renderPassengerTwoStepHtml(service, stopIndex, opts) {
+        const options = opts || {};
+        const info = getPassengerDirectWaState(service, stopIndex);
+        const isColectivo = normalizeServiceMode(service && service.serviceMode) === "colectivo";
+        const showStopChips = Boolean(options.showStopChips && isColectivo && info.allStops.length > 0);
+        const chatBadge = info.chatOpenEntry
+          ? '<span class="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-extrabold text-sky-900 whitespace-nowrap">Chat abierto' + (info.chatOpenEntry.clock ? " · " + escapeHtml(info.chatOpenEntry.clock) : "") + "</span>"
+          : "";
+        const stopChipsHtml = showStopChips
+          ? '<div class="flex flex-wrap items-center gap-1">' +
+            '<span class="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-0.5">Pasajero:</span>' +
+            info.allStops.map((st, idx) => {
+              const active = idx === info.stopIndex;
+              const shortName = String((st && st.name) || "").trim().split(/\s+/)[0] || ("P" + (idx + 1));
+              return (
+                '<button type="button" data-pax-stop-pick="' + idx + '" data-pax-unit-id="' + escapeHtml(info.servicioId) + '" class="min-h-[26px] rounded-md border px-2 py-0.5 text-[10px] font-extrabold cursor-pointer whitespace-nowrap ' +
+                (active
+                  ? "border-[#0D9488] bg-[#0D9488] text-white"
+                  : "border-slate-300 bg-white text-slate-700 hover:border-[#0D9488]") +
+                '">P' + (idx + 1) + " · " + escapeHtml(shortName) + "</button>"
+              );
+            }).join("") +
+            "</div>"
+          : "";
+        const waActionHtml = info.valid
+          ? '<a href="' + escapeHtml(info.waHref) + '" target="_blank" rel="noopener noreferrer" ' +
+            'data-pax-wa-open="1" data-pax-unit-id="' + escapeHtml(info.servicioId) + '" data-pax-stop-idx="' + info.stopIndex + '" ' +
+            'class="flex-1 inline-flex min-h-[38px] items-center justify-center rounded-xl ' +
+            (info.chatOpenEntry ? "bg-[#0B192C] hover:bg-[#162A45]" : "bg-emerald-600 hover:bg-emerald-700") +
+            ' px-2.5 py-1.5 text-[11px] font-extrabold text-white transition-colors whitespace-nowrap no-underline">' +
+            (info.chatOpenEntry ? "2. Avisar por WhatsApp (otra vez)" : "2. Avisar por WhatsApp") + "</a>"
+          : '<button type="button" disabled aria-disabled="true" ' +
+            'class="flex-1 inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-[11px] font-extrabold text-slate-400 cursor-not-allowed whitespace-nowrap">' +
+            "2. Avisar por WhatsApp</button>";
+        const missingHtml = !info.valid
+          ? '<p class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 leading-snug">Falta: ' + escapeHtml(info.missing.join(", ")) + ".</p>"
+          : "";
+
+        return (
+          '<div data-pax-wa-wrap="1" class="rounded-xl border border-slate-200 bg-slate-50/90 p-2.5 space-y-2">' +
+          '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
+          '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Envío rápido al pasajero</span>' +
+          chatBadge +
+          "</div>" +
+          stopChipsHtml +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+          '<button type="button" data-pax-save-png="1" data-pax-unit-id="' + escapeHtml(info.servicioId) + '" data-pax-stop-idx="' + info.stopIndex + '" ' +
+          'class="inline-flex min-h-[38px] items-center justify-center rounded-xl border-2 border-[#0D9488] bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#0B192C] hover:bg-teal-50 transition-colors cursor-pointer whitespace-nowrap">' +
+          "1. Guardar imagen</button>" +
+          waActionHtml +
+          "</div>" +
+          missingHtml +
+          "</div>"
+        );
+      }
+
       function buildWaQueueRows() {
         const units = state && Array.isArray(state.units) ? state.units : [];
         const logMap = loadWaNotifyLog();
@@ -3818,10 +4086,14 @@
         const a = document.createElement("a");
         a.href = url;
         a.download = filename;
+        a.rel = "noopener";
+        a.style.display = "none";
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setTimeout(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+        }, 300);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
       }
 
       function normalizeDriverRecord(raw) {
@@ -4712,6 +4984,15 @@
               '<dd class="font-mono-plate text-xs font-bold text-slate-700 text-right tabular-nums">' + escapeHtml(pickupText) + "</dd>" +
               "</div>" +
               "</dl>" +
+              (isOperator()
+                ? renderPassengerTwoStepHtml(
+                    unit,
+                    Number.isInteger(cardPaxStopSelection[unit.id])
+                      ? cardPaxStopSelection[unit.id]
+                      : (Number.isInteger(unit.selectedStopIndex) ? unit.selectedStopIndex : 0),
+                    { showStopChips: true }
+                  )
+                : "") +
               '<div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 w-full text-xs font-bold text-slate-500 group-hover:text-[#0B192C] transition-colors">' +
               "<span>" + actionHint + "</span>" +
               '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
@@ -4950,6 +5231,7 @@
           '<button id="btn-copy-user" type="button" class="min-h-[42px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Copiar</button>' +
           '<a id="btn-call-user" href="#" class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">Llamar</a>' +
           "</div>" +
+          '<div id="d-pax-two-step-mount"></div>' +
           '<div class="flex flex-wrap items-center gap-1.5">' +
           '<button id="btn-share-card-png" type="button" class="flex-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[#0D9488] bg-teal-50 px-3 py-1.5 text-xs font-extrabold text-teal-900 hover:bg-teal-100 transition-colors cursor-pointer whitespace-nowrap">' +
           '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>' +
@@ -5560,6 +5842,37 @@
               elCardTabDriver.className =
                 "flex-1 min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
                 (isDrvCard ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+            }
+            const elPaxTwoStepMount = document.getElementById("d-pax-two-step-mount");
+            if (elPaxTwoStepMount) {
+              const mountStopIdx = isColectivo ? selectedStopIdx : 0;
+              elPaxTwoStepMount.innerHTML = renderPassengerTwoStepHtml(draft, mountStopIdx, { showStopChips: false });
+              const saveBtn2 = elPaxTwoStepMount.querySelector("[data-pax-save-png]");
+              if (saveBtn2) {
+                saveBtn2.onclick = async () => {
+                  persistDraftSilently();
+                  await downloadDispatchCardPng(getDraftPayload(), mountStopIdx, saveBtn2);
+                };
+              }
+              const waLink2 = elPaxTwoStepMount.querySelector("[data-pax-wa-open]");
+              if (waLink2) {
+                waLink2.onclick = () => {
+                  persistDraftSilently();
+                  const p = getDraftPayload();
+                  const info = getPassengerDirectWaState(p, mountStopIdx);
+                  markChatOpened({
+                    servicioId: info.servicioId,
+                    plate: info.plate,
+                    stopIndex: info.stopIndex,
+                    passengerName: info.passengerName,
+                    phone: info.waNumber,
+                  });
+                  setTimeout(() => {
+                    syncUI();
+                    renderList();
+                  }, 120);
+                };
+              }
             }
             if (elInlineStopBar && elInlineStopChips) {
               const showStopPicker = isColectivo && inlineCardMode === "user";
@@ -6453,6 +6766,47 @@
           return;
         }
         if (e.target.closest("[data-unit-menu-wrap]")) {
+          e.stopPropagation();
+          return;
+        }
+        const paxStopBtn = e.target.closest("[data-pax-stop-pick]");
+        if (paxStopBtn) {
+          e.stopPropagation();
+          const uid = paxStopBtn.getAttribute("data-pax-unit-id");
+          const sIdx = Number(paxStopBtn.getAttribute("data-pax-stop-idx") || paxStopBtn.getAttribute("data-pax-stop-pick") || 0);
+          cardPaxStopSelection[uid] = Number.isFinite(sIdx) && sIdx >= 0 ? sIdx : 0;
+          renderList();
+          return;
+        }
+        const paxSaveBtn = e.target.closest("[data-pax-save-png]");
+        if (paxSaveBtn) {
+          e.stopPropagation();
+          const uid = paxSaveBtn.getAttribute("data-pax-unit-id");
+          const sIdx = Number(paxSaveBtn.getAttribute("data-pax-stop-idx") || 0);
+          const u = state.units.find((x) => String(x.id) === String(uid) || resolveDoorPlate(x.plate) === String(uid));
+          if (u) downloadDispatchCardPng(u, sIdx, paxSaveBtn);
+          return;
+        }
+        const paxWaLink = e.target.closest("[data-pax-wa-open]");
+        if (paxWaLink) {
+          e.stopPropagation();
+          const uid = paxWaLink.getAttribute("data-pax-unit-id");
+          const sIdx = Number(paxWaLink.getAttribute("data-pax-stop-idx") || 0);
+          const u = state.units.find((x) => String(x.id) === String(uid) || resolveDoorPlate(x.plate) === String(uid));
+          if (u) {
+            const info = getPassengerDirectWaState(u, sIdx);
+            markChatOpened({
+              servicioId: info.servicioId,
+              plate: info.plate,
+              stopIndex: info.stopIndex,
+              passengerName: info.passengerName,
+              phone: info.waNumber,
+            });
+            setTimeout(() => renderList(), 120);
+          }
+          return;
+        }
+        if (e.target.closest("[data-pax-wa-wrap]")) {
           e.stopPropagation();
           return;
         }
@@ -10204,9 +10558,44 @@
             '<div class="flex items-center gap-2 pt-0.5">' +
             '<button type="button" data-wa-send-key="' + escapeHtml(r.key) + '" class="flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl ' + (isNotified ? "bg-[#0B192C] hover:bg-[#162A45]" : "bg-emerald-600 hover:bg-emerald-700") + ' px-3 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap">' + (isNotified ? "Reenviar aviso" : "Avisar") + "</button>" +
             '<button type="button" data-wa-png-key="' + escapeHtml(r.key) + '" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#0D9488] bg-teal-50 px-3 text-xs font-extrabold text-teal-900 hover:bg-teal-100 transition-colors cursor-pointer whitespace-nowrap">Tarjeta PNG</button>' +
-            "</div></article>"
+            "</div>" +
+            (r.role === "user"
+              ? renderPassengerTwoStepHtml(r.unit, r.stopIndex, { showStopChips: false })
+              : "") +
+            "</article>"
           );
         }).join("");
+
+        listEl.querySelectorAll("[data-pax-save-png]").forEach((btn) => {
+          btn.onclick = async () => {
+            const uid = btn.getAttribute("data-pax-unit-id");
+            const sIdx = Number(btn.getAttribute("data-pax-stop-idx") || 0);
+            const u = state.units.find((x) => String(x.id) === String(uid) || resolveDoorPlate(x.plate) === String(uid));
+            if (u) await downloadDispatchCardPng(u, sIdx, btn);
+          };
+        });
+
+        listEl.querySelectorAll("[data-pax-wa-open]").forEach((link) => {
+          link.onclick = () => {
+            const uid = link.getAttribute("data-pax-unit-id");
+            const sIdx = Number(link.getAttribute("data-pax-stop-idx") || 0);
+            const u = state.units.find((x) => String(x.id) === String(uid) || resolveDoorPlate(x.plate) === String(uid));
+            if (u) {
+              const info = getPassengerDirectWaState(u, sIdx);
+              markChatOpened({
+                servicioId: info.servicioId,
+                plate: info.plate,
+                stopIndex: info.stopIndex,
+                passengerName: info.passengerName,
+                phone: info.waNumber,
+              });
+              setTimeout(() => {
+                renderWaQueueModal();
+                renderList();
+              }, 120);
+            }
+          };
+        });
 
         listEl.querySelectorAll("[data-wa-send-key]").forEach((btn) => {
           btn.onclick = () => {
