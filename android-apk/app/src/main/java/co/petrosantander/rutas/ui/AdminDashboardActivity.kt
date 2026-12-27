@@ -674,7 +674,7 @@ class AdminDashboardActivity : AppCompatActivity() {
                             textColor = Color.WHITE,
                             minHeightDp = 40
                         ) {
-                            if (UiHelpers.openWhatsApp(this@AdminDashboardActivity, item.recipientPhone, item.message)) {
+                            if (UiHelpers.openWhatsApp(this@AdminDashboardActivity, item.recipientPhone, "")) {
                                 ServiceRepository.markNotificationNotified(this@AdminDashboardActivity, item.id)
                                 renderDashboard()
                             }
@@ -687,17 +687,18 @@ class AdminDashboardActivity : AppCompatActivity() {
                     addView(
                         UiHelpers.createActionButton(
                             context = this@AdminDashboardActivity,
-                            label = "Copiar tarjetica",
+                            label = "Frase del día",
                             bgColor = Color.WHITE,
                             textColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_navy),
                             strokeColor = ContextCompat.getColor(this@AdminDashboardActivity, R.color.ps_border),
                             minHeightDp = 40
                         ) {
+                            val phrase = ServiceRepository.getDailyFooterPhrase()
                             UiHelpers.copyToClipboard(
                                 this@AdminDashboardActivity,
-                                "Tarjetica ${item.servicioId}",
-                                item.message,
-                                "Tarjetica copiada al portapapeles"
+                                "Frase del día",
+                                phrase,
+                                phrase
                             )
                         }.apply {
                             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)

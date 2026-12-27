@@ -696,36 +696,33 @@ object ServiceRepository {
             ?: all.firstOrNull()
     }
 
-    fun buildTarjeticaMessage(svc: ServiceRecord, isDriver: Boolean, stopIndex: Int = 0): String {
-        val stamp = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "CO")).format(Date(svc.updatedAt))
-        val tipo = if (svc.type == "camioneta") "Camioneta Blanca" else "Taxi"
-        val pax = svc.effectivePassengers.getOrNull(stopIndex) ?: svc.effectivePassengers.first()
+    private val DAILY_FOOTER_PHRASES = listOf(
+        "SU SEGURIDAD ES NUESTRA PRIORIDAD EN CADA RUTA",
+        "VIAJE TRANQUILO, LLEGAMOS A TIEMPO Y SEGUROS",
+        "CUIDAMOS CADA KILÓMETRO DE SU TRAYECTO",
+        "CONDUCCIÓN RESPONSABLE, SERVICIO CONFIABLE",
+        "EL CINTURÓN DE SEGURIDAD PROTEGE SU VIDA",
+        "PUNTUALIDAD Y RESPETO EN CADA DESPLAZAMIENTO",
+        "SERVICIO EJECUTIVO CON ESTÁNDAR DE SEGURIDAD",
+        "CONDUZCA CON PRUDENCIA, LO ESPERAN EN CASA",
+        "COMPROMETIDOS CON SU BIENESTAR EN LA VÍA",
+        "CADA VIAJE CUENTA: SEGURIDAD Y PUNTUALIDAD"
+    )
 
-        val sb = StringBuilder()
-        sb.append("*PETROSANTANDER · AVISO DE SERVICIO*\n")
-        sb.append("ID ${svc.servicioId} · $stamp\n")
-        sb.append("Placa: ${svc.plate.uppercase()} · $tipo · ${svc.serviceMode.label}\n")
-        sb.append("Recogida: ${svc.pickupTime}\n")
-        if (isDriver) {
-            sb.append("*LLAMAR AL USUARIO: ${normalizePhoneLocal(pax.phone).ifEmpty { "NO REGISTRADO" }}*\n")
-            sb.append("Pasajero: ${pax.name.uppercase(Locale.getDefault())}\n")
-        } else {
-            sb.append("*LLAMAR AL CONDUCTOR: ${normalizePhoneLocal(svc.driverPhone).ifEmpty { "NO REGISTRADO" }}*\n")
-            sb.append("Conductor: ${svc.driverName.ifBlank { "POR ASIGNAR" }.uppercase(Locale.getDefault())}\n")
+    fun getDailyFooterPhrase(): String {
+        val cal = java.util.Calendar.getInstance()
+        val dayUtc = java.util.TimeZone.getTimeZone("UTC").let { tz ->
+            val u = java.util.Calendar.getInstance(tz)
+            u.clear()
+            u.set(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH))
+            u.timeInMillis / 86_400_000L
         }
-        if (!isDriver && svc.serviceMode == ServiceMode.COLECTIVO) {
-            svc.effectivePassengers.forEachIndexed { idx, p ->
-                sb.append("PARADA ${idx + 1}: ${p.name.trim().ifBlank { "PASAJERO ${idx + 1}" }.uppercase(Locale.getDefault())}\n")
-            }
-        } else {
-            sb.append("Origen: ${svc.origin.ifBlank { "Por confirmar" }}\n")
-        }
-        sb.append("Destino: ${svc.destination.ifBlank { "Por confirmar" }}\n")
-        val obs = normalizeBasePayol(svc.note).trim()
-        if (obs.isNotEmpty()) sb.append("Observación: $obs\n")
-        if (svc.delayReason.isNotBlank()) sb.append("Demora: ${svc.delayReason}\n")
-        sb.append("\nPara mayor información, abrir el enlace:\n$PUBLIC_INFO_BASE_URL")
-        return sb.toString()
+        val idx = ((dayUtc % DAILY_FOOTER_PHRASES.size) + DAILY_FOOTER_PHRASES.size) % DAILY_FOOTER_PHRASES.size
+        return DAILY_FOOTER_PHRASES[idx.toInt()]
+    }
+
+    fun buildTarjeticaMessage(svc: ServiceRecord, isDriver: Boolean, stopIndex: Int = 0): String {
+        return ""
     }
 
     fun resolveAnchorReference(svc: ServiceRecord): String {

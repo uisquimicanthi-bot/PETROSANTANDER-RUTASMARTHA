@@ -603,7 +603,11 @@ object UiHelpers {
             Toast.makeText(context, "Número de WhatsApp inválido", Toast.LENGTH_SHORT).show()
             return false
         }
-        val uri = Uri.parse("https://wa.me/$clean?text=${Uri.encode(message)}")
+        val uri = if (message.isBlank()) {
+            Uri.parse("https://wa.me/$clean")
+        } else {
+            Uri.parse("https://wa.me/$clean?text=${Uri.encode(message)}")
+        }
         return runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
             true
