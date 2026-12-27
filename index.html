@@ -1891,16 +1891,211 @@
         return zone ? addr + ", Barrio " + zone : addr + " (Barrio pendiente)";
       }
 
+      function isBlankOrPlaceholderAddr(val) {
+        const clean = String(val || "").trim();
+        if (!clean) return true;
+        if (isNumericOrBareId(clean)) return true;
+        return /^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|\(barrio pendiente\)|pendiente|pendiente_revision|otra|residencia|domicilio|regreso a domicilio|null|undefined|n\/a|-|—)$/i.test(clean);
+      }
+
+      function hasExactStreetAddress(addr) {
+        const clean = String(addr || "").trim();
+        if (isBlankOrPlaceholderAddr(clean)) return false;
+        return /\b(?:calle|cl\.?|carrera|cra\.?|kr\.?|cr\.?|avenida|av\.?|diagonal|dg\.?|transversal|transv\.?|trasnversal|tv\.?|manzana|mz\.?|torre|apto\.?|apartamento|apt\.?|casa|cs\.?|conjunto|conj\.?|conjuento|edificio|ed\.?|bloque|blq\.?|int\.?|interior|km\.?|kil[oó]metro|via|v[íi]a|vereda|local|piso|lote|circunvalar|condominio|etapa|finca|portal)\b|#|(?:\d+\s*[-a-zA-Z]*\s*\d+)/i.test(clean);
+      }
+
+      function extractAddressFromAnyObject(obj, depth) {
+        if (!obj || typeof obj !== "object" || (depth || 0) > 2) return "";
+        const d = depth || 0;
+        const primaryKeys = [
+          "direccion",
+          "direccion_limpia",
+          "direccionEntrega",
+          "direccion_entrega",
+          "direccion_original",
+          "address",
+          "pickupAddress",
+          "pickup",
+          "ubicacion",
+        ];
+        const secondaryKeys = ["barrio", "sector", "complemento"];
+        const collectedPrimary = [];
+        for (let i = 0; i < primaryKeys.length; i += 1) {
+          const v = obj[primaryKeys[i]];
+          if (typeof v === "string" && !isBlankOrPlaceholderAddr(v)) {
+            collectedPrimary.push(normalizeAddressForMaps(v));
+          }
+        }
+        const nestedKeys = ["usuario", "user", "pasajero", "passenger", "cliente", "datos", "staff"];
+        for (let i = 0; i < nestedKeys.length; i += 1) {
+          const sub = obj[nestedKeys[i]];
+          if (sub && typeof sub === "object") {
+            const subAddr = extractAddressFromAnyObject(sub, d + 1);
+            if (subAddr && !isBlankOrPlaceholderAddr(subAddr)) {
+              collectedPrimary.push(subAddr);
+            }
+          }
+        }
+        const compParts = [];
+        for (let i = 0; i < secondaryKeys.length; i += 1) {
+          const v = obj[secondaryKeys[i]];
+          if (typeof v === "string" && !isBlankOrPlaceholderAddr(v)) {
+            const cleanV = normalizeAddressForMaps(v);
+            if (cleanV) compParts.push(cleanV);
+          }
+        }
+        const exactMatches = collectedPrimary.filter(hasExactStreetAddress);
+        let best = exactMatches.length
+          ? exactMatches.sort((a, b) => b.length - a.length)[0]
+          : collectedPrimary.sort((a, b) => b.length - a.length)[0] || "";
+        if (best && compParts.length) {
+          const lowBest = best.toLowerCase();
+          compParts.forEach((part) => {
+            const core = part.replace(/^barrio\s+/i, "").toLowerCase();
+            if (core && !lowBest.includes(core)) {
+              best += ", " + part;
+            }
+          });
+          return best;
+        }
+        if (best) return best;
+        return compParts.join(", ");
+      }
+
+      function normalizeNameForLookup(raw) {
+        return String(raw || "")
+          .toUpperCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC|TEC|ABG|PS|PR|PARADA\s*\d+\s*:?)\.?\s+/i, "")
+          .replace(/[^A-Z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function getAllKnownUserRecords() {
+        const list = [];
+        if (typeof staffDB !== "undefined" && Array.isArray(staffDB)) {
+          staffDB.forEach((s) => { if (s && typeof s === "object") list.push(s); });
+        }
+        if (typeof conteoState !== "undefined" && conteoState && conteoState.data && Array.isArray(conteoState.data.usuarios)) {
+          conteoState.data.usuarios.forEach((u) => { if (u && typeof u === "object") list.push(u); });
+        } else {
+          try {
+            const key = typeof CONTEO_STORAGE_KEY !== "undefined" ? CONTEO_STORAGE_KEY : "petrosantander_conteo_rutas_v1";
+            const cached = window.localStorage.getItem(key);
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              if (parsed && Array.isArray(parsed.usuarios)) {
+                parsed.usuarios.forEach((u) => { if (u && typeof u === "object") list.push(u); });
+              }
+            }
+          } catch (_e) {}
+        }
+        return list;
+      }
+
+      function lookupUserRecordsForDriverStop(name, phone) {
+        const pool = getAllKnownUserRecords();
+        if (!pool.length) return [];
+        const pDigits = normalizePhoneLocal(phone);
+        const nNorm = normalizeNameForLookup(name);
+        const byPhone = [];
+        const byName = [];
+        pool.forEach((rec) => {
+          const recPhones = [
+            rec.phone,
+            rec.telefono,
+            rec.telefono_principal,
+            rec.telefono_secundario,
+            rec.celular,
+          ].map(normalizePhoneLocal).filter((d) => d && d.length >= 7);
+          const recName = normalizeNameForLookup(rec.fullName || rec.name || rec.nombre || "");
+          if (pDigits && pDigits.length >= 7 && recPhones.includes(pDigits)) {
+            byPhone.push(rec);
+          } else if (nNorm && recName && recName === nNorm) {
+            byName.push(rec);
+          }
+        });
+        return byPhone.concat(byName);
+      }
+
+      function resolveDriverStopDisplay(rawAddrOrObj, rawName, rawPhone, rawZone, parentObj) {
+        const objAddr = rawAddrOrObj && typeof rawAddrOrObj === "object"
+          ? extractAddressFromAnyObject(rawAddrOrObj)
+          : normalizeAddressForMaps(String(rawAddrOrObj || ""));
+        const cleanObjAddr = isBlankOrPlaceholderAddr(objAddr) ? "" : objAddr;
+        const nameVal = rawName || (rawAddrOrObj && typeof rawAddrOrObj === "object" ? (rawAddrOrObj.fullName || rawAddrOrObj.name || rawAddrOrObj.nombre || "") : "");
+        const phoneVal = rawPhone || (rawAddrOrObj && typeof rawAddrOrObj === "object" ? (rawAddrOrObj.phone || rawAddrOrObj.telefono_principal || rawAddrOrObj.telefono || "") : "");
+        const matches = lookupUserRecordsForDriverStop(nameVal, phoneVal);
+
+        const candidates = [];
+        if (cleanObjAddr) candidates.push(cleanObjAddr);
+        matches.forEach((m) => {
+          const ma = extractAddressFromAnyObject(m);
+          if (ma && !isBlankOrPlaceholderAddr(ma)) candidates.push(ma);
+        });
+        if (parentObj && typeof parentObj === "object") {
+          const pa = extractAddressFromAnyObject(parentObj);
+          if (pa && !isBlankOrPlaceholderAddr(pa) && !/bomberos/i.test(pa)) candidates.push(pa);
+        }
+
+        const exactMatches = candidates.filter(hasExactStreetAddress);
+        const exactAddr = exactMatches.length > 0
+          ? exactMatches.sort((a, b) => b.length - a.length)[0]
+          : candidates.length > 0
+          ? candidates.sort((a, b) => b.length - a.length)[0]
+          : "Dirección por confirmar";
+
+        let sector = "";
+        const zoneCandidates = [
+          rawZone,
+          rawAddrOrObj && typeof rawAddrOrObj === "object" ? (rawAddrOrObj.zone || rawAddrOrObj.zona || rawAddrOrObj.zona_inferida || rawAddrOrObj.barrio || rawAddrOrObj.sector || "") : "",
+          ...matches.map((m) => m.zone || m.zona || m.zona_inferida || m.barrio || m.sector || ""),
+        ];
+        for (let i = 0; i < zoneCandidates.length; i += 1) {
+          const z = String(zoneCandidates[i] || "").trim();
+          if (z && !isBlankOrPlaceholderAddr(z) && !hasExactStreetAddress(z) && !/^PENDIENTE_REVISION$/i.test(z)) {
+            sector = normalizeAddressForMaps(z.replace(/^centro\s*\/\s*bga$/i, "Bucaramanga").replace(/^giron$/i, "Girón"));
+            break;
+          }
+        }
+        if (!sector && exactAddr !== "Dirección por confirmar") {
+          const parts = exactAddr.split(",").map((p) => p.trim()).filter(Boolean);
+          if (parts.length >= 2) {
+            const nonCity = parts.slice(1).find((p) => !/^(?:bucaramanga|floridablanca|gir[oó]n|piedecuesta|santander|colombia|barrio pendiente|\(barrio pendiente\))$/i.test(p));
+            if (nonCity) sector = nonCity.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
+          }
+        }
+        if (!sector) {
+          const detected = typeof detectMetroZone === "function"
+            ? detectMetroZone(exactAddr + " " + (rawZone || ""))
+            : "Otra";
+          if (detected && detected !== "Otra") sector = detected;
+        }
+        if (!sector && exactAddr !== "Dirección por confirmar") {
+          const bMatch = exactAddr.match(/\bbarrio\s+([^,]+)/i);
+          if (bMatch) sector = bMatch[1].trim();
+        }
+        return {
+          sector: sector || (exactAddr !== "Dirección por confirmar" ? "Área Metropolitana" : "Por confirmar"),
+          exactAddress: exactAddr,
+        };
+      }
+
       function normalizeRouteStop(raw, idx) {
         const s = raw && typeof raw === "object" ? raw : {};
         const rawTitle = String(s.title || "").trim();
+        const nestedName = s.fullName || s.name || s.nombre || (s.usuario && s.usuario.nombre) || (s.pasajero && s.pasajero.nombre) || "";
+        const nestedPhone = s.phone || s.telefono_principal || s.telefono || s.celular || (s.usuario && (s.usuario.telefono_principal || s.usuario.telefono || s.usuario.phone)) || "";
         return {
           id: String(s.id || "").trim() || ("stop-" + (idx || 0) + "-" + Math.random().toString(36).slice(2, 6)),
           title: rawTitle && rawTitle !== "Ninguno" ? rawTitle : "",
-          fullName: normalizeUpperName(s.fullName || s.name || ""),
+          fullName: normalizeUpperName(nestedName),
           role: String(s.role || "").trim(),
-          address: normalizeAddressForMaps(s.address || s.pickup || ""),
-          phone: normalizePhoneColombia(s.phone),
+          address: extractAddressFromAnyObject(s),
+          zone: String(s.zone || s.zona || s.zona_inferida || s.barrio || s.sector || "").trim(),
+          phone: normalizePhoneColombia(nestedPhone),
           gender: normalizePassengerGender(s.gender),
         };
       }
@@ -3474,69 +3669,6 @@
         let leftPanelHtml;
         let rightRowsHtml;
 
-        const hasExactStreetAddress = (addr) => {
-          const clean = String(addr || "").trim();
-          if (!clean) return false;
-          if (/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(clean)) return false;
-          if (isNumericOrBareId(clean)) return false;
-          return /\b(?:calle|cl\.?|carrera|cra\.?|kr\.?|avenida|av\.?|diagonal|dg\.?|transversal|tv\.?|manzana|mz\.?|torre|apto\.?|apartamento|casa|cs\.?|conjunto|conj\.?|edificio|ed\.?|bloque|blq\.?|int\.?|interior|km\.?|kil[oó]metro|via|v[íi]a|vereda|local|piso|lote)\b|#|(?:\d+\s*-\s*\d+)/i.test(clean);
-        };
-
-        const lookupStaffForDriverStop = (name, phone) => {
-          if (typeof staffDB === "undefined" || !Array.isArray(staffDB) || staffDB.length === 0) return null;
-          const pDigits = normalizePhoneLocal(phone);
-          if (pDigits && pDigits.length >= 7) {
-            const byPhone = staffDB.find((s) => normalizePhoneLocal(s.phone) === pDigits);
-            if (byPhone) return byPhone;
-          }
-          const nUpper = normalizeUpperName(name || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
-          if (nUpper) {
-            const byName = staffDB.find((s) => {
-              const sn = normalizeUpperName(s.fullName || s.name || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
-              return sn && sn === nUpper;
-            });
-            if (byName) return byName;
-          }
-          return null;
-        };
-
-        const resolveDriverStopDisplay = (rawAddr, rawName, rawPhone, rawZone) => {
-          const staffMatch = lookupStaffForDriverStop(rawName, rawPhone);
-          const rawCandidate = normalizeAddressForMaps(rawAddr || "");
-          const staffAddr = staffMatch ? normalizeAddressForMaps(staffMatch.address || "") : "";
-          const exactAddr = hasExactStreetAddress(rawCandidate)
-            ? rawCandidate
-            : hasExactStreetAddress(staffAddr)
-            ? staffAddr
-            : "Dirección por confirmar";
-          let sector = "";
-          const zRaw = String(rawZone || (staffMatch && staffMatch.zone) || "").trim();
-          if (zRaw && !hasExactStreetAddress(zRaw) && !/^(?:otra|pendiente|barrio pendiente|por confirmar)$/i.test(zRaw)) {
-            sector = normalizeAddressForMaps(zRaw);
-          }
-          if (!sector && exactAddr !== "Dirección por confirmar") {
-            const parts = exactAddr.split(",").map((p) => p.trim()).filter(Boolean);
-            if (parts.length >= 2) {
-              const nonCity = parts.slice(1).find((p) => !/^(?:bucaramanga|floridablanca|gir[oó]n|piedecuesta|santander|colombia|barrio pendiente|\(barrio pendiente\))$/i.test(p));
-              if (nonCity) sector = nonCity.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
-              if (!sector) sector = parts[parts.length - 1].replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
-            }
-          }
-          if (!sector && rawCandidate && !hasExactStreetAddress(rawCandidate) && !/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(rawCandidate)) {
-            sector = rawCandidate.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
-          }
-          if (!sector) {
-            const detected = typeof detectMetroZone === "function"
-              ? detectMetroZone((exactAddr !== "Dirección por confirmar" ? exactAddr : rawCandidate) + " " + zRaw)
-              : "Otra";
-            if (detected && detected !== "Otra") sector = detected;
-          }
-          return {
-            sector: sector || "Por confirmar",
-            exactAddress: exactAddr,
-          };
-        };
-
         if (svcMode === "colectivo" && cardMode === "driver") {
           const paxCount = displayStops.length;
           leftPanelHtml =
@@ -3564,7 +3696,7 @@
             displayStops
               .map((st, i) => {
                 const stopName = formatStopDisplay(st);
-                const stopInfo = resolveDriverStopDisplay(st.address || "", st.fullName || st.name || "", st.phone, st.zone || "");
+                const stopInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone, st.zone || "");
                 const phoneRaw = normalizePhoneColombia(st.phone);
                 const phoneText = formatPhoneDisplay(phoneRaw);
                 return (
@@ -3613,12 +3745,14 @@
               : vehicleLeftHtml;
 
           const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
-          const stopZeroAddr = normalizeAddressForMaps((data.routeStops && data.routeStops[0] && data.routeStops[0].address) || "");
+          const stopZeroObj = data.routeStops && data.routeStops[0] ? data.routeStops[0] : null;
+          const stopZeroAddr = stopZeroObj ? extractAddressFromAnyObject(stopZeroObj) : "";
           const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
-          const indivPrimaryAddr = dest === "Residencia"
-            ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : ""))
-            : (data.origin || stopZeroAddr || "");
-          const indivStopInfo = resolveDriverStopDisplay(indivPrimaryAddr, passenger, passengerPhoneRaw, data.zone || "");
+          const indivPrimaryInput = dest === "Residencia"
+            ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : stopZeroObj))
+            : (data.origin && !/bomberos/i.test(data.origin) ? data.origin : (stopZeroObj || extractAddressFromAnyObject(data)));
+          const indivStopInfo = resolveDriverStopDisplay(indivPrimaryInput, passenger, passengerPhoneRaw, data.zone || "", data);
+          const indivDeliveryAddr = dest === "Residencia" ? indivStopInfo.exactAddress : "";
 
           rightRowsHtml =
             cardMode === "driver"
@@ -3634,7 +3768,10 @@
                 ) +
                 rowHtml(
                   "Destino (Arribo)",
-                  '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>",
+                  '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>" +
+                    (indivDeliveryAddr && indivDeliveryAddr !== "Dirección por confirmar"
+                      ? '<span class="block mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words"><span class="font-bold text-slate-500">Entrega: </span>' + escapeHtml(indivDeliveryAddr) + "</span>"
+                      : ""),
                   false
                 ) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
@@ -3717,67 +3854,11 @@
         const mctx = measureCanvas.getContext("2d");
         let precomputedStopCards = null;
         let precomputedRows = null;
-        const pngHasExactStreetAddress = (addr) => {
-          const clean = String(addr || "").trim();
-          if (!clean) return false;
-          if (/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(clean)) return false;
-          if (isNumericOrBareId(clean)) return false;
-          return /\b(?:calle|cl\.?|carrera|cra\.?|kr\.?|avenida|av\.?|diagonal|dg\.?|transversal|tv\.?|manzana|mz\.?|torre|apto\.?|apartamento|casa|cs\.?|conjunto|conj\.?|edificio|ed\.?|bloque|blq\.?|int\.?|interior|km\.?|kil[oó]metro|via|v[íi]a|vereda|local|piso|lote)\b|#|(?:\d+\s*-\s*\d+)/i.test(clean);
-        };
-        const pngResolveDriverStop = (rawAddr, rawName, rawPhone, rawZone) => {
-          let staffMatch = null;
-          if (typeof staffDB !== "undefined" && Array.isArray(staffDB) && staffDB.length > 0) {
-            const pDigits = normalizePhoneLocal(rawPhone);
-            if (pDigits && pDigits.length >= 7) {
-              staffMatch = staffDB.find((s) => normalizePhoneLocal(s.phone) === pDigits) || null;
-            }
-            if (!staffMatch) {
-              const nUpper = normalizeUpperName(rawName || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
-              if (nUpper) {
-                staffMatch = staffDB.find((s) => {
-                  const sn = normalizeUpperName(s.fullName || s.name || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
-                  return sn && sn === nUpper;
-                }) || null;
-              }
-            }
-          }
-          const rawCandidate = normalizeAddressForMaps(rawAddr || "");
-          const staffAddr = staffMatch ? normalizeAddressForMaps(staffMatch.address || "") : "";
-          const exactAddr = pngHasExactStreetAddress(rawCandidate)
-            ? rawCandidate
-            : pngHasExactStreetAddress(staffAddr)
-            ? staffAddr
-            : "Dirección por confirmar";
-          let sector = "";
-          const zRaw = String(rawZone || (staffMatch && staffMatch.zone) || "").trim();
-          if (zRaw && !pngHasExactStreetAddress(zRaw) && !/^(?:otra|pendiente|barrio pendiente|por confirmar)$/i.test(zRaw)) {
-            sector = normalizeAddressForMaps(zRaw);
-          }
-          if (!sector && exactAddr !== "Dirección por confirmar") {
-            const parts = exactAddr.split(",").map((p) => p.trim()).filter(Boolean);
-            if (parts.length >= 2) {
-              const nonCity = parts.slice(1).find((p) => !/^(?:bucaramanga|floridablanca|gir[oó]n|piedecuesta|santander|colombia|barrio pendiente|\(barrio pendiente\))$/i.test(p));
-              if (nonCity) sector = nonCity.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
-              if (!sector) sector = parts[parts.length - 1].replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
-            }
-          }
-          if (!sector && rawCandidate && !pngHasExactStreetAddress(rawCandidate) && !/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(rawCandidate)) {
-            sector = rawCandidate.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
-          }
-          if (!sector) {
-            const detected = typeof detectMetroZone === "function"
-              ? detectMetroZone((exactAddr !== "Dirección por confirmar" ? exactAddr : rawCandidate) + " " + zRaw)
-              : "Otra";
-            if (detected && detected !== "Otra") sector = detected;
-          }
-          return { sector: sector || "Por confirmar", exactAddress: exactAddr };
-        };
-
         if (svcMode === "colectivo" && cardMode === "driver") {
           let totalH = 182;
           precomputedStopCards = displayStops.map((st) => {
             const nameText = formatStopDisplay(st);
-            const stopInfo = pngResolveDriverStop(st.address || "", st.fullName || st.name || "", st.phone, st.zone || "");
+            const stopInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone, st.zone || "");
             const sectorText = "Entrega: " + stopInfo.sector;
             const addrText = stopInfo.exactAddress;
             const phoneRaw = normalizePhoneColombia(st.phone);
@@ -3811,12 +3892,14 @@
             ];
           } else if (cardMode === "driver") {
             const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
-            const stopZeroAddr = normalizeAddressForMaps((data.routeStops && data.routeStops[0] && data.routeStops[0].address) || "");
+            const stopZeroObj = data.routeStops && data.routeStops[0] ? data.routeStops[0] : null;
+            const stopZeroAddr = stopZeroObj ? extractAddressFromAnyObject(stopZeroObj) : "";
             const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
-            const indivPrimaryAddr = dest === "Residencia"
-              ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : ""))
-              : (data.origin || stopZeroAddr || "");
-            const indivInfo = pngResolveDriverStop(indivPrimaryAddr, passenger, passengerPhoneRaw, data.zone || "");
+            const indivPrimaryInput = dest === "Residencia"
+              ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : stopZeroObj))
+              : (data.origin && !/bomberos/i.test(data.origin) ? data.origin : (stopZeroObj || extractAddressFromAnyObject(data)));
+            const indivInfo = resolveDriverStopDisplay(indivPrimaryInput, passenger, passengerPhoneRaw, data.zone || "", data);
+            const indivDeliveryAddr = dest === "Residencia" ? indivInfo.exactAddress : "";
             rowsDraft = [
               {
                 label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""),
@@ -3832,6 +3915,7 @@
                 value: dest,
                 mono: false,
                 wrap: true,
+                subAddress: indivDeliveryAddr && indivDeliveryAddr !== "Dirección por confirmar" ? "Entrega: " + indivDeliveryAddr : "",
               },
               { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
             ];
@@ -4532,15 +4616,15 @@
         return {
           id: String(s.id || ("stf-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
           title: validTitle,
-          fullName: normalizeUpperName(s.fullName || s.name || ""),
+          fullName: normalizeUpperName(s.fullName || s.name || s.nombre || ""),
           role: String(s.role || s.cargo || "").trim(),
-          phone: normalizePhoneColombia(s.phone || ""),
+          phone: normalizePhoneColombia(s.phone || s.telefono_principal || s.telefono || s.celular || ""),
           email: String(s.email || "").trim(),
           gender: normalizePassengerGender(s.gender),
           isFrequent: Boolean(s.isFrequent),
           frequentRoutes: freqRoutes,
-          zone: String(s.zone || s.zona || "").trim(),
-          address: ensureAddressWithBarrio(s.address || s.direccion || "", s.zone || s.zona || ""),
+          zone: String(s.zone || s.zona || s.zona_inferida || "").trim(),
+          address: ensureAddressWithBarrio(extractAddressFromAnyObject(s), s.zone || s.zona || s.zona_inferida || ""),
           referencePoint: String(s.referencePoint || s.puntoReferencia || s.referencia || "").trim(),
           tripCount: Math.max(0, Number(s.tripCount) || 0),
         };
@@ -5400,15 +5484,19 @@
               '<dd class="mt-0.5 font-display text-base font-bold text-[#0B192C]">' + escapeHtml(u.origin || "Por confirmar") + "</dd></div>" +
               '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">Paradas / Usuarios (Colectivo)</dt><dd class="space-y-2">' +
               getSelectedStop(u).stops
-                .map((st, idx) =>
-                  '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-start gap-2.5">' +
-                  '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
-                  '<div class="min-w-0 flex-1">' +
-                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
-                  '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(normalizeAddressForMaps(st.address || "") || "Dirección por confirmar") + "</p>" +
-                  (st.phone ? '<p class="mt-0.5 font-mono-plate text-[11px] font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</p>" : "") +
-                  "</div></div>"
-                )
+                .map((st, idx) => {
+                  const sInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone, st.zone || "", u);
+                  return (
+                    '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-start gap-2.5">' +
+                    '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
+                    '<div class="min-w-0 flex-1">' +
+                    '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
+                    '<p class="mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(sInfo.sector) + "</p>" +
+                    '<p class="mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(sInfo.exactAddress) + "</p>" +
+                    (st.phone ? '<p class="mt-0.5 font-mono-plate text-[11px] font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</p>" : "") +
+                    "</div></div>"
+                  );
+                })
                 .join("") +
               "</dd></div>" +
               '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Destino final</dt>' +
@@ -5416,10 +5504,26 @@
             );
           }
           const groupLabel = formatExpressGroupLabel(u.passengerCount);
+          const indivPassenger = normalizeUpperName(u.passenger || "");
+          const indivPhoneRaw = u.passengerPhone || "";
+          const indivStopInfo = resolveDriverStopDisplay(u, indivPassenger, indivPhoneRaw, u.zone || "", u);
+          const indivDest = resolveReadableDestination(u.destination, u.origin);
+          const indivIsResidencia = /residencia/i.test(indivDest || "");
           return (
             '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400">Ruta asignada (Individual)</dt>' +
-            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(formatRouteSummary(u.origin, u.destination)) + "</dd>" +
-            (groupLabel ? '<dd class="mt-1 text-xs font-extrabold text-[#0D9488]">' + escapeHtml(groupLabel) + "</dd>" : "") +
+            '<dd class="mt-1 font-display text-lg font-bold leading-snug text-[#0B192C]">' + escapeHtml(formatRouteSummary(u.origin, indivDest)) + "</dd>" +
+            (indivPassenger || (indivStopInfo.exactAddress && indivStopInfo.exactAddress !== "Dirección por confirmar")
+              ? '<dd class="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">' +
+                (indivPassenger ? '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(indivPassenger) + "</p>" : "") +
+                '<p class="mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(indivStopInfo.sector) + "</p>" +
+                '<p class="mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(indivStopInfo.exactAddress) + "</p>" +
+                (indivIsResidencia && indivStopInfo.exactAddress !== "Dirección por confirmar"
+                  ? '<p class="mt-1 text-[11px] font-semibold text-slate-600 leading-snug break-words">Destino (Residencia): ' + escapeHtml(indivStopInfo.exactAddress) + "</p>"
+                  : "") +
+                (indivPhoneRaw ? '<p class="mt-0.5 font-mono-plate text-[11px] font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(indivPhoneRaw)) + "</p>" : "") +
+                "</dd>"
+              : "") +
+            (groupLabel ? '<dd class="mt-1.5 text-xs font-extrabold text-[#0D9488]">' + escapeHtml(groupLabel) + "</dd>" : "") +
             "</div>"
           );
         };
@@ -12993,9 +13097,9 @@
 
       function rbGetStaffAddress(s) {
         if (!s) return "";
-        const raw = String(s.address || "").trim();
-        if (raw && raw.toLowerCase() !== "(barrio pendiente)" && raw.toLowerCase() !== "barrio pendiente") {
-          return raw;
+        const extracted = extractAddressFromAnyObject(s);
+        if (extracted && !isBlankOrPlaceholderAddr(extracted)) {
+          return extracted;
         }
         return String(s.role || s.referencePoint || "").trim();
       }

@@ -1017,11 +1017,17 @@ object ServiceRepository {
         ).containsMatchIn(clean)
     }
 
+    fun isBlankOrPlaceholderAddr(raw: String): Boolean {
+        val clean = raw.trim()
+        if (clean.isEmpty() || isNumericOrBareId(clean)) return true
+        return Regex("^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|\\(barrio pendiente\\)|pendiente|pendiente_revision|otra|residencia|domicilio|regreso a domicilio|null|n/a|-|—)$", RegexOption.IGNORE_CASE).matches(clean)
+    }
+
     fun resolveDriverStopDisplay(rawAddr: String, fallbackZone: String = ""): Pair<String, String> {
         val candidate = normalizeAddressForMaps(rawAddr)
-        val exactAddr = if (hasExactStreetAddress(candidate)) candidate else "Dirección por confirmar"
+        val exactAddr = if (!isBlankOrPlaceholderAddr(candidate)) candidate else "Dirección por confirmar"
         var sector = fallbackZone.trim()
-        if (sector.isNotEmpty() && (hasExactStreetAddress(sector) || Regex("^(?:otra|pendiente|barrio pendiente|por confirmar)$", RegexOption.IGNORE_CASE).matches(sector))) {
+        if (sector.isNotEmpty() && (hasExactStreetAddress(sector) || isBlankOrPlaceholderAddr(sector))) {
             sector = ""
         }
         if (sector.isEmpty() && exactAddr != "Dirección por confirmar") {
@@ -1036,15 +1042,11 @@ object ServiceRepository {
                     .trim()
             }
         }
-        if (sector.isEmpty() && candidate.isNotEmpty() && !hasExactStreetAddress(candidate) &&
-            !Regex("^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$", RegexOption.IGNORE_CASE).matches(candidate)
-        ) {
-            sector = candidate
-                .replace(Regex("^barrio\\s+", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("\\(barrio pendiente\\)", RegexOption.IGNORE_CASE), "")
-                .trim()
+        if (sector.isEmpty() && exactAddr != "Dirección por confirmar") {
+            val bMatch = Regex("\\bbarrio\\s+([^,]+)", RegexOption.IGNORE_CASE).find(exactAddr)
+            if (bMatch != null) sector = bMatch.groupValues[1].trim()
         }
-        return (sector.ifEmpty { "Por confirmar" }) to exactAddr
+        return (sector.ifEmpty { if (exactAddr != "Dirección por confirmar") "Área Metropolitana" else "Por confirmar" }) to exactAddr
     }
 
     fun normalizeAddressForMaps(raw: String): String {
