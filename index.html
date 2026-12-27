@@ -391,17 +391,17 @@
 
     <!-- Encabezado corporativo azul petróleo oscuro -->
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#09111A] text-white shadow-sm">
-      <div class="mx-auto flex min-h-[60px] sm:min-h-[66px] max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 overflow-x-auto">
+      <div class="mx-auto flex min-h-[60px] sm:min-h-[66px] max-w-6xl items-center justify-between gap-2 px-2.5 py-2 sm:px-6">
         <!-- Izquierda: Escudo + Acceso Usuario o Botón Volver -->
-        <div class="min-w-0 flex items-center gap-2 sm:gap-3 shrink-0">
-          <div id="header-brand" class="min-w-0 flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div class="min-w-0 flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div id="header-brand" class="min-w-0 flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <img
               src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-1"
               alt="Escudo ARRIVESAFE PetroSantander Colombia - Rutas"
-              class="h-9 sm:h-11 w-auto object-contain shrink-0"
+              class="h-8 sm:h-11 w-auto object-contain shrink-0"
             />
             <span
-              class="inline-flex min-h-[34px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/40 bg-white/10 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-amber-200 whitespace-nowrap shrink-0"
+              class="inline-flex min-h-[30px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/40 bg-white/10 px-2 sm:px-3 py-1 text-[10px] sm:text-xs font-extrabold text-amber-200 whitespace-nowrap shrink-0"
             >
               <span>CENTRAL</span>
             </span>
@@ -410,7 +410,7 @@
           <button
             id="btn-back"
             type="button"
-            class="hidden inline-flex min-h-[38px] sm:min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 sm:px-3 text-xs sm:text-sm font-bold text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            class="hidden inline-flex min-h-[36px] sm:min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 sm:px-3 text-xs sm:text-sm font-bold text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 12H5"></path>
@@ -420,60 +420,27 @@
           </button>
         </div>
 
-        <!-- Derecha: Botones compactos y bien alineados -->
+        <!-- Derecha: Botones compactos sin scroll horizontal -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
-            id="btn-open-route-builder"
-            type="button"
-            aria-label="Armar rutas por zona"
-            title="Armar rutas agrupando pasajeros por zona (máx. 3 por taxi)"
-            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300/70 bg-[#F59E0B] px-2 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h6l3 6 3-6h6"></path>
-              <circle cx="5" cy="18" r="2"></circle>
-              <circle cx="12" cy="18" r="2"></circle>
-              <circle cx="19" cy="18" r="2"></circle>
-              <path d="M5 16v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"></path>
-            </svg>
-            <span class="hidden sm:inline">Armar rutas</span>
-          </button>
-
-          <button
-            id="btn-open-live-control"
-            type="button"
-            aria-label="Control en vivo de móviles"
-            title="Mapa en vivo, ETA, alertas y motivos de demora"
-            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-700/90 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
-            </svg>
-            <span class="hidden sm:inline">En vivo</span>
-            <span id="live-delay-badge" class="hidden inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-black leading-none text-white">0</span>
-          </button>
-
           <button
             id="btn-open-wa-queue"
             type="button"
-            aria-label="Cola de avisos WhatsApp"
-            title="Cola de avisos WhatsApp (tarjetica + enlace + bitácora)"
+            aria-label="WhatsApp"
+            title="Cola de avisos WhatsApp"
             class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-600/90 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
             </svg>
-            <span class="hidden sm:inline">Avisos WA</span>
+            <span class="hidden sm:inline">WhatsApp</span>
             <span id="wa-queue-pending-badge" class="hidden inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-black leading-none text-[#0B192C]">0</span>
           </button>
 
           <button
             id="btn-open-databases"
             type="button"
-            aria-label="Bases de datos"
-            title="Bases de datos (Conductores y Usuarios Petrosantander)"
+            aria-label="Directorio"
+            title="Directorio: Conductores, Usuarios, Rutas fijas y Armar rutas"
             class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -481,12 +448,14 @@
               <path d="M3 5v14a9 9 0 0 0 18 0V5"></path>
               <path d="M3 12a9 3 0 0 0 18 0"></path>
             </svg>
-            <span class="hidden sm:inline">Bases de datos</span>
+            <span class="hidden sm:inline">Directorio</span>
           </button>
 
           <button
             id="btn-install-pwa"
             type="button"
+            aria-label="Instalar"
+            title="Instalar aplicación"
             class="hidden inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -494,12 +463,12 @@
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            <span>Instalar</span>
+            <span class="hidden sm:inline">Instalar</span>
           </button>
 
           <span
             id="btn-mode-toggle"
-            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] whitespace-nowrap shrink-0"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-2 sm:px-3 py-1.5 text-xs font-extrabold text-[#0B192C] whitespace-nowrap shrink-0"
           >
             <span id="mode-icon" aria-hidden="true" class="shrink-0"></span>
             <span id="mode-label">Operador</span>
@@ -851,9 +820,9 @@
         <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-[#0B192C] px-4 py-3 text-white sm:px-6">
           <div class="min-w-0">
             <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C]">PETROSANTANDER · DIRECTORIO</span>
-            <h2 id="databases-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap truncate">Bases de datos</h2>
+            <h2 id="databases-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap truncate">Directorio · Bases y Rutas Fijas</h2>
           </div>
-          <button type="button" data-close-modal="databases-modal" aria-label="Cerrar bases de datos" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+          <button type="button" data-close-modal="databases-modal" aria-label="Cerrar Directorio" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18"></path>
               <path d="m6 6 12 12"></path>
@@ -863,14 +832,15 @@
 
         <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
           <!-- Subpestañas -->
-          <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1">
-            <button id="db-tab-drivers" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Base Conductores</button>
-            <button id="db-tab-staff" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Base Usuarios Petrosantander</button>
+          <div class="grid grid-cols-2 sm:flex w-full rounded-xl bg-slate-100 p-1 gap-1">
+            <button id="db-tab-drivers" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Conductores</button>
+            <button id="db-tab-staff" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Usuarios</button>
             <button id="db-tab-routes" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Rutas fijas</button>
+            <button id="db-tab-builder" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Armar rutas</button>
           </div>
 
           <!-- Buscador en vivo + Pegar desde Excel / CSV -->
-          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div id="db-search-row" class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <input id="db-search" type="search" placeholder="Buscar por placa, móvil o nombre…" class="block min-h-[42px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
               <button id="db-toggle-csv" type="button" class="min-h-[38px] rounded-lg bg-[#0D9488] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Pegar desde Excel / CSV</button>
@@ -933,8 +903,61 @@
           <!-- Filtros rápidos para plantillas de rutas fijas -->
           <div id="db-routes-filter-bar" class="hidden flex flex-wrap items-center gap-1.5"></div>
 
+          <!-- Calculadora / Creación de rutas por zona (movida dentro de Directorio · Bases y Rutas Fijas) -->
+          <div id="db-builder-wrap" class="hidden space-y-3.5">
+            <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-[#0B192C]">Armar rutas por zona</h3>
+                  <p id="rb-db-subtitle" class="text-[11px] font-medium text-slate-600">Agrupa por zona · Máx. 3 pasajeros por taxi · Usa las bases actuales</p>
+                </div>
+                <span id="rb-count-pill" class="inline-flex rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-900 whitespace-nowrap">0 usuarios · 0 conductores</span>
+              </div>
+              <label for="rb-in" class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C] pt-1">Listado de pasajeros (uno por línea)</label>
+              <textarea id="rb-in" rows="6" placeholder="Pegue los nombres, uno por línea" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20"></textarea>
+
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label for="rb-datetime" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Fecha y hora</label>
+                  <input id="rb-datetime" type="text" placeholder="Fecha y hora (ej. 4 dic, 2:40 p. m.)" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+                </div>
+                <div>
+                  <label for="rb-mode" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Modalidad de recogida</label>
+                  <select id="rb-mode" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none">
+                    <option value="0">Salen todos de un punto</option>
+                    <option value="1">Recoger en varias partes y llevar a un destino</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label id="rb-origin-label" for="rb-origin" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Punto de salida</label>
+                <input id="rb-origin" type="text" value="Bahía Bomberos de Girón" aria-label="Punto de salida o destino" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="rb-go" type="button" class="flex-1 inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 active:scale-[0.99] transition-colors cursor-pointer whitespace-nowrap">Armar rutas</button>
+                <button id="rb-clear" type="button" class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar</button>
+              </div>
+            </section>
+
+            <div id="rb-out" class="space-y-3"></div>
+
+            <details id="rb-users-details" class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs">
+              <summary class="cursor-pointer select-none text-xs sm:text-sm font-extrabold text-[#0B192C]">Base de usuarios: buscar, corregir o agregar (staffDB)</summary>
+              <div class="mt-3 space-y-2.5">
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="rb-user-search" type="search" placeholder="Buscar nombre en la base actual…" class="flex-1 min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+                  <button id="rb-user-add" type="button" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Agregar usuario nuevo</button>
+                </div>
+                <div id="rb-user-results" class="space-y-2"></div>
+              </div>
+            </details>
+            <p class="text-[11px] font-medium text-slate-500">Los cambios en usuarios se guardan en la misma base de la app.</p>
+          </div>
+
           <!-- Lista de registros -->
-          <div class="space-y-2">
+          <div id="db-records-section" class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span id="db-count-label" class="text-xs font-bold text-slate-500 tabular-nums"></span>
               <div class="flex flex-wrap items-center gap-2">
@@ -1053,77 +1076,6 @@
         <div class="flex items-center justify-end gap-2 pt-1">
           <button id="clear-staff-cancel-btn" type="button" data-close-modal="clear-staff-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
           <button id="clear-staff-confirm-btn" type="button" disabled class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar y vaciar</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL: ARMAR RUTAS (AGRUPACIÓN POR ZONA · MÁX. 3 POR TAXI · COPIAR PARA EXCEL) -->
-    <div id="route-builder-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="route-builder-title">
-      <div data-close-modal="route-builder-modal" class="absolute inset-0 bg-[#0B192C]/75 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
-        <div class="flex items-center justify-between gap-3 bg-[#09111A] px-4 py-3.5 sm:px-5 text-white shrink-0">
-          <div class="min-w-0">
-            <h2 id="route-builder-title" class="font-display text-base sm:text-lg font-extrabold tracking-tight truncate">Armar rutas</h2>
-            <p id="rb-db-subtitle" class="text-[11px] font-medium text-slate-300 truncate">Agrupa por zona · Máx. 3 pasajeros por taxi · Usa las bases actuales</p>
-          </div>
-          <button type="button" data-close-modal="route-builder-modal" aria-label="Cerrar Armar rutas" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-
-        <div class="flex-1 overflow-y-auto bg-slate-100/70 px-4 py-3.5 sm:px-5 space-y-3.5">
-          <section class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5 shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label for="rb-in" class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Listado de pasajeros (uno por línea)</label>
-              <span id="rb-count-pill" class="inline-flex rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-900 whitespace-nowrap">0 usuarios · 0 conductores</span>
-            </div>
-            <textarea id="rb-in" rows="6" placeholder="Pegue los nombres, uno por línea" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20"></textarea>
-
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label for="rb-datetime" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Fecha y hora</label>
-                <input id="rb-datetime" type="text" placeholder="Fecha y hora (ej. 4 dic, 2:40 p. m.)" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
-              </div>
-              <div>
-                <label for="rb-mode" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Modalidad de recogida</label>
-                <select id="rb-mode" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none">
-                  <option value="0">Salen todos de un punto</option>
-                  <option value="1">Recoger en varias partes y llevar a un destino</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label id="rb-origin-label" for="rb-origin" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Punto de salida</label>
-              <input id="rb-origin" type="text" value="Bahía Bomberos de Girón" aria-label="Punto de salida o destino" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <button id="rb-go" type="button" class="flex-1 inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 active:scale-[0.99] transition-colors cursor-pointer whitespace-nowrap">Armar rutas</button>
-              <button id="rb-clear" type="button" class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar</button>
-            </div>
-          </section>
-
-          <div id="rb-out" class="space-y-3"></div>
-
-          <details id="rb-users-details" class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs">
-            <summary class="cursor-pointer select-none text-xs sm:text-sm font-extrabold text-[#0B192C]">Base de usuarios: buscar, corregir o agregar (staffDB)</summary>
-            <div class="mt-3 space-y-2.5">
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input id="rb-user-search" type="search" placeholder="Buscar nombre en la base actual…" class="flex-1 min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
-                <button id="rb-user-add" type="button" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Agregar usuario nuevo</button>
-              </div>
-              <div id="rb-user-results" class="space-y-2"></div>
-            </div>
-          </details>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5 shrink-0">
-          <p class="text-[11px] font-medium text-slate-500">Los cambios en usuarios se guardan en la misma base de la app.</p>
-          <button type="button" data-close-modal="route-builder-modal" class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cerrar</button>
         </div>
       </div>
     </div>
@@ -1809,6 +1761,7 @@
           "palonegro": "Palonegro",
           "aeropuerto": "Aeropuerto",
           "espinosa": "Espinosa",
+          "picasso": "Picasso",
           "sonesta": "Sonesta",
           "caracoli": "Caracolí",
           "caracolí": "Caracolí",
@@ -1875,6 +1828,54 @@
           })
           .join(" ");
         return s.replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
+      }
+
+      function isNumericOrBareId(val) {
+        const clean = String(val || "").trim();
+        if (!clean) return true;
+        if (/^(?:id\s*[:#]?\s*)?#?\s*\d+(?:[\s\-_]\d+)*$/i.test(clean)) return true;
+        if (/^(?:srv|fr|tx|cm|unit|stop|usr|drv)[-_][a-z0-9-]+$/i.test(clean)) return true;
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)) return true;
+        return false;
+      }
+
+      function resolveReadableDestination(rawDest, rawOrigin, serviceMode, service) {
+        const mode = normalizeServiceMode(serviceMode || (service && service.serviceMode));
+        const originText = normalizeAddressForMaps(rawOrigin || (service && service.origin) || "");
+        const cleaned = normalizeAddressForMaps(rawDest || "");
+        const isBomberosOrigin = /bomberos/i.test(originText);
+        if (
+          mode === "colectivo" &&
+          isBomberosOrigin &&
+          (isNumericOrBareId(cleaned) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(cleaned))
+        ) {
+          return "Residencia";
+        }
+        if (cleaned && !isNumericOrBareId(cleaned)) {
+          return cleaned;
+        }
+        const ctxText = normalizeBasePayolText([
+          (service && service.anchorTag) || "",
+          (service && service.note) || "",
+          (service && service.fixedRouteName) || "",
+        ].join(" "));
+        const knownPatterns = [
+          [/torre\s+picasso/i, "Torre Picasso"],
+          [/torre\s+espinosa/i, "Torre Espinosa"],
+          [/aeropuerto|palonegro/i, "Aeropuerto Palonegro"],
+          [/natura/i, "Centro Empresarial Natura"],
+          [/bah[íi]a\s*bomberos|bomberos/i, "Bahía Bomberos"],
+          [/payoa|payol|pay[oó]n|sabana de torres/i, "Base Payoa (Sabana de Torres)"],
+          [/ca[ñn]averal/i, "C.C. Cañaveral"],
+          [/sonesta/i, "Hotel Sonesta"],
+          [/rosales/i, "Hotel Rosales"],
+        ];
+        for (let i = 0; i < knownPatterns.length; i += 1) {
+          if (knownPatterns[i][0].test(ctxText)) {
+            return knownPatterns[i][1];
+          }
+        }
+        return "Por confirmar";
       }
 
       function ensureAddressWithBarrio(rawAddr, rawZone) {
@@ -1995,8 +1996,9 @@
           copy.destination = split.destination;
         }
         if (typeof copy.destination !== "string") copy.destination = "";
+        copy.serviceMode = normalizeServiceMode(copy.serviceMode);
         copy.origin = normalizeAddressForMaps(copy.origin);
-        copy.destination = normalizeAddressForMaps(copy.destination);
+        copy.destination = resolveReadableDestination(copy.destination, copy.origin, copy.serviceMode, copy);
         if (typeof copy.note === "string") copy.note = normalizeBasePayolText(copy.note);
         if (typeof copy.driver !== "string") copy.driver = copy.driverName || "";
         if (copy.driver && copy.driver.trim()) copy.driver = normalizeUpperName(copy.driver);
@@ -2008,7 +2010,6 @@
         copy.passengerGender = normalizePassengerGender(copy.passengerGender);
         copy.driverPhone = normalizePhoneColombia(copy.driverPhone);
         copy.passengerPhone = normalizePhoneColombia(copy.passengerPhone);
-        copy.serviceMode = normalizeServiceMode(copy.serviceMode);
         copy.passengerCount = normalizePassengerCount(copy.passengerCount);
         copy.routeStops = Array.isArray(copy.routeStops)
           ? copy.routeStops.slice(0, 3).map((s, i) => normalizeRouteStop(s, i))
@@ -2693,7 +2694,7 @@
             recipient: driverRecipient,
             phoneLocal: driverPhoneLocal,
             origin: normalizeAddressForMaps(unit.origin || "") || "Por confirmar",
-            destination: normalizeAddressForMaps(unit.destination || "") || "Por confirmar",
+            destination: resolveReadableDestination(unit.destination, unit.origin, svcMode, unit),
             reference: refOp,
             serviceModeLabel: svcMode === "colectivo" ? "Colectivo" : "Individual",
             status: dLog ? "Avisado" : "Pendiente",
@@ -2720,7 +2721,7 @@
                 recipient: uName,
                 phoneLocal: uPhone,
                 origin: normalizeAddressForMaps((st && st.address) || unit.origin || "") || "Por confirmar",
-                destination: normalizeAddressForMaps(unit.destination || "") || "Por confirmar",
+                destination: resolveReadableDestination(unit.destination, (st && st.address) || unit.origin, "colectivo", unit),
                 reference: refOp,
                 serviceModeLabel: "Colectivo",
                 status: uLog ? "Avisado" : "Pendiente",
@@ -2744,7 +2745,7 @@
               recipient: uName,
               phoneLocal: uPhone,
               origin: normalizeAddressForMaps(unit.origin || "") || "Por confirmar",
-              destination: normalizeAddressForMaps(unit.destination || "") || "Por confirmar",
+              destination: resolveReadableDestination(unit.destination, unit.origin, "express", unit),
               reference: refOp,
               serviceModeLabel: "Individual",
               status: uLog ? "Avisado" : "Pendiente",
@@ -3423,7 +3424,7 @@
         const stripeBg = isTaxi ? "bg-[#F59E0B]" : "bg-[#0D9488]";
         const plate = resolveDoorPlate(data.plate);
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
-        const dest = normalizeAddressForMaps(data.destination || "") || "Por confirmar";
+        const dest = resolveReadableDestination(data.destination, origin, svcMode, data);
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
@@ -3457,7 +3458,7 @@
 
         const plainPhoneHtml = (raw, labelText) =>
           raw
-            ? '<span class="font-mono-plate font-semibold text-slate-700 tabular-nums no-underline">' + escapeHtml(labelText) + "</span>"
+            ? '<span class="font-mono-plate font-bold text-[#1D4ED8] tabular-nums no-underline" style="text-decoration:none">' + escapeHtml(labelText) + "</span>"
             : '<span class="font-mono-plate text-slate-400">Por confirmar</span>';
 
         const vehicleLeftHtml =
@@ -3469,7 +3470,6 @@
           '<span class="vl-plate-block ' + (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") + ' whitespace-nowrap shrink-0">' +
           '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">' + escapeHtml(plate) + "</span>" +
           "</span>" +
-          '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + (isTaxi ? "TAXI" : "EJECUTIVO") + "</span>" +
           "</div>";
 
         let leftPanelHtml;
@@ -3509,7 +3509,7 @@
                   '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(stopName) + "</p>" +
                   '<p class="mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(dir) + "</p>" +
                   (phoneRaw
-                    ? '<p class="mt-0.5 font-mono-plate text-xs font-bold text-slate-700 tabular-nums">' + escapeHtml(phoneText) + "</p>"
+                    ? '<p class="mt-0.5 font-mono-plate text-xs font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(phoneText) + "</p>"
                     : "") +
                   "</div></div>"
                 );
@@ -3526,6 +3526,7 @@
             .join("");
           rightRowsHtml =
             rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
+            rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
             rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", false) +
             rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
             rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
@@ -3557,6 +3558,7 @@
                 rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
               : rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
+                rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
                 rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>" + (groupLabel ? ' <span class="text-xs font-bold text-[#0D9488]">· ' + escapeHtml(groupLabel) + "</span>" : ""), false) +
                 rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
@@ -3605,10 +3607,11 @@
         const typeLabel = isTaxi ? "TAXI" : "EJECUTIVO";
         const plate = resolveDoorPlate(data.plate);
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
-        const dest = normalizeAddressForMaps(data.destination || "") || "Por confirmar";
+        const dest = resolveReadableDestination(data.destination, origin, svcMode, data);
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
-        const driverPhone = formatPhoneDisplay(data.driverPhone);
+        const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
+        const driverPhone = formatPhoneDisplay(driverPhoneRaw);
         const passenger = formatPassengerDisplay(data);
         const passengerRole = String(data.passengerRole || "").trim();
         const passengerPhoneRaw = normalizePhoneColombia(data.passengerPhone);
@@ -3655,6 +3658,7 @@
           if (svcMode === "colectivo" && cardMode === "user") {
             rowsDraft = [
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
+              { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
               ...displayStops.map((st, idx) => ({
                 label: "PARADA " + (idx + 1),
                 value: formatStopDisplay(st),
@@ -3674,6 +3678,7 @@
           } else {
             rowsDraft = [
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
+              { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
               { label: "RECOGER (ORIGEN)" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: origin, mono: false, wrap: true },
               { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
               { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
@@ -3856,11 +3861,6 @@
           }
           ctx.fillText(plate, px + pw / 2, py + ph / 2 + 1);
           ctx.restore();
-
-          ctx.fillStyle = "#475569";
-          ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.textAlign = "center";
-          ctx.fillText(typeLabel, 276, 488);
         };
 
         if (svcMode === "colectivo" && cardMode === "driver") {
@@ -3972,7 +3972,7 @@
 
             if (sc.phoneText) {
               ty += 4;
-              ctx.fillStyle = "#334155";
+              ctx.fillStyle = "#1D4ED8";
               ctx.font = '700 14px "JetBrains Mono", ui-monospace, monospace';
               ctx.fillText(sc.phoneText, rx + 70, ty);
             }
@@ -4009,8 +4009,8 @@
             ctx.font = '700 16px "Plus Jakarta Sans", system-ui, sans-serif';
             ctx.fillText(passengerRole || "Equipo Petrosantander", 276, afterNameY);
             ctx.fillStyle = "#475569";
-            ctx.font = '700 13px "JetBrains Mono", ui-monospace, monospace';
-            ctx.fillText(typeLabel + " · " + plate, 276, afterNameY + 26);
+            ctx.font = '700 14px "JetBrains Mono", ui-monospace, monospace';
+            ctx.fillText(plate, 276, afterNameY + 26);
           } else {
             await drawVehicleAndPlate();
           }
@@ -4025,7 +4025,7 @@
             ctx.fillText(row.label, rx, y);
             y += 18;
 
-            ctx.fillStyle = row.isPlainPhone ? "#334155" : "#0B192C";
+            ctx.fillStyle = row.isPlainPhone ? "#1D4ED8" : "#0B192C";
             ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
             row.valLines.forEach((ln) => {
               ctx.fillText(ln, rx, y);
@@ -5216,7 +5216,7 @@
                   '<div class="min-w-0 flex-1">' +
                   '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
                   '<p class="mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(normalizeAddressForMaps(st.address || "") || "Dirección por confirmar") + "</p>" +
-                  (st.phone ? '<p class="mt-0.5 font-mono-plate text-[11px] font-semibold text-slate-700 tabular-nums">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</p>" : "") +
+                  (st.phone ? '<p class="mt-0.5 font-mono-plate text-[11px] font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</p>" : "") +
                   "</div></div>"
                 )
                 .join("") +
@@ -7130,7 +7130,7 @@
       let dbZoneConflictsDraft = [];
 
       function openDatabasesModal(initialTab) {
-        if (initialTab === "staff" || initialTab === "drivers" || initialTab === "routes") {
+        if (initialTab === "staff" || initialTab === "drivers" || initialTab === "routes" || initialTab === "builder") {
           dbActiveTab = initialTab;
         }
         dbEditingId = null;
@@ -7151,11 +7151,17 @@
         const isDrivers = dbActiveTab === "drivers";
         const isStaff = dbActiveTab === "staff";
         const isRoutes = dbActiveTab === "routes";
+        const isBuilder = dbActiveTab === "builder";
         const elTabDrivers = document.getElementById("db-tab-drivers");
         const elTabStaff = document.getElementById("db-tab-staff");
         const elTabRoutes = document.getElementById("db-tab-routes");
+        const elTabBuilder = document.getElementById("db-tab-builder");
         const elToggleCsv = document.getElementById("db-toggle-csv");
         const elCsvPanel = document.getElementById("db-csv-panel");
+        const elSearchRow = document.getElementById("db-search-row");
+        const elRecordForm = document.getElementById("db-record-form");
+        const elRecordsSection = document.getElementById("db-records-section");
+        const elBuilderWrap = document.getElementById("db-builder-wrap");
         const elHeading = document.getElementById("db-form-heading");
         const elCancelEdit = document.getElementById("db-cancel-edit");
         const elFields = document.getElementById("db-form-fields");
@@ -7172,6 +7178,26 @@
         if (elTabRoutes) {
           elTabRoutes.className = tabBaseCls + (isRoutes ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
         }
+        if (elTabBuilder) {
+          elTabBuilder.className = tabBaseCls + (isBuilder ? "bg-[#F59E0B] text-[#0B192C] shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+        }
+
+        if (elSearchRow) elSearchRow.classList.toggle("hidden", isBuilder);
+        if (elRecordForm) elRecordForm.classList.toggle("hidden", isBuilder);
+        if (elRecordsSection) elRecordsSection.classList.toggle("hidden", isBuilder);
+        if (elBuilderWrap) elBuilderWrap.classList.toggle("hidden", !isBuilder);
+        if (isBuilder) {
+          if (elCsvPanel) elCsvPanel.classList.add("hidden");
+          const elCsvSummary = document.getElementById("db-csv-summary");
+          if (elCsvSummary) elCsvSummary.classList.add("hidden");
+          const elRoutesExtraWrapHide = document.getElementById("db-routes-extra-wrap");
+          if (elRoutesExtraWrapHide) elRoutesExtraWrapHide.classList.add("hidden");
+          const elRoutesFilterBarHide = document.getElementById("db-routes-filter-bar");
+          if (elRoutesFilterBarHide) elRoutesFilterBarHide.classList.add("hidden");
+          if (typeof rbUpdateCounts === "function") rbUpdateCounts();
+          return;
+        }
+
         if (elToggleCsv) elToggleCsv.classList.toggle("hidden", isRoutes);
         if (isRoutes && elCsvPanel) elCsvPanel.classList.add("hidden");
         const elClearStaffBtn = document.getElementById("db-clear-staff-btn");
@@ -7275,7 +7301,7 @@
                   '<div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">' +
                   (d.phone
                     ? '<span class="inline-flex items-center gap-2 whitespace-nowrap shrink-0">' +
-                      '<a href="tel:+' + escapeHtml(d.phone) + '" class="font-mono-plate font-bold text-[#0B192C] no-underline hover:text-[#0D9488]">' + escapeHtml(phoneDisplay) + "</a>" +
+                      '<a href="tel:+' + escapeHtml(d.phone) + '" class="font-mono-plate font-bold text-[#1D4ED8] no-underline hover:opacity-80" style="text-decoration:none">' + escapeHtml(phoneDisplay) + "</a>" +
                       '<a href="https://wa.me/' + escapeHtml(d.phone) + '" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-700 hover:underline">WA</a>' +
                       "</span>"
                     : '<span class="text-slate-400">Sin teléfono</span>') +
@@ -7387,7 +7413,7 @@
                   (s.role ? '<p class="text-xs font-semibold text-teal-700 break-words">' + escapeHtml(s.role) + "</p>" : "") +
                   '<div class="flex items-center gap-2 whitespace-nowrap font-mono text-xs">' +
                   (s.phone
-                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="font-bold text-[#0B192C] no-underline hover:text-[#0D9488] whitespace-nowrap shrink-0">' + escapeHtml(phoneDisplay) + "</a>" +
+                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="font-bold text-[#1D4ED8] no-underline hover:opacity-80 whitespace-nowrap shrink-0" style="text-decoration:none">' + escapeHtml(phoneDisplay) + "</a>" +
                       '<a href="https://wa.me/' + escapeHtml(s.phone) + '" target="_blank" rel="noopener noreferrer" class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-sans font-extrabold text-emerald-700 hover:bg-emerald-100 whitespace-nowrap shrink-0">WA</a>'
                     : '<span class="font-sans text-slate-400">Sin teléfono</span>') +
                   "</div>" +
@@ -8004,6 +8030,22 @@
           dbLastDriverRawText = "";
           dbRouteModeDraft = "express";
           dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
+          hideCsvImportSummary();
+          renderDatabasesModal();
+        });
+      }
+      const elDbTabBuilder = document.getElementById("db-tab-builder");
+      if (elDbTabBuilder) {
+        elDbTabBuilder.addEventListener("click", () => {
+          dbActiveTab = "builder";
+          dbEditingId = null;
+          dbConfirmDeleteId = null;
+          dbManageMode = false;
+          dbSelectedIds.clear();
+          dbPendingStaffImport = null;
+          dbLastStaffRawText = "";
+          dbPendingDriverImport = null;
+          dbLastDriverRawText = "";
           hideCsvImportSummary();
           renderDatabasesModal();
         });
@@ -10222,7 +10264,7 @@
                   '<div class="space-y-0.5 text-xs">' +
                   (s.role ? '<p class="text-slate-600 break-words">' + escapeHtml(s.role) + "</p>" : "") +
                   (s.phone
-                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="inline-block font-mono font-bold text-[#0B192C] no-underline hover:text-[#0D9488] whitespace-nowrap">' + escapeHtml(formatPhoneDisplay(s.phone)) + "</a>"
+                    ? '<a href="tel:+' + escapeHtml(s.phone) + '" class="inline-block font-mono font-bold text-[#1D4ED8] no-underline hover:opacity-80 whitespace-nowrap" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(s.phone)) + "</a>"
                     : '<span class="text-slate-400">Sin teléfono</span>') +
                   "</div>" +
                   '<div class="flex flex-wrap items-center gap-1 pt-0.5">' +
@@ -10289,7 +10331,7 @@
                         '<p class="text-[11px] font-normal text-slate-600 break-words">' + escapeHtml(p.address) + "</p>" +
                         "</div>" +
                         (p.phone
-                          ? '<a href="tel:+' + escapeHtml(p.phone) + '" class="font-mono text-[11px] font-bold text-slate-700 no-underline whitespace-nowrap shrink-0">' + escapeHtml(formatPhoneDisplay(p.phone)) + "</a>"
+                          ? '<a href="tel:+' + escapeHtml(p.phone) + '" class="font-mono text-[11px] font-bold text-[#1D4ED8] no-underline whitespace-nowrap shrink-0" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(p.phone)) + "</a>"
                           : '<span class="text-[10px] text-slate-400">Sin tel.</span>') +
                         "</li>"
                     )
@@ -10701,7 +10743,7 @@
             : "border-[#0B192C] bg-[#F5C518] text-[#0B192C]";
           const callHref = buildCallHref(r.phoneLocal);
           const phoneHtml = callHref
-            ? '<a href="' + escapeHtml(callHref) + '" class="font-bold text-[#0B192C] no-underline hover:text-[#0D9488] whitespace-nowrap">' + escapeHtml(formatPhoneDisplay(r.phoneLocal)) + "</a>"
+            ? '<a href="' + escapeHtml(callHref) + '" class="font-bold text-[#1D4ED8] no-underline hover:opacity-80 whitespace-nowrap" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(r.phoneLocal)) + "</a>"
             : '<span class="font-bold text-amber-700 whitespace-nowrap">Sin teléfono</span>';
           const refHtml = r.reference
             ? '<span class="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-900 whitespace-nowrap">' + escapeHtml(r.reference) + "</span>"
@@ -11748,7 +11790,7 @@
         return (
           '<a href="' +
           escapeHtml(href) +
-          '" class="text-[#0B192C] no-underline font-semibold tabular-nums whitespace-nowrap">' +
+          '" class="text-[#1D4ED8] no-underline font-bold tabular-nums whitespace-nowrap" style="text-decoration:none">' +
           escapeHtml(local) +
           "</a>" +
           obsBadge
@@ -13102,7 +13144,8 @@
             if (phoneLocal) {
               const telA = document.createElement("a");
               telA.href = "tel:+57" + phoneLocal;
-              telA.className = "inline-block mt-0.5 font-mono text-[11px] font-bold text-slate-700 no-underline";
+              telA.className = "inline-block mt-0.5 font-mono text-[11px] font-bold text-[#1D4ED8] no-underline";
+              telA.style.textDecoration = "none";
               telA.textContent = phoneLocal;
               row.append(telA);
             }
@@ -13262,8 +13305,7 @@
       }
 
       function openRouteBuilderModal() {
-        rbUpdateCounts();
-        openModal("route-builder-modal");
+        openDatabasesModal("builder");
       }
 
       const elBtnOpenRouteBuilder = document.getElementById("btn-open-route-builder");

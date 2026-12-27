@@ -560,7 +560,13 @@ object ServiceRepository {
             driverName = driverName.trim().ifEmpty { list[idx].driverName },
             driverPhone = normalizePhoneLocal(driverPhone).ifEmpty { list[idx].driverPhone },
             origin = normalizeBasePayol(origin.trim()).ifEmpty { list[idx].origin },
-            destination = normalizeBasePayol(destination.trim()).ifEmpty { list[idx].destination },
+            destination = resolveReadableDestination(
+                destination.trim().ifEmpty { list[idx].destination },
+                origin.trim().ifEmpty { list[idx].origin },
+                list[idx].serviceMode,
+                list[idx].anchorTag,
+                list[idx].note
+            ),
             updatedAt = System.currentTimeMillis()
         )
         list[idx] = updated
@@ -590,7 +596,7 @@ object ServiceRepository {
         val newId = "srv-" + UUID.randomUUID().toString().take(4).lowercase(Locale.US)
         val cleanPhone = normalizePhoneLocal(passengerPhone)
         val cleanOrigin = normalizeBasePayol(origin.trim()).ifEmpty { "Por confirmar" }
-        val cleanDest = normalizeBasePayol(destination.trim()).ifEmpty { "Base Payoa (Sabana de Torres)" }
+        val cleanDest = resolveReadableDestination(destination, cleanOrigin, mode, anchorTag, anchorTag)
         val now = System.currentTimeMillis()
         val matchedDriver = getDriverAccounts().firstOrNull { normalizePlate(it.assignedPlate) == normalizePlate(cleanPlate) }
         val record = ServiceRecord(
@@ -953,6 +959,49 @@ object ServiceRepository {
             .replace(Regex("\\bcampo\\s+(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\\b", RegexOption.IGNORE_CASE), "Campo Payoa")
             .replace(Regex("\\b(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\\b", RegexOption.IGNORE_CASE), "Payoa")
         return normalizeAddressForMaps(baseFixed)
+    }
+
+    fun isNumericOrBareId(raw: String): Boolean {
+        val clean = raw.trim()
+        if (clean.isEmpty()) return true
+        return Regex("^(?:id\\s*[:#]?\\s*)?#?\\s*\\d+(?:[\\s\\-_]\\d+)*$", RegexOption.IGNORE_CASE).matches(clean) ||
+            Regex("^(?:srv|fr|tx|cm|unit|stop|usr|drv)[-_][a-z0-9-]+$", RegexOption.IGNORE_CASE).matches(clean) ||
+            Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE).matches(clean)
+    }
+
+    fun resolveReadableDestination(
+        rawDest: String,
+        rawOrigin: String,
+        mode: ServiceMode,
+        anchorTag: String = "",
+        note: String = ""
+    ): String {
+        val originText = normalizeBasePayol(rawOrigin)
+        val cleaned = normalizeBasePayol(rawDest)
+        val isBomberosOrigin = originText.contains("bomberos", ignoreCase = true)
+        if (mode == ServiceMode.COLECTIVO && isBomberosOrigin && (
+                isNumericOrBareId(cleaned) ||
+                Regex("^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\\s*bomberos.*|bomberos.*)$", RegexOption.IGNORE_CASE).matches(cleaned)
+            )
+        ) {
+            return "Residencia"
+        }
+        if (cleaned.isNotEmpty() && !isNumericOrBareId(cleaned)) {
+            return cleaned
+        }
+        val ctxText = "$anchorTag $note".lowercase(Locale.getDefault())
+        return when {
+            ctxText.contains("torre picasso") -> "Torre Picasso"
+            ctxText.contains("torre espinosa") -> "Torre Espinosa"
+            ctxText.contains("aeropuerto") || ctxText.contains("palonegro") -> "Aeropuerto Palonegro"
+            ctxText.contains("natura") -> "Centro Empresarial Natura"
+            ctxText.contains("bomberos") -> "Bahía Bomberos"
+            ctxText.contains("payoa") || ctxText.contains("payol") || ctxText.contains("payón") || ctxText.contains("payon") || ctxText.contains("sabana de torres") -> "Base Payoa (Sabana de Torres)"
+            ctxText.contains("cañaveral") || ctxText.contains("canaveral") -> "C.C. Cañaveral"
+            ctxText.contains("sonesta") -> "Hotel Sonesta"
+            ctxText.contains("rosales") -> "Hotel Rosales"
+            else -> "Por confirmar"
+        }
     }
 
     fun normalizeAddressForMaps(raw: String): String {

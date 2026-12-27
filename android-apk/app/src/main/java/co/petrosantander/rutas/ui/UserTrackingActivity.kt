@@ -290,7 +290,11 @@ class UserTrackingActivity : AppCompatActivity() {
 
         // Línea de tiempo Recoger / Destino
         card.addView(
-            UiHelpers.createRouteTimeline(this, rec.origin, rec.destination).apply {
+            UiHelpers.createRouteTimeline(
+                this,
+                ServiceRepository.normalizeBasePayol(rec.origin),
+                ServiceRepository.resolveReadableDestination(rec.destination, rec.origin, rec.serviceMode, rec.anchorTag, rec.note)
+            ).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(this@UserTrackingActivity, 12) }
@@ -359,6 +363,7 @@ class UserTrackingActivity : AppCompatActivity() {
                     )
                 }
             )
+            addView(UiHelpers.createPhoneLinkChip(this@UserTrackingActivity, rec.driverPhone))
         }
         card.addView(driverRow)
 

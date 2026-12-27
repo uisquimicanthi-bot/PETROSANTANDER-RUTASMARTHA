@@ -307,7 +307,11 @@ class UserRoutesActivity : AppCompatActivity() {
             }
 
             addView(
-                UiHelpers.createRouteTimeline(this@UserRoutesActivity, activeSvc.origin, activeSvc.destination).apply {
+                UiHelpers.createRouteTimeline(
+                    this@UserRoutesActivity,
+                    ServiceRepository.normalizeBasePayol(activeSvc.origin),
+                    ServiceRepository.resolveReadableDestination(activeSvc.destination, activeSvc.origin, activeSvc.serviceMode, activeSvc.anchorTag, activeSvc.note)
+                ).apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = dp(this@UserRoutesActivity, 10) }
@@ -350,6 +354,7 @@ class UserRoutesActivity : AppCompatActivity() {
                         )
                     }
                 )
+                addView(UiHelpers.createPhoneLinkChip(this@UserRoutesActivity, activeSvc.driverPhone))
             }
             addView(driverRow)
         }

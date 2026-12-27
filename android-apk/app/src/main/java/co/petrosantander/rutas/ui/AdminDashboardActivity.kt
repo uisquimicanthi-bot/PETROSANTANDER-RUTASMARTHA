@@ -115,32 +115,19 @@ class AdminDashboardActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(this@AdminDashboardActivity, 12) }
         }
         listOf(
-            "vivo" to "En vivo (${activeRuns.size})",
+            "vivo" to "Flota (${activeRuns.size})",
             "cola" to "Cola (${openServices.count { it.status == ServiceStatus.LIBRE }})",
-            "avisos" to "WA ($pendingNotifs)",
+            "avisos" to "WhatsApp ($pendingNotifs)",
             "sesiones" to "Sesiones (${sessions.count { it.active }})"
         ).forEachIndexed { idx, (key, label) ->
             val selected = activeTab == key
-            val hasDelayBadge = key == "vivo" && delayedCount > 0 && !selected
             tabsRow.addView(
                 UiHelpers.createActionButton(
                     context = this,
                     label = label,
-                    bgColor = when {
-                        selected -> ContextCompat.getColor(this, R.color.ps_navy)
-                        hasDelayBadge -> ContextCompat.getColor(this, R.color.ps_danger_soft)
-                        else -> Color.WHITE
-                    },
-                    textColor = when {
-                        selected -> Color.WHITE
-                        hasDelayBadge -> ContextCompat.getColor(this, R.color.ps_danger)
-                        else -> ContextCompat.getColor(this, R.color.ps_navy)
-                    },
-                    strokeColor = when {
-                        selected -> ContextCompat.getColor(this, R.color.ps_amber)
-                        hasDelayBadge -> ContextCompat.getColor(this, R.color.ps_danger)
-                        else -> ContextCompat.getColor(this, R.color.ps_border)
-                    },
+                    bgColor = if (selected) ContextCompat.getColor(this, R.color.ps_navy) else Color.WHITE,
+                    textColor = if (selected) Color.WHITE else ContextCompat.getColor(this, R.color.ps_navy),
+                    strokeColor = if (selected) ContextCompat.getColor(this, R.color.ps_amber) else ContextCompat.getColor(this, R.color.ps_border),
                     minHeightDp = 38
                 ) {
                     activeTab = key
