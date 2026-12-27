@@ -3474,6 +3474,69 @@
         let leftPanelHtml;
         let rightRowsHtml;
 
+        const hasExactStreetAddress = (addr) => {
+          const clean = String(addr || "").trim();
+          if (!clean) return false;
+          if (/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(clean)) return false;
+          if (isNumericOrBareId(clean)) return false;
+          return /\b(?:calle|cl\.?|carrera|cra\.?|kr\.?|avenida|av\.?|diagonal|dg\.?|transversal|tv\.?|manzana|mz\.?|torre|apto\.?|apartamento|casa|cs\.?|conjunto|conj\.?|edificio|ed\.?|bloque|blq\.?|int\.?|interior|km\.?|kil[oó]metro|via|v[íi]a|vereda|local|piso|lote)\b|#|(?:\d+\s*-\s*\d+)/i.test(clean);
+        };
+
+        const lookupStaffForDriverStop = (name, phone) => {
+          if (typeof staffDB === "undefined" || !Array.isArray(staffDB) || staffDB.length === 0) return null;
+          const pDigits = normalizePhoneLocal(phone);
+          if (pDigits && pDigits.length >= 7) {
+            const byPhone = staffDB.find((s) => normalizePhoneLocal(s.phone) === pDigits);
+            if (byPhone) return byPhone;
+          }
+          const nUpper = normalizeUpperName(name || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
+          if (nUpper) {
+            const byName = staffDB.find((s) => {
+              const sn = normalizeUpperName(s.fullName || s.name || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
+              return sn && sn === nUpper;
+            });
+            if (byName) return byName;
+          }
+          return null;
+        };
+
+        const resolveDriverStopDisplay = (rawAddr, rawName, rawPhone, rawZone) => {
+          const staffMatch = lookupStaffForDriverStop(rawName, rawPhone);
+          const rawCandidate = normalizeAddressForMaps(rawAddr || "");
+          const staffAddr = staffMatch ? normalizeAddressForMaps(staffMatch.address || "") : "";
+          const exactAddr = hasExactStreetAddress(rawCandidate)
+            ? rawCandidate
+            : hasExactStreetAddress(staffAddr)
+            ? staffAddr
+            : "Dirección por confirmar";
+          let sector = "";
+          const zRaw = String(rawZone || (staffMatch && staffMatch.zone) || "").trim();
+          if (zRaw && !hasExactStreetAddress(zRaw) && !/^(?:otra|pendiente|barrio pendiente|por confirmar)$/i.test(zRaw)) {
+            sector = normalizeAddressForMaps(zRaw);
+          }
+          if (!sector && exactAddr !== "Dirección por confirmar") {
+            const parts = exactAddr.split(",").map((p) => p.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+              const nonCity = parts.slice(1).find((p) => !/^(?:bucaramanga|floridablanca|gir[oó]n|piedecuesta|santander|colombia|barrio pendiente|\(barrio pendiente\))$/i.test(p));
+              if (nonCity) sector = nonCity.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
+              if (!sector) sector = parts[parts.length - 1].replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
+            }
+          }
+          if (!sector && rawCandidate && !hasExactStreetAddress(rawCandidate) && !/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(rawCandidate)) {
+            sector = rawCandidate.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
+          }
+          if (!sector) {
+            const detected = typeof detectMetroZone === "function"
+              ? detectMetroZone((exactAddr !== "Dirección por confirmar" ? exactAddr : rawCandidate) + " " + zRaw)
+              : "Otra";
+            if (detected && detected !== "Otra") sector = detected;
+          }
+          return {
+            sector: sector || "Por confirmar",
+            exactAddress: exactAddr,
+          };
+        };
+
         if (svcMode === "colectivo" && cardMode === "driver") {
           const paxCount = displayStops.length;
           leftPanelHtml =
@@ -3501,7 +3564,7 @@
             displayStops
               .map((st, i) => {
                 const stopName = formatStopDisplay(st);
-                const dir = normalizeAddressForMaps(st.address || "") || "Dirección por confirmar";
+                const stopInfo = resolveDriverStopDisplay(st.address || "", st.fullName || st.name || "", st.phone, st.zone || "");
                 const phoneRaw = normalizePhoneColombia(st.phone);
                 const phoneText = formatPhoneDisplay(phoneRaw);
                 return (
@@ -3509,10 +3572,8 @@
                   '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
                   '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(stopName) + "</p>" +
-                  '<p class="mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' +
-                  (isResidenciaDest ? '<span class="font-bold text-slate-500">Entrega: </span>' : "") +
-                  escapeHtml(dir) +
-                  "</p>" +
+                  '<p class="mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(stopInfo.sector) + "</p>" +
+                  '<p class="mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(stopInfo.exactAddress) + "</p>" +
                   (phoneRaw
                     ? '<p class="mt-0.5 font-mono-plate text-xs font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(phoneText) + "</p>"
                     : "") +
@@ -3554,25 +3615,26 @@
           const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
           const stopZeroAddr = normalizeAddressForMaps((data.routeStops && data.routeStops[0] && data.routeStops[0].address) || "");
           const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
-          const driverDeliveryAddr = dest === "Residencia"
+          const indivPrimaryAddr = dest === "Residencia"
             ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : ""))
-            : "";
+            : (data.origin || stopZeroAddr || "");
+          const indivStopInfo = resolveDriverStopDisplay(indivPrimaryAddr, passenger, passengerPhoneRaw, data.zone || "");
 
           rightRowsHtml =
             cardMode === "driver"
               ? rowHtml(
                   "Pasajero" + (groupLabel ? " · " + groupLabel : ""),
                   '<span class="block uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>" +
-                    '<span class="block mt-1 text-xs font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(origin) + "</span>" +
-                    '<span class="block mt-0.5 text-xs">' + plainPhoneHtml(passengerPhoneRaw, passengerPhoneText) + "</span>",
+                    '<span class="block mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(indivStopInfo.sector) + "</span>" +
+                    '<span class="block mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(indivStopInfo.exactAddress) + "</span>" +
+                    (passengerPhoneRaw
+                      ? '<span class="block mt-0.5 text-xs">' + plainPhoneHtml(passengerPhoneRaw, passengerPhoneText) + "</span>"
+                      : ""),
                   false
                 ) +
                 rowHtml(
                   "Destino (Arribo)",
-                  '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>" +
-                    (driverDeliveryAddr
-                      ? '<span class="block mt-0.5 text-xs font-semibold text-slate-600 leading-snug break-words"><span class="font-bold text-slate-500">Entrega: </span>' + escapeHtml(driverDeliveryAddr) + "</span>"
-                      : ""),
+                  '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>",
                   false
                 ) +
                 rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
@@ -3655,21 +3717,79 @@
         const mctx = measureCanvas.getContext("2d");
         let precomputedStopCards = null;
         let precomputedRows = null;
+        const pngHasExactStreetAddress = (addr) => {
+          const clean = String(addr || "").trim();
+          if (!clean) return false;
+          if (/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(clean)) return false;
+          if (isNumericOrBareId(clean)) return false;
+          return /\b(?:calle|cl\.?|carrera|cra\.?|kr\.?|avenida|av\.?|diagonal|dg\.?|transversal|tv\.?|manzana|mz\.?|torre|apto\.?|apartamento|casa|cs\.?|conjunto|conj\.?|edificio|ed\.?|bloque|blq\.?|int\.?|interior|km\.?|kil[oó]metro|via|v[íi]a|vereda|local|piso|lote)\b|#|(?:\d+\s*-\s*\d+)/i.test(clean);
+        };
+        const pngResolveDriverStop = (rawAddr, rawName, rawPhone, rawZone) => {
+          let staffMatch = null;
+          if (typeof staffDB !== "undefined" && Array.isArray(staffDB) && staffDB.length > 0) {
+            const pDigits = normalizePhoneLocal(rawPhone);
+            if (pDigits && pDigits.length >= 7) {
+              staffMatch = staffDB.find((s) => normalizePhoneLocal(s.phone) === pDigits) || null;
+            }
+            if (!staffMatch) {
+              const nUpper = normalizeUpperName(rawName || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
+              if (nUpper) {
+                staffMatch = staffDB.find((s) => {
+                  const sn = normalizeUpperName(s.fullName || s.name || "").replace(/^(?:ING|DR|DRA|SR|SRA|ARQ|LIC)\.?\s+/i, "").trim();
+                  return sn && sn === nUpper;
+                }) || null;
+              }
+            }
+          }
+          const rawCandidate = normalizeAddressForMaps(rawAddr || "");
+          const staffAddr = staffMatch ? normalizeAddressForMaps(staffMatch.address || "") : "";
+          const exactAddr = pngHasExactStreetAddress(rawCandidate)
+            ? rawCandidate
+            : pngHasExactStreetAddress(staffAddr)
+            ? staffAddr
+            : "Dirección por confirmar";
+          let sector = "";
+          const zRaw = String(rawZone || (staffMatch && staffMatch.zone) || "").trim();
+          if (zRaw && !pngHasExactStreetAddress(zRaw) && !/^(?:otra|pendiente|barrio pendiente|por confirmar)$/i.test(zRaw)) {
+            sector = normalizeAddressForMaps(zRaw);
+          }
+          if (!sector && exactAddr !== "Dirección por confirmar") {
+            const parts = exactAddr.split(",").map((p) => p.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+              const nonCity = parts.slice(1).find((p) => !/^(?:bucaramanga|floridablanca|gir[oó]n|piedecuesta|santander|colombia|barrio pendiente|\(barrio pendiente\))$/i.test(p));
+              if (nonCity) sector = nonCity.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
+              if (!sector) sector = parts[parts.length - 1].replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
+            }
+          }
+          if (!sector && rawCandidate && !pngHasExactStreetAddress(rawCandidate) && !/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$/i.test(rawCandidate)) {
+            sector = rawCandidate.replace(/^barrio\s+/i, "").replace(/\(barrio pendiente\)/gi, "").trim();
+          }
+          if (!sector) {
+            const detected = typeof detectMetroZone === "function"
+              ? detectMetroZone((exactAddr !== "Dirección por confirmar" ? exactAddr : rawCandidate) + " " + zRaw)
+              : "Otra";
+            if (detected && detected !== "Otra") sector = detected;
+          }
+          return { sector: sector || "Por confirmar", exactAddress: exactAddr };
+        };
+
         if (svcMode === "colectivo" && cardMode === "driver") {
-          const isResidenciaDest = dest === "Residencia";
           let totalH = 182;
           precomputedStopCards = displayStops.map((st) => {
             const nameText = formatStopDisplay(st);
-            const rawAddr = normalizeAddressForMaps(st.address || "") || "Dirección por confirmar";
-            const addrText = isResidenciaDest ? "Entrega: " + rawAddr : rawAddr;
+            const stopInfo = pngResolveDriverStop(st.address || "", st.fullName || st.name || "", st.phone, st.zone || "");
+            const sectorText = "Entrega: " + stopInfo.sector;
+            const addrText = stopInfo.exactAddress;
             const phoneRaw = normalizePhoneColombia(st.phone);
             const phoneText = phoneRaw ? formatPhoneDisplay(phoneRaw) : "";
             mctx.font = '800 17px "Outfit", system-ui, sans-serif';
             const nameLines = wrapCanvasText(mctx, nameText, rw - 86);
+            mctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+            const sectorLines = wrapCanvasText(mctx, sectorText, rw - 86);
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             const addrLines = wrapCanvasText(mctx, addrText, rw - 86);
-            const cardH = Math.max(96, 20 + nameLines.length * 21 + 6 + addrLines.length * 20 + (phoneText ? 24 : 8) + 12);
-            const item = { nameLines, addrLines, phoneText, cardH };
+            const cardH = Math.max(114, 18 + nameLines.length * 21 + 4 + sectorLines.length * 19 + 3 + addrLines.length * 20 + (phoneText ? 24 : 8) + 12);
+            const item = { nameLines, sectorLines, addrLines, phoneText, cardH };
             totalH += cardH + 14;
             return item;
           });
@@ -3693,16 +3813,18 @@
             const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
             const stopZeroAddr = normalizeAddressForMaps((data.routeStops && data.routeStops[0] && data.routeStops[0].address) || "");
             const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
-            const driverDeliveryAddr = dest === "Residencia"
+            const indivPrimaryAddr = dest === "Residencia"
               ? (!isGenericDest ? rawDestCandidate : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : ""))
-              : "";
+              : (data.origin || stopZeroAddr || "");
+            const indivInfo = pngResolveDriverStop(indivPrimaryAddr, passenger, passengerPhoneRaw, data.zone || "");
             rowsDraft = [
               {
                 label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""),
                 value: normalizeUpperName(passenger),
                 mono: false,
                 wrap: true,
-                subAddress: origin,
+                subSector: "Entrega: " + indivInfo.sector,
+                subAddress: indivInfo.exactAddress,
                 subPhone: passengerPhoneRaw ? passengerPhone : "",
               },
               {
@@ -3710,7 +3832,6 @@
                 value: dest,
                 mono: false,
                 wrap: true,
-                subAddress: driverDeliveryAddr ? "Entrega: " + driverDeliveryAddr : "",
               },
               { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
             ];
@@ -3729,11 +3850,13 @@
           precomputedRows = rowsDraft.map((r) => {
             mctx.font = (r.mono ? "800 " : "700 ") + baseFontSize + 'px "' + (r.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
             const valLines = r.wrap ? wrapCanvasText(mctx, r.value, rw) : [String(r.value || "—")];
+            mctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+            const sectorLines = r.subSector ? wrapCanvasText(mctx, r.subSector, rw) : [];
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             const subLines = r.subAddress ? wrapCanvasText(mctx, r.subAddress, rw) : [];
-            const rowH = 22 + valLines.length * lineH + (subLines.length ? 4 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 18;
+            const rowH = 22 + valLines.length * lineH + (sectorLines.length ? 4 + sectorLines.length * 19 : 0) + (subLines.length ? 3 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 18;
             sumH += rowH;
-            return Object.assign({}, r, { valLines, subLines, fontSize: baseFontSize, lineH, rowH });
+            return Object.assign({}, r, { valLines, sectorLines, subLines, fontSize: baseFontSize, lineH, rowH });
           });
           H = Math.max(628, sumH + 104);
         }
@@ -4001,8 +4124,18 @@
               ty += 21;
             });
 
-            ty += 4;
-            ctx.fillStyle = "#475569";
+            if (sc.sectorLines && sc.sectorLines.length) {
+              ty += 4;
+              ctx.fillStyle = "#0D9488";
+              ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+              sc.sectorLines.forEach((ln) => {
+                ctx.fillText(ln, rx + 70, ty);
+                ty += 19;
+              });
+            }
+
+            ty += 3;
+            ctx.fillStyle = "#334155";
             ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             sc.addrLines.forEach((ln) => {
               ctx.fillText(ln, rx + 70, ty);
@@ -4071,9 +4204,19 @@
               y += row.lineH;
             });
 
-            if (row.subLines && row.subLines.length) {
+            if (row.sectorLines && row.sectorLines.length) {
               y += 3;
-              ctx.fillStyle = "#475569";
+              ctx.fillStyle = "#0D9488";
+              ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+              row.sectorLines.forEach((ln) => {
+                ctx.fillText(ln, rx, y);
+                y += 19;
+              });
+            }
+
+            if (row.subLines && row.subLines.length) {
+              y += 2;
+              ctx.fillStyle = "#334155";
               ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
               row.subLines.forEach((ln) => {
                 ctx.fillText(ln, rx, y);

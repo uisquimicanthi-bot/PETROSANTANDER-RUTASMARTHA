@@ -517,7 +517,7 @@ class DriverActivity : AppCompatActivity() {
             val isResidenciaDest = resolvedDest == "Residencia"
             rec.effectivePassengers.forEachIndexed { idx, pax ->
                 val address = pax.pickupAddress.ifBlank { rec.origin }
-                val normalizedAddr = ServiceRepository.normalizeAddressForMaps(address)
+                val (sector, exactAddress) = ServiceRepository.resolveDriverStopDisplay(address)
                 val pCard = LinearLayout(this@DriverActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     background = UiHelpers.roundedBg(
@@ -540,11 +540,21 @@ class DriverActivity : AppCompatActivity() {
                     )
                     addView(
                         TextView(this@DriverActivity).apply {
-                            text = if (isResidenciaDest) "Entrega: $normalizedAddr" else normalizedAddr
+                            text = "Entrega: $sector"
+                            isSingleLine = false
+                            setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_teal))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            setPadding(0, dp(this@DriverActivity, 2), 0, dp(this@DriverActivity, 1))
+                        }
+                    )
+                    addView(
+                        TextView(this@DriverActivity).apply {
+                            text = exactAddress
                             isSingleLine = false
                             setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                            setPadding(0, dp(this@DriverActivity, 2), 0, dp(this@DriverActivity, 6))
+                            setPadding(0, 0, 0, dp(this@DriverActivity, 6))
                         }
                     )
                     addView(

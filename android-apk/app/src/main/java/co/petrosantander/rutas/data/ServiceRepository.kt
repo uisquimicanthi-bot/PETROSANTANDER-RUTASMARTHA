@@ -1004,6 +1004,49 @@ object ServiceRepository {
         }
     }
 
+    fun hasExactStreetAddress(addr: String): Boolean {
+        val clean = addr.trim()
+        if (clean.isEmpty()) return false
+        if (Regex("^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$", RegexOption.IGNORE_CASE).matches(clean)) {
+            return false
+        }
+        if (isNumericOrBareId(clean)) return false
+        return Regex(
+            "\\b(?:calle|cl\\.?|carrera|cra\\.?|kr\\.?|avenida|av\\.?|diagonal|dg\\.?|transversal|tv\\.?|manzana|mz\\.?|torre|apto\\.?|apartamento|casa|cs\\.?|conjunto|conj\\.?|edificio|ed\\.?|bloque|blq\\.?|int\\.?|interior|km\\.?|kil[oó]metro|via|v[íi]a|vereda|local|piso|lote)\\b|#|\\d+\\s*-\\s*\\d+",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(clean)
+    }
+
+    fun resolveDriverStopDisplay(rawAddr: String, fallbackZone: String = ""): Pair<String, String> {
+        val candidate = normalizeAddressForMaps(rawAddr)
+        val exactAddr = if (hasExactStreetAddress(candidate)) candidate else "Dirección por confirmar"
+        var sector = fallbackZone.trim()
+        if (sector.isNotEmpty() && (hasExactStreetAddress(sector) || Regex("^(?:otra|pendiente|barrio pendiente|por confirmar)$", RegexOption.IGNORE_CASE).matches(sector))) {
+            sector = ""
+        }
+        if (sector.isEmpty() && exactAddr != "Dirección por confirmar") {
+            val parts = exactAddr.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (parts.size >= 2) {
+                val nonCity = parts.drop(1).firstOrNull {
+                    !Regex("^(?:bucaramanga|floridablanca|gir[oó]n|piedecuesta|santander|colombia|barrio pendiente|\\(barrio pendiente\\))$", RegexOption.IGNORE_CASE).matches(it)
+                }
+                sector = (nonCity ?: parts.last())
+                    .replace(Regex("^barrio\\s+", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("\\(barrio pendiente\\)", RegexOption.IGNORE_CASE), "")
+                    .trim()
+            }
+        }
+        if (sector.isEmpty() && candidate.isNotEmpty() && !hasExactStreetAddress(candidate) &&
+            !Regex("^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|residencia|domicilio|regreso a domicilio)$", RegexOption.IGNORE_CASE).matches(candidate)
+        ) {
+            sector = candidate
+                .replace(Regex("^barrio\\s+", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("\\(barrio pendiente\\)", RegexOption.IGNORE_CASE), "")
+                .trim()
+        }
+        return (sector.ifEmpty { "Por confirmar" }) to exactAddr
+    }
+
     fun normalizeAddressForMaps(raw: String): String {
         var s = raw.replace(Regex("\\s+"), " ").trim()
         if (s.isEmpty()) return ""
