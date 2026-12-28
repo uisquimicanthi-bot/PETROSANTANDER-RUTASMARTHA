@@ -388,6 +388,37 @@
         <div class="splash-bar-anim h-full w-1/2 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400"></div>
       </div>
     </div>
+    <script>
+      (function () {
+        var splashDone = false;
+        window.__hideAppSplash = function () {
+          if (splashDone) return;
+          splashDone = true;
+          try {
+            if (window.__splashSafetyTimer) {
+              window.clearTimeout(window.__splashSafetyTimer);
+              window.__splashSafetyTimer = 0;
+            }
+            var el = document.getElementById("app-splash");
+            if (!el) return;
+            el.classList.add("splash-hidden");
+            el.style.pointerEvents = "none";
+            window.setTimeout(function () {
+              try {
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+              } catch (_e) {}
+            }, 420);
+          } catch (_e) {}
+        };
+        window.__splashSafetyTimer = window.setTimeout(window.__hideAppSplash, 3500);
+        window.addEventListener("error", function () {
+          window.setTimeout(window.__hideAppSplash, 250);
+        });
+        window.addEventListener("unhandledrejection", function () {
+          window.setTimeout(window.__hideAppSplash, 250);
+        });
+      })();
+    </script>
 
     <!-- Encabezado corporativo azul petróleo oscuro -->
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#09111A] text-white shadow-sm">
@@ -12215,9 +12246,18 @@
 
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js?v=arrivesafe-1").catch(() => {
-            // Ignorar silenciosamente si el entorno no permite SW
-          });
+          try {
+            navigator.serviceWorker
+              .register("./sw.js?v=arrivesafe-2", { updateViaCache: "none" })
+              .then((reg) => {
+                try {
+                  if (reg && typeof reg.update === "function") reg.update().catch(() => {});
+                } catch (_uErr) {}
+              })
+              .catch(() => {
+                // Ignorar silenciosamente si el entorno no permite SW
+              });
+          } catch (_swErr) {}
         });
       }
 
@@ -13318,22 +13358,37 @@
         conteoState.error = "";
         conteoState.usingFallback = false;
         renderConteoRutas();
+        let fetchTimer = 0;
+        let controller = null;
         try {
-          const res = await fetch(CONTEO_DATA_URL, { cache: "no-store" });
+          if (typeof AbortController !== "undefined") {
+            controller = new AbortController();
+            fetchTimer = window.setTimeout(() => {
+              try { controller.abort(); } catch (_aErr) {}
+            }, 3000);
+          }
+          const fetchOpts = controller
+            ? { cache: "no-store", signal: controller.signal }
+            : { cache: "no-store" };
+          const res = await fetch(CONTEO_DATA_URL, fetchOpts);
           if (!res.ok) throw new Error("HTTP " + res.status);
           const raw = await res.json();
           conteoState.data = normalizeConteoDataset(raw);
           recalculateConteoRutas(conteoState.data);
-          saveConteoData();
+          try { saveConteoData(); } catch (_sErr) {}
           conteoState.loaded = true;
-          if (typeof fixedRoutesDB !== "undefined" && Array.isArray(fixedRoutesDB)) {
-            fixedRoutesDB = fixedRoutesDB.map(normalizeFixedRouteRecord);
-            saveFixedRoutesDB();
-          }
-          if (typeof state !== "undefined" && state && Array.isArray(state.units)) {
-            state.units = state.units.map(normalizeUnitRecord);
-            saveState();
-          }
+          try {
+            if (typeof fixedRoutesDB !== "undefined" && Array.isArray(fixedRoutesDB)) {
+              fixedRoutesDB = fixedRoutesDB.map(normalizeFixedRouteRecord);
+              saveFixedRoutesDB();
+            }
+          } catch (_frErr) {}
+          try {
+            if (typeof state !== "undefined" && state && Array.isArray(state.units)) {
+              state.units = state.units.map(normalizeUnitRecord);
+              saveState();
+            }
+          } catch (_uErr) {}
         } catch (_err) {
           conteoState.error = "";
           let restored = null;
@@ -13346,13 +13401,21 @@
               }
             }
           } catch (_lsErr) {}
-          conteoState.data = restored || buildConteoFallbackFromBases();
-          conteoState.usingFallback = true;
-          recalculateConteoRutas(conteoState.data);
+          try {
+            conteoState.data = restored || buildConteoFallbackFromBases();
+            conteoState.usingFallback = true;
+            recalculateConteoRutas(conteoState.data);
+          } catch (_fbErr) {
+            conteoState.data = { usuarios: [], taxis: [] };
+            conteoState.usingFallback = true;
+          }
           conteoState.loaded = true;
         } finally {
+          if (fetchTimer) {
+            try { window.clearTimeout(fetchTimer); } catch (_tErr) {}
+          }
           conteoState.loading = false;
-          renderConteoRutas();
+          try { renderConteoRutas(); } catch (_rErr) {}
         }
       }
 
@@ -14282,22 +14345,40 @@
         }
       });
 
-      const initialTrackParam = new URLSearchParams(window.location.search).get("track");
-      if (initialTrackParam) {
-        renderTrackingView(initialTrackParam);
-      } else {
-        renderApp();
-        initConteoRutas();
-        syncUnitsFromRtdbRest();
-
-        // Desvanecer pantalla de carga inicial tras el primer pintado
-        const elSplash = document.getElementById("app-splash");
-        if (elSplash) {
-          window.setTimeout(() => {
-            elSplash.classList.add("splash-hidden");
-            window.setTimeout(() => elSplash.remove(), 400);
-          }, 450);
+      try {
+        const initialTrackParam = new URLSearchParams(window.location.search).get("track");
+        if (initialTrackParam) {
+          try {
+            renderTrackingView(initialTrackParam);
+          } catch (_trErr) {
+            try { renderApp(); } catch (_raErr) {}
+          }
+        } else {
+          try { renderApp(); } catch (_raErr) {}
+          try {
+            const crRes = initConteoRutas();
+            if (crRes && typeof crRes.catch === "function") crRes.catch(() => {});
+          } catch (_crErr) {}
+          try {
+            const rtRes = syncUnitsFromRtdbRest();
+            if (rtRes && typeof rtRes.catch === "function") rtRes.catch(() => {});
+          } catch (_rtErr) {}
         }
+      } catch (_bootErr) {
+        // Fallback silencioso para nunca bloquear el splash screen
+      } finally {
+        // Desvanecer pantalla de carga inicial tras el primer pintado (respaldo 3500 ms activo arriba)
+        window.setTimeout(() => {
+          if (typeof window.__hideAppSplash === "function") {
+            window.__hideAppSplash();
+          } else {
+            const elSplash = document.getElementById("app-splash");
+            if (elSplash) {
+              elSplash.classList.add("splash-hidden");
+              window.setTimeout(() => elSplash.remove(), 400);
+            }
+          }
+        }, 450);
       }
     </script>
   </body>
