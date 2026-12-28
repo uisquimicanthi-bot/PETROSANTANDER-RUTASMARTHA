@@ -949,35 +949,25 @@
         </div>
 
         <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
-          <!-- Sincronización compartida en la nube (Firestore) + migración única -->
-          <div id="cloud-sync-bar" class="w-full overflow-hidden rounded-xl border border-teal-200 bg-teal-50/80 p-3 sm:p-3.5 space-y-2.5">
-            <!-- Banner de estado en ancho completo arriba -->
-            <div class="w-full min-w-0 space-y-1">
-              <div class="flex items-start gap-2 w-full min-w-0">
-                <span id="cloud-sync-dot" class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-teal-500" aria-hidden="true"></span>
-                <p id="cloud-sync-status-text" class="min-w-0 flex-1 text-xs font-extrabold text-teal-950 leading-snug break-normal whitespace-normal">Conectando con Firestore (petrosantander-rutas)…</p>
+          <!-- Barra compacta de sincronización Firebase (una sola línea) -->
+          <div id="cloud-sync-bar" class="w-full">
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 sm:px-2.5 py-1.5">
+              <button id="cloud-status-chip" type="button" title="Conectando con Firebase Firestore…" aria-label="Estado de Firebase Firestore" class="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] shadow-2xs hover:bg-slate-100 active:bg-slate-200/70 transition-colors cursor-pointer whitespace-nowrap">
+                <span id="cloud-sync-dot" class="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
+                <span>Firebase</span>
+              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-pull-cloud-now" type="button" class="min-h-[32px] rounded-lg border border-teal-300 bg-white px-2 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px] font-extrabold text-teal-900 hover:bg-teal-50 active:bg-teal-100 transition-colors cursor-pointer whitespace-nowrap">Actualizar nube</button>
+                <button id="btn-upload-local-backup" type="button" class="min-h-[32px] rounded-lg bg-[#0B192C] px-2 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px] font-extrabold text-white hover:bg-[#162A45] active:bg-[#0B192C] transition-colors cursor-pointer whitespace-nowrap">Subir respaldo</button>
               </div>
-              <p id="cloud-sync-subtitle" class="pl-[18px] text-[11px] font-medium text-teal-800 leading-snug break-normal whitespace-normal">Base compartida: usuarios, rutas fijas, clientes frecuentes, orden de paradas y sábana activa (caché local solo offline).</p>
             </div>
 
-            <!-- Alerta compacta para permission-denied (un renglón + Reintentar) -->
-            <div id="cloud-perm-alert" role="alert" class="hidden w-full rounded-lg border border-red-300 bg-red-50 px-3 py-2 flex items-center justify-between gap-2.5">
-              <p id="cloud-perm-alert-text" class="min-w-0 flex-1 truncate text-[11px] font-extrabold text-red-800 leading-tight" title="Permisos de Firestore bloqueados. Revisa las reglas de petrosantander_shared en Firebase Console.">Firestore sin permisos · revisa reglas</p>
-              <button id="btn-retry-cloud-perm" type="button" class="shrink-0 min-h-[32px] rounded-lg border border-red-300 bg-white px-3 py-1 text-[11px] font-extrabold text-red-700 hover:bg-red-100 active:bg-red-200 cursor-pointer whitespace-nowrap">Reintentar</button>
-            </div>
-
-            <!-- Botones debajo del mensaje en grilla responsive -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
-              <button id="btn-pull-cloud-now" type="button" class="w-full min-h-[40px] rounded-xl border border-teal-300 bg-white px-3.5 py-2 text-xs font-extrabold text-teal-900 hover:bg-teal-100 active:bg-teal-200/70 transition-colors cursor-pointer text-center">Actualizar nube</button>
-              <button id="btn-upload-local-backup" type="button" class="w-full min-h-[40px] rounded-xl bg-[#0B192C] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] active:bg-[#0B192C] transition-colors cursor-pointer text-center">Subir respaldo local a la nube</button>
-            </div>
-
-            <!-- Confirmación en línea para sobrescribir datos existentes -->
-            <div id="cloud-upload-confirm-bar" class="hidden w-full rounded-lg border border-amber-300 bg-amber-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-              <span class="min-w-0 text-xs font-bold text-amber-950 leading-snug break-normal">La nube ya tiene datos. ¿Reemplazarlos con el respaldo local de este equipo?</span>
-              <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-                <button id="btn-cloud-upload-cancel" type="button" class="min-h-[36px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
-                <button id="btn-cloud-upload-confirm" type="button" class="min-h-[36px] rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer whitespace-nowrap">Confirmar subida</button>
+            <!-- Confirmación compacta en línea (solo si la nube ya tiene datos al subir) -->
+            <div id="cloud-upload-confirm-bar" class="hidden mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+              <span class="min-w-0 flex-1 text-[11px] font-bold text-amber-950 leading-snug">¿Reemplazar datos de la nube con el respaldo local?</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-cloud-upload-cancel" type="button" class="min-h-[30px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
+                <button id="btn-cloud-upload-confirm" type="button" class="min-h-[30px] rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer whitespace-nowrap">Confirmar</button>
               </div>
             </div>
           </div>
@@ -1356,7 +1346,7 @@
     </div>
 
     <!-- Notificación breve -->
-    <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#0B192C] px-4 py-3 text-sm font-bold text-white shadow-xl whitespace-nowrap"></div>
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-1/2 z-[80] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-[#0B192C] px-4 py-3 text-center text-sm font-bold text-white leading-snug shadow-xl"></div>
 
     <script>
       // =======================================================================
@@ -16877,12 +16867,8 @@
         const COL_NAME = "petrosantander_shared";
         const CHUNK_MAX_CHARS = 450000;
         const clientId = "cli-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
-        const syncBarEl = () => document.getElementById("cloud-sync-bar");
+        const statusChipEl = () => document.getElementById("cloud-status-chip");
         const syncDotEl = () => document.getElementById("cloud-sync-dot");
-        const statusTextEl = () => document.getElementById("cloud-sync-status-text");
-        const permAlertEl = () => document.getElementById("cloud-perm-alert");
-        const permAlertTextEl = () => document.getElementById("cloud-perm-alert-text");
-        const btnRetryPerm = () => document.getElementById("btn-retry-cloud-perm");
         const liveStatusEl = () => document.getElementById("live-sync-status");
         const btnUpload = () => document.getElementById("btn-upload-local-backup");
         const btnPull = () => document.getElementById("btn-pull-cloud-now");
@@ -16896,6 +16882,8 @@
           permissionDenied: false,
           lastSyncAt: "",
           lastError: "",
+          lastDetail: "Conectando con Firebase Firestore…",
+          tone: "loading",
         };
 
         const isPermissionDeniedErr = (err) => {
@@ -16904,51 +16892,33 @@
           return code.includes("permission-denied") || msg.includes("permission-denied") || msg.includes("insufficient permissions");
         };
 
-        const setPermissionAlert = (show, summary, titleDetail) => {
-          syncState.permissionDenied = !!show;
-          const card = permAlertEl();
-          const txt = permAlertTextEl();
-          if (txt && summary) txt.textContent = summary;
-          if (txt && titleDetail) txt.setAttribute("title", titleDetail);
-          if (card) {
-            if (show) card.classList.remove("hidden");
-            else card.classList.add("hidden");
-          }
-        };
-
         const setStatus = (msg, tone, opts) => {
-          const bar = syncBarEl();
+          const chip = statusChipEl();
           const dot = syncDotEl();
-          const el = statusTextEl();
           const isPerm = !!(opts && opts.permissionDenied);
-          if (el) {
-            el.textContent = msg;
-            el.className = "min-w-0 flex-1 text-xs font-extrabold leading-snug break-normal whitespace-normal " + (
-              tone === "error" ? "text-red-800" : tone === "warn" ? "text-amber-900" : "text-teal-950"
-            );
-          }
+          const detail = (opts && opts.detail) ? String(opts.detail) : String(msg || "");
+          syncState.permissionDenied = isPerm;
+          syncState.tone = tone || "ok";
+          syncState.lastDetail = detail;
+
           if (dot) {
-            dot.className = "mt-1 h-2.5 w-2.5 shrink-0 rounded-full " + (
-              tone === "error" ? "bg-red-500" : tone === "warn" ? "bg-amber-500" : "bg-teal-500"
-            );
-          }
-          if (bar) {
-            bar.className = "w-full overflow-hidden rounded-xl border p-3 sm:p-3.5 space-y-2.5 " + (
+            dot.className = "h-2 w-2 shrink-0 rounded-full " + (
               tone === "error"
-                ? "border-red-200 bg-red-50/40"
-                : tone === "warn"
-                  ? "border-amber-200 bg-amber-50/50"
-                  : "border-teal-200 bg-teal-50/80"
+                ? "bg-red-500"
+                : (tone === "warn" || tone === "loading")
+                  ? "bg-amber-400"
+                  : "bg-emerald-500"
             );
           }
-          if (isPerm) {
-            setPermissionAlert(
-              true,
-              "Firestore sin permisos · revisa reglas",
-              "Permisos de Firestore bloqueados. Revisa las reglas de petrosantander_shared en Firebase Console."
+          if (chip) {
+            chip.setAttribute("title", detail);
+            chip.className = "inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] shadow-2xs hover:bg-slate-100 active:bg-slate-200/70 transition-colors cursor-pointer whitespace-nowrap " + (
+              tone === "error"
+                ? "border-red-300"
+                : (tone === "warn" || tone === "loading")
+                  ? "border-amber-300"
+                  : "border-emerald-300"
             );
-          } else {
-            setPermissionAlert(false);
           }
           const lv = liveStatusEl();
           if (lv && (tone === "ok" || tone === "error" || tone === "warn")) {
@@ -16958,13 +16928,13 @@
 
         const formatErr = (err) => {
           if (isPermissionDeniedErr(err)) {
-            return "Sin permisos en Firestore · usando caché local";
+            return "Sin permisos en Firestore (permission-denied)";
           }
           const code = String((err && err.code) || "").toLowerCase();
           if (code.includes("unavailable") || code.includes("network")) {
-            return "Sin conexión a internet · usando caché local";
+            return "Sin conexión · usando caché local";
           }
-          return "Error de nube: " + ((err && err.message) || "sin respuesta") + " · usando caché local";
+          return "Error Firebase: " + ((err && err.message) || "sin respuesta");
         };
 
         const splitChunks = (jsonStr) => {
@@ -17101,7 +17071,7 @@
 
         const pullAll = async (opts) => {
           try {
-            setStatus("Sincronizando desde Firestore…", "ok");
+            setStatus("Sincronizando con Firestore…", "loading");
             const [staffMetaSnap, fixedRes, freqRes, orderRes, sheetMetaSnap, pinsRes] = await Promise.all([
               getDoc(doc(db, COL_NAME, "staff_meta")),
               readSingleDoc("fixed_routes"),
@@ -17151,8 +17121,8 @@
               setStatus("Sincronizado desde Firestore · " + shortClock(), "ok");
               if (opts && opts.reason === "manual") bridge.notify("Datos actualizados desde la nube");
             } else {
-              setStatus("Nube vacía · pulsa «Subir respaldo local a la nube» para migrar", "warn");
-              if (opts && opts.reason === "manual") bridge.notify("La nube aún no tiene datos. Usa «Subir respaldo local a la nube».");
+              setStatus("Nube vacía · pulsa «Subir respaldo»", "warn");
+              if (opts && opts.reason === "manual") bridge.notify("La nube aún no tiene datos. Usa «Subir respaldo».");
             }
             return foundAny;
           } catch (err) {
@@ -17170,9 +17140,9 @@
           const btn = btnUpload();
           if (btn) {
             btn.disabled = true;
-            btn.textContent = "Subiendo a Firestore…";
+            btn.textContent = "Subiendo…";
           }
-          setStatus("Subiendo respaldo local a Firestore…", "ok");
+          setStatus("Subiendo respaldo a Firestore…", "loading");
           try {
             await writeChunked("staff", snap.staffDB);
             await writeSingleDoc("fixed_routes", snap.fixedRoutesDB);
@@ -17199,7 +17169,7 @@
           } finally {
             if (btn) {
               btn.disabled = false;
-              btn.textContent = "Subir respaldo local a la nube";
+              btn.textContent = "Subir respaldo";
             }
             const cb = confirmBar();
             if (cb) cb.classList.add("hidden");
@@ -17337,29 +17307,22 @@
         window.__firebaseSyncSaveStaff = cloudSyncApi.saveStaff;
 
         // Wire UI buttons in Directorio modal (inline confirm, no window.confirm)
+        const chipBtn = statusChipEl();
         const upBtn = btnUpload();
         const pullBtn = btnPull();
-        const retryBtn = btnRetryPerm();
         const cfBar = confirmBar();
         const cfYes = btnConfirmUpload();
         const cfNo = btnCancelUpload();
 
+        if (chipBtn) {
+          chipBtn.addEventListener("click", () => {
+            const msg = syncState.lastDetail || syncState.lastError || "Firebase listo";
+            bridge.notify(msg);
+          });
+        }
         if (pullBtn) {
           pullBtn.addEventListener("click", () => {
             pullAll({ reason: "manual" });
-          });
-        }
-        if (retryBtn) {
-          retryBtn.addEventListener("click", async () => {
-            retryBtn.disabled = true;
-            const prevLabel = retryBtn.textContent;
-            retryBtn.textContent = "Reintentando…";
-            try {
-              await pullAll({ reason: "manual" });
-            } finally {
-              retryBtn.disabled = false;
-              retryBtn.textContent = prevLabel || "Reintentar";
-            }
           });
         }
         if (upBtn) {
