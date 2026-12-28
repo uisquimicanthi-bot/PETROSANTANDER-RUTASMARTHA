@@ -1786,14 +1786,39 @@
         return stops.map((st, idx) => {
           if (!st || typeof st !== "object") return st;
           const current = String(st.pickupTime || "").trim();
-          const isManual = Boolean(st.pickupTimeManual);
+          const isManual = Boolean(st.manualTimeOverride || st.pickupTimeManual);
           if (isManual && current) return st;
           if (forceEmptyOnly && current) return st;
           return Object.assign({}, st, {
             pickupTime: computeColectivoStopDefaultTime(baseStr, idx),
             pickupTimeManual: false,
+            manualTimeOverride: false,
           });
         });
+      }
+
+      function resetAllColectivoStopTimes(stops, baseTime) {
+        if (!Array.isArray(stops)) return [];
+        const baseStr = String(baseTime || "").trim();
+        return stops.map((st, idx) => {
+          if (!st || typeof st !== "object") return st;
+          return Object.assign({}, st, {
+            pickupTime: baseStr ? computeColectivoStopDefaultTime(baseStr, idx) : "",
+            pickupTimeManual: false,
+            manualTimeOverride: false,
+          });
+        });
+      }
+
+      function replaceTimeInDateTime(rawDt, hhmm) {
+        const dtStr = String(rawDt || "").trim();
+        const tStr = String(hhmm || "").trim();
+        if (!tStr) return dtStr;
+        if (!dtStr) return tStr;
+        if (/\d{1,2}\s*:\s*\d{2}(?:\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm))?/i.test(dtStr)) {
+          return dtStr.replace(/\d{1,2}\s*:\s*\d{2}(?:\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm))?/i, tStr);
+        }
+        return dtStr + " " + tStr;
       }
 
       function createEmptyStop(idx) {
@@ -1811,6 +1836,7 @@
           telefono: "",
           pickupTime: "",
           pickupTimeManual: false,
+          manualTimeOverride: false,
           gender: "neutro",
         };
       }
@@ -2307,7 +2333,8 @@
           phone: hydrated.phone,
           telefono: hydrated.telefono,
           pickupTime: String(s.pickupTime || s.hora || "").trim(),
-          pickupTimeManual: Boolean(s.pickupTimeManual),
+          pickupTimeManual: Boolean(s.manualTimeOverride || s.pickupTimeManual),
+          manualTimeOverride: Boolean(s.manualTimeOverride || s.pickupTimeManual),
           gender: normalizePassengerGender(s.gender || matchObj.gender),
         };
       }
@@ -6117,9 +6144,11 @@
           '<div id="d-ruta-stops-block" class="hidden rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 space-y-3">' +
           '<div class="flex flex-wrap items-center justify-between gap-2">' +
           '<span id="d-stops-heading" class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Usuarios del Colectivo (2/3)</span>' +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+          '<button id="btn-reset-stop-times" type="button" title="Recalcular todas las horas desde la hora base (+0 / +20 / +35 min)" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Auto / Reajustar horas</button>' +
           '<button id="btn-add-stop" type="button" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#0D9488] px-3 py-1 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">+ Agregar usuario</button>' +
-          "</div>" +
-          '<p class="text-[11px] font-medium text-slate-600">De 2 a 3 usuarios por ruta. Cada bloque muestra arriba nombre/cargo y debajo la dirección exacta. Marca «Usuario WA» para elegir a quién enviar la confirmación.</p>' +
+          "</div></div>" +
+          '<p class="text-[11px] font-medium text-slate-600">De 2 a 3 usuarios por ruta. Usa ↑/↓ para reordenar; las horas se recalculan en cascada (+0 / +20 / +35 min) salvo las bloqueadas como «Manual». Marca «Usuario WA» para elegir a quién enviar la confirmación.</p>' +
           '<div id="d-route-stops-list" class="space-y-2.5"></div>' +
           "</div>" +
           // Compatibilidad oculta (ya no hay modo "normal" separado)
@@ -6204,6 +6233,7 @@
         const elRutaBlock = document.getElementById("d-ruta-stops-block");
         const elStopsHeading = document.getElementById("d-stops-heading");
         const elStopsList = document.getElementById("d-route-stops-list");
+        const elBtnResetStopTimes = document.getElementById("btn-reset-stop-times");
         const elBtnAddStop = document.getElementById("btn-add-stop");
         const elNormalBlock = document.getElementById("d-normal-block");
         const elNormalAttach = document.getElementById("d-normal-attach-card");
@@ -6324,7 +6354,9 @@
                   ? '<p class="mt-0.5 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Pendiente: este usuario no tiene dirección en base. Escríbela abajo para el conductor.</p>'
                   : "") +
                 "</div></div>" +
-                '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<div class="flex flex-wrap items-center gap-1.5 shrink-0">' +
+                '<button type="button" data-stop-up="' + idx + '" aria-label="Subir parada ' + (idx + 1) + '" title="Subir parada" ' + (idx === 0 ? "disabled " : "") + 'class="min-h-[30px] min-w-[30px] rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">↑</button>' +
+                '<button type="button" data-stop-down="' + idx + '" aria-label="Bajar parada ' + (idx + 1) + '" title="Bajar parada" ' + (idx === draftStops.length - 1 ? "disabled " : "") + 'class="min-h-[30px] min-w-[30px] rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">↓</button>' +
                 '<button type="button" data-select-stop="' + idx + '" class="min-h-[30px] rounded-lg border px-2.5 py-0.5 text-[11px] font-extrabold cursor-pointer whitespace-nowrap ' +
                 (isSelected ? "border-[#0D9488] bg-[#0D9488] text-white" : "border-slate-300 bg-slate-50 text-slate-600 hover:border-[#0D9488]") +
                 '">' + (isSelected ? "Usuario WA ✓" : "Usuario WA") + "</button>" +
@@ -6354,9 +6386,12 @@
                 '<input type="text" list="key-points-dl" data-stop-field="address" data-stop-idx="' + idx + '" value="' + escapeHtml(addrVal) + '" placeholder="Dirección exacta, hotel o punto de recogida" class="block min-h-[40px] w-full rounded-lg border ' + (isMissingAddr ? "border-amber-400 bg-amber-50/40" : "border-slate-300 bg-white") + ' px-3 text-xs sm:text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
                 '<input type="tel" inputmode="tel" data-stop-field="phone" data-stop-idx="' + idx + '" value="' + escapeHtml(normalizePhoneLocal(st.phone || st.telefono || "")) + '" placeholder="Tel. opcional" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-mono-plate text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
                 "</div>" +
-                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_150px]">' +
+                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_196px]">' +
                 '<input type="text" data-stop-field="barrio" data-stop-idx="' + idx + '" value="' + escapeHtml(st.barrio || st.zona || st.zone || "") + '" placeholder="Barrio / zona (ej. Cañaveral, Rosales, Floridablanca)" class="block min-h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
-                '<input type="text" data-stop-field="pickupTime" data-stop-idx="' + idx + '" value="' + escapeHtml(stopTimeVal) + '" placeholder="Hora (ej. 06:20)" title="Hora de recogida parada ' + (idx + 1) + '" class="block min-h-[34px] w-full rounded-lg border border-teal-300 bg-teal-50/40 px-3 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
+                '<div class="flex items-center gap-1">' +
+                '<input type="text" data-stop-field="pickupTime" data-stop-idx="' + idx + '" value="' + escapeHtml(stopTimeVal) + '" placeholder="Hora (ej. 06:20)" title="Hora de recogida parada ' + (idx + 1) + '" class="block min-h-[34px] min-w-0 flex-1 rounded-lg border ' + (st.manualTimeOverride || st.pickupTimeManual ? "border-amber-400 bg-amber-50/60" : "border-teal-300 bg-teal-50/40") + ' px-2.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
+                '<button type="button" data-stop-time-mode="' + idx + '" title="' + (st.manualTimeOverride || st.pickupTimeManual ? "Hora manual fija. Clic para volver a Auto" : "Hora automática en cascada. Clic para fijar como Manual") + '" class="min-h-[34px] shrink-0 rounded-lg border px-2 text-[10px] font-extrabold cursor-pointer whitespace-nowrap ' + (st.manualTimeOverride || st.pickupTimeManual ? "border-amber-400 bg-amber-100 text-amber-900 hover:bg-amber-200" : "border-teal-200 bg-white text-teal-800 hover:bg-teal-50") + '">' + (st.manualTimeOverride || st.pickupTimeManual ? "Manual" : "Auto") + "</button>" +
+                "</div>" +
                 "</div>" +
                 "</div></div>"
               );
@@ -6372,6 +6407,60 @@
             if (addrEl) addrEl.textContent = st.address || "Sin dirección asignada";
           };
 
+          const moveDraftStop = (fromIdx, toIdx) => {
+            if (fromIdx < 0 || toIdx < 0 || fromIdx >= draftStops.length || toIdx >= draftStops.length || fromIdx === toIdx) return;
+            const selectedId = draftStops[selectedStopIdx] ? draftStops[selectedStopIdx].id : null;
+            const moved = draftStops.splice(fromIdx, 1)[0];
+            draftStops.splice(toIdx, 0, moved);
+            if (selectedId) {
+              const newSelIdx = draftStops.findIndex((s) => s.id === selectedId);
+              if (newSelIdx >= 0) selectedStopIdx = newSelIdx;
+            }
+            const curBase = elTime ? elTime.value.trim() : "";
+            if (curBase) {
+              draftStops = applyBaseTimeToColectivoStops(draftStops, curBase, false);
+            }
+            renderRouteStopsEditor();
+            syncModalUI();
+          };
+
+          elStopsList.querySelectorAll("[data-stop-up]").forEach((btn) => {
+            btn.onclick = () => {
+              const idx = Number(btn.getAttribute("data-stop-up"));
+              moveDraftStop(idx, idx - 1);
+            };
+          });
+
+          elStopsList.querySelectorAll("[data-stop-down]").forEach((btn) => {
+            btn.onclick = () => {
+              const idx = Number(btn.getAttribute("data-stop-down"));
+              moveDraftStop(idx, idx + 1);
+            };
+          });
+
+          elStopsList.querySelectorAll("[data-stop-time-mode]").forEach((btn) => {
+            btn.onclick = () => {
+              const idx = Number(btn.getAttribute("data-stop-time-mode"));
+              if (!draftStops[idx]) return;
+              const isManual = Boolean(draftStops[idx].manualTimeOverride || draftStops[idx].pickupTimeManual);
+              if (isManual) {
+                draftStops[idx].manualTimeOverride = false;
+                draftStops[idx].pickupTimeManual = false;
+                const curBase = elTime ? elTime.value.trim() : "";
+                if (curBase) {
+                  draftStops[idx].pickupTime = computeColectivoStopDefaultTime(curBase, idx);
+                }
+              } else {
+                const curBase = elTime ? elTime.value.trim() : "";
+                draftStops[idx].pickupTime = resolveColectivoStopPickupTime(draftStops[idx], idx, curBase);
+                draftStops[idx].manualTimeOverride = true;
+                draftStops[idx].pickupTimeManual = true;
+              }
+              renderRouteStopsEditor();
+              syncModalUI();
+            };
+          });
+
           elStopsList.querySelectorAll("[data-select-stop]").forEach((btn) => {
             btn.onclick = () => {
               selectedStopIdx = Number(btn.getAttribute("data-select-stop")) || 0;
@@ -6384,8 +6473,18 @@
             btn.onclick = () => {
               if (draftStops.length <= 2) return;
               const remIdx = Number(btn.getAttribute("data-remove-stop"));
+              const selectedId = draftStops[selectedStopIdx] ? draftStops[selectedStopIdx].id : null;
               draftStops.splice(remIdx, 1);
-              if (selectedStopIdx >= draftStops.length) selectedStopIdx = draftStops.length - 1;
+              if (selectedId) {
+                const newSelIdx = draftStops.findIndex((s) => s.id === selectedId);
+                selectedStopIdx = newSelIdx >= 0 ? newSelIdx : Math.min(selectedStopIdx, draftStops.length - 1);
+              } else if (selectedStopIdx >= draftStops.length) {
+                selectedStopIdx = draftStops.length - 1;
+              }
+              const curBase = elTime ? elTime.value.trim() : "";
+              if (curBase) {
+                draftStops = applyBaseTimeToColectivoStops(draftStops, curBase, false);
+              }
               renderRouteStopsEditor();
               syncModalUI();
             };
@@ -6427,6 +6526,20 @@
                 const val = el.value.trim();
                 draftStops[i].pickupTime = val;
                 draftStops[i].pickupTimeManual = Boolean(val);
+                draftStops[i].manualTimeOverride = Boolean(val);
+                const modeBtn = elStopsList.querySelector('[data-stop-time-mode="' + i + '"]');
+                if (modeBtn) {
+                  const isM = Boolean(val);
+                  modeBtn.textContent = isM ? "Manual" : "Auto";
+                  modeBtn.title = isM
+                    ? "Hora manual fija. Clic para volver a Auto"
+                    : "Hora automática en cascada. Clic para fijar como Manual";
+                  modeBtn.className = "min-h-[34px] shrink-0 rounded-lg border px-2 text-[10px] font-extrabold cursor-pointer whitespace-nowrap " +
+                    (isM ? "border-amber-400 bg-amber-100 text-amber-900 hover:bg-amber-200" : "border-teal-200 bg-white text-teal-800 hover:bg-teal-50");
+                }
+                el.className = "block min-h-[34px] min-w-0 flex-1 rounded-lg border " +
+                  (val ? "border-amber-400 bg-amber-50/60" : "border-teal-300 bg-teal-50/40") +
+                  " px-2.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums focus:border-[#0D9488] focus:bg-white focus:outline-none";
               } else {
                 draftStops[i][field] = el.value;
               }
@@ -6510,10 +6623,24 @@
           });
         }
 
+        if (elBtnResetStopTimes) {
+          elBtnResetStopTimes.onclick = () => {
+            const curBase = elTime ? elTime.value.trim() : "";
+            draftStops = resetAllColectivoStopTimes(draftStops, curBase);
+            renderRouteStopsEditor();
+            syncModalUI();
+            showToast(curBase ? "Horas recalculadas desde " + curBase : "Horas restablecidas a automático");
+          };
+        }
+
         if (elBtnAddStop) {
           elBtnAddStop.onclick = () => {
             if (draftStops.length >= 3) return;
+            const curBase = elTime ? elTime.value.trim() : "";
             draftStops.push(createEmptyStop(draftStops.length));
+            if (curBase) {
+              draftStops = applyBaseTimeToColectivoStops(draftStops, curBase, true);
+            }
             renderRouteStopsEditor();
             syncModalUI();
           };
@@ -14350,16 +14477,46 @@
           const card = document.createElement("div");
           card.className = "rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-xs";
 
+          const isColectivoGroup = group.length > 1;
+          const groupStopsState = group.map((u, j) => {
+            const baseDt = elDt ? elDt.value.trim() : "";
+            const initTime = isColectivoGroup && baseDt ? computeColectivoStopDefaultTime(baseDt, j) : "";
+            return {
+              user: u,
+              pickupTime: initTime,
+              manualTimeOverride: false,
+            };
+          });
+
           const header = document.createElement("div");
           header.className = "flex flex-wrap items-center justify-between gap-2";
           const title = document.createElement("b");
           title.className = "text-sm font-extrabold text-[#0B192C]";
           const isPickupMode = () => elMode.value === "1";
           title.textContent = "Ruta " + (idx + 1) + ": " + (isPickupMode() ? "recoger en " : "") + zoneName;
+          const headerRight = document.createElement("div");
+          headerRight.className = "flex flex-wrap items-center gap-1.5";
+          if (isColectivoGroup) {
+            const btnAutoTimes = document.createElement("button");
+            btnAutoTimes.type = "button";
+            btnAutoTimes.className = "inline-flex min-h-[26px] items-center rounded-md border border-teal-300 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap";
+            btnAutoTimes.textContent = "Auto / Reajustar horas";
+            btnAutoTimes.onclick = () => {
+              const baseDt = elDt ? elDt.value.trim() : "";
+              groupStopsState.forEach((entry, j) => {
+                entry.manualTimeOverride = false;
+                entry.pickupTime = baseDt ? computeColectivoStopDefaultTime(baseDt, j) : "";
+              });
+              renderGroupList();
+              paintAll();
+            };
+            headerRight.append(btnAutoTimes);
+          }
           const paxBadge = document.createElement("span");
           paxBadge.className = "inline-flex rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap";
-          paxBadge.textContent = group.length + "/3 pax";
-          header.append(title, paxBadge);
+          paxBadge.textContent = groupStopsState.length + "/3 pax";
+          headerRight.append(paxBadge);
+          header.append(title, headerRight);
 
           const selDrv = document.createElement("select");
           selDrv.className = "w-full min-h-[38px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0B192C]";
@@ -14368,27 +14525,153 @@
 
           const listDiv = document.createElement("div");
           listDiv.className = "space-y-1.5";
-          group.forEach((u, j) => {
-            const row = document.createElement("div");
-            row.className = "rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2";
-            const nameP = document.createElement("p");
-            nameP.className = "text-xs font-extrabold text-[#0B192C] break-words";
-            nameP.textContent = (j + 1) + ". " + normalizeUpperName(u.fullName);
-            const addrP = document.createElement("p");
-            addrP.className = "text-[11px] text-slate-600 break-words";
-            addrP.textContent = rbGetStaffAddress(u) || "Sin dirección";
-            row.append(nameP, addrP);
-            const phoneLocal = normalizePhoneLocal(u.phone);
-            if (phoneLocal) {
-              const telA = document.createElement("a");
-              telA.href = "tel:+57" + phoneLocal;
-              telA.className = "inline-block mt-0.5 font-mono text-[11px] font-bold text-[#1D4ED8] no-underline";
-              telA.style.textDecoration = "none";
-              telA.textContent = phoneLocal;
-              row.append(telA);
-            }
-            listDiv.append(row);
-          });
+
+          const recalcGroupCascade = (forceEmptyOnly) => {
+            if (!isColectivoGroup) return;
+            const baseDt = elDt ? elDt.value.trim() : "";
+            if (!baseDt) return;
+            groupStopsState.forEach((entry, j) => {
+              if (entry.manualTimeOverride && entry.pickupTime) return;
+              if (forceEmptyOnly && entry.pickupTime) return;
+              entry.pickupTime = computeColectivoStopDefaultTime(baseDt, j);
+              entry.manualTimeOverride = false;
+            });
+          };
+
+          const getStopDisplayTime = (entry, j) => {
+            const baseDt = elDt ? elDt.value.trim() : "";
+            if (entry.pickupTime) return entry.pickupTime;
+            return isColectivoGroup && baseDt ? computeColectivoStopDefaultTime(baseDt, j) : baseDt;
+          };
+
+          const renderGroupList = () => {
+            listDiv.innerHTML = "";
+            recalcGroupCascade(true);
+            groupStopsState.forEach((entry, j) => {
+              const u = entry.user;
+              const row = document.createElement("div");
+              row.className = "rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 space-y-1";
+              const topRow = document.createElement("div");
+              topRow.className = "flex flex-wrap items-center justify-between gap-1.5";
+              const nameP = document.createElement("p");
+              nameP.className = "text-xs font-extrabold text-[#0B192C] break-words min-w-0 flex-1";
+              nameP.textContent = (j + 1) + ". " + normalizeUpperName(u.fullName);
+              topRow.append(nameP);
+
+              if (isColectivoGroup) {
+                const moveWrap = document.createElement("div");
+                moveWrap.className = "flex items-center gap-1 shrink-0";
+                const btnUp = document.createElement("button");
+                btnUp.type = "button";
+                btnUp.textContent = "↑";
+                btnUp.title = "Subir parada";
+                btnUp.disabled = j === 0;
+                btnUp.className = "min-h-[24px] min-w-[24px] rounded border border-slate-300 bg-white px-1 text-[11px] font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer";
+                btnUp.onclick = () => {
+                  if (j === 0) return;
+                  const moved = groupStopsState.splice(j, 1)[0];
+                  groupStopsState.splice(j - 1, 0, moved);
+                  recalcGroupCascade(false);
+                  renderGroupList();
+                  paintAll();
+                };
+                const btnDown = document.createElement("button");
+                btnDown.type = "button";
+                btnDown.textContent = "↓";
+                btnDown.title = "Bajar parada";
+                btnDown.disabled = j === groupStopsState.length - 1;
+                btnDown.className = "min-h-[24px] min-w-[24px] rounded border border-slate-300 bg-white px-1 text-[11px] font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer";
+                btnDown.onclick = () => {
+                  if (j >= groupStopsState.length - 1) return;
+                  const moved = groupStopsState.splice(j, 1)[0];
+                  groupStopsState.splice(j + 1, 0, moved);
+                  recalcGroupCascade(false);
+                  renderGroupList();
+                  paintAll();
+                };
+                moveWrap.append(btnUp, btnDown);
+                topRow.append(moveWrap);
+              }
+              row.append(topRow);
+
+              const addrP = document.createElement("p");
+              addrP.className = "text-[11px] text-slate-600 break-words";
+              addrP.textContent = rbGetStaffAddress(u) || "Sin dirección";
+              row.append(addrP);
+
+              const bottomRow = document.createElement("div");
+              bottomRow.className = "flex flex-wrap items-center justify-between gap-2 pt-0.5";
+              const phoneLocal = normalizePhoneLocal(u.phone);
+              if (phoneLocal) {
+                const telA = document.createElement("a");
+                telA.href = "tel:+57" + phoneLocal;
+                telA.className = "inline-block font-mono text-[11px] font-bold text-[#1D4ED8] no-underline";
+                telA.style.textDecoration = "none";
+                telA.textContent = phoneLocal;
+                bottomRow.append(telA);
+              } else {
+                const sp = document.createElement("span");
+                bottomRow.append(sp);
+              }
+
+              if (isColectivoGroup) {
+                const timeWrap = document.createElement("div");
+                timeWrap.className = "flex items-center gap-1";
+                const timeInp = document.createElement("input");
+                timeInp.type = "text";
+                timeInp.value = getStopDisplayTime(entry, j);
+                timeInp.placeholder = "HH:MM";
+                timeInp.title = "Hora de recogida parada " + (j + 1);
+                timeInp.className = "w-[74px] min-h-[26px] rounded border px-1.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums " +
+                  (entry.manualTimeOverride ? "border-amber-400 bg-amber-50" : "border-teal-300 bg-white");
+                const modeBtn = document.createElement("button");
+                modeBtn.type = "button";
+                modeBtn.textContent = entry.manualTimeOverride ? "Manual" : "Auto";
+                modeBtn.className = "min-h-[26px] rounded border px-1.5 text-[10px] font-extrabold cursor-pointer whitespace-nowrap " +
+                  (entry.manualTimeOverride ? "border-amber-400 bg-amber-100 text-amber-900" : "border-teal-200 bg-white text-teal-800");
+                const syncRowTimeVisual = () => {
+                  timeInp.className = "w-[74px] min-h-[26px] rounded border px-1.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums " +
+                    (entry.manualTimeOverride ? "border-amber-400 bg-amber-50" : "border-teal-300 bg-white");
+                  modeBtn.textContent = entry.manualTimeOverride ? "Manual" : "Auto";
+                  modeBtn.className = "min-h-[26px] rounded border px-1.5 text-[10px] font-extrabold cursor-pointer whitespace-nowrap " +
+                    (entry.manualTimeOverride ? "border-amber-400 bg-amber-100 text-amber-900" : "border-teal-200 bg-white text-teal-800");
+                };
+                timeInp.oninput = () => {
+                  const val = timeInp.value.trim();
+                  entry.pickupTime = val;
+                  entry.manualTimeOverride = Boolean(val);
+                  syncRowTimeVisual();
+                  paintAll();
+                };
+                modeBtn.onclick = () => {
+                  if (entry.manualTimeOverride) {
+                    entry.manualTimeOverride = false;
+                    const baseDt = elDt ? elDt.value.trim() : "";
+                    entry.pickupTime = baseDt ? computeColectivoStopDefaultTime(baseDt, j) : "";
+                    timeInp.value = entry.pickupTime;
+                  } else {
+                    entry.pickupTime = timeInp.value.trim() || getStopDisplayTime(entry, j);
+                    entry.manualTimeOverride = true;
+                  }
+                  syncRowTimeVisual();
+                  paintAll();
+                };
+                timeWrap.append(timeInp, modeBtn);
+                bottomRow.append(timeWrap);
+              }
+              row.append(bottomRow);
+              listDiv.append(row);
+            });
+          };
+          renderGroupList();
+
+          if (isColectivoGroup && elDt) {
+            elDt.addEventListener("input", () => {
+              recalcGroupCascade(false);
+              renderGroupList();
+              paintAll();
+            });
+          }
 
           const getSelectedDriver = () => {
             const i = Number(selDrv.value);
@@ -14406,7 +14689,11 @@
               "*Ruta " + (idx + 1) + " - " + (isPickupMode() ? "Recogida en " : "") + zoneName + "*\n" +
               dtText + (isPickupMode() ? " · Destino: " : " · Sale de ") + origText + "\n" +
               "Taxi: " + taxiStr + "\n" +
-              group.map((u, j) => (j + 1) + ". " + normalizeUpperName(u.fullName) + " - " + normalizePhoneLocal(u.phone) + " - " + rbGetStaffAddress(u)).join("\n")
+              groupStopsState.map((entry, j) => {
+                const u = entry.user;
+                const stopT = isColectivoGroup ? getStopDisplayTime(entry, j) : "";
+                return (j + 1) + ". " + (stopT ? "[" + stopT + "] " : "") + normalizeUpperName(u.fullName) + " - " + normalizePhoneLocal(u.phone) + " - " + rbGetStaffAddress(u);
+              }).join("\n")
             );
           };
 
@@ -14418,39 +14705,50 @@
               .replace(/\s{2,}/g, " ")
               .trim();
 
-          const buildRouteRows = () => {
+          const buildRouteSabanaRows = () => {
             const d = getSelectedDriver();
             const plate = d ? resolveDoorPlate(d.plate) : "";
-            const dName = d ? normalizeUpperName(d.fullName) : "";
-            const dPhone = d ? normalizePhoneLocal(d.phone) : "";
+            const vehType = d && d.vehicleType === "camioneta" ? "Camioneta" : "Taxi";
             const pickup = isPickupMode();
             const dtText = elDt ? elDt.value.trim() : "";
             const origText = elOrigin.value.trim();
-            return group.map((u, j) => {
-              const userAddr = rbGetStaffAddress(u);
-              const rowOrigin = pickup ? userAddr : origText;
-              const rawDest = pickup ? origText : userAddr;
-              const rowDest = resolveReadableDestination(
-                rawDest,
-                rowOrigin,
-                group.length > 1 ? "colectivo" : "express",
-                {}
+            const modalidad = groupStopsState.length > 1 ? "Colectivo" : "Individual";
+            const estado = plate ? "Confirmado" : "Pendiente";
+            return groupStopsState.map((entry, j) => {
+              const u = entry.user;
+              const hyd = hydrateUserAddressFromDB(
+                u,
+                u.fullName || u.name || u.nombre || "",
+                u.phone || u.telefono_principal || u.telefono || ""
               );
-              return [
-                dtText,
-                idx + 1,
-                zoneName,
-                plate,
-                dName,
-                dPhone,
-                j + 1,
-                normalizeUpperName(u.fullName),
-                normalizePhoneLocal(u.phone),
-                rowOrigin,
-                rowDest,
-              ].map(rbSanitizeExportCell);
+              const fullAddr = rbSanitizeExportCell(hyd.direccion || rbGetStaffAddress(u) || "");
+              const rowTime = isColectivoGroup
+                ? replaceTimeInDateTime(dtText, getStopDisplayTime(entry, j))
+                : dtText;
+              const routeSector = rbSanitizeExportCell(
+                (pickup ? zoneName + (origText ? " → " + origText : "") : (origText ? origText + " → " : "") + zoneName)
+              );
+              const obsParts = [];
+              if (d && d.fullName) obsParts.push("Conductor: " + normalizeUpperName(d.fullName));
+              if (isColectivoGroup && entry.manualTimeOverride) obsParts.push("Hora manual");
+              if (!fullAddr) obsParts.push("Confirmar dirección");
+              return {
+                hora: rbSanitizeExportCell(rowTime),
+                usuario: rbSanitizeExportCell(normalizeUpperName(u.fullName || u.name || u.nombre || "")),
+                placa: rbSanitizeExportCell(plate),
+                modalidad,
+                parada: isColectivoGroup ? "Parada " + (j + 1) : "Parada 1",
+                rutaSector: routeSector,
+                direccion: fullAddr,
+                telefono: rbSanitizeExportCell(normalizePhoneLocal(hyd.phone || u.phone || u.telefono_principal || "")),
+                estado,
+                tipoVehiculo: vehType,
+                observaciones: rbSanitizeExportCell(obsParts.join(" · ")),
+              };
             });
           };
+
+          const buildRouteRows = () => buildRouteSabanaRows().map(sabanaRowObjToArray);
 
           const buildRouteTsv = () =>
             buildRouteRows()
@@ -14458,7 +14756,7 @@
               .join("\n");
 
           txtFns.push(buildRouteText);
-          tsvFns.push({ rows: buildRouteRows, tsv: buildRouteTsv });
+          tsvFns.push({ rows: buildRouteRows, objs: buildRouteSabanaRows, tsv: buildRouteTsv });
           selDrv.onchange = paintAll;
 
           const actions = document.createElement("div");
@@ -14479,10 +14777,12 @@
           btnLoad.onclick = () => {
             const d = getSelectedDriver();
             const pickup = isPickupMode();
-            const svcMode = group.length > 1 ? "colectivo" : "express";
+            const svcMode = groupStopsState.length > 1 ? "colectivo" : "express";
             const plate = d ? resolveDoorPlate(d.plate) : ("RUTA-" + (idx + 1));
-            const stops = group.map((u, j) => {
+            const stops = groupStopsState.map((entry, j) => {
+              const u = entry.user;
               const uh = hydrateUserAddressFromDB(u, u.fullName || u.name || u.nombre || "", u.phone || u.telefono_principal || u.telefono || "");
+              const stopTime = isColectivoGroup ? getStopDisplayTime(entry, j) : "";
               return normalizeRouteStop({
                 name: normalizeUpperName(u.fullName || u.name || u.nombre || ""),
                 fullName: normalizeUpperName(u.fullName || u.name || u.nombre || ""),
@@ -14495,6 +14795,9 @@
                 barrio: uh.barrio || "",
                 zona: uh.zona || zoneName,
                 zone: uh.zone || zoneName,
+                pickupTime: stopTime,
+                pickupTimeManual: Boolean(entry.manualTimeOverride),
+                manualTimeOverride: Boolean(entry.manualTimeOverride),
                 gender: u.gender || "neutro",
               }, j);
             });
@@ -14522,7 +14825,7 @@
               passengerBarrio: first ? (first.barrio || "") : "",
               passengerZone: first ? (first.zona || first.zone || zoneName) : zoneName,
               passengerGender: first ? first.gender : "neutro",
-              passengerCount: group.length,
+              passengerCount: groupStopsState.length,
               routeStops: stops,
               selectedStopIndex: 0,
               note: "Ruta " + (idx + 1) + " · " + zoneName,
@@ -14540,44 +14843,18 @@
           out.append(card);
         });
 
-        const EXCEL_COLUMNS = [
-          "fecha_hora",
-          "ruta",
-          "zona",
-          "placa",
-          "conductor",
-          "telefono_conductor",
-          "orden",
-          "pasajero",
-          "telefono_pasajero",
-          "origen",
-          "destino",
-        ];
+        const buildAllExportRowObjs = () =>
+          tsvFns.reduce((acc, entry) => acc.concat(typeof entry.objs === "function" ? entry.objs() : []), []);
 
         const buildAllExportRows = () =>
-          tsvFns.reduce((acc, entry) => acc.concat(entry.rows()), []);
+          buildAllExportRowObjs().map(sabanaRowObjToArray);
 
         const buildAllTsv = () =>
-          EXCEL_COLUMNS.join("\t") +
+          SABANA_OPERADORA_COLUMNS.join("\t") +
           "\n" +
           buildAllExportRows()
             .map((cols) => cols.join("\t"))
             .join("\n");
-
-        const csvEscapeCell = (val) => {
-          const clean = String(val == null ? "" : val)
-            .replace(/[\r\n\t]+/g, " ")
-            .replace(/"+/g, "")
-            .replace(/\s{2,}/g, " ")
-            .trim();
-          return /[",;]/.test(clean) ? '"' + clean.replace(/"/g, '""') + '"' : clean;
-        };
-
-        const buildAllCsvBom = () =>
-          "\uFEFF" +
-          [EXCEL_COLUMNS.join(",")]
-            .concat(buildAllExportRows().map((cols) => cols.map(csvEscapeCell).join(",")))
-            .join("\r\n");
 
         const exportBtnsRow = document.createElement("div");
         exportBtnsRow.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
@@ -14597,13 +14874,13 @@
           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
           '<polyline points="7 10 12 15 17 10"></polyline>' +
           '<line x1="12" y1="15" x2="12" y2="3"></line>' +
-          "</svg><span>Descargar Excel (.csv)</span>";
+          "</svg><span>Generar Excel (.xlsx)</span>";
 
         const previewDetails = document.createElement("details");
         previewDetails.className = "rounded-xl border border-slate-200 bg-slate-50 px-3 py-2";
         const previewSummary = document.createElement("summary");
         previewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-slate-700";
-        previewSummary.textContent = "Vista previa compacta (Excel / CSV)";
+        previewSummary.textContent = "Vista previa Sábana Operadora (A–K)";
 
         const excelOut = document.createElement("textarea");
         excelOut.id = "rb-excel-out";
@@ -14619,22 +14896,14 @@
         };
 
         btnDownloadExcel.onclick = () => {
-          const tsv = buildAllTsv();
-          excelOut.value = tsv;
-          const csvBom = buildAllCsvBom();
-          const d = new Date();
-          const pad2 = (n) => String(n).padStart(2, "0");
-          const fname = "rutas_petrosantander_" + d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + ".csv";
-          const blob = new Blob([csvBom], { type: "text/csv;charset=utf-8;" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = fname;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          window.setTimeout(() => URL.revokeObjectURL(url), 1200);
-          showToast("Descargado: " + fname + " (UTF-8 Excel / Sheets)");
+          const rowObjs = buildAllExportRowObjs();
+          excelOut.value = buildAllTsv();
+          const ok = exportSabanaOperadoraXlsx(rowObjs);
+          if (ok) {
+            showToast("Generado: " + SABANA_XLSX_FILENAME + " (3 hojas con fórmulas)");
+          } else {
+            showToast("No se pudo generar el archivo .xlsx");
+          }
         };
 
         exportBtnsRow.append(btnCopyExcel, btnDownloadExcel);
@@ -14643,6 +14912,756 @@
         paintAll();
         excelOut.value = buildAllTsv();
       }
+
+      const SABANA_XLSX_FILENAME = "Petrosantander_Sabana_Operadora_2026.xlsx";
+      const SABANA_OPERADORA_COLUMNS = [
+        "Hora",
+        "Nombre del Usuario",
+        "Placa",
+        "Modalidad",
+        "Parada",
+        "Ruta / Sector",
+        "Dirección Exacta",
+        "Teléfono",
+        "Estado",
+        "Tipo Vehículo",
+        "Observaciones",
+      ];
+
+      function sabanaCleanCell(val) {
+        return String(val == null ? "" : val)
+          .replace(/[\r\n\t]+/g, " ")
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+      }
+
+      function normalizeSabanaModalidad(raw) {
+        const s = String(raw || "").toLowerCase();
+        return s.includes("colect") || s.includes("ruta") ? "Colectivo" : "Individual";
+      }
+
+      function normalizeSabanaEstado(raw, hasPlate) {
+        const s = String(raw || "").toLowerCase();
+        if (s.includes("en_ruta") || s.includes("en ruta") || s.includes("en_camino") || s.includes("en camino") || s.includes("abord")) return "En ruta";
+        if (s.includes("confirm") || s.includes("finaliz") || s.includes("asign")) return "Confirmado";
+        if (s.includes("pend")) return "Pendiente";
+        return hasPlate ? "Confirmado" : "Pendiente";
+      }
+
+      function normalizeSabanaTipoVehiculo(raw) {
+        const s = String(raw || "").toLowerCase();
+        return s.includes("camion") || s.includes("van") || s.includes("ejecut") ? "Camioneta" : "Taxi";
+      }
+
+      function sabanaRowObjToArray(obj) {
+        const o = obj || {};
+        return [
+          sabanaCleanCell(o.hora),
+          sabanaCleanCell(normalizeUpperName(o.usuario)),
+          sabanaCleanCell(o.placa ? resolveDoorPlate(o.placa) : ""),
+          normalizeSabanaModalidad(o.modalidad),
+          sabanaCleanCell(o.parada || "Parada 1"),
+          sabanaCleanCell(o.rutaSector),
+          sabanaCleanCell(o.direccion),
+          sabanaCleanCell(normalizePhoneLocal(o.telefono)),
+          normalizeSabanaEstado(o.estado, Boolean(o.placa)),
+          normalizeSabanaTipoVehiculo(o.tipoVehiculo),
+          sabanaCleanCell(o.observaciones),
+        ];
+      }
+
+      function buildSabanaOperadoraRowsFromUnits(units) {
+        const rows = [];
+        (Array.isArray(units) ? units : []).forEach((u) => {
+          if (!u || u.hiddenFromMain || u.status === "cancelado") return;
+          const plate = u.plate ? resolveDoorPlate(u.plate) : "";
+          const modalidad = normalizeServiceMode(u.serviceMode) === "colectivo" ? "Colectivo" : "Individual";
+          const vehType = normalizeSabanaTipoVehiculo(u.type);
+          const estado = normalizeSabanaEstado(u.status, Boolean(plate));
+          const baseTime = String(u.pickupTime || "").trim();
+          const sectorParts = [u.origin, u.destination].map((x) => sabanaCleanCell(x)).filter(Boolean);
+          const routeSector = sectorParts.join(" → ");
+          if (modalidad === "Colectivo" && Array.isArray(u.routeStops) && u.routeStops.length > 0) {
+            const loaded = u.routeStops.filter((st) => st && (st.fullName || st.name || st.phone || st.direccion || st.address));
+            loaded.forEach((st, idx) => {
+              const nm = normalizeUpperName(st.fullName || st.name || "");
+              const ph = st.phone || st.telefono || "";
+              const hyd = hydrateUserAddressFromDB(st, nm, ph);
+              const stopTime = resolveColectivoStopPickupTime(st, idx, baseTime);
+              const obs = [];
+              if (u.driver) obs.push("Conductor: " + normalizeUpperName(u.driver));
+              if (st.manualTimeOverride || st.pickupTimeManual) obs.push("Hora manual");
+              if (u.note) obs.push(sabanaCleanCell(u.note));
+              rows.push({
+                hora: stopTime,
+                usuario: nm,
+                placa: plate,
+                modalidad: "Colectivo",
+                parada: "Parada " + (idx + 1),
+                rutaSector: routeSector || (hyd.zona || ""),
+                direccion: hyd.direccion || st.direccion || st.address || "",
+                telefono: normalizePhoneLocal(hyd.phone || ph),
+                estado,
+                tipoVehiculo: vehType,
+                observaciones: obs.join(" · "),
+              });
+            });
+          } else {
+            const nm = normalizeUpperName(u.passengerName || "");
+            const ph = u.passengerPhone || "";
+            const hyd = hydrateUserAddressFromDB(
+              { direccion: u.passengerAddress || "", barrio: u.passengerBarrio || "", zona: u.passengerZone || "" },
+              nm,
+              ph
+            );
+            const obs = [];
+            if (u.driver) obs.push("Conductor: " + normalizeUpperName(u.driver));
+            if (u.note) obs.push(sabanaCleanCell(u.note));
+            rows.push({
+              hora: baseTime || "Ahora",
+              usuario: nm,
+              placa: plate,
+              modalidad: "Individual",
+              parada: "Parada 1",
+              rutaSector: routeSector,
+              direccion: hyd.direccion || u.passengerAddress || u.origin || "",
+              telefono: normalizePhoneLocal(hyd.phone || ph),
+              estado,
+              tipoVehiculo: vehType,
+              observaciones: obs.join(" · "),
+            });
+          }
+        });
+        return rows;
+      }
+
+      function xlsxEsc(str) {
+        return sabanaCleanCell(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      }
+
+      function xlsxColLetter(idx) {
+        let n = idx + 1;
+        let out = "";
+        while (n > 0) {
+          const r = (n - 1) % 26;
+          out = String.fromCharCode(65 + r) + out;
+          n = Math.floor((n - 1) / 26);
+        }
+        return out;
+      }
+
+      function xlsxStrCell(ref, val, styleIdx) {
+        return '<c r="' + ref + '" s="' + styleIdx + '" t="inlineStr"><is><t xml:space="preserve">' + xlsxEsc(val) + "</t></is></c>";
+      }
+
+      function xlsxNumCell(ref, val, styleIdx) {
+        return '<c r="' + ref + '" s="' + styleIdx + '"><v>' + (Number.isFinite(Number(val)) ? Number(val) : 0) + "</v></c>";
+      }
+
+      function xlsxFormulaCell(ref, formula, cachedVal, styleIdx) {
+        return '<c r="' + ref + '" s="' + styleIdx + '"><f>' + xlsxEsc(formula) + "</f><v>" + (Number.isFinite(Number(cachedVal)) ? Number(cachedVal) : 0) + "</v></c>";
+      }
+
+      function crc32Bytes(u8) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < u8.length; i += 1) {
+          crc ^= u8[i];
+          for (let b = 0; b < 8; b += 1) {
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+          }
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function utf8Bytes(str) {
+        if (typeof TextEncoder !== "undefined") {
+          return new TextEncoder().encode(str);
+        }
+        const enc = unescape(encodeURIComponent(str));
+        const out = new Uint8Array(enc.length);
+        for (let i = 0; i < enc.length; i += 1) out[i] = enc.charCodeAt(i);
+        return out;
+      }
+
+      function buildZipStored(files) {
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+        const dosTime = 0;
+        const dosDate = 0x5c5c; // 2026-02-28 valid DOS date
+
+        const writeU16 = (view, pos, val) => view.setUint16(pos, val & 0xffff, true);
+        const writeU32 = (view, pos, val) => view.setUint32(pos, val >>> 0, true);
+
+        files.forEach((f) => {
+          const nameBytes = utf8Bytes(f.name);
+          const dataBytes = typeof f.data === "string" ? utf8Bytes(f.data) : f.data;
+          const crc = crc32Bytes(dataBytes);
+
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lfh.buffer);
+          writeU32(lv, 0, 0x04034b50);
+          writeU16(lv, 4, 20);
+          writeU16(lv, 6, 0x0800); // UTF-8 flag
+          writeU16(lv, 8, 0); // STORE
+          writeU16(lv, 10, dosTime);
+          writeU16(lv, 12, dosDate);
+          writeU32(lv, 14, crc);
+          writeU32(lv, 18, dataBytes.length);
+          writeU32(lv, 22, dataBytes.length);
+          writeU16(lv, 26, nameBytes.length);
+          writeU16(lv, 28, 0);
+          lfh.set(nameBytes, 30);
+
+          localParts.push(lfh, dataBytes);
+
+          const cdh = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdh.buffer);
+          writeU32(cv, 0, 0x02014b50);
+          writeU16(cv, 4, 20);
+          writeU16(cv, 6, 20);
+          writeU16(cv, 8, 0x0800);
+          writeU16(cv, 10, 0);
+          writeU16(cv, 12, dosTime);
+          writeU16(cv, 14, dosDate);
+          writeU32(cv, 16, crc);
+          writeU32(cv, 20, dataBytes.length);
+          writeU32(cv, 24, dataBytes.length);
+          writeU16(cv, 28, nameBytes.length);
+          writeU16(cv, 30, 0);
+          writeU16(cv, 32, 0);
+          writeU16(cv, 34, 0);
+          writeU16(cv, 36, 0);
+          writeU32(cv, 38, 0);
+          writeU32(cv, 42, offset);
+          cdh.set(nameBytes, 46);
+          centralParts.push(cdh);
+
+          offset += lfh.length + dataBytes.length;
+        });
+
+        let cdSize = 0;
+        centralParts.forEach((p) => { cdSize += p.length; });
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        writeU32(ev, 0, 0x06054b50);
+        writeU16(ev, 4, 0);
+        writeU16(ev, 6, 0);
+        writeU16(ev, 8, files.length);
+        writeU16(ev, 10, files.length);
+        writeU32(ev, 12, cdSize);
+        writeU32(ev, 16, offset);
+        writeU16(ev, 20, 0);
+
+        const totalLen = offset + cdSize + eocd.length;
+        const result = new Uint8Array(totalLen);
+        let ptr = 0;
+        localParts.forEach((p) => { result.set(p, ptr); ptr += p.length; });
+        centralParts.forEach((p) => { result.set(p, ptr); ptr += p.length; });
+        result.set(eocd, ptr);
+        return result;
+      }
+
+      function buildSabanaOperadoraXlsxBytes(rowObjs, metaOpts) {
+        const opts = metaOpts && typeof metaOpts === "object" ? metaOpts : {};
+        const normalizedRows = (Array.isArray(rowObjs) ? rowObjs : []).map(sabanaRowObjToArray);
+        const dataStartRow = 7;
+        const dataEndRow = Math.max(dataStartRow, dataStartRow + normalizedRows.length - 1);
+        const validationEndRow = Math.max(dataEndRow, dataStartRow + Math.max(normalizedRows.length + 50, 100));
+        const now = new Date();
+        const pad2 = (n) => String(n).padStart(2, "0");
+        const generatedStamp =
+          opts.generatedAt ||
+          (now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate()) + " " + pad2(now.getHours()) + ":" + pad2(now.getMinutes()));
+
+        // Cached KPI values
+        const totalSvc = normalizedRows.length;
+        const totalCol = normalizedRows.filter((r) => r[3] === "Colectivo").length;
+        const totalInd = normalizedRows.filter((r) => r[3] === "Individual").length;
+        const totalConf = normalizedRows.filter((r) => r[8] === "Confirmado").length;
+        const totalRuta = normalizedRows.filter((r) => r[8] === "En ruta").length;
+        const totalPend = normalizedRows.filter((r) => r[8] === "Pendiente").length;
+
+        // Fleet summary grouped by clean plate
+        const plateMap = new Map();
+        normalizedRows.forEach((r) => {
+          const p = r[2] || "SIN ASIGNAR";
+          if (!plateMap.has(p)) plateMap.set(p, { plate: p, total: 0, col: 0, ind: 0 });
+          const entry = plateMap.get(p);
+          entry.total += 1;
+          if (r[3] === "Colectivo") entry.col += 1;
+          else entry.ind += 1;
+        });
+        const fleetEntries = Array.from(plateMap.values());
+        if (fleetEntries.length === 0) {
+          fleetEntries.push({ plate: "SIN ASIGNAR", total: 0, col: 0, ind: 0 });
+        }
+
+        // --- STYLES ---
+        // Cell style indices (cellXfs):
+        // 0: default body
+        // 1: title banner (navy bg, white bold 14, center, amber bottom)
+        // 2: subtitle band (slate bg, italic 9, center)
+        // 3: KPI label (soft amber bg, bold 9, center, thin border)
+        // 4: KPI value (white bg, bold 16, center, thin border, int 0)
+        // 5: table header (navy bg, white bold 10, center, amber bottom)
+        // 6: data text white (wrap)
+        // 7: data text zebra (wrap)
+        // 8: data bold uppercase white (name)
+        // 9: data bold uppercase zebra (name)
+        // 10: data center white (hora/placa/modalidad/parada/estado/tipo)
+        // 11: data center zebra
+        // 12: phone BLUE NO UNDERLINE white
+        // 13: phone BLUE NO UNDERLINE zebra
+        // 14: teal header (Resumen_Flota)
+        // 15: TOTAL label (gray fill, bold, top thin + bottom double)
+        // 16: TOTAL numeric (gray fill, bold, int 0, top thin + bottom double)
+        // 17: data numeric center white
+        // 18: data numeric center zebra
+        const stylesXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<numFmts count="1"><numFmt numFmtId="164" formatCode="0"/></numFmts>' +
+          '<fonts count="12">' +
+          '<font><sz val="10"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+          '<font><i/><sz val="9"/><color rgb="FF475569"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FF1D4ED8"/><name val="Calibri"/></font>' + // Blue NO underline!
+          '<font><b/><sz val="8"/><color rgb="FF92400E"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="16"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FF166534"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FF92400E"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FF991B1B"/><name val="Calibri"/></font>' +
+          "</fonts>" +
+          '<fills count="10">' +
+          '<fill><patternFill patternType="none"/></fill>' +
+          '<fill><patternFill patternType="gray125"/></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FF0B192C"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FF0D9488"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>' +
+          "</fills>" +
+          '<borders count="4">' +
+          '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+          '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>' +
+          '<border><left style="thin"><color rgb="FF1E293B"/></left><right style="thin"><color rgb="FF1E293B"/></right><top style="thin"><color rgb="FF0B192C"/></top><bottom style="medium"><color rgb="FFF59E0B"/></bottom><diagonal/></border>' +
+          '<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF0B192C"/></top><bottom style="double"><color rgb="FF0B192C"/></bottom><diagonal/></border>' +
+          "</borders>" +
+          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+          '<cellXfs count="19">' +
+          '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+          '<xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<xf numFmtId="0" fontId="6" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="164" fontId="7" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<xf numFmtId="0" fontId="3" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="49" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="49" fontId="4" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="49" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="49" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="49" fontId="5" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<xf numFmtId="49" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<xf numFmtId="0" fontId="3" fillId="7" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="0" fontId="8" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' +
+          '<xf numFmtId="164" fontId="8" fillId="5" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<xf numFmtId="164" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          "</cellXfs>" +
+          '<dxfs count="3">' +
+          '<dxf><font><b/><color rgb="FF166534"/></font><fill><patternFill patternType="solid"><bgColor rgb="FFDCFCE7"/></patternFill></fill></dxf>' +
+          '<dxf><font><b/><color rgb="FF92400E"/></font><fill><patternFill patternType="solid"><bgColor rgb="FFFEF3C7"/></patternFill></fill></dxf>' +
+          '<dxf><font><b/><color rgb="FF991B1B"/></font><fill><patternFill patternType="solid"><bgColor rgb="FFFEE2E2"/></patternFill></fill></dxf>' +
+          "</dxfs>" +
+          "</styleSheet>";
+
+        // --- SHEET 1: Sabana_Operadora ---
+        const s1Rows = [];
+        s1Rows.push(
+          '<row r="1" ht="32" customHeight="1">' +
+          xlsxStrCell("A1", "PETROSANTANDER — SÁBANA DE CONTROL DE RUTAS (OPERADORA)", 1) +
+          SABANA_OPERADORA_COLUMNS.slice(1).map((_, i) => xlsxStrCell(xlsxColLetter(i + 1) + "1", "", 1)).join("") +
+          "</row>"
+        );
+        s1Rows.push(
+          '<row r="2" ht="19" customHeight="1">' +
+          xlsxStrCell("A2", "Generado: " + generatedStamp + " · Orden operativo: Hora | Nombre del Usuario | Placa · Direcciones completas sin truncar", 2) +
+          SABANA_OPERADORA_COLUMNS.slice(1).map((_, i) => xlsxStrCell(xlsxColLetter(i + 1) + "2", "", 2)).join("") +
+          "</row>"
+        );
+        // KPI Labels (Row 3) + Formula Values (Row 4)
+        s1Rows.push(
+          '<row r="3" ht="17" customHeight="1">' +
+          xlsxStrCell("A3", "TOTAL SERVICIOS", 3) + xlsxStrCell("B3", "", 3) +
+          xlsxStrCell("C3", "COLECTIVOS", 3) + xlsxStrCell("D3", "", 3) +
+          xlsxStrCell("E3", "INDIVIDUALES", 3) + xlsxStrCell("F3", "", 3) +
+          xlsxStrCell("G3", "CONFIRMADOS", 3) + xlsxStrCell("H3", "", 3) +
+          xlsxStrCell("I3", "EN RUTA", 3) +
+          xlsxStrCell("J3", "PENDIENTES", 3) + xlsxStrCell("K3", "", 3) +
+          "</row>"
+        );
+        s1Rows.push(
+          '<row r="4" ht="28" customHeight="1">' +
+          xlsxFormulaCell("A4", "COUNTA(B7:B" + dataEndRow + ")", totalSvc, 4) + xlsxStrCell("B4", "", 4) +
+          xlsxFormulaCell("C4", 'COUNTIF(D7:D' + dataEndRow + ',"Colectivo")', totalCol, 4) + xlsxStrCell("D4", "", 4) +
+          xlsxFormulaCell("E4", 'COUNTIF(D7:D' + dataEndRow + ',"Individual")', totalInd, 4) + xlsxStrCell("F4", "", 4) +
+          xlsxFormulaCell("G4", 'COUNTIF(I7:I' + dataEndRow + ',"Confirmado")', totalConf, 4) + xlsxStrCell("H4", "", 4) +
+          xlsxFormulaCell("I4", 'COUNTIF(I7:I' + dataEndRow + ',"En ruta")', totalRuta, 4) +
+          xlsxFormulaCell("J4", 'COUNTIF(I7:I' + dataEndRow + ',"Pendiente")', totalPend, 4) + xlsxStrCell("K4", "", 4) +
+          "</row>"
+        );
+        s1Rows.push('<row r="5" ht="8" customHeight="1"/>');
+        // Row 6: Headers (Frozen + AutoFilter)
+        s1Rows.push(
+          '<row r="6" ht="26" customHeight="1">' +
+          SABANA_OPERADORA_COLUMNS.map((h, i) => xlsxStrCell(xlsxColLetter(i) + "6", h, 5)).join("") +
+          "</row>"
+        );
+        // Data rows
+        normalizedRows.forEach((cols, rIdx) => {
+          const rNum = dataStartRow + rIdx;
+          const isZebra = rIdx % 2 === 1;
+          const addrLen = String(cols[6] || "").length;
+          const rowH = addrLen > 75 ? 36 : addrLen > 45 ? 28 : 22;
+          const cells = cols.map((val, cIdx) => {
+            const ref = xlsxColLetter(cIdx) + rNum;
+            if (cIdx === 1) return xlsxStrCell(ref, val, isZebra ? 9 : 8); // Nombre bold UPPERCASE
+            if (cIdx === 7) return xlsxStrCell(ref, val, isZebra ? 13 : 12); // Teléfono AZUL sin subrayado
+            if (cIdx === 0 || cIdx === 2 || cIdx === 3 || cIdx === 4 || cIdx === 8 || cIdx === 9) {
+              return xlsxStrCell(ref, val, isZebra ? 11 : 10);
+            }
+            return xlsxStrCell(ref, val, isZebra ? 7 : 6);
+          });
+          s1Rows.push('<row r="' + rNum + '" ht="' + rowH + '" customHeight="1">' + cells.join("") + "</row>");
+        });
+
+        const s1ColWidths = [16, 30, 13, 14, 11, 28, 46, 15, 14, 14, 34];
+        const sheet1Xml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<sheetViews><sheetView tabSelected="1" workbookViewId="0">' +
+          '<pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/>' +
+          '<selection pane="bottomLeft" activeCell="A7" sqref="A7"/>' +
+          "</sheetView></sheetViews>" +
+          '<sheetFormatPr defaultRowHeight="19"/>' +
+          "<cols>" +
+          s1ColWidths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join("") +
+          "</cols>" +
+          "<sheetData>" + s1Rows.join("") + "</sheetData>" +
+          '<autoFilter ref="A6:K' + dataEndRow + '"/>' +
+          '<mergeCells count="12">' +
+          '<mergeCell ref="A1:K1"/>' +
+          '<mergeCell ref="A2:K2"/>' +
+          '<mergeCell ref="A3:B3"/><mergeCell ref="A4:B4"/>' +
+          '<mergeCell ref="C3:D3"/><mergeCell ref="C4:D4"/>' +
+          '<mergeCell ref="E3:F3"/><mergeCell ref="E4:F4"/>' +
+          '<mergeCell ref="G3:H3"/><mergeCell ref="G4:H4"/>' +
+          '<mergeCell ref="J3:K3"/><mergeCell ref="J4:K4"/>' +
+          "</mergeCells>" +
+          '<conditionalFormatting sqref="I7:I' + validationEndRow + '">' +
+          '<cfRule type="cellIs" dxfId="0" priority="1" operator="equal"><formula>"Confirmado"</formula></cfRule>' +
+          '<cfRule type="cellIs" dxfId="1" priority="2" operator="equal"><formula>"En ruta"</formula></cfRule>' +
+          '<cfRule type="cellIs" dxfId="2" priority="3" operator="equal"><formula>"Pendiente"</formula></cfRule>' +
+          "</conditionalFormatting>" +
+          '<dataValidations count="3">' +
+          '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="D7:D' + validationEndRow + '"><formula1>"Individual,Colectivo"</formula1></dataValidation>' +
+          '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="I7:I' + validationEndRow + '"><formula1>"Confirmado,En ruta,Pendiente"</formula1></dataValidation>' +
+          '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="J7:J' + validationEndRow + '"><formula1>"Taxi,Camioneta"</formula1></dataValidation>' +
+          "</dataValidations>" +
+          '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
+          "</worksheet>";
+
+        // --- SHEET 2: Resumen_Flota (+ embedded Column Chart) ---
+        const s2Rows = [];
+        s2Rows.push(
+          '<row r="1" ht="30" customHeight="1">' +
+          xlsxStrCell("A1", "RESUMEN DE FLOTA POR PLACA", 1) +
+          xlsxStrCell("B1", "", 1) + xlsxStrCell("C1", "", 1) + xlsxStrCell("D1", "", 1) +
+          "</row>"
+        );
+        s2Rows.push('<row r="2" ht="10" customHeight="1"/>');
+        s2Rows.push(
+          '<row r="3" ht="24" customHeight="1">' +
+          xlsxStrCell("A3", "Placa", 14) +
+          xlsxStrCell("B3", "Total Servicios", 14) +
+          xlsxStrCell("C3", "Colectivos", 14) +
+          xlsxStrCell("D3", "Individuales", 14) +
+          "</row>"
+        );
+        fleetEntries.forEach((fe, i) => {
+          const rNum = 4 + i;
+          const isZ = i % 2 === 1;
+          s2Rows.push(
+            '<row r="' + rNum + '" ht="21" customHeight="1">' +
+            xlsxStrCell("A" + rNum, fe.plate, isZ ? 11 : 10) +
+            xlsxFormulaCell("B" + rNum, "COUNTIF(Sabana_Operadora!$C$7:$C$" + dataEndRow + ",A" + rNum + ")", fe.total, isZ ? 18 : 17) +
+            xlsxFormulaCell("C" + rNum, 'COUNTIFS(Sabana_Operadora!$C$7:$C$' + dataEndRow + ',A' + rNum + ',Sabana_Operadora!$D$7:$D$' + dataEndRow + ',"Colectivo")', fe.col, isZ ? 18 : 17) +
+            xlsxFormulaCell("D" + rNum, 'COUNTIFS(Sabana_Operadora!$C$7:$C$' + dataEndRow + ',A' + rNum + ',Sabana_Operadora!$D$7:$D$' + dataEndRow + ',"Individual")', fe.ind, isZ ? 18 : 17) +
+            "</row>"
+          );
+        });
+        const lastPlateRow = 3 + fleetEntries.length;
+        const totalRowNum = lastPlateRow + 1;
+        s2Rows.push(
+          '<row r="' + totalRowNum + '" ht="24" customHeight="1">' +
+          xlsxStrCell("A" + totalRowNum, "TOTAL", 15) +
+          xlsxFormulaCell("B" + totalRowNum, "SUM(B4:B" + lastPlateRow + ")", totalSvc, 16) +
+          xlsxFormulaCell("C" + totalRowNum, "SUM(C4:C" + lastPlateRow + ")", totalCol, 16) +
+          xlsxFormulaCell("D" + totalRowNum, "SUM(D4:D" + lastPlateRow + ")", totalInd, 16) +
+          "</row>"
+        );
+
+        const sheet2Xml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<sheetViews><sheetView workbookViewId="0"/></sheetViews>' +
+          '<sheetFormatPr defaultRowHeight="19"/>' +
+          "<cols>" +
+          '<col min="1" max="1" width="18" customWidth="1"/>' +
+          '<col min="2" max="2" width="18" customWidth="1"/>' +
+          '<col min="3" max="3" width="15" customWidth="1"/>' +
+          '<col min="4" max="4" width="15" customWidth="1"/>' +
+          "</cols>" +
+          "<sheetData>" + s2Rows.join("") + "</sheetData>" +
+          '<mergeCells count="1"><mergeCell ref="A1:D1"/></mergeCells>' +
+          '<pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
+          '<drawing r:id="rId1"/>' +
+          "</worksheet>";
+
+        const sheet2RelsXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>' +
+          "</Relationships>";
+
+        const drawing1Xml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+          "<xdr:twoCellAnchor>" +
+          "<xdr:from><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>" +
+          "<xdr:to><xdr:col>14</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>19</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>" +
+          '<xdr:graphicFrame macro="">' +
+          "<xdr:nvGraphicFramePr>" +
+          '<xdr:cNvPr id="2" name="Servicios por Placa"/>' +
+          "<xdr:cNvGraphicFramePr/>" +
+          "</xdr:nvGraphicFramePr>" +
+          '<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>' +
+          '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">' +
+          '<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1"/>' +
+          "</a:graphicData></a:graphic>" +
+          "</xdr:graphicFrame>" +
+          "<xdr:clientData/>" +
+          "</xdr:twoCellAnchor>" +
+          "</xdr:wsDr>";
+
+        const drawing1RelsXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>' +
+          "</Relationships>";
+
+        const catPts = fleetEntries
+          .map((fe, i) => '<c:pt idx="' + i + '"><c:v>' + xlsxEsc(fe.plate) + "</c:v></c:pt>")
+          .join("");
+        const colPts = fleetEntries
+          .map((fe, i) => '<c:pt idx="' + i + '"><c:v>' + fe.col + "</c:v></c:pt>")
+          .join("");
+        const indPts = fleetEntries
+          .map((fe, i) => '<c:pt idx="' + i + '"><c:v>' + fe.ind + "</c:v></c:pt>")
+          .join("");
+
+        const chart1Xml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<c:lang val="es-CO"/>' +
+          "<c:chart>" +
+          "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:r><a:rPr lang=\"es-CO\" b=\"1\" sz=\"1200\"/><a:t>Servicios por Placa (Colectivos vs Individuales)</a:t></a:r></a:p></c:rich></c:tx><c:layout/><c:overlay val=\"0\"/></c:title>" +
+          '<c:autoTitleDeleted val="0"/>' +
+          "<c:plotArea><c:layout/>" +
+          "<c:barChart>" +
+          '<c:barDir val="col"/>' +
+          '<c:grouping val="clustered"/>' +
+          '<c:varyColors val="0"/>' +
+          "<c:ser>" +
+          '<c:idx val="0"/><c:order val="0"/>' +
+          '<c:tx><c:strRef><c:f>Resumen_Flota!$C$3</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>Colectivos</c:v></c:pt></c:strCache></c:strRef></c:tx>' +
+          '<c:spPr><a:solidFill><a:srgbClr val="0D9488"/></a:solidFill></c:spPr>' +
+          '<c:cat><c:strRef><c:f>Resumen_Flota!$A$4:$A$' + lastPlateRow + '</c:f><c:strCache><c:ptCount val="' + fleetEntries.length + '"/>' + catPts + "</c:strCache></c:strRef></c:cat>" +
+          '<c:val><c:numRef><c:f>Resumen_Flota!$C$4:$C$' + lastPlateRow + '</c:f><c:numCache><c:formatCode>0</c:formatCode><c:ptCount val="' + fleetEntries.length + '"/>' + colPts + "</c:numCache></c:numRef></c:val>" +
+          "</c:ser>" +
+          "<c:ser>" +
+          '<c:idx val="1"/><c:order val="1"/>' +
+          '<c:tx><c:strRef><c:f>Resumen_Flota!$D$3</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>Individuales</c:v></c:pt></c:strCache></c:strRef></c:tx>' +
+          '<c:spPr><a:solidFill><a:srgbClr val="F59E0B"/></a:solidFill></c:spPr>' +
+          '<c:cat><c:strRef><c:f>Resumen_Flota!$A$4:$A$' + lastPlateRow + '</c:f><c:strCache><c:ptCount val="' + fleetEntries.length + '"/>' + catPts + "</c:strCache></c:strRef></c:cat>" +
+          '<c:val><c:numRef><c:f>Resumen_Flota!$D$4:$D$' + lastPlateRow + '</c:f><c:numCache><c:formatCode>0</c:formatCode><c:ptCount val="' + fleetEntries.length + '"/>' + indPts + "</c:numCache></c:numRef></c:val>" +
+          "</c:ser>" +
+          '<c:axId val="1001"/><c:axId val="1002"/>' +
+          "</c:barChart>" +
+          '<c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx>' +
+          '<c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="1001"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>' +
+          "</c:plotArea>" +
+          '<c:legend><c:legendPos val="b"/><c:layout/><c:overlay val="0"/></c:legend>' +
+          '<c:plotVisOnly val="1"/>' +
+          "</c:chart>" +
+          "</c:chartSpace>";
+
+        // --- SHEET 3: Mapeo_Export_Web ---
+        const mapSpec = [
+          ["A", "Hora", "Hora escalonada/manual de recogida por parada (colectivos) o hora del servicio", "Prioridad 1 · Texto HH:MM", "Libre / calculada (+0, +20, +35 min)"],
+          ["B", "Nombre del Usuario", "Nombre completo en MAYÚSCULAS", "Prioridad 1 · Negrita", "Requerido"],
+          ["C", "Placa", "Placa limpia del vehículo (sin TAXI / EXPRESS / EJECUTIVO)", "Prioridad 1 · Centrado", "Sin asignar si no tiene conductor"],
+          ["D", "Modalidad", "Tipo de despacho del servicio", "Lista desplegable", "Individual, Colectivo"],
+          ["E", "Parada", "Orden de recogida respetando reordenamiento ↑/↓", "Centrado", "Parada 1, Parada 2, Parada 3"],
+          ["F", "Ruta / Sector", "Zona o tramo origen → destino", "Soporte operativo", "Texto legible"],
+          ["G", "Dirección Exacta", "Dirección completa sin truncar (hidratada desde staffDB)", "Texto ajustado (wrapText)", "No truncar con ..."],
+          ["H", "Teléfono", "Celular de contacto del usuario", "Azul #1D4ED8 sin subrayado", "Solo dígitos limpios"],
+          ["I", "Estado", "Estado operativo con formato condicional por color", "Lista desplegable + color", "Confirmado, En ruta, Pendiente"],
+          ["J", "Tipo Vehículo", "Clase de flota asignada", "Lista desplegable", "Taxi, Camioneta"],
+          ["K", "Observaciones", "Notas operativas (conductor, hora manual, avisos)", "Sin columnas técnicas internas", "Opcional"],
+        ];
+        const s3Rows = [];
+        s3Rows.push(
+          '<row r="1" ht="30" customHeight="1">' +
+          xlsxStrCell("A1", "MAPEO Y REGLAS DE EXPORTACIÓN WEB → EXCEL", 1) +
+          xlsxStrCell("B1", "", 1) + xlsxStrCell("C1", "", 1) + xlsxStrCell("D1", "", 1) + xlsxStrCell("E1", "", 1) +
+          "</row>"
+        );
+        s3Rows.push('<row r="2" ht="10" customHeight="1"/>');
+        s3Rows.push(
+          '<row r="3" ht="24" customHeight="1">' +
+          xlsxStrCell("A3", "Columna", 5) +
+          xlsxStrCell("B3", "Encabezado exacto", 5) +
+          xlsxStrCell("C3", "Regla de datos / origen", 5) +
+          xlsxStrCell("D3", "Formato / prioridad", 5) +
+          xlsxStrCell("E3", "Validación / valores permitidos", 5) +
+          "</row>"
+        );
+        mapSpec.forEach((row, i) => {
+          const rNum = 4 + i;
+          const isZ = i % 2 === 1;
+          s3Rows.push(
+            '<row r="' + rNum + '" ht="24" customHeight="1">' +
+            xlsxStrCell("A" + rNum, row[0], isZ ? 11 : 10) +
+            xlsxStrCell("B" + rNum, row[1], isZ ? 9 : 8) +
+            xlsxStrCell("C" + rNum, row[2], isZ ? 7 : 6) +
+            xlsxStrCell("D" + rNum, row[3], isZ ? 7 : 6) +
+            xlsxStrCell("E" + rNum, row[4], isZ ? 7 : 6) +
+            "</row>"
+          );
+        });
+        const sheet3Xml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<sheetViews><sheetView workbookViewId="0"/></sheetViews>' +
+          '<sheetFormatPr defaultRowHeight="19"/>' +
+          "<cols>" +
+          '<col min="1" max="1" width="10" customWidth="1"/>' +
+          '<col min="2" max="2" width="22" customWidth="1"/>' +
+          '<col min="3" max="3" width="48" customWidth="1"/>' +
+          '<col min="4" max="4" width="26" customWidth="1"/>' +
+          '<col min="5" max="5" width="32" customWidth="1"/>' +
+          "</cols>" +
+          "<sheetData>" + s3Rows.join("") + "</sheetData>" +
+          '<mergeCells count="1"><mergeCell ref="A1:E1"/></mergeCells>' +
+          '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
+          "</worksheet>";
+
+        // --- WORKBOOK + PACKAGE METADATA ---
+        const contentTypesXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' +
+          '<Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>' +
+          "</Types>";
+
+        const rootRelsXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+          "</Relationships>";
+
+        const workbookXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          "<sheets>" +
+          '<sheet name="Sabana_Operadora" sheetId="1" r:id="rId1"/>' +
+          '<sheet name="Resumen_Flota" sheetId="2" r:id="rId2"/>' +
+          '<sheet name="Mapeo_Export_Web" sheetId="3" r:id="rId3"/>' +
+          "</sheets>" +
+          '<calcPr calcId="191029" fullCalcOnLoad="1"/>' +
+          "</workbook>";
+
+        const workbookRelsXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+          '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>' +
+          '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+          "</Relationships>";
+
+        return buildZipStored([
+          { name: "[Content_Types].xml", data: contentTypesXml },
+          { name: "_rels/.rels", data: rootRelsXml },
+          { name: "xl/workbook.xml", data: workbookXml },
+          { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
+          { name: "xl/styles.xml", data: stylesXml },
+          { name: "xl/worksheets/sheet1.xml", data: sheet1Xml },
+          { name: "xl/worksheets/sheet2.xml", data: sheet2Xml },
+          { name: "xl/worksheets/_rels/sheet2.xml.rels", data: sheet2RelsXml },
+          { name: "xl/drawings/drawing1.xml", data: drawing1Xml },
+          { name: "xl/drawings/_rels/drawing1.xml.rels", data: drawing1RelsXml },
+          { name: "xl/charts/chart1.xml", data: chart1Xml },
+          { name: "xl/worksheets/sheet3.xml", data: sheet3Xml },
+        ]);
+      }
+
+      function exportSabanaOperadoraXlsx(rowObjs, metaOpts) {
+        try {
+          const bytes = buildSabanaOperadoraXlsxBytes(rowObjs, metaOpts);
+          const blob = new Blob([bytes], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = (metaOpts && metaOpts.filename) || SABANA_XLSX_FILENAME;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+          return true;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      window.buildSabanaOperadoraRowsFromUnits = buildSabanaOperadoraRowsFromUnits;
+      window.buildSabanaOperadoraXlsxBytes = buildSabanaOperadoraXlsxBytes;
+      window.exportSabanaOperadoraXlsx = exportSabanaOperadoraXlsx;
 
       function openRouteBuilderModal() {
         openDatabasesModal("builder");
