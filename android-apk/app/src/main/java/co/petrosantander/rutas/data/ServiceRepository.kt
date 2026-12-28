@@ -1075,6 +1075,31 @@ object ServiceRepository {
         return best.ifEmpty { compParts.joinToString(", ") }
     }
 
+    fun resolveColectivoStopPickupTime(stopPickupTime: String, stopIndex: Int, baseTime: String): String {
+        val own = stopPickupTime.trim()
+        if (own.isNotEmpty()) return own
+        val base = baseTime.trim()
+        if (base.isEmpty() || Regex("^ahora$", RegexOption.IGNORE_CASE).matches(base)) {
+            return base.ifEmpty { "Ahora" }
+        }
+        val m = Regex("(\\d{1,2})\\s*:\\s*(\\d{2})(?:\\s*(a\\.?\\s*m\\.?|p\\.?\\s*m\\.?|am|pm))?", RegexOption.IGNORE_CASE).find(base)
+            ?: return base
+        var hh = m.groupValues[1].toIntOrNull() ?: return base
+        val mm = m.groupValues[2].toIntOrNull() ?: return base
+        if (hh !in 0..23 || mm !in 0..59) return base
+        val mer = m.groupValues[3].lowercase(Locale.US).replace(Regex("[^ap]"), "")
+        if (mer == "p" && hh < 12) hh += 12
+        if (mer == "a" && hh == 12) hh = 0
+        val offset = when (stopIndex) {
+            0 -> 0
+            1 -> 20
+            2 -> 35
+            else -> stopIndex * 20
+        }
+        val total = ((hh * 60 + mm + offset) % 1440 + 1440) % 1440
+        return String.format(Locale.US, "%02d:%02d", total / 60, total % 60)
+    }
+
     fun resolveDriverStopDisplay(rawAddr: String, fallbackZone: String = ""): Pair<String, String> {
         val candidate = normalizeAddressForMaps(rawAddr)
         val exactAddr = if (!isBlankOrPlaceholderAddr(candidate)) candidate else "Dirección por confirmar"
@@ -1195,6 +1220,7 @@ object ServiceRepository {
                         put("direccion", cleanAddr)
                         put("barrio", p.barrio)
                         put("zona", p.zona)
+                        put("pickupTime", p.pickupTime)
                         put("roleOrArea", p.roleOrArea)
                     }
                 )
@@ -1284,7 +1310,8 @@ object ServiceRepository {
                         pickupAddress = paxAddr,
                         roleOrArea = po.optString("roleOrArea").ifBlank { po.optString("role") },
                         barrio = paxBarrio,
-                        zona = paxZona
+                        zona = paxZona,
+                        pickupTime = po.optString("pickupTime").ifBlank { po.optString("hora") }
                     )
                 )
             }
@@ -1363,6 +1390,7 @@ object ServiceRepository {
                             put("direccion", p.pickupAddress)
                             put("barrio", p.barrio)
                             put("zona", p.zona)
+                            put("pickupTime", p.pickupTime)
                             put("roleOrArea", p.roleOrArea)
                         }
                     )

@@ -541,6 +541,18 @@ class DriverActivity : AppCompatActivity() {
                             typeface = Typeface.create("sans-serif", Typeface.BOLD)
                         }
                     )
+                    if (rec.serviceMode == ServiceMode.COLECTIVO) {
+                        val stopTime = ServiceRepository.resolveColectivoStopPickupTime(pax.pickupTime, idx, rec.pickupTime)
+                        addView(
+                            TextView(this@DriverActivity).apply {
+                                text = "Hora: $stopTime"
+                                setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_teal))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                setPadding(0, dp(this@DriverActivity, 2), 0, 0)
+                            }
+                        )
+                    }
                     addView(
                         TextView(this@DriverActivity).apply {
                             text = "Entrega: $sector"

@@ -1711,6 +1711,61 @@
         return "";
       }
 
+      const COLECTIVO_STOP_TIME_OFFSETS = [0, 20, 35];
+
+      function parseTimeToMinutes(raw) {
+        const s = String(raw || "").trim();
+        if (!s || /^ahora$/i.test(s)) return null;
+        const m = s.match(/(\d{1,2})\s*:\s*(\d{2})(?:\s*(a\.?\s*m\.?|p\.?\s*m\.?|am|pm))?/i);
+        if (!m) return null;
+        let hh = parseInt(m[1], 10);
+        const mm = parseInt(m[2], 10);
+        if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        const mer = (m[3] || "").toLowerCase().replace(/[^ap]/g, "");
+        if (mer === "p" && hh < 12) hh += 12;
+        if (mer === "a" && hh === 12) hh = 0;
+        return hh * 60 + mm;
+      }
+
+      function formatMinutesHHMM(totalMinutes) {
+        const norm = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+        const hh = String(Math.floor(norm / 60)).padStart(2, "0");
+        const mm = String(norm % 60).padStart(2, "0");
+        return hh + ":" + mm;
+      }
+
+      function computeColectivoStopDefaultTime(baseTime, idx) {
+        const baseStr = String(baseTime || "").trim();
+        if (!baseStr) return "";
+        const mins = parseTimeToMinutes(baseStr);
+        if (mins === null) return baseStr;
+        const offset = COLECTIVO_STOP_TIME_OFFSETS[idx] != null ? COLECTIVO_STOP_TIME_OFFSETS[idx] : (idx * 20);
+        return formatMinutesHHMM(mins + offset);
+      }
+
+      function resolveColectivoStopPickupTime(stop, idx, baseTime) {
+        const raw = stop && typeof stop === "object" ? String(stop.pickupTime || "").trim() : "";
+        if (raw) return raw;
+        return computeColectivoStopDefaultTime(baseTime, idx) || String(baseTime || "").trim() || "Ahora";
+      }
+
+      function applyBaseTimeToColectivoStops(stops, baseTime, forceEmptyOnly) {
+        if (!Array.isArray(stops)) return [];
+        const baseStr = String(baseTime || "").trim();
+        if (!baseStr) return stops;
+        return stops.map((st, idx) => {
+          if (!st || typeof st !== "object") return st;
+          const current = String(st.pickupTime || "").trim();
+          const isManual = Boolean(st.pickupTimeManual);
+          if (isManual && current) return st;
+          if (forceEmptyOnly && current) return st;
+          return Object.assign({}, st, {
+            pickupTime: computeColectivoStopDefaultTime(baseStr, idx),
+            pickupTimeManual: false,
+          });
+        });
+      }
+
       function createEmptyStop(idx) {
         return {
           id: "stop-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6) + "-" + (idx || 0),
@@ -1724,6 +1779,8 @@
           barrio: "",
           phone: "",
           telefono: "",
+          pickupTime: "",
+          pickupTimeManual: false,
           gender: "neutro",
         };
       }
@@ -2207,6 +2264,8 @@
           barrio: hydrated.barrio,
           phone: hydrated.phone,
           telefono: hydrated.telefono,
+          pickupTime: String(s.pickupTime || s.hora || "").trim(),
+          pickupTimeManual: Boolean(s.pickupTimeManual),
           gender: normalizePassengerGender(s.gender || matchObj.gender),
         };
       }
@@ -2221,6 +2280,7 @@
               role: fallbackService.passengerRole,
               address: fallbackService.origin,
               phone: fallbackService.passengerPhone,
+              pickupTime: fallbackService.pickupTime,
               gender: fallbackService.passengerGender,
             },
             0
@@ -2231,6 +2291,10 @@
         }
         while (arr.length < 2) {
           arr.push(createEmptyStop(arr.length));
+        }
+        const baseTime = fallbackService && fallbackService.pickupTime ? String(fallbackService.pickupTime).trim() : "";
+        if (baseTime) {
+          arr = applyBaseTimeToColectivoStops(arr, baseTime, true);
         }
         return arr.slice(0, 3);
       }
@@ -3825,16 +3889,20 @@
             displayStops
               .map((st, i) => {
                 const stopName = formatStopDisplay(st);
-                const stopInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone || st.telefono, st.barrio || st.zona || st.zone || "");
+                const stopRes = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone || st.telefono, st.barrio || st.zona || st.zone || "");
+                const stopTime = resolveColectivoStopPickupTime(st, i, pickup);
                 const phoneRaw = normalizePhoneColombia(st.phone || st.telefono);
                 const phoneText = formatPhoneDisplay(phoneRaw);
                 return (
                   '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-start gap-2.5">' +
                   '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
                   '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(stopName) + "</p>" +
-                  '<p class="mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(stopInfo.sector) + "</p>" +
-                  '<p class="mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(stopInfo.exactAddress) + "</p>" +
+                  '<span class="font-mono-plate text-[11px] font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">Hora: ' + escapeHtml(stopTime) + "</span>" +
+                  "</div>" +
+                  '<p class="mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(stopRes.sector) + "</p>" +
+                  '<p class="mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(stopRes.exactAddress) + "</p>" +
                   (phoneRaw
                     ? '<p class="mt-0.5 font-mono-plate text-xs font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(phoneText) + "</p>"
                     : "") +
@@ -3844,6 +3912,9 @@
               .join("");
         } else if (svcMode === "colectivo" && cardMode === "user") {
           leftPanelHtml = vehicleLeftHtml;
+          const userStopIdx = stopInfo ? stopInfo.index : 0;
+          const userStopObj = (stopInfo && stopInfo.stops && stopInfo.stops[userStopIdx]) || displayStops[0];
+          const userStopTime = resolveColectivoStopPickupTime(userStopObj, userStopIdx, pickup);
           const stopsSummaryHtml = displayStops
             .map((st, idx) =>
               '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-extrabold uppercase text-[#0B192C] break-words">' +
@@ -3856,7 +3927,7 @@
             rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
             rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", false) +
             rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
-            rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
+            rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(userStopTime) + "</span>", true);
         } else {
           leftPanelHtml =
             cardMode === "driver"
@@ -3995,11 +4066,12 @@
         if (svcMode === "colectivo" && cardMode === "driver") {
           verifyRouteStopsHaveAddress(displayStops, "tarjeta-conductor-png");
           let totalH = 182;
-          precomputedStopCards = displayStops.map((st) => {
+          precomputedStopCards = displayStops.map((st, i) => {
             const nameText = formatStopDisplay(st);
-            const stopInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone || st.telefono, st.barrio || st.zona || st.zone || "");
-            const sectorText = "Entrega: " + stopInfo.sector;
-            const addrText = stopInfo.exactAddress;
+            const stopRes = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone || st.telefono, st.barrio || st.zona || st.zone || "");
+            const timeText = "Hora: " + resolveColectivoStopPickupTime(st, i, pickup);
+            const sectorText = "Entrega: " + stopRes.sector;
+            const addrText = stopRes.exactAddress;
             const phoneRaw = normalizePhoneColombia(st.phone || st.telefono);
             const phoneText = phoneRaw ? formatPhoneDisplay(phoneRaw) : "";
             mctx.font = '800 17px "Outfit", system-ui, sans-serif';
@@ -4008,8 +4080,8 @@
             const sectorLines = wrapCanvasText(mctx, sectorText, rw - 86);
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             const addrLines = wrapCanvasText(mctx, addrText, rw - 86);
-            const cardH = Math.max(114, 18 + nameLines.length * 21 + 4 + sectorLines.length * 19 + 3 + addrLines.length * 20 + (phoneText ? 24 : 8) + 12);
-            const item = { nameLines, sectorLines, addrLines, phoneText, cardH };
+            const cardH = Math.max(128, 18 + nameLines.length * 21 + 20 + 4 + sectorLines.length * 19 + 3 + addrLines.length * 20 + (phoneText ? 24 : 8) + 12);
+            const item = { nameLines, timeText, sectorLines, addrLines, phoneText, cardH };
             totalH += cardH + 14;
             return item;
           });
@@ -4017,6 +4089,9 @@
         } else {
           let rowsDraft;
           if (svcMode === "colectivo" && cardMode === "user") {
+            const userStopIdx = stopInfo ? stopInfo.index : 0;
+            const userStopObj = (stopInfo && stopInfo.stops && stopInfo.stops[userStopIdx]) || displayStops[0];
+            const userStopTime = resolveColectivoStopPickupTime(userStopObj, userStopIdx, pickup);
             rowsDraft = [
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
@@ -4027,7 +4102,7 @@
                 wrap: true,
               })),
               { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
-              { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
+              { label: "HORA DE RECOGIDA", value: userStopTime, mono: true, wrap: false },
             ];
           } else if (cardMode === "driver") {
             const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
@@ -4355,6 +4430,13 @@
               ctx.fillText(ln, rx + 70, ty);
               ty += 21;
             });
+
+            if (sc.timeText) {
+              ctx.fillStyle = "#0D9488";
+              ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
+              ctx.fillText(sc.timeText, rx + 70, ty + 1);
+              ty += 20;
+            }
 
             if (sc.sectorLines && sc.sectorLines.length) {
               ty += 4;
@@ -5648,12 +5730,16 @@
               '<div class="py-3.5"><dt class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">Paradas / Usuarios (Colectivo)</dt><dd class="space-y-2">' +
               getSelectedStop(u).stops
                 .map((st, idx) => {
-                  const sInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone, st.zone || "", u);
+                  const sInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", st.phone || st.telefono, st.barrio || st.zona || st.zone || "", u);
+                  const sTime = resolveColectivoStopPickupTime(st, idx, u.pickupTime);
                   return (
                     '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 flex items-start gap-2.5">' +
                     '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
                     '<div class="min-w-0 flex-1">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
                     '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
+                    '<span class="font-mono-plate text-[11px] font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">Hora: ' + escapeHtml(sTime) + "</span>" +
+                    "</div>" +
                     '<p class="mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(sInfo.sector) + "</p>" +
                     '<p class="mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(sInfo.exactAddress) + "</p>" +
                     (st.phone ? '<p class="mt-0.5 font-mono-plate text-[11px] font-bold text-[#1D4ED8] tabular-nums" style="text-decoration:none">' + escapeHtml(formatPhoneDisplay(st.phone)) + "</p>" : "") +
@@ -6157,6 +6243,10 @@
 
         function renderRouteStopsEditor() {
           if (!elStopsList) return;
+          const baseTimeVal = elTime ? elTime.value.trim() : "";
+          if (baseTimeVal) {
+            draftStops = applyBaseTimeToColectivoStops(draftStops, baseTimeVal, true);
+          }
           elStopsHeading.textContent = "Usuarios del Colectivo (" + draftStops.length + "/3)";
           if (elBtnAddStop) {
             elBtnAddStop.disabled = draftStops.length >= 3;
@@ -6176,6 +6266,7 @@
               const titleVal = st.title && st.title !== "Ninguno" ? st.title : "Ninguno";
               const topSummary = formatStopTitleAndRole(st);
               const addrVal = String(st.direccion || st.address || "").trim();
+              const stopTimeVal = resolveColectivoStopPickupTime(st, idx, baseTimeVal);
               const hasStopPerson = Boolean(String(st.fullName || "").trim() || normalizePhoneLocal(st.phone || st.telefono));
               const isMissingAddr = hasStopPerson && isBlankOrPlaceholderAddr(addrVal);
               const addrSummary = addrVal || "Sin dirección asignada";
@@ -6222,7 +6313,10 @@
                 '<input type="text" list="key-points-dl" data-stop-field="address" data-stop-idx="' + idx + '" value="' + escapeHtml(addrVal) + '" placeholder="Dirección exacta, hotel o punto de recogida" class="block min-h-[40px] w-full rounded-lg border ' + (isMissingAddr ? "border-amber-400 bg-amber-50/40" : "border-slate-300 bg-white") + ' px-3 text-xs sm:text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
                 '<input type="tel" inputmode="tel" data-stop-field="phone" data-stop-idx="' + idx + '" value="' + escapeHtml(normalizePhoneLocal(st.phone || st.telefono || "")) + '" placeholder="Tel. opcional" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-mono-plate text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
                 "</div>" +
+                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_150px]">' +
                 '<input type="text" data-stop-field="barrio" data-stop-idx="' + idx + '" value="' + escapeHtml(st.barrio || st.zona || st.zone || "") + '" placeholder="Barrio / zona (ej. Cañaveral, Rosales, Floridablanca)" class="block min-h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
+                '<input type="text" data-stop-field="pickupTime" data-stop-idx="' + idx + '" value="' + escapeHtml(stopTimeVal) + '" placeholder="Hora (ej. 06:20)" title="Hora de recogida parada ' + (idx + 1) + '" class="block min-h-[34px] w-full rounded-lg border border-teal-300 bg-teal-50/40 px-3 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
+                "</div>" +
                 "</div></div>"
               );
             })
@@ -6288,6 +6382,10 @@
                 draftStops[i].barrio = el.value;
                 draftStops[i].zona = el.value;
                 draftStops[i].zone = el.value;
+              } else if (field === "pickupTime") {
+                const val = el.value.trim();
+                draftStops[i].pickupTime = val;
+                draftStops[i].pickupTimeManual = Boolean(val);
               } else {
                 draftStops[i][field] = el.value;
               }
@@ -6845,9 +6943,25 @@
           };
         });
 
+        function syncColectivoTimesFromBaseInput() {
+          if (selectedServiceMode !== "colectivo") return;
+          const baseVal = elTime.value.trim();
+          if (!baseVal) return;
+          draftStops = applyBaseTimeToColectivoStops(draftStops, baseVal, false);
+          if (elStopsList) {
+            draftStops.forEach((st, idx) => {
+              const inp = elStopsList.querySelector('[data-stop-field="pickupTime"][data-stop-idx="' + idx + '"]');
+              if (inp && document.activeElement !== inp) {
+                inp.value = st.pickupTime || "";
+              }
+            });
+          }
+        }
+
         modalBody.querySelectorAll(".time-btn").forEach((btn) => {
           btn.onclick = () => {
             elTime.value = btn.getAttribute("data-pick-time");
+            syncColectivoTimesFromBaseInput();
             syncModalUI();
           };
         });
@@ -6881,7 +6995,10 @@
           syncPresetSelectionFromInputs();
           syncModalUI();
         };
-        elTime.oninput = syncModalUI;
+        elTime.oninput = () => {
+          syncColectivoTimesFromBaseInput();
+          syncModalUI();
+        };
         elPassName.oninput = syncModalUI;
         elPassRole.oninput = syncModalUI;
         elUserPhone.oninput = syncModalUI;
@@ -7035,7 +7152,7 @@
           elTime.value = norm.pickupTime || "Ahora";
           elNote.value = norm.note || "";
           if (norm.serviceMode === "colectivo") {
-            draftStops = normalizeRouteStops(norm.routeStops);
+            draftStops = normalizeRouteStops(norm.routeStops, norm);
             verifyRouteStopsHaveAddress(draftStops, "ruta-fija:" + norm.name);
             selectedStopIdx = 0;
             renderRouteStopsEditor();
