@@ -39,7 +39,9 @@ data class PassengerStop(
     val name: String,
     val phone: String,
     val pickupAddress: String,
-    val roleOrArea: String = ""
+    val roleOrArea: String = "",
+    val barrio: String = "",
+    val zona: String = ""
 )
 
 data class ServiceRecord(

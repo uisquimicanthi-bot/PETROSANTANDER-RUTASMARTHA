@@ -1023,6 +1023,58 @@ object ServiceRepository {
         return Regex("^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|barrio pendiente|\\(barrio pendiente\\)|pendiente|pendiente_revision|otra|residencia|domicilio|regreso a domicilio|null|n/a|-|—)$", RegexOption.IGNORE_CASE).matches(clean)
     }
 
+    private fun extractAddressFromJson(obj: JSONObject, depth: Int = 0): String {
+        if (depth > 2) return ""
+        val primaryKeys = listOf(
+            "direccion",
+            "direccion_limpia",
+            "direccionLimpia",
+            "direccionEntrega",
+            "direccion_entrega",
+            "direccion_original",
+            "pickupAddress",
+            "address",
+            "pickup",
+            "ubicacion"
+        )
+        val collected = mutableListOf<String>()
+        primaryKeys.forEach { key ->
+            val v = obj.optString(key, "").trim()
+            if (v.isNotEmpty() && !isBlankOrPlaceholderAddr(v)) {
+                collected.add(normalizeAddressForMaps(v))
+            }
+        }
+        listOf("usuario", "user", "pasajero", "passenger", "cliente", "datos").forEach { nk ->
+            val sub = obj.optJSONObject(nk)
+            if (sub != null) {
+                val subAddr = extractAddressFromJson(sub, depth + 1)
+                if (subAddr.isNotEmpty() && !isBlankOrPlaceholderAddr(subAddr)) {
+                    collected.add(subAddr)
+                }
+            }
+        }
+        val compParts = mutableListOf<String>()
+        listOf("barrio", "sector", "complemento").forEach { sk ->
+            val v = obj.optString(sk, "").trim()
+            if (v.isNotEmpty() && !isBlankOrPlaceholderAddr(v)) {
+                compParts.add(normalizeAddressForMaps(v))
+            }
+        }
+        val exact = collected.filter { hasExactStreetAddress(it) }
+        var best = exact.maxByOrNull { it.length } ?: collected.maxByOrNull { it.length } ?: ""
+        if (best.isNotEmpty() && compParts.isNotEmpty()) {
+            val low = best.lowercase(Locale.US)
+            compParts.forEach { part ->
+                val core = part.replace(Regex("^barrio\\s+", RegexOption.IGNORE_CASE), "").lowercase(Locale.US)
+                if (core.isNotEmpty() && !low.contains(core)) {
+                    best = "$best, $part"
+                }
+            }
+            return best
+        }
+        return best.ifEmpty { compParts.joinToString(", ") }
+    }
+
     fun resolveDriverStopDisplay(rawAddr: String, fallbackZone: String = ""): Pair<String, String> {
         val candidate = normalizeAddressForMaps(rawAddr)
         val exactAddr = if (!isBlankOrPlaceholderAddr(candidate)) candidate else "Dirección por confirmar"
@@ -1132,11 +1184,17 @@ object ServiceRepository {
         list.forEach { s ->
             val paxArr = JSONArray()
             s.passengers.take(3).forEach { p ->
+                val cleanAddr = normalizeBasePayol(p.pickupAddress)
+                val cleanPhone = normalizePhoneLocal(p.phone)
                 paxArr.put(
                     JSONObject().apply {
                         put("name", p.name)
-                        put("phone", normalizePhoneLocal(p.phone))
-                        put("pickupAddress", normalizeBasePayol(p.pickupAddress))
+                        put("phone", cleanPhone)
+                        put("telefono", cleanPhone)
+                        put("pickupAddress", cleanAddr)
+                        put("direccion", cleanAddr)
+                        put("barrio", p.barrio)
+                        put("zona", p.zona)
                         put("roleOrArea", p.roleOrArea)
                     }
                 )
@@ -1201,16 +1259,32 @@ object ServiceRepository {
 
     private fun parseSingleService(o: JSONObject, fallbackId: String = ""): ServiceRecord {
         val paxList = mutableListOf<PassengerStop>()
-        val paxArr = o.optJSONArray("passengers")
+        val paxArr = o.optJSONArray("passengers") ?: o.optJSONArray("routeStops") ?: o.optJSONArray("paradas")
         if (paxArr != null) {
             for (j in 0 until minOf(paxArr.length(), 3)) {
                 val po = paxArr.optJSONObject(j) ?: continue
+                val subUser = po.optJSONObject("usuario") ?: po.optJSONObject("pasajero")
+                val paxName = po.optString("name")
+                    .ifBlank { po.optString("fullName") }
+                    .ifBlank { po.optString("nombre") }
+                    .ifBlank { subUser?.optString("nombre").orEmpty() }
+                val paxPhone = normalizePhoneLocal(
+                    po.optString("phone")
+                        .ifBlank { po.optString("telefono") }
+                        .ifBlank { po.optString("telefono_principal") }
+                        .ifBlank { subUser?.optString("telefono_principal").orEmpty() }
+                )
+                val paxAddr = normalizeBasePayol(extractAddressFromJson(po))
+                val paxBarrio = po.optString("barrio").ifBlank { po.optString("sector") }
+                val paxZona = po.optString("zona").ifBlank { po.optString("zone") }.ifBlank { po.optString("zona_inferida") }
                 paxList.add(
                     PassengerStop(
-                        name = po.optString("name"),
-                        phone = normalizePhoneLocal(po.optString("phone")),
-                        pickupAddress = normalizeBasePayol(po.optString("pickupAddress")),
-                        roleOrArea = po.optString("roleOrArea")
+                        name = paxName,
+                        phone = paxPhone,
+                        pickupAddress = paxAddr,
+                        roleOrArea = po.optString("roleOrArea").ifBlank { po.optString("role") },
+                        barrio = paxBarrio,
+                        zona = paxZona
                     )
                 )
             }
@@ -1279,11 +1353,16 @@ object ServiceRepository {
                 }
                 val paxArr = JSONArray()
                 record.passengers.take(3).forEach { p ->
+                    val cleanPhone = normalizePhoneLocal(p.phone)
                     paxArr.put(
                         JSONObject().apply {
                             put("name", p.name)
-                            put("phone", normalizePhoneLocal(p.phone))
+                            put("phone", cleanPhone)
+                            put("telefono", cleanPhone)
                             put("pickupAddress", p.pickupAddress)
+                            put("direccion", p.pickupAddress)
+                            put("barrio", p.barrio)
+                            put("zona", p.zona)
                             put("roleOrArea", p.roleOrArea)
                         }
                     )

@@ -517,7 +517,10 @@ class DriverActivity : AppCompatActivity() {
             val isResidenciaDest = resolvedDest == "Residencia"
             rec.effectivePassengers.forEachIndexed { idx, pax ->
                 val address = pax.pickupAddress.ifBlank { rec.origin }
-                val (sector, exactAddress) = ServiceRepository.resolveDriverStopDisplay(address)
+                val (sector, exactAddress) = ServiceRepository.resolveDriverStopDisplay(
+                    address,
+                    pax.barrio.ifBlank { pax.zona }
+                )
                 val pCard = LinearLayout(this@DriverActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     background = UiHelpers.roundedBg(
