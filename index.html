@@ -425,6 +425,80 @@
       })();
     </script>
 
+    <!-- Pantalla de bloqueo / acceso por código PIN (antes de mostrar la app; no bloquea enlaces ?track=) -->
+    <div id="access-lock-screen" class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-[#09111A] px-4 py-8 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="access-lock-title">
+      <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#0D9488]/20 blur-3xl"></div>
+        <div class="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#F59E0B]/15 blur-3xl"></div>
+      </div>
+      <form id="access-lock-form" class="relative z-10 w-full max-w-sm rounded-2xl border border-white/15 bg-[#0F1B2B]/95 p-6 shadow-2xl space-y-5" novalidate autocomplete="off">
+        <div class="flex flex-col items-center text-center space-y-2.5">
+          <img
+            src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-3"
+            alt="Escudo PetroSantander Colombia"
+            class="h-16 w-auto object-contain"
+          />
+          <span class="inline-block rounded border border-amber-400/50 bg-[#F59E0B]/15 px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-amber-300 uppercase">
+            PetroSantander · Central de Despacho
+          </span>
+          <h1 id="access-lock-title" class="font-display text-xl font-extrabold text-white leading-tight">
+            Acceso al Sistema de Rutas
+          </h1>
+          <p class="text-xs font-medium text-slate-300 leading-snug">
+            Ingresa tu código de acceso (PIN) para continuar.
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <label for="access-pin-input" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+            Código / PIN de acceso
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="access-pin-input"
+              type="password"
+              inputmode="numeric"
+              maxlength="16"
+              placeholder="Ingresa tu PIN"
+              autocomplete="one-time-code"
+              class="block min-h-[46px] w-full rounded-xl border border-white/20 bg-[#09111A] pl-4 pr-12 py-2.5 text-base font-mono font-bold tracking-[0.22em] text-white placeholder:font-sans placeholder:tracking-normal placeholder:font-normal placeholder:text-slate-500 focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/25 focus:outline-none"
+            />
+            <button
+              id="btn-toggle-pin-visibility"
+              type="button"
+              aria-label="Mostrar PIN"
+              title="Mostrar / ocultar PIN"
+              class="absolute right-2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <svg id="icon-pin-eye-show" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="icon-pin-eye-hide" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          <p id="access-pin-error" class="hidden rounded-lg border border-red-400/40 bg-red-950/70 px-3 py-2 text-xs font-bold text-red-200 leading-snug" role="alert"></p>
+        </div>
+
+        <button
+          id="btn-access-submit"
+          type="submit"
+          class="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 active:scale-[0.99] transition-all cursor-pointer shadow-lg"
+        >
+          <span>Ingresar</span>
+        </button>
+
+        <p class="text-center text-[10px] font-medium text-slate-400 leading-snug">
+          Roles habilitados: Administrador y Despacho.<br />
+          La sesión permanece activa en este equipo hasta bloquear manualmente.
+        </p>
+      </form>
+    </div>
+
     <!-- Encabezado corporativo azul petróleo oscuro -->
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#09111A] text-white shadow-sm">
       <div class="mx-auto flex min-h-[60px] sm:min-h-[66px] max-w-6xl items-center justify-between gap-2 px-2.5 py-2 sm:px-6">
@@ -509,6 +583,20 @@
             <span id="mode-icon" aria-hidden="true" class="shrink-0"></span>
             <span id="mode-label">Operador</span>
           </span>
+
+          <button
+            id="btn-lock-app"
+            type="button"
+            aria-label="Bloquear / Cerrar sesión"
+            title="Bloquear / Cerrar sesión"
+            class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600/80 hover:border-red-400/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span class="hidden sm:inline">Bloquear</span>
+          </button>
         </div>
       </div>
     </header>
@@ -881,6 +969,38 @@
               </div>
             </div>
           </div>
+
+          <!-- Ajustes de acceso por PIN (solo visible para rol Admin) -->
+          <details id="pin-settings-details" class="hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <summary class="cursor-pointer select-none text-[11px] font-extrabold text-[#0B192C]">
+              Ajustes de acceso (PIN Admin / Despacho · Solo Admin)
+            </summary>
+            <div class="mt-2.5 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="space-y-1">
+                  <label for="cfg-pin-admin" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-600">Nuevo PIN Admin (opcional)</label>
+                  <div class="relative flex items-center">
+                    <input id="cfg-pin-admin" type="password" inputmode="numeric" maxlength="16" placeholder="Mínimo 4 dígitos/caracteres" class="block min-h-[36px] w-full rounded-lg border border-slate-300 bg-white pl-2.5 pr-9 text-xs font-mono font-bold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+                    <button type="button" data-toggle-cfg-pin="cfg-pin-admin" aria-label="Mostrar PIN Admin" class="absolute right-1.5 inline-flex h-6 w-6 items-center justify-center rounded text-slate-500 hover:bg-slate-100 cursor-pointer text-[10px] font-extrabold">Ver</button>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <label for="cfg-pin-despacho" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-600">Nuevo PIN Despacho (opcional)</label>
+                  <div class="relative flex items-center">
+                    <input id="cfg-pin-despacho" type="password" inputmode="numeric" maxlength="16" placeholder="Mínimo 4 dígitos/caracteres" class="block min-h-[36px] w-full rounded-lg border border-slate-300 bg-white pl-2.5 pr-9 text-xs font-mono font-bold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+                    <button type="button" data-toggle-cfg-pin="cfg-pin-despacho" aria-label="Mostrar PIN Despacho" class="absolute right-1.5 inline-flex h-6 w-6 items-center justify-center rounded text-slate-500 hover:bg-slate-100 cursor-pointer text-[10px] font-extrabold">Ver</button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="cfg-pin-feedback" class="text-[11px] font-bold text-slate-600">Los códigos se guardan cifrados (SHA-256) y se sincronizan en Firestore.</span>
+                <button id="btn-save-access-pins" type="button" class="min-h-[34px] rounded-lg bg-[#0B192C] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Guardar nuevos PIN</button>
+              </div>
+              <div id="fb-auth-future-box" class="rounded-lg border border-dashed border-slate-300 bg-white px-2.5 py-2 text-[10px] font-semibold text-slate-600 leading-snug">
+                Firebase Authentication (correo/clave): <span class="font-extrabold text-slate-800">gancho preparado (desactivado)</span>. Cuando quieras cerrar las reglas de Firestore, activa Email/Password en Firebase Console y conecta <span class="font-mono">window.__firebaseAuthHook</span>.
+              </div>
+            </div>
+          </details>
 
           <!-- Subpestañas -->
           <div class="grid grid-cols-2 sm:flex w-full rounded-xl bg-slate-100 p-1 gap-1">
@@ -16370,7 +16490,373 @@
         notify: (msg) => {
           if (typeof showToast === "function") showToast(msg);
         },
+        applyRemoteAccessPins: (pinCfg) => {
+          if (window.__accessControl && typeof window.__accessControl.applyRemotePins === "function") {
+            window.__accessControl.applyRemotePins(pinCfg);
+          }
+        },
       };
+
+      // =======================================================================
+      // CONTROL DE ACCESO POR CÓDIGO / PIN (Roles: Admin y Despacho)
+      // - Almacena únicamente hashes SHA-256 con sal (nunca PIN en texto plano)
+      // - Mantiene la sesión activa hasta bloquear manualmente
+      // - Nunca bloquea enlaces públicos de seguimiento (?track=)
+      // =======================================================================
+      (function initAccessControl() {
+        const ACCESS_PINS_KEY = "petrosantander_access_pins_v1";
+        const ACCESS_SESSION_KEY = "petrosantander_access_session_v1";
+        const PIN_SALT = "ps_rutas_v1:";
+        const DEFAULT_PIN_HASHES = {
+          adminHash: "a37fa6fafd55a731d9f8931df7cd2a01c5b0c1b8b99990d91896af1ce1293b16", // 2026
+          despachoHash: "e4d7cff89b531bf56f3da5bdfa2ef5c89f4beec8361d9c23b251403a3e3f501c", // 1234
+        };
+
+        // SHA-256 puro en JS (funciona en HTTPS, HTTP, file:// y WebView sin depender de crypto.subtle)
+        function sha256HexSync(asciiInput) {
+          const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+          const maxWord = Math.pow(2, 32);
+          const words = [];
+          const utf8 = unescape(encodeURIComponent(String(asciiInput || "")));
+          const asciiBitLength = utf8.length * 8;
+          let hash = [];
+          let k = [];
+          let primeCounter = 0;
+          const isComposite = {};
+          for (let candidate = 2; primeCounter < 64; candidate += 1) {
+            if (!isComposite[candidate]) {
+              for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+              hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+              k[primeCounter] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+              primeCounter += 1;
+            }
+          }
+          let padded = utf8 + "\x80";
+          while ((padded.length % 64) - 56) padded += "\x00";
+          for (let i = 0; i < padded.length; i += 1) {
+            const j = padded.charCodeAt(i);
+            words[i >> 2] |= j << (((3 - i) % 4) * 8);
+          }
+          words[words.length] = (asciiBitLength / maxWord) | 0;
+          words[words.length] = asciiBitLength;
+          for (let j = 0; j < words.length;) {
+            const w = words.slice(j, (j += 16));
+            const oldHash = hash.slice(0);
+            hash = hash.slice(0, 8);
+            for (let i = 0; i < 64; i += 1) {
+              const w15 = w[i - 15];
+              const w2 = w[i - 2];
+              const a = hash[0];
+              const e = hash[4];
+              const temp1 =
+                hash[7] +
+                (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+                ((e & hash[5]) ^ (~e & hash[6])) +
+                k[i] +
+                (w[i] =
+                  i < 16
+                    ? w[i]
+                    : (w[i - 16] +
+                        (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                        w[i - 7] +
+                        (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                      0);
+              const temp2 =
+                (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+                ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+              hash = [(temp1 + temp2) | 0].concat(hash);
+              hash[4] = (hash[4] + temp1) | 0;
+            }
+            for (let i = 0; i < 8; i += 1) hash[i] = (hash[i] + oldHash[i]) | 0;
+          }
+          let result = "";
+          for (let i = 0; i < 8; i += 1) {
+            for (let j = 3; j + 1; j -= 1) {
+              const b = (hash[i] >> (j * 8)) & 255;
+              result += (b < 16 ? "0" : "") + b.toString(16);
+            }
+          }
+          return result;
+        }
+
+        function hashPin(rawPin) {
+          return sha256HexSync(PIN_SALT + String(rawPin || "").trim());
+        }
+
+        function loadPinConfig() {
+          try {
+            const raw = window.localStorage.getItem(ACCESS_PINS_KEY);
+            if (!raw) return Object.assign({}, DEFAULT_PIN_HASHES);
+            const parsed = JSON.parse(raw);
+            return {
+              adminHash: parsed && typeof parsed.adminHash === "string" && /^[a-f0-9]{64}$/i.test(parsed.adminHash)
+                ? parsed.adminHash.toLowerCase()
+                : DEFAULT_PIN_HASHES.adminHash,
+              despachoHash: parsed && typeof parsed.despachoHash === "string" && /^[a-f0-9]{64}$/i.test(parsed.despachoHash)
+                ? parsed.despachoHash.toLowerCase()
+                : DEFAULT_PIN_HASHES.despachoHash,
+            };
+          } catch (_e) {
+            return Object.assign({}, DEFAULT_PIN_HASHES);
+          }
+        }
+
+        function savePinConfig(cfg, skipCloud) {
+          const clean = {
+            adminHash: cfg && cfg.adminHash ? String(cfg.adminHash).toLowerCase() : DEFAULT_PIN_HASHES.adminHash,
+            despachoHash: cfg && cfg.despachoHash ? String(cfg.despachoHash).toLowerCase() : DEFAULT_PIN_HASHES.despachoHash,
+          };
+          try {
+            window.localStorage.setItem(ACCESS_PINS_KEY, JSON.stringify(clean));
+          } catch (_e) {}
+          if (!skipCloud && window.__cloudSync && typeof window.__cloudSync.saveAccessPins === "function") {
+            try {
+              window.__cloudSync.saveAccessPins(clean);
+            } catch (_e) {}
+          }
+          return clean;
+        }
+
+        function loadSession() {
+          try {
+            const raw = window.localStorage.getItem(ACCESS_SESSION_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.unlocked && (parsed.role === "admin" || parsed.role === "despacho")) {
+              return parsed;
+            }
+            return null;
+          } catch (_e) {
+            return null;
+          }
+        }
+
+        function saveSession(role) {
+          const session = {
+            unlocked: true,
+            role: role === "admin" ? "admin" : "despacho",
+            label: role === "admin" ? "Admin" : "Despacho",
+            unlockedAt: new Date().toISOString(),
+          };
+          try {
+            window.localStorage.setItem(ACCESS_SESSION_KEY, JSON.stringify(session));
+          } catch (_e) {}
+          return session;
+        }
+
+        function clearSession() {
+          try {
+            window.localStorage.removeItem(ACCESS_SESSION_KEY);
+          } catch (_e) {}
+        }
+
+        let currentSession = loadSession();
+        let currentPins = loadPinConfig();
+        const isPublicTrackView = Boolean(new URLSearchParams(window.location.search).get("track"));
+
+        const elLock = document.getElementById("access-lock-screen");
+        const elForm = document.getElementById("access-lock-form");
+        const elPinInp = document.getElementById("access-pin-input");
+        const elErr = document.getElementById("access-pin-error");
+        const elToggleEye = document.getElementById("btn-toggle-pin-visibility");
+        const elEyeShow = document.getElementById("icon-pin-eye-show");
+        const elEyeHide = document.getElementById("icon-pin-eye-hide");
+        const elBtnLock = document.getElementById("btn-lock-app");
+        const elModeLabel = document.getElementById("mode-label");
+        const elPinSettings = document.getElementById("pin-settings-details");
+        const elCfgAdmin = document.getElementById("cfg-pin-admin");
+        const elCfgDesp = document.getElementById("cfg-pin-despacho");
+        const elBtnSavePins = document.getElementById("btn-save-access-pins");
+        const elCfgFeedback = document.getElementById("cfg-pin-feedback");
+
+        const setPinError = (msg) => {
+          if (!elErr) return;
+          if (!msg) {
+            elErr.textContent = "";
+            elErr.classList.add("hidden");
+          } else {
+            elErr.textContent = msg;
+            elErr.classList.remove("hidden");
+          }
+        };
+
+        const applySessionUI = () => {
+          if (isPublicTrackView) {
+            if (elLock) {
+              elLock.classList.add("hidden");
+              elLock.style.pointerEvents = "none";
+            }
+            return;
+          }
+          const isUnlocked = Boolean(currentSession && currentSession.unlocked);
+          const isAdmin = Boolean(isUnlocked && currentSession.role === "admin");
+          if (elLock) {
+            elLock.classList.toggle("hidden", isUnlocked);
+            elLock.style.pointerEvents = isUnlocked ? "none" : "auto";
+          }
+          if (document.body) {
+            document.body.classList.toggle("overflow-hidden", !isUnlocked);
+          }
+          if (elModeLabel && isUnlocked) {
+            elModeLabel.textContent = isAdmin ? "Admin" : "Despacho";
+          }
+          if (elPinSettings) {
+            elPinSettings.classList.toggle("hidden", !isAdmin);
+          }
+          if (elBtnLock) {
+            elBtnLock.classList.toggle("hidden", !isUnlocked);
+          }
+        };
+
+        const verifyPinAndUnlock = (rawPin) => {
+          const clean = String(rawPin || "").trim();
+          if (!clean) {
+            setPinError("Ingresa tu código / PIN de acceso.");
+            return { ok: false, role: null };
+          }
+          const h = hashPin(clean);
+          let matchedRole = null;
+          if (h === currentPins.adminHash) matchedRole = "admin";
+          else if (h === currentPins.despachoHash) matchedRole = "despacho";
+          if (!matchedRole) {
+            setPinError("Código incorrecto. Verifica tu PIN e intenta nuevamente.");
+            return { ok: false, role: null };
+          }
+          currentSession = saveSession(matchedRole);
+          setPinError("");
+          if (elPinInp) {
+            elPinInp.value = "";
+            elPinInp.type = "password";
+          }
+          if (elEyeShow && elEyeHide) {
+            elEyeShow.classList.remove("hidden");
+            elEyeHide.classList.add("hidden");
+          }
+          applySessionUI();
+          if (typeof showToast === "function") {
+            showToast(matchedRole === "admin" ? "Sesión iniciada · Administrador" : "Sesión iniciada · Despacho");
+          }
+          return { ok: true, role: matchedRole };
+        };
+
+        const lockApp = () => {
+          clearSession();
+          currentSession = null;
+          try {
+            if (typeof closeModal === "function") closeModal("databases-modal");
+          } catch (_e) {}
+          if (elPinInp) {
+            elPinInp.value = "";
+            elPinInp.type = "password";
+          }
+          if (elEyeShow && elEyeHide) {
+            elEyeShow.classList.remove("hidden");
+            elEyeHide.classList.add("hidden");
+          }
+          setPinError("");
+          applySessionUI();
+          if (elPinInp) window.setTimeout(() => { try { elPinInp.focus(); } catch (_e) {} }, 120);
+        };
+
+        if (elToggleEye && elPinInp) {
+          elToggleEye.addEventListener("click", () => {
+            const showing = elPinInp.type === "text";
+            elPinInp.type = showing ? "password" : "text";
+            if (elEyeShow && elEyeHide) {
+              elEyeShow.classList.toggle("hidden", !showing);
+              elEyeHide.classList.toggle("hidden", showing);
+            }
+            elToggleEye.setAttribute("aria-label", showing ? "Mostrar PIN" : "Ocultar PIN");
+          });
+        }
+
+        if (elPinInp) {
+          elPinInp.addEventListener("input", () => setPinError(""));
+        }
+
+        if (elForm) {
+          elForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            verifyPinAndUnlock(elPinInp ? elPinInp.value : "");
+          });
+        }
+
+        if (elBtnLock) {
+          elBtnLock.addEventListener("click", lockApp);
+        }
+
+        // Toggle ver/ocultar en ajustes de Admin
+        document.querySelectorAll("[data-toggle-cfg-pin]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetId = btn.getAttribute("data-toggle-cfg-pin");
+            const inp = targetId ? document.getElementById(targetId) : null;
+            if (!inp) return;
+            const showing = inp.type === "text";
+            inp.type = showing ? "password" : "text";
+            btn.textContent = showing ? "Ver" : "Ocultar";
+          });
+        });
+
+        if (elBtnSavePins) {
+          elBtnSavePins.addEventListener("click", () => {
+            if (!currentSession || currentSession.role !== "admin") {
+              if (elCfgFeedback) elCfgFeedback.textContent = "Solo el rol Admin puede cambiar los PIN de acceso.";
+              return;
+            }
+            const nextAdmin = elCfgAdmin ? elCfgAdmin.value.trim() : "";
+            const nextDesp = elCfgDesp ? elCfgDesp.value.trim() : "";
+            if (!nextAdmin && !nextDesp) {
+              if (elCfgFeedback) {
+                elCfgFeedback.className = "text-[11px] font-bold text-amber-800";
+                elCfgFeedback.textContent = "Escribe al menos un nuevo PIN para actualizar.";
+              }
+              return;
+            }
+            if ((nextAdmin && nextAdmin.length < 4) || (nextDesp && nextDesp.length < 4)) {
+              if (elCfgFeedback) {
+                elCfgFeedback.className = "text-[11px] font-bold text-red-700";
+                elCfgFeedback.textContent = "Cada PIN debe tener al menos 4 dígitos o caracteres.";
+              }
+              return;
+            }
+            const nextAdminHash = nextAdmin ? hashPin(nextAdmin) : currentPins.adminHash;
+            const nextDespHash = nextDesp ? hashPin(nextDesp) : currentPins.despachoHash;
+            if (nextAdminHash === nextDespHash) {
+              if (elCfgFeedback) {
+                elCfgFeedback.className = "text-[11px] font-bold text-red-700";
+                elCfgFeedback.textContent = "El PIN de Admin y el de Despacho deben ser diferentes.";
+              }
+              return;
+            }
+            currentPins = savePinConfig({ adminHash: nextAdminHash, despachoHash: nextDespHash }, false);
+            if (elCfgAdmin) elCfgAdmin.value = "";
+            if (elCfgDesp) elCfgDesp.value = "";
+            if (elCfgFeedback) {
+              elCfgFeedback.className = "text-[11px] font-bold text-emerald-800";
+              elCfgFeedback.textContent = "PIN actualizado y sincronizado en Firestore.";
+            }
+            if (typeof showToast === "function") showToast("Códigos de acceso actualizados");
+          });
+        }
+
+        window.__accessControl = {
+          getSession: () => currentSession,
+          getRole: () => (currentSession ? currentSession.role : null),
+          isAdmin: () => Boolean(currentSession && currentSession.role === "admin"),
+          isUnlocked: () => Boolean(isPublicTrackView || (currentSession && currentSession.unlocked)),
+          unlockWithPin: verifyPinAndUnlock,
+          lock: lockApp,
+          hashPin,
+          getPinConfig: () => Object.assign({}, currentPins),
+          applyRemotePins: (remoteCfg) => {
+            if (!remoteCfg || typeof remoteCfg !== "object") return;
+            const merged = savePinConfig(remoteCfg, true);
+            currentPins = merged;
+          },
+        };
+
+        applySessionUI();
+      })();
     </script>
 
     <!-- Módulo ESM: Firebase Firestore compartido (sin depender de cuenta de Google del navegador) -->
@@ -16553,12 +17039,13 @@
         const pullAll = async (opts) => {
           try {
             setStatus("Sincronizando desde Firestore…", "ok");
-            const [staffMetaSnap, fixedRes, freqRes, orderRes, sheetMetaSnap] = await Promise.all([
+            const [staffMetaSnap, fixedRes, freqRes, orderRes, sheetMetaSnap, pinsRes] = await Promise.all([
               getDoc(doc(db, COL_NAME, "staff_meta")),
               readSingleDoc("fixed_routes"),
               readSingleDoc("frequent_prefs"),
               readSingleDoc("stop_order"),
               getDoc(doc(db, COL_NAME, "active_sheet_meta")),
+              readSingleDoc("access_pins"),
             ]);
 
             let foundAny = false;
@@ -16586,6 +17073,11 @@
               if (Array.isArray(unitsList)) {
                 foundAny = true;
                 bridge.applyRemoteActiveUnits(unitsList);
+              }
+            }
+            if (pinsRes.exists && pinsRes.data && typeof pinsRes.data === "object") {
+              if (typeof bridge.applyRemoteAccessPins === "function") {
+                bridge.applyRemoteAccessPins(pinsRes.data);
               }
             }
 
@@ -16712,7 +17204,55 @@
                 }
               } catch (_e) {}
             }, () => {});
+
+            onSnapshot(doc(db, COL_NAME, "access_pins"), (snap) => {
+              if (!snap.exists() || isOwnWrite(snap.data())) return;
+              try {
+                const parsed = JSON.parse(String(snap.data().payloadJson || "{}"));
+                if (parsed && typeof parsed === "object" && typeof bridge.applyRemoteAccessPins === "function") {
+                  bridge.applyRemoteAccessPins(parsed);
+                }
+              } catch (_e) {}
+            }, () => {});
           } catch (_e) {}
+        };
+
+        // Gancho listo para conectar Firebase Authentication (correo/clave) en el futuro
+        // sin descargar firebase-auth.js hasta que sea activado explícitamente.
+        let currentAuthUser = null;
+        const authListeners = new Set();
+        window.__firebaseAuthHook = {
+          enabled: false,
+          provider: "email_password",
+          getCurrentUser: () => currentAuthUser,
+          onAuthChange: (cb) => {
+            if (typeof cb !== "function") return () => {};
+            authListeners.add(cb);
+            return () => authListeners.delete(cb);
+          },
+          signInWithEmail: async (email, password) => {
+            if (!window.__firebaseAuthHook.enabled) {
+              throw new Error("FIREBASE_AUTH_DISABLED: Activa Email/Password en Firebase Console y pon enabled=true.");
+            }
+            const authMod = await import("https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js");
+            const appMod = await import("https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js");
+            const auth = authMod.getAuth(appMod.getApp());
+            const cred = await authMod.signInWithEmailAndPassword(auth, String(email || "").trim(), String(password || ""));
+            currentAuthUser = cred.user;
+            authListeners.forEach((cb) => { try { cb(currentAuthUser); } catch (_e) {} });
+            return cred.user;
+          },
+          signOutUser: async () => {
+            if (!window.__firebaseAuthHook.enabled) {
+              currentAuthUser = null;
+              return;
+            }
+            const authMod = await import("https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js");
+            const appMod = await import("https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js");
+            await authMod.signOut(authMod.getAuth(appMod.getApp()));
+            currentAuthUser = null;
+            authListeners.forEach((cb) => { try { cb(null); } catch (_e) {} });
+          },
         };
 
         // Expose global sync API used by saveStaffDB, saveFixedRoutesDB, saveState, saveFrequentPrefs, moveDraftStop
@@ -16724,6 +17264,7 @@
           saveFrequentPrefs: (prefs) => scheduleWrite("frequent_prefs", () => writeSingleDoc("frequent_prefs", prefs), 350),
           saveStopOrder: (mapObj) => scheduleWrite("stop_order", () => writeSingleDoc("stop_order", mapObj), 350),
           saveActiveUnits: (units) => scheduleWrite("active_sheet", () => writeChunked("active_sheet", units), 500),
+          saveAccessPins: (pinsObj) => scheduleWrite("access_pins", () => writeSingleDoc("access_pins", pinsObj), 250),
           getStatus: () => Object.assign({}, syncState),
         };
         window.__cloudSync = cloudSyncApi;
