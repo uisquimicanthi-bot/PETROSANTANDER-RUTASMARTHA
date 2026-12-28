@@ -861,6 +861,27 @@
         </div>
 
         <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
+          <!-- Sincronización compartida en la nube (Firestore) + migración única -->
+          <div id="cloud-sync-bar" class="rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p id="cloud-sync-status-text" class="text-[11px] font-extrabold text-teal-950 leading-snug">Conectando con Firestore (petrosantander-rutas)…</p>
+                <p class="text-[10px] font-semibold text-teal-800 leading-tight">Base compartida: usuarios, rutas fijas, clientes frecuentes, orden de paradas y sábana activa (caché local solo offline).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button id="btn-pull-cloud-now" type="button" class="min-h-[34px] rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Actualizar nube</button>
+                <button id="btn-upload-local-backup" type="button" class="min-h-[34px] rounded-lg bg-[#0B192C] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Subir respaldo local a la nube</button>
+              </div>
+            </div>
+            <div id="cloud-upload-confirm-bar" class="hidden rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-amber-950 leading-snug">La nube ya tiene datos. ¿Reemplazarlos con el respaldo local de este equipo?</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-cloud-upload-cancel" type="button" class="min-h-[30px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+                <button id="btn-cloud-upload-confirm" type="button" class="min-h-[30px] rounded-lg bg-amber-500 px-3 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer">Confirmar subida</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Subpestañas -->
           <div class="grid grid-cols-2 sm:flex w-full rounded-xl bg-slate-100 p-1 gap-1">
             <button id="db-tab-drivers" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Conductores</button>
@@ -1327,16 +1348,16 @@
         return clean;
       }
 
-      // Sincronización opcional con Firebase Realtime Database:
-      // Si está vacío o con valores de ejemplo, la app funciona en modo localStorage sin errores.
+      // Sincronización compartida con Firebase Firestore (petrosantander-rutas)
+      // localStorage se mantiene únicamente como caché offline de respaldo.
       const firebaseConfig = {
-        // apiKey: "TU_API_KEY",
-        // authDomain: "tu-proyecto.firebaseapp.com",
-        // databaseURL: "https://tu-proyecto-default-rtdb.firebaseio.com",
-        // projectId: "tu-proyecto",
-        // storageBucket: "tu-proyecto.appspot.com",
-        // messagingSenderId: "000000000000",
-        // appId: "1:000000000000:web:xxxxxxxxxxxxxxxx",
+        apiKey: "AIzaSyD3fFM9-sUc7Gtd5j7qJXYXnEI3naQNikc",
+        authDomain: "petrosantander-rutas.firebaseapp.com",
+        projectId: "petrosantander-rutas",
+        storageBucket: "petrosantander-rutas.firebasestorage.app",
+        messagingSenderId: "983546432754",
+        appId: "1:983546432754:web:a1ad39f829efec5251146b",
+        measurementId: "G-16F8ZLN0E4",
       };
 
       const KEY_POINTS = [
@@ -1605,14 +1626,18 @@
       // =======================================================================
       function hasValidFirebaseConfig(cfg) {
         if (!cfg || typeof cfg !== "object") return false;
-        const dbUrl = String(cfg.databaseURL || "").trim();
         const apiKey = String(cfg.apiKey || "").trim();
-        if (!dbUrl || !apiKey) return false;
-        if (apiKey.includes("TU_API_KEY") || dbUrl.includes("tu-proyecto")) return false;
-        return /^https?:\/\//i.test(dbUrl);
+        const projectId = String(cfg.projectId || "").trim();
+        const dbUrl = String(cfg.databaseURL || "").trim();
+        if (!apiKey || apiKey.includes("TU_API_KEY")) return false;
+        if (projectId && !projectId.includes("tu-proyecto")) return true;
+        if (dbUrl && !dbUrl.includes("tu-proyecto") && /^https?:\/\//i.test(dbUrl)) return true;
+        return false;
       }
 
       const FIREBASE_READY = hasValidFirebaseConfig(firebaseConfig);
+      const STOP_ORDER_KEY = "petrosantander_stop_order_v1";
+      let __isApplyingRemoteCloudData = false;
 
       function escapeHtml(text) {
         return String(text || "")
@@ -2026,9 +2051,11 @@
         if (!obj || typeof obj !== "object" || (depth || 0) > 2) return "";
         const d = depth || 0;
         const primaryKeys = [
-          "direccion",
+          "direccionLimpiada",
+          "direccion_limpiada",
           "direccion_limpia",
           "direccionLimpia",
+          "direccion",
           "direccionEntrega",
           "direccion_entrega",
           "direccion_original",
@@ -2037,7 +2064,7 @@
           "pickup",
           "ubicacion",
         ];
-        const secondaryKeys = ["barrio", "sector", "complemento"];
+        const secondaryKeys = ["barrio", "conjunto", "sector", "complemento"];
         const collectedPrimary = [];
         for (let i = 0; i < primaryKeys.length; i += 1) {
           const v = obj[primaryKeys[i]];
@@ -4964,6 +4991,11 @@
         } catch (_err) {
           // Modo seguro si localStorage no está disponible
         }
+        if (FIREBASE_READY && !__isApplyingRemoteCloudData && window.__cloudSync && typeof window.__cloudSync.saveStaff === "function") {
+          try {
+            window.__cloudSync.saveStaff(staffDB);
+          } catch (_err) {}
+        }
       }
 
       function normalizeFixedRouteRecord(raw) {
@@ -5057,11 +5089,100 @@
         }
       }
 
+      function loadStopOrderMap() {
+        try {
+          const raw = window.localStorage.getItem(STOP_ORDER_KEY);
+          if (!raw) return { unitStopOrders: {}, routeStopOrders: {} };
+          const parsed = JSON.parse(raw);
+          return {
+            unitStopOrders: parsed && parsed.unitStopOrders && typeof parsed.unitStopOrders === "object" ? parsed.unitStopOrders : {},
+            routeStopOrders: parsed && parsed.routeStopOrders && typeof parsed.routeStopOrders === "object" ? parsed.routeStopOrders : {},
+          };
+        } catch (_err) {
+          return { unitStopOrders: {}, routeStopOrders: {} };
+        }
+      }
+
+      function saveStopOrderMap(mapObj, skipCloud) {
+        const clean = {
+          unitStopOrders: mapObj && mapObj.unitStopOrders && typeof mapObj.unitStopOrders === "object" ? mapObj.unitStopOrders : {},
+          routeStopOrders: mapObj && mapObj.routeStopOrders && typeof mapObj.routeStopOrders === "object" ? mapObj.routeStopOrders : {},
+        };
+        try {
+          window.localStorage.setItem(STOP_ORDER_KEY, JSON.stringify(clean));
+        } catch (_err) {}
+        if (!skipCloud && FIREBASE_READY && !__isApplyingRemoteCloudData && window.__cloudSync && typeof window.__cloudSync.saveStopOrder === "function") {
+          try {
+            window.__cloudSync.saveStopOrder(clean);
+          } catch (_err) {}
+        }
+        return clean;
+      }
+
+      function captureStopOrderSnapshot() {
+        const existing = loadStopOrderMap();
+        const unitStopOrders = Object.assign({}, existing.unitStopOrders);
+        const routeStopOrders = Object.assign({}, existing.routeStopOrders);
+        if (typeof state !== "undefined" && state && Array.isArray(state.units)) {
+          state.units.forEach((u) => {
+            if (!u || !u.id || !Array.isArray(u.routeStops) || !u.routeStops.length) return;
+            unitStopOrders[String(u.id)] = u.routeStops.map((s) => ({
+              id: String((s && s.id) || ""),
+              pickupTime: String((s && s.pickupTime) || ""),
+              manualTimeOverride: Boolean(s && (s.manualTimeOverride || s.pickupTimeManual)),
+            }));
+          });
+        }
+        if (typeof fixedRoutesDB !== "undefined" && Array.isArray(fixedRoutesDB)) {
+          fixedRoutesDB.forEach((r) => {
+            if (!r || !r.id || !Array.isArray(r.routeStops) || !r.routeStops.length) return;
+            routeStopOrders[String(r.id)] = r.routeStops.map((s) => ({
+              id: String((s && s.id) || ""),
+              pickupTime: String((s && s.pickupTime) || ""),
+              manualTimeOverride: Boolean(s && (s.manualTimeOverride || s.pickupTimeManual)),
+            }));
+          });
+        }
+        return { unitStopOrders, routeStopOrders };
+      }
+
+      function applyStopOrderToStopsList(stops, orderEntries) {
+        if (!Array.isArray(stops) || !Array.isArray(orderEntries) || !orderEntries.length) return stops;
+        const byId = new Map(stops.map((s) => [String((s && s.id) || ""), s]));
+        const ordered = [];
+        const used = new Set();
+        orderEntries.forEach((entry) => {
+          const eid = String((entry && entry.id) || "");
+          if (!eid || !byId.has(eid) || used.has(eid)) return;
+          const st = Object.assign({}, byId.get(eid));
+          if (entry.pickupTime) st.pickupTime = entry.pickupTime;
+          if (entry.manualTimeOverride) {
+            st.manualTimeOverride = true;
+            st.pickupTimeManual = true;
+          }
+          ordered.push(st);
+          used.add(eid);
+        });
+        stops.forEach((s) => {
+          const sid = String((s && s.id) || "");
+          if (!used.has(sid)) ordered.push(s);
+        });
+        return ordered;
+      }
+
       function saveFixedRoutesDB() {
         try {
           window.localStorage.setItem(FIXED_ROUTES_DB_KEY, JSON.stringify(fixedRoutesDB));
         } catch (_err) {
           // Modo seguro si localStorage no está disponible
+        }
+        const snap = captureStopOrderSnapshot();
+        saveStopOrderMap(snap, true);
+        if (FIREBASE_READY && !__isApplyingRemoteCloudData && window.__cloudSync) {
+          try {
+            if (typeof window.__cloudSync.saveFixedRoutes === "function") window.__cloudSync.saveFixedRoutes(fixedRoutesDB);
+            if (typeof window.__cloudSync.saveStopOrder === "function") window.__cloudSync.saveStopOrder(snap);
+          } catch (_err) {}
         }
       }
 
@@ -5185,9 +5306,18 @@
         } catch (_err) {
           // Modo seguro si localStorage no está disponible
         }
-        if (FIREBASE_READY && window.__firebaseSyncSave) {
+        const snap = captureStopOrderSnapshot();
+        saveStopOrderMap(snap, true);
+        if (FIREBASE_READY && !__isApplyingRemoteCloudData) {
           try {
-            window.__firebaseSyncSave(state.units);
+            if (window.__cloudSync && typeof window.__cloudSync.saveActiveUnits === "function") {
+              window.__cloudSync.saveActiveUnits(state.units);
+            } else if (window.__firebaseSyncSave) {
+              window.__firebaseSyncSave(state.units);
+            }
+            if (window.__cloudSync && typeof window.__cloudSync.saveStopOrder === "function") {
+              window.__cloudSync.saveStopOrder(snap);
+            }
           } catch (_err) {
             // Nunca interrumpir el uso local si falla la red
           }
@@ -6331,39 +6461,61 @@
               escapeHtml(kp.label) + " (" + escapeHtml(kp.category) + ")</option>"
             ).join("");
 
+          const getStopDisplayMeta = (st, idx) => {
+            const addrVal = String(st.direccion || st.address || "").trim();
+            const phoneRaw = String(st.phone || st.telefono || "").trim();
+            const zoneRaw = String(st.barrio || st.zona || st.zone || "").trim();
+            const sInfo = resolveDriverStopDisplay(st, st.fullName || st.name || st.nombre || "", phoneRaw, zoneRaw, unit);
+            const hasStopPerson = Boolean(String(st.fullName || "").trim() || normalizePhoneLocal(phoneRaw));
+            const isMissingAddr = hasStopPerson && isBlankOrPlaceholderAddr(addrVal) && (!sInfo || isBlankOrPlaceholderAddr(sInfo.exactAddress));
+            const sectorVal = String((sInfo && sInfo.sector) || zoneRaw || "").trim();
+            const exactAddrVal = String(addrVal || (sInfo && sInfo.exactAddress) || "").trim();
+            const phoneDisp = normalizePhoneLocal(phoneRaw) ? formatPhoneDisplay(phoneRaw) : "";
+            const stopTimeVal = resolveColectivoStopPickupTime(st, idx, baseTimeVal);
+            return {
+              topText: normalizeUpperName(formatStopTitleAndRole(st)),
+              sectorVal,
+              addrVal,
+              exactAddrVal,
+              isMissingAddr,
+              phoneDisp,
+              stopTimeVal,
+            };
+          };
+
           elStopsList.innerHTML = draftStops
             .map((st, idx) => {
               const isSelected = idx === selectedStopIdx;
               const titleVal = st.title && st.title !== "Ninguno" ? st.title : "Ninguno";
-              const topSummary = formatStopTitleAndRole(st);
-              const addrVal = String(st.direccion || st.address || "").trim();
-              const stopTimeVal = resolveColectivoStopPickupTime(st, idx, baseTimeVal);
-              const hasStopPerson = Boolean(String(st.fullName || "").trim() || normalizePhoneLocal(st.phone || st.telefono));
-              const isMissingAddr = hasStopPerson && isBlankOrPlaceholderAddr(addrVal);
-              const addrSummary = addrVal || "Sin dirección asignada";
+              const meta = getStopDisplayMeta(st, idx);
               return (
                 '<div data-stop-card="' + idx + '" class="rounded-xl border-2 p-3 bg-white space-y-2.5 ' + (isSelected ? "border-[#0D9488]" : "border-slate-200") + '">' +
-                // Cabecera de bloque: resumen visual nombre/cargo arriba y dirección abajo
-                '<div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-slate-100">' +
-                '<div class="flex items-start gap-2 min-w-0 flex-1">' +
-                '<span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
-                '<div class="min-w-0">' +
-                '<p data-stop-summary-top="' + idx + '" class="text-xs sm:text-sm font-extrabold text-[#0B192C] leading-tight break-words">' + escapeHtml(normalizeUpperName(topSummary)) + "</p>" +
-                '<p data-stop-summary-addr="' + idx + '" class="text-[11px] font-semibold ' + (isMissingAddr ? "text-amber-700" : "text-slate-500") + ' leading-snug break-words">' + escapeHtml(addrSummary) + "</p>" +
-                (isMissingAddr
-                  ? '<p class="mt-0.5 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Pendiente: este usuario no tiene dirección en base. Escríbela abajo para el conductor.</p>'
-                  : "") +
-                "</div></div>" +
-                '<div class="flex flex-wrap items-center gap-1.5 shrink-0">' +
-                '<button type="button" data-stop-up="' + idx + '" aria-label="Subir parada ' + (idx + 1) + '" title="Subir parada" ' + (idx === 0 ? "disabled " : "") + 'class="min-h-[30px] min-w-[30px] rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">↑</button>' +
-                '<button type="button" data-stop-down="' + idx + '" aria-label="Bajar parada ' + (idx + 1) + '" title="Bajar parada" ' + (idx === draftStops.length - 1 ? "disabled " : "") + 'class="min-h-[30px] min-w-[30px] rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">↓</button>' +
-                '<button type="button" data-select-stop="' + idx + '" class="min-h-[30px] rounded-lg border px-2.5 py-0.5 text-[11px] font-extrabold cursor-pointer whitespace-nowrap ' +
+                // Barra superior en una sola línea (flex row, nowrap, gap)
+                '<div class="flex flex-nowrap items-center gap-1.5 pb-2 border-b border-slate-100">' +
+                '<div class="flex flex-nowrap items-center gap-1 shrink-0">' +
+                '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
+                '<button type="button" data-stop-up="' + idx + '" aria-label="Subir parada ' + (idx + 1) + '" title="Subir parada" ' + (idx === 0 ? "disabled " : "") + 'class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">↑</button>' +
+                '<button type="button" data-stop-down="' + idx + '" aria-label="Bajar parada ' + (idx + 1) + '" title="Bajar parada" ' + (idx === draftStops.length - 1 ? "disabled " : "") + 'class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-black text-[#0B192C] hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">↓</button>' +
+                '<span data-stop-summary-time="' + idx + '" class="ml-1 font-mono-plate text-[11px] font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0' + (meta.stopTimeVal ? "" : " hidden") + '">' + escapeHtml(meta.stopTimeVal) + "</span>" +
+                "</div>" +
+                '<div class="ml-auto flex flex-nowrap items-center gap-1 shrink-0">' +
+                '<button type="button" data-select-stop="' + idx + '" class="min-h-[28px] shrink-0 rounded-lg border px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold cursor-pointer whitespace-nowrap ' +
                 (isSelected ? "border-[#0D9488] bg-[#0D9488] text-white" : "border-slate-300 bg-slate-50 text-slate-600 hover:border-[#0D9488]") +
                 '">' + (isSelected ? "Usuario WA ✓" : "Usuario WA") + "</button>" +
                 (canRemove
-                  ? '<button type="button" data-remove-stop="' + idx + '" class="min-h-[30px] rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer">Quitar</button>'
+                  ? '<button type="button" data-remove-stop="' + idx + '" class="min-h-[28px] shrink-0 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer whitespace-nowrap">Quitar</button>'
                   : "") +
                 "</div></div>" +
+                // Bloque de datos de la persona a ancho completo (sin columnas estrechas ni duplicados verticales)
+                '<div class="w-full min-w-0 space-y-0.5">' +
+                '<p data-stop-summary-top="' + idx + '" class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-normal">' + escapeHtml(meta.topText) + "</p>" +
+                '<p data-stop-summary-sector="' + idx + '" class="text-xs font-bold text-[#0D9488] leading-snug break-normal' + (meta.sectorVal ? "" : " hidden") + '">' + (meta.sectorVal ? "Entrega: " + escapeHtml(meta.sectorVal) : "") + "</p>" +
+                '<p data-stop-summary-addr="' + idx + '" class="text-xs font-semibold ' + (meta.isMissingAddr ? "text-amber-700" : "text-slate-700") + ' leading-snug break-normal">' + escapeHtml(meta.exactAddrVal || "Sin dirección asignada") + "</p>" +
+                '<p data-stop-summary-phone="' + idx + '" class="font-mono-plate text-[11px] font-bold text-[#1D4ED8] tabular-nums no-underline' + (meta.phoneDisp ? "" : " hidden") + '">' + escapeHtml(meta.phoneDisp) + "</p>" +
+                (meta.isMissingAddr
+                  ? '<p class="mt-1 rounded bg-amber-50 border border-amber-200 px-2 py-1 text-[10px] font-bold text-amber-800">Pendiente: este usuario no tiene dirección en base. Escríbela abajo para el conductor.</p>'
+                  : "") +
+                "</div>" +
                 // Buscador en Base Usuarios Petrosantander
                 '<div class="relative">' +
                 '<input type="search" data-stop-search="' + idx + '" placeholder="Buscar en Base Usuarios Petrosantander…" autocomplete="off" class="block min-h-[36px] w-full rounded-lg border border-teal-200 bg-teal-50/40 px-3 py-1 text-xs text-[#0B192C] focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
@@ -6380,16 +6532,16 @@
                 // Fila inferior: Dirección exacta (con selector rápido de puntos clave/hoteles + texto libre) y teléfono
                 '<div class="space-y-1.5">' +
                 '<select data-stop-quick-point="' + idx + '" class="block min-h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 focus:border-[#0D9488] focus:bg-white focus:outline-none">' +
-                quickPointOptionsHtml(addrVal) +
+                quickPointOptionsHtml(meta.addrVal) +
                 "</select>" +
                 '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_160px]">' +
-                '<input type="text" list="key-points-dl" data-stop-field="address" data-stop-idx="' + idx + '" value="' + escapeHtml(addrVal) + '" placeholder="Dirección exacta, hotel o punto de recogida" class="block min-h-[40px] w-full rounded-lg border ' + (isMissingAddr ? "border-amber-400 bg-amber-50/40" : "border-slate-300 bg-white") + ' px-3 text-xs sm:text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+                '<input type="text" list="key-points-dl" data-stop-field="address" data-stop-idx="' + idx + '" value="' + escapeHtml(meta.addrVal) + '" placeholder="Dirección exacta, hotel o punto de recogida" class="block min-h-[40px] w-full rounded-lg border ' + (meta.isMissingAddr ? "border-amber-400 bg-amber-50/40" : "border-slate-300 bg-white") + ' px-3 text-xs sm:text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
                 '<input type="tel" inputmode="tel" data-stop-field="phone" data-stop-idx="' + idx + '" value="' + escapeHtml(normalizePhoneLocal(st.phone || st.telefono || "")) + '" placeholder="Tel. opcional" class="block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:text-sm font-mono-plate text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
                 "</div>" +
                 '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_196px]">' +
                 '<input type="text" data-stop-field="barrio" data-stop-idx="' + idx + '" value="' + escapeHtml(st.barrio || st.zona || st.zone || "") + '" placeholder="Barrio / zona (ej. Cañaveral, Rosales, Floridablanca)" class="block min-h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
                 '<div class="flex items-center gap-1">' +
-                '<input type="text" data-stop-field="pickupTime" data-stop-idx="' + idx + '" value="' + escapeHtml(stopTimeVal) + '" placeholder="Hora (ej. 06:20)" title="Hora de recogida parada ' + (idx + 1) + '" class="block min-h-[34px] min-w-0 flex-1 rounded-lg border ' + (st.manualTimeOverride || st.pickupTimeManual ? "border-amber-400 bg-amber-50/60" : "border-teal-300 bg-teal-50/40") + ' px-2.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
+                '<input type="text" data-stop-field="pickupTime" data-stop-idx="' + idx + '" value="' + escapeHtml(meta.stopTimeVal) + '" placeholder="Hora (ej. 06:20)" title="Hora de recogida parada ' + (idx + 1) + '" class="block min-h-[34px] min-w-0 flex-1 rounded-lg border ' + (st.manualTimeOverride || st.pickupTimeManual ? "border-amber-400 bg-amber-50/60" : "border-teal-300 bg-teal-50/40") + ' px-2.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums focus:border-[#0D9488] focus:bg-white focus:outline-none" />' +
                 '<button type="button" data-stop-time-mode="' + idx + '" title="' + (st.manualTimeOverride || st.pickupTimeManual ? "Hora manual fija. Clic para volver a Auto" : "Hora automática en cascada. Clic para fijar como Manual") + '" class="min-h-[34px] shrink-0 rounded-lg border px-2 text-[10px] font-extrabold cursor-pointer whitespace-nowrap ' + (st.manualTimeOverride || st.pickupTimeManual ? "border-amber-400 bg-amber-100 text-amber-900 hover:bg-amber-200" : "border-teal-200 bg-white text-teal-800 hover:bg-teal-50") + '">' + (st.manualTimeOverride || st.pickupTimeManual ? "Manual" : "Auto") + "</button>" +
                 "</div>" +
                 "</div>" +
@@ -6401,10 +6553,29 @@
           const updateStopSummaryDom = (idx) => {
             const st = draftStops[idx];
             if (!st) return;
+            const meta = getStopDisplayMeta(st, idx);
             const topEl = elStopsList.querySelector('[data-stop-summary-top="' + idx + '"]');
+            const sectorEl = elStopsList.querySelector('[data-stop-summary-sector="' + idx + '"]');
             const addrEl = elStopsList.querySelector('[data-stop-summary-addr="' + idx + '"]');
-            if (topEl) topEl.textContent = formatStopTitleAndRole(st);
-            if (addrEl) addrEl.textContent = st.address || "Sin dirección asignada";
+            const phoneEl = elStopsList.querySelector('[data-stop-summary-phone="' + idx + '"]');
+            const timeEl = elStopsList.querySelector('[data-stop-summary-time="' + idx + '"]');
+            if (topEl) topEl.textContent = meta.topText;
+            if (sectorEl) {
+              sectorEl.textContent = meta.sectorVal ? "Entrega: " + meta.sectorVal : "";
+              sectorEl.classList.toggle("hidden", !meta.sectorVal);
+            }
+            if (addrEl) {
+              addrEl.textContent = meta.exactAddrVal || "Sin dirección asignada";
+              addrEl.className = "text-xs font-semibold " + (meta.isMissingAddr ? "text-amber-700" : "text-slate-700") + " leading-snug break-normal";
+            }
+            if (phoneEl) {
+              phoneEl.textContent = meta.phoneDisp;
+              phoneEl.classList.toggle("hidden", !meta.phoneDisp);
+            }
+            if (timeEl) {
+              timeEl.textContent = meta.stopTimeVal;
+              timeEl.classList.toggle("hidden", !meta.stopTimeVal);
+            }
           };
 
           const moveDraftStop = (fromIdx, toIdx) => {
@@ -6422,6 +6593,15 @@
             }
             renderRouteStopsEditor();
             syncModalUI();
+            if (unit && unit.id) {
+              const curMap = loadStopOrderMap();
+              curMap.unitStopOrders[String(unit.id)] = draftStops.map((s) => ({
+                id: String((s && s.id) || ""),
+                pickupTime: String((s && s.pickupTime) || ""),
+                manualTimeOverride: Boolean(s && (s.manualTimeOverride || s.pickupTimeManual)),
+              }));
+              saveStopOrderMap(curMap, false);
+            }
           };
 
           elStopsList.querySelectorAll("[data-stop-up]").forEach((btn) => {
@@ -10921,6 +11101,11 @@
             frequentClearedAll: Boolean(prefs && prefs.frequentClearedAll),
           };
           window.localStorage.setItem(FREQUENT_PREFS_KEY, JSON.stringify(clean));
+          if (FIREBASE_READY && !__isApplyingRemoteCloudData && window.__cloudSync && typeof window.__cloudSync.saveFrequentPrefs === "function") {
+            try {
+              window.__cloudSync.saveFrequentPrefs(clean);
+            } catch (_err) {}
+          }
           return clean;
         } catch (_err) {
           return prefs;
@@ -12244,6 +12429,15 @@
         const base = getRtdbRestBaseUrl();
         const statusEl = document.getElementById("live-sync-status");
         if (!base) {
+          if (window.__cloudSync && typeof window.__cloudSync.pullAll === "function") {
+            const ok = await window.__cloudSync.pullAll({ reason: "refresh" });
+            if (statusEl) {
+              statusEl.textContent = ok
+                ? "Firestore sincronizado " + formatClockShort(Date.now())
+                : "Sin conexión · usando respaldo local";
+            }
+            return ok;
+          }
           if (statusEl) statusEl.textContent = "Respaldo local activo (sin databaseURL)";
           return false;
         }
@@ -14469,7 +14663,12 @@
         allArea.rows = 8;
         allArea.readOnly = true;
         allArea.className = "w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-[#0B192C]";
-        const paintAll = () => {
+        let paintAllRef = null;
+        const paintAll = (skipTableRebuild) => {
+          if (paintAllRef) {
+            paintAllRef(skipTableRebuild);
+            return;
+          }
           allArea.value = txtFns.map((f) => f()).join("\n\n");
         };
 
@@ -14485,6 +14684,7 @@
               user: u,
               pickupTime: initTime,
               manualTimeOverride: false,
+              manualAddress: "",
             };
           });
 
@@ -14538,8 +14738,21 @@
             });
           };
 
+          const resolveEntryAddress = (entry) => {
+            const manual = cleanSabanaExactAddress(entry.manualAddress || "");
+            if (manual) return manual;
+            const u = entry.user;
+            const hyd = hydrateUserAddressFromDB(
+              u,
+              u.fullName || u.name || u.nombre || "",
+              u.phone || u.telefono_principal || u.telefono || ""
+            );
+            return cleanSabanaExactAddress(hyd.direccion || rbGetStaffAddress(u) || "");
+          };
+
           const getStopDisplayTime = (entry, j) => {
             const baseDt = elDt ? elDt.value.trim() : "";
+            if (entry.manualTimeOverride && entry.pickupTime) return entry.pickupTime;
             if (entry.pickupTime) return entry.pickupTime;
             return isColectivoGroup && baseDt ? computeColectivoStopDefaultTime(baseDt, j) : baseDt;
           };
@@ -14550,11 +14763,14 @@
             groupStopsState.forEach((entry, j) => {
               const u = entry.user;
               const row = document.createElement("div");
-              row.className = "rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 space-y-1";
+              const resolvedAddr = resolveEntryAddress(entry);
+              const isAddrMissing = !isValidSabanaAddress(resolvedAddr);
+              row.className = "rounded-lg border px-2.5 py-2 space-y-1.5 " +
+                (isAddrMissing ? "bg-red-50 border-red-400" : "bg-slate-50 border-slate-100");
               const topRow = document.createElement("div");
               topRow.className = "flex flex-wrap items-center justify-between gap-1.5";
               const nameP = document.createElement("p");
-              nameP.className = "text-xs font-extrabold text-[#0B192C] break-words min-w-0 flex-1";
+              nameP.className = "text-xs font-extrabold break-words min-w-0 flex-1 " + (isAddrMissing ? "text-red-900" : "text-[#0B192C]");
               nameP.textContent = (j + 1) + ". " + normalizeUpperName(u.fullName);
               topRow.append(nameP);
 
@@ -14594,10 +14810,36 @@
               }
               row.append(topRow);
 
+              const addrWrap = document.createElement("div");
+              addrWrap.className = "space-y-1";
               const addrP = document.createElement("p");
-              addrP.className = "text-[11px] text-slate-600 break-words";
-              addrP.textContent = rbGetStaffAddress(u) || "Sin dirección";
-              row.append(addrP);
+              addrP.className = isAddrMissing ? "text-[11px] font-extrabold text-red-700 break-words" : "text-[11px] text-slate-600 break-words";
+              addrP.textContent = isAddrMissing
+                ? "⚠ Falta dirección exacta — corrígela aquí antes de generar el Excel"
+                : resolvedAddr;
+              const addrInp = document.createElement("input");
+              addrInp.type = "text";
+              addrInp.value = entry.manualAddress || resolvedAddr || "";
+              addrInp.placeholder = "Escribe dirección exacta (Calle/Carrera # ..., conjunto/apto, barrio)";
+              addrInp.className = "w-full min-h-[30px] rounded border px-2 py-1 text-[11px] font-semibold focus:outline-none " +
+                (isAddrMissing ? "border-red-400 bg-white text-red-900 focus:border-red-600" : "border-slate-200 bg-white/80 text-slate-700 focus:border-[#0D9488]");
+              addrInp.oninput = () => {
+                entry.manualAddress = addrInp.value;
+                const nowValid = isValidSabanaAddress(resolveEntryAddress(entry));
+                row.className = "rounded-lg border px-2.5 py-2 space-y-1.5 " +
+                  (nowValid ? "bg-slate-50 border-slate-100" : "bg-red-50 border-red-400");
+                nameP.className = "text-xs font-extrabold break-words min-w-0 flex-1 " + (nowValid ? "text-[#0B192C]" : "text-red-900");
+                addrP.className = nowValid ? "text-[11px] text-slate-600 break-words" : "text-[11px] font-extrabold text-red-700 break-words";
+                addrP.textContent = nowValid
+                  ? resolveEntryAddress(entry)
+                  : "⚠ Falta dirección exacta — corrígela aquí antes de generar el Excel";
+                addrInp.className = "w-full min-h-[30px] rounded border px-2 py-1 text-[11px] font-semibold focus:outline-none " +
+                  (nowValid ? "border-slate-200 bg-white/80 text-slate-700 focus:border-[#0D9488]" : "border-red-400 bg-white text-red-900 focus:border-red-600");
+                paintAll(true);
+              };
+              addrInp.onblur = () => paintAll(false);
+              addrWrap.append(addrP, addrInp);
+              row.append(addrWrap);
 
               const bottomRow = document.createElement("div");
               bottomRow.className = "flex flex-wrap items-center justify-between gap-2 pt-0.5";
@@ -14614,58 +14856,58 @@
                 bottomRow.append(sp);
               }
 
-              if (isColectivoGroup) {
-                const timeWrap = document.createElement("div");
-                timeWrap.className = "flex items-center gap-1";
-                const timeInp = document.createElement("input");
-                timeInp.type = "text";
-                timeInp.value = getStopDisplayTime(entry, j);
-                timeInp.placeholder = "HH:MM";
-                timeInp.title = "Hora de recogida parada " + (j + 1);
-                timeInp.className = "w-[74px] min-h-[26px] rounded border px-1.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums " +
+              const timeWrap = document.createElement("div");
+              timeWrap.className = "flex items-center gap-1";
+              const timeInp = document.createElement("input");
+              timeInp.type = "text";
+              timeInp.value = getStopDisplayTime(entry, j);
+              timeInp.placeholder = "Hora libre";
+              timeInp.title = "Hora de recogida parada " + (j + 1) + " (editable libremente)";
+              timeInp.className = "w-[92px] min-h-[26px] rounded border px-1.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums " +
+                (entry.manualTimeOverride ? "border-amber-400 bg-amber-50" : "border-teal-300 bg-white");
+              const modeBtn = document.createElement("button");
+              modeBtn.type = "button";
+              modeBtn.textContent = entry.manualTimeOverride ? "Manual" : "Auto";
+              modeBtn.className = "min-h-[26px] rounded border px-1.5 text-[10px] font-extrabold cursor-pointer whitespace-nowrap " +
+                (entry.manualTimeOverride ? "border-amber-400 bg-amber-100 text-amber-900" : "border-teal-200 bg-white text-teal-800");
+              const syncRowTimeVisual = () => {
+                timeInp.className = "w-[92px] min-h-[26px] rounded border px-1.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums " +
                   (entry.manualTimeOverride ? "border-amber-400 bg-amber-50" : "border-teal-300 bg-white");
-                const modeBtn = document.createElement("button");
-                modeBtn.type = "button";
                 modeBtn.textContent = entry.manualTimeOverride ? "Manual" : "Auto";
                 modeBtn.className = "min-h-[26px] rounded border px-1.5 text-[10px] font-extrabold cursor-pointer whitespace-nowrap " +
                   (entry.manualTimeOverride ? "border-amber-400 bg-amber-100 text-amber-900" : "border-teal-200 bg-white text-teal-800");
-                const syncRowTimeVisual = () => {
-                  timeInp.className = "w-[74px] min-h-[26px] rounded border px-1.5 text-[11px] font-mono-plate font-bold text-[#0B192C] tabular-nums " +
-                    (entry.manualTimeOverride ? "border-amber-400 bg-amber-50" : "border-teal-300 bg-white");
-                  modeBtn.textContent = entry.manualTimeOverride ? "Manual" : "Auto";
-                  modeBtn.className = "min-h-[26px] rounded border px-1.5 text-[10px] font-extrabold cursor-pointer whitespace-nowrap " +
-                    (entry.manualTimeOverride ? "border-amber-400 bg-amber-100 text-amber-900" : "border-teal-200 bg-white text-teal-800");
-                };
-                timeInp.oninput = () => {
-                  const val = timeInp.value.trim();
-                  entry.pickupTime = val;
-                  entry.manualTimeOverride = Boolean(val);
-                  syncRowTimeVisual();
-                  paintAll();
-                };
-                modeBtn.onclick = () => {
-                  if (entry.manualTimeOverride) {
-                    entry.manualTimeOverride = false;
-                    const baseDt = elDt ? elDt.value.trim() : "";
-                    entry.pickupTime = baseDt ? computeColectivoStopDefaultTime(baseDt, j) : "";
-                    timeInp.value = entry.pickupTime;
-                  } else {
-                    entry.pickupTime = timeInp.value.trim() || getStopDisplayTime(entry, j);
-                    entry.manualTimeOverride = true;
-                  }
-                  syncRowTimeVisual();
-                  paintAll();
-                };
-                timeWrap.append(timeInp, modeBtn);
-                bottomRow.append(timeWrap);
-              }
+              };
+              timeInp.oninput = () => {
+                const val = timeInp.value.trim();
+                entry.pickupTime = val;
+                entry.manualTimeOverride = Boolean(val);
+                syncRowTimeVisual();
+                paintAll(true);
+              };
+              timeInp.onblur = () => paintAll(false);
+              modeBtn.onclick = () => {
+                if (entry.manualTimeOverride) {
+                  entry.manualTimeOverride = false;
+                  const baseDt = elDt ? elDt.value.trim() : "";
+                  entry.pickupTime = isColectivoGroup && baseDt ? computeColectivoStopDefaultTime(baseDt, j) : "";
+                  timeInp.value = getStopDisplayTime(entry, j);
+                } else {
+                  entry.pickupTime = timeInp.value.trim() || getStopDisplayTime(entry, j);
+                  entry.manualTimeOverride = true;
+                }
+                syncRowTimeVisual();
+                paintAll();
+              };
+              timeWrap.append(timeInp);
+              if (isColectivoGroup) timeWrap.append(modeBtn);
+              bottomRow.append(timeWrap);
               row.append(bottomRow);
               listDiv.append(row);
             });
           };
           renderGroupList();
 
-          if (isColectivoGroup && elDt) {
+          if (elDt) {
             elDt.addEventListener("input", () => {
               recalcGroupCascade(false);
               renderGroupList();
@@ -14691,9 +14933,10 @@
               "Taxi: " + taxiStr + "\n" +
               groupStopsState.map((entry, j) => {
                 const u = entry.user;
-                const stopT = isColectivoGroup ? getStopDisplayTime(entry, j) : "";
-                return (j + 1) + ". " + (stopT ? "[" + stopT + "] " : "") + normalizeUpperName(u.fullName) + " - " + normalizePhoneLocal(u.phone) + " - " + rbGetStaffAddress(u);
-              }).join("\n")
+              const stopAddr = resolveEntryAddress(entry);
+              const stopT = getStopDisplayTime(entry, j);
+              return (j + 1) + ". " + (stopT ? "[" + stopT + "] " : "") + normalizeUpperName(u.fullName) + " - " + normalizePhoneLocal(u.phone) + " - " + (stopAddr || "FALTA DIRECCIÓN");
+            }).join("\n")
             );
           };
 
@@ -14721,17 +14964,20 @@
                 u.fullName || u.name || u.nombre || "",
                 u.phone || u.telefono_principal || u.telefono || ""
               );
-              const fullAddr = rbSanitizeExportCell(hyd.direccion || rbGetStaffAddress(u) || "");
-              const rowTime = isColectivoGroup
-                ? replaceTimeInDateTime(dtText, getStopDisplayTime(entry, j))
-                : dtText;
+              const fullAddr = rbSanitizeExportCell(resolveEntryAddress(entry));
+              const rawStopTime = getStopDisplayTime(entry, j);
+              const rowTime = entry.manualTimeOverride && entry.pickupTime
+                ? entry.pickupTime
+                : isColectivoGroup
+                  ? (dtText ? replaceTimeInDateTime(dtText, rawStopTime) : rawStopTime)
+                  : (rawStopTime || dtText);
               const routeSector = rbSanitizeExportCell(
                 (pickup ? zoneName + (origText ? " → " + origText : "") : (origText ? origText + " → " : "") + zoneName)
               );
               const obsParts = [];
               if (d && d.fullName) obsParts.push("Conductor: " + normalizeUpperName(d.fullName));
-              if (isColectivoGroup && entry.manualTimeOverride) obsParts.push("Hora manual");
-              if (!fullAddr) obsParts.push("Confirmar dirección");
+              if (entry.manualTimeOverride) obsParts.push("Hora manual");
+              if (!isValidSabanaAddress(fullAddr)) obsParts.push("BLOQUEADO: falta dirección exacta");
               return {
                 hora: rbSanitizeExportCell(rowTime),
                 usuario: rbSanitizeExportCell(normalizeUpperName(u.fullName || u.name || u.nombre || "")),
@@ -14744,6 +14990,10 @@
                 estado,
                 tipoVehiculo: vehType,
                 observaciones: rbSanitizeExportCell(obsParts.join(" · ")),
+                _entry: entry,
+                _renderGroupList: renderGroupList,
+                _stopIndex: j,
+                _isColectivo: isColectivoGroup,
               };
             });
           };
@@ -14782,7 +15032,8 @@
             const stops = groupStopsState.map((entry, j) => {
               const u = entry.user;
               const uh = hydrateUserAddressFromDB(u, u.fullName || u.name || u.nombre || "", u.phone || u.telefono_principal || u.telefono || "");
-              const stopTime = isColectivoGroup ? getStopDisplayTime(entry, j) : "";
+              const stopAddr = resolveEntryAddress(entry);
+              const stopTime = getStopDisplayTime(entry, j);
               return normalizeRouteStop({
                 name: normalizeUpperName(u.fullName || u.name || u.nombre || ""),
                 fullName: normalizeUpperName(u.fullName || u.name || u.nombre || ""),
@@ -14790,8 +15041,8 @@
                 title: u.title || "Ninguno",
                 phone: normalizePhoneColombia(uh.phone || u.phone || u.telefono_principal || ""),
                 telefono: normalizePhoneColombia(uh.telefono || u.phone || u.telefono_principal || ""),
-                address: uh.address || rbGetStaffAddress(u),
-                direccion: uh.direccion || rbGetStaffAddress(u),
+                address: stopAddr || uh.address || "",
+                direccion: stopAddr || uh.direccion || "",
                 barrio: uh.barrio || "",
                 zona: uh.zona || zoneName,
                 zone: uh.zone || zoneName,
@@ -14859,16 +15110,20 @@
         const exportBtnsRow = document.createElement("div");
         exportBtnsRow.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
 
+        const blockBanner = document.createElement("div");
+        blockBanner.id = "rb-export-block-banner";
+        blockBanner.className = "hidden rounded-xl border-2 border-red-400 bg-red-50 px-3 py-2 text-[11px] font-extrabold text-red-800";
+
         const btnCopyExcel = document.createElement("button");
         btnCopyExcel.id = "rb-copy-excel-btn";
         btnCopyExcel.type = "button";
-        btnCopyExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap";
+        btnCopyExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap";
         btnCopyExcel.textContent = "Copiar para Excel";
 
         const btnDownloadExcel = document.createElement("button");
         btnDownloadExcel.id = "rb-download-excel-btn";
         btnDownloadExcel.type = "button";
-        btnDownloadExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5";
+        btnDownloadExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5";
         btnDownloadExcel.innerHTML =
           '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
@@ -14882,14 +15137,144 @@
         previewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-slate-700";
         previewSummary.textContent = "Vista previa Sábana Operadora (A–K)";
 
+        const previewTableWrap = document.createElement("div");
+        previewTableWrap.className = "mt-2 max-h-72 overflow-auto rounded-lg border border-slate-200 bg-white";
+        const previewTable = document.createElement("table");
+        previewTable.id = "rb-sabana-preview-table";
+        previewTable.className = "w-full border-collapse text-left text-[11px]";
+        const previewHead = document.createElement("thead");
+        previewHead.className = "sticky top-0 z-10 bg-[#0B192C] text-white";
+        const headTr = document.createElement("tr");
+        SABANA_OPERADORA_COLUMNS.forEach((colName) => {
+          const th = document.createElement("th");
+          th.className = "px-2 py-1.5 text-[10px] font-extrabold whitespace-nowrap border-b border-amber-400";
+          th.textContent = colName;
+          headTr.append(th);
+        });
+        previewHead.append(headTr);
+        const previewBody = document.createElement("tbody");
+        previewTable.append(previewHead, previewBody);
+        previewTableWrap.append(previewTable);
+
         const excelOut = document.createElement("textarea");
         excelOut.id = "rb-excel-out";
-        excelOut.rows = 4;
+        excelOut.rows = 3;
         excelOut.readOnly = true;
         excelOut.className = "mt-2 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-mono text-[#0B192C]";
-        previewDetails.append(previewSummary, excelOut);
+        previewDetails.append(previewSummary, previewTableWrap, excelOut);
+
+        const syncExportValidationState = (rowObjs) => {
+          const validation = validateSabanaOperadoraRows(rowObjs);
+          const blocked = !validation.ok;
+          btnDownloadExcel.disabled = blocked;
+          btnCopyExcel.disabled = blocked;
+          if (blocked) {
+            const names = validation.missingRows.map((r) => r.usuario || "Usuario sin nombre").slice(0, 5).join(", ");
+            const extra = validation.missingRows.length > 5 ? " y " + (validation.missingRows.length - 5) + " más" : "";
+            blockBanner.textContent =
+              "Exportación bloqueada: " + validation.missingRows.length +
+              (validation.missingRows.length === 1 ? " fila sin dirección exacta válida (" : " filas sin dirección exacta válida (") +
+              names + extra + "). Corrige las celdas marcadas en rojo antes de generar el Excel.";
+            blockBanner.classList.remove("hidden");
+            previewSummary.textContent = "Vista previa Sábana Operadora (A–K) · ⚠ " + validation.missingRows.length + " por corregir";
+            previewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-red-700";
+            previewDetails.open = true;
+          } else {
+            blockBanner.classList.add("hidden");
+            blockBanner.textContent = "";
+            previewSummary.textContent = "Vista previa Sábana Operadora (A–K) · " + rowObjs.length + " listas";
+            previewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-emerald-800";
+          }
+          return validation;
+        };
+
+        const renderSabanaPreview = (skipTableRebuild) => {
+          const rowObjs = buildAllExportRowObjs();
+          excelOut.value = buildAllTsv();
+          const validation = syncExportValidationState(rowObjs);
+          if (skipTableRebuild) return validation;
+          previewBody.innerHTML = "";
+          rowObjs.forEach((r, rowIdx) => {
+            const missingAddr = !isValidSabanaAddress(r.direccion);
+            const tr = document.createElement("tr");
+            tr.className = missingAddr ? "bg-red-50 border-b border-red-200" : (rowIdx % 2 === 1 ? "bg-slate-50/70 border-b border-slate-100" : "bg-white border-b border-slate-100");
+            const colsArr = sabanaRowObjToArray(r);
+            colsArr.forEach((val, colIdx) => {
+              const td = document.createElement("td");
+              td.className = "px-2 py-1.5 align-top whitespace-nowrap";
+              if (colIdx === 0 && r._entry) {
+                const hInp = document.createElement("input");
+                hInp.type = "text";
+                hInp.value = r._entry.pickupTime || val;
+                hInp.placeholder = "Hora";
+                hInp.title = "Edición libre de hora";
+                hInp.className = "w-[96px] rounded border px-1.5 py-0.5 text-[11px] font-mono-plate font-bold text-[#0B192C] focus:outline-none " +
+                  (r._entry.manualTimeOverride ? "border-amber-400 bg-amber-50" : "border-slate-300 bg-white focus:border-[#0D9488]");
+                hInp.oninput = () => {
+                  const v = hInp.value.trim();
+                  r._entry.pickupTime = v;
+                  r._entry.manualTimeOverride = Boolean(v);
+                  hInp.className = "w-[96px] rounded border px-1.5 py-0.5 text-[11px] font-mono-plate font-bold text-[#0B192C] focus:outline-none " +
+                    (r._entry.manualTimeOverride ? "border-amber-400 bg-amber-50" : "border-slate-300 bg-white focus:border-[#0D9488]");
+                  if (typeof r._renderGroupList === "function") r._renderGroupList();
+                  allArea.value = txtFns.map((f) => f()).join("\n\n");
+                  excelOut.value = buildAllTsv();
+                };
+                td.append(hInp);
+              } else if (colIdx === 6 && r._entry) {
+                td.className = "px-2 py-1.5 align-top min-w-[240px]";
+                const aInp = document.createElement("input");
+                aInp.type = "text";
+                aInp.value = val;
+                aInp.placeholder = "Dirección exacta obligatoria";
+                aInp.className = "w-full min-w-[220px] rounded border px-1.5 py-0.5 text-[11px] font-semibold focus:outline-none " +
+                  (missingAddr ? "border-red-500 bg-white text-red-900 placeholder:text-red-400" : "border-slate-200 bg-white text-[#0B192C] focus:border-[#0D9488]");
+                aInp.oninput = () => {
+                  r._entry.manualAddress = aInp.value;
+                  const cleanNow = cleanSabanaExactAddress(aInp.value);
+                  const okNow = isValidSabanaAddress(cleanNow);
+                  tr.className = okNow ? (rowIdx % 2 === 1 ? "bg-slate-50/70 border-b border-slate-100" : "bg-white border-b border-slate-100") : "bg-red-50 border-b border-red-200";
+                  aInp.className = "w-full min-w-[220px] rounded border px-1.5 py-0.5 text-[11px] font-semibold focus:outline-none " +
+                    (okNow ? "border-slate-200 bg-white text-[#0B192C] focus:border-[#0D9488]" : "border-red-500 bg-white text-red-900 placeholder:text-red-400");
+                  if (typeof r._renderGroupList === "function") r._renderGroupList();
+                  allArea.value = txtFns.map((f) => f()).join("\n\n");
+                  const updatedRows = buildAllExportRowObjs();
+                  excelOut.value = buildAllTsv();
+                  syncExportValidationState(updatedRows);
+                };
+                td.append(aInp);
+              } else if (colIdx === 1) {
+                td.className += " font-extrabold text-[#0B192C]";
+                td.textContent = val;
+              } else if (colIdx === 7) {
+                td.className += " font-mono font-bold text-[#1D4ED8] no-underline";
+                td.style.textDecoration = "none";
+                td.textContent = val;
+              } else {
+                td.className += missingAddr && colIdx === 10 ? " font-bold text-red-700" : " text-slate-700";
+                td.textContent = val;
+              }
+              tr.append(td);
+            });
+            previewBody.append(tr);
+          });
+          return validation;
+        };
+
+        const prevPaintAll = paintAll;
+        paintAllRef = (skipTableRebuild) => {
+          prevPaintAll();
+          renderSabanaPreview(Boolean(skipTableRebuild));
+        };
 
         btnCopyExcel.onclick = () => {
+          const rowObjs = buildAllExportRowObjs();
+          const validation = syncExportValidationState(rowObjs);
+          if (!validation.ok) {
+            renderSabanaPreview(false);
+            showToast("Corrige " + validation.missingRows.length + " dirección(es) en rojo antes de copiar");
+            return;
+          }
           const tsv = buildAllTsv();
           excelOut.value = tsv;
           rbCopyTextWithFeedback(btnCopyExcel, tsv, excelOut, "Copiado. Ya puede pegar");
@@ -14897,6 +15282,12 @@
 
         btnDownloadExcel.onclick = () => {
           const rowObjs = buildAllExportRowObjs();
+          const validation = syncExportValidationState(rowObjs);
+          if (!validation.ok) {
+            renderSabanaPreview(false);
+            showToast("Bloqueado: corrige " + validation.missingRows.length + " dirección(es) en rojo");
+            return;
+          }
           excelOut.value = buildAllTsv();
           const ok = exportSabanaOperadoraXlsx(rowObjs);
           if (ok) {
@@ -14907,10 +15298,9 @@
         };
 
         exportBtnsRow.append(btnCopyExcel, btnDownloadExcel);
-        allWrap.append(allLabel, allArea, exportBtnsRow, previewDetails);
+        allWrap.append(allLabel, allArea, blockBanner, exportBtnsRow, previewDetails);
         out.append(allWrap);
         paintAll();
-        excelOut.value = buildAllTsv();
       }
 
       const SABANA_XLSX_FILENAME = "Petrosantander_Sabana_Operadora_2026.xlsx";
@@ -14954,6 +15344,48 @@
         return s.includes("camion") || s.includes("van") || s.includes("ejecut") ? "Camioneta" : "Taxi";
       }
 
+      function cleanSabanaExactAddress(raw) {
+        let s = sabanaCleanCell(raw);
+        if (!s) return "";
+        s = s
+          .replace(/\(\s*(?:barrio\s+pendiente|sin\s+direcci[oó]n|direcci[oó]n\s+por\s+confirmar|pendiente(?:\s*_\s*revision)?|por\s+confirmar)\s*\)/gi, " ")
+          .replace(/\b(?:direcci[oó]n\s+por\s+confirmar|sin\s+direcci[oó]n|barrio\s+pendiente|pendiente_revision)\b/gi, " ")
+          .replace(/\s*[,;|/–—-]\s*[,;|/–—-]+\s*/g, ", ")
+          .replace(/^[,;|/–—.\s-]+|[,;|/–—.\s-]+$/g, "")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+        if (!s) return "";
+        if (typeof isBlankOrPlaceholderAddr === "function" && isBlankOrPlaceholderAddr(s)) return "";
+        if (/^(?:por confirmar|direcci[oó]n por confirmar|sin direcci[oó]n|falta direcci[oó]n|barrio pendiente|pendiente|pendiente_revision|otra|residencia|domicilio|regreso a domicilio|null|undefined|n\/a|-|—)$/i.test(s)) {
+          return "";
+        }
+        return s;
+      }
+
+      function isValidSabanaAddress(raw) {
+        const cleaned = cleanSabanaExactAddress(raw);
+        if (!cleaned || cleaned.length < 4) return false;
+        return true;
+      }
+
+      function resolveSabanaRowAddress(obj) {
+        const o = obj && typeof obj === "object" ? obj : {};
+        const direct = cleanSabanaExactAddress(
+          o.direccionLimpiada || o.direccion_limpiada || o.direccion_limpia || o.direccionLimpia || o.direccion || o.address || ""
+        );
+        if (direct && typeof hasExactStreetAddress === "function" && hasExactStreetAddress(direct)) {
+          return direct;
+        }
+        if (typeof hydrateUserAddressFromDB === "function") {
+          const hyd = hydrateUserAddressFromDB(o, o.usuario || o.fullName || o.name || "", o.telefono || o.phone || "");
+          const hydClean = cleanSabanaExactAddress(hyd && (hyd.direccion || hyd.address || ""));
+          if (hydClean) return hydClean;
+        }
+        if (direct) return direct;
+        const barrioConj = cleanSabanaExactAddress([o.barrio, o.conjunto, o.sector].filter(Boolean).join(", "));
+        return barrioConj;
+      }
+
       function sabanaRowObjToArray(obj) {
         const o = obj || {};
         return [
@@ -14963,12 +15395,30 @@
           normalizeSabanaModalidad(o.modalidad),
           sabanaCleanCell(o.parada || "Parada 1"),
           sabanaCleanCell(o.rutaSector),
-          sabanaCleanCell(o.direccion),
+          resolveSabanaRowAddress(o),
           sabanaCleanCell(normalizePhoneLocal(o.telefono)),
           normalizeSabanaEstado(o.estado, Boolean(o.placa)),
           normalizeSabanaTipoVehiculo(o.tipoVehiculo),
           sabanaCleanCell(o.observaciones),
         ];
+      }
+
+      function validateSabanaOperadoraRows(rowObjs) {
+        const list = Array.isArray(rowObjs) ? rowObjs : [];
+        const validRows = [];
+        const missingRows = [];
+        const missingIndices = [];
+        list.forEach((obj, i) => {
+          const arr = sabanaRowObjToArray(obj);
+          const cleanAddr = arr[6];
+          if (!isValidSabanaAddress(cleanAddr)) {
+            missingRows.push({ index: i, usuario: arr[1], placa: arr[2], parada: arr[4], rawDireccion: obj && obj.direccion ? obj.direccion : "" });
+            missingIndices.push(i);
+          } else {
+            validRows.push(arr);
+          }
+        });
+        return { ok: missingRows.length === 0, validRows, missingRows, missingIndices };
       }
 
       function buildSabanaOperadoraRowsFromUnits(units) {
@@ -14988,7 +15438,12 @@
               const nm = normalizeUpperName(st.fullName || st.name || "");
               const ph = st.phone || st.telefono || "";
               const hyd = hydrateUserAddressFromDB(st, nm, ph);
-              const stopTime = resolveColectivoStopPickupTime(st, idx, baseTime);
+              const stopTime = (st.manualTimeOverride || st.pickupTimeManual) && st.pickupTime
+                ? String(st.pickupTime).trim()
+                : resolveColectivoStopPickupTime(st, idx, baseTime);
+              const cleanAddr = cleanSabanaExactAddress(
+                hyd.direccion || st.direccionLimpiada || st.direccion_limpiada || st.direccion || st.address || ""
+              );
               const obs = [];
               if (u.driver) obs.push("Conductor: " + normalizeUpperName(u.driver));
               if (st.manualTimeOverride || st.pickupTimeManual) obs.push("Hora manual");
@@ -15000,7 +15455,7 @@
                 modalidad: "Colectivo",
                 parada: "Parada " + (idx + 1),
                 rutaSector: routeSector || (hyd.zona || ""),
-                direccion: hyd.direccion || st.direccion || st.address || "",
+                direccion: cleanAddr,
                 telefono: normalizePhoneLocal(hyd.phone || ph),
                 estado,
                 tipoVehiculo: vehType,
@@ -15011,10 +15466,24 @@
             const nm = normalizeUpperName(u.passengerName || "");
             const ph = u.passengerPhone || "";
             const hyd = hydrateUserAddressFromDB(
-              { direccion: u.passengerAddress || "", barrio: u.passengerBarrio || "", zona: u.passengerZone || "" },
+              {
+                direccionLimpiada: u.passengerDireccionLimpiada || "",
+                direccion: u.passengerAddress || "",
+                barrio: u.passengerBarrio || "",
+                conjunto: u.passengerConjunto || "",
+                zona: u.passengerZone || "",
+              },
               nm,
               ph
             );
+            const fallbackOrigin =
+              u.origin &&
+              !/bomberos|petrosantander|base\s+operativa|aeropuerto/i.test(String(u.origin)) &&
+              typeof hasExactStreetAddress === "function" &&
+              hasExactStreetAddress(u.origin)
+                ? u.origin
+                : "";
+            const cleanAddr = cleanSabanaExactAddress(hyd.direccion || u.passengerAddress || fallbackOrigin || "");
             const obs = [];
             if (u.driver) obs.push("Conductor: " + normalizeUpperName(u.driver));
             if (u.note) obs.push(sabanaCleanCell(u.note));
@@ -15025,7 +15494,7 @@
               modalidad: "Individual",
               parada: "Parada 1",
               rutaSector: routeSector,
-              direccion: hyd.direccion || u.passengerAddress || u.origin || "",
+              direccion: cleanAddr,
               telefono: normalizePhoneLocal(hyd.phone || ph),
               estado,
               tipoVehiculo: vehType,
@@ -15171,7 +15640,13 @@
 
       function buildSabanaOperadoraXlsxBytes(rowObjs, metaOpts) {
         const opts = metaOpts && typeof metaOpts === "object" ? metaOpts : {};
-        const normalizedRows = (Array.isArray(rowObjs) ? rowObjs : []).map(sabanaRowObjToArray);
+        const rawList = Array.isArray(rowObjs) ? rowObjs : [];
+        const validation = validateSabanaOperadoraRows(rawList);
+        if (rawList.length > 0 && !validation.ok && !opts.allowIncomplete) {
+          const names = validation.missingRows.map((m) => m.usuario || ("Fila " + (m.index + 1))).join(", ");
+          throw new Error("EXPORT_BLOCKED_MISSING_ADDRESS: Faltan direcciones exactas válidas en: " + names);
+        }
+        const normalizedRows = rawList.map(sabanaRowObjToArray);
         const dataStartRow = 7;
         const dataEndRow = Math.max(dataStartRow, dataStartRow + normalizedRows.length - 1);
         const validationEndRow = Math.max(dataEndRow, dataStartRow + Math.max(normalizedRows.length + 50, 100));
@@ -15641,6 +16116,13 @@
 
       function exportSabanaOperadoraXlsx(rowObjs, metaOpts) {
         try {
+          const opts = metaOpts && typeof metaOpts === "object" ? metaOpts : {};
+          const rawList = Array.isArray(rowObjs) ? rowObjs : [];
+          const validation = validateSabanaOperadoraRows(rawList);
+          if (rawList.length > 0 && !validation.ok && !opts.allowIncomplete) {
+            if (typeof opts.onBlocked === "function") opts.onBlocked(validation);
+            return false;
+          }
           const bytes = buildSabanaOperadoraXlsxBytes(rowObjs, metaOpts);
           const blob = new Blob([bytes], {
             type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -15648,7 +16130,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = (metaOpts && metaOpts.filename) || SABANA_XLSX_FILENAME;
+          a.download = (opts && opts.filename) || SABANA_XLSX_FILENAME;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -15659,6 +16141,9 @@
         }
       }
 
+      window.cleanSabanaExactAddress = cleanSabanaExactAddress;
+      window.isValidSabanaAddress = isValidSabanaAddress;
+      window.validateSabanaOperadoraRows = validateSabanaOperadoraRows;
       window.buildSabanaOperadoraRowsFromUnits = buildSabanaOperadoraRowsFromUnits;
       window.buildSabanaOperadoraXlsxBytes = buildSabanaOperadoraXlsxBytes;
       window.exportSabanaOperadoraXlsx = exportSabanaOperadoraXlsx;
@@ -15771,6 +16256,512 @@
           }
         }, 450);
       }
+      window.__petrosantanderCloudBridge = {
+        getConfig: () => firebaseConfig,
+        getLocalSnapshot: () => ({
+          staffDB: Array.isArray(staffDB) ? staffDB : [],
+          fixedRoutesDB: Array.isArray(fixedRoutesDB) ? fixedRoutesDB : [],
+          frequentPrefs: loadFrequentPrefs(),
+          stopOrder: captureStopOrderSnapshot(),
+          activeUnits: state && Array.isArray(state.units) ? state.units : [],
+        }),
+        applyRemoteStaff: (list) => {
+          __isApplyingRemoteCloudData = true;
+          try {
+            staffDB = Array.isArray(list) ? list.map(normalizeStaffRecord) : [];
+            window.localStorage.setItem(STAFF_DB_KEY, JSON.stringify(staffDB));
+            if (typeof rbUpdateCounts === "function") rbUpdateCounts();
+            const dbModal = document.getElementById("databases-modal");
+            if (dbModal && !dbModal.classList.contains("hidden")) {
+              renderDatabasesModal();
+            }
+          } finally {
+            __isApplyingRemoteCloudData = false;
+          }
+        },
+        applyRemoteFixedRoutes: (list) => {
+          __isApplyingRemoteCloudData = true;
+          try {
+            fixedRoutesDB = Array.isArray(list) ? list.map(normalizeFixedRouteRecord) : [];
+            window.localStorage.setItem(FIXED_ROUTES_DB_KEY, JSON.stringify(fixedRoutesDB));
+            const dbModal = document.getElementById("databases-modal");
+            if (dbModal && !dbModal.classList.contains("hidden")) {
+              renderDatabasesModal();
+            }
+          } finally {
+            __isApplyingRemoteCloudData = false;
+          }
+        },
+        applyRemoteFrequentPrefs: (prefs) => {
+          __isApplyingRemoteCloudData = true;
+          try {
+            saveFrequentPrefs(prefs || { excludedKeys: [], allowedKeys: [], frequentClearedAll: false });
+            const dbModal = document.getElementById("databases-modal");
+            if (typeof renderRoutesExtraPanels === "function" && dbModal && !dbModal.classList.contains("hidden")) {
+              renderRoutesExtraPanels();
+            }
+          } finally {
+            __isApplyingRemoteCloudData = false;
+          }
+        },
+        applyRemoteStopOrder: (orderMap) => {
+          __isApplyingRemoteCloudData = true;
+          try {
+            const clean = saveStopOrderMap(orderMap || { unitStopOrders: {}, routeStopOrders: {} }, true);
+            if (state && Array.isArray(state.units) && clean.unitStopOrders) {
+              let changed = false;
+              state.units.forEach((u) => {
+                if (!u || !u.id || !Array.isArray(u.routeStops)) return;
+                const ord = clean.unitStopOrders[String(u.id)];
+                if (Array.isArray(ord) && ord.length) {
+                  u.routeStops = applyStopOrderToStopsList(u.routeStops, ord);
+                  changed = true;
+                }
+              });
+              if (changed) {
+                window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderApp();
+              }
+            }
+            if (Array.isArray(fixedRoutesDB) && clean.routeStopOrders) {
+              let changedR = false;
+              fixedRoutesDB.forEach((r) => {
+                if (!r || !r.id || !Array.isArray(r.routeStops)) return;
+                const ord = clean.routeStopOrders[String(r.id)];
+                if (Array.isArray(ord) && ord.length) {
+                  r.routeStops = applyStopOrderToStopsList(r.routeStops, ord);
+                  changedR = true;
+                }
+              });
+              if (changedR) {
+                window.localStorage.setItem(FIXED_ROUTES_DB_KEY, JSON.stringify(fixedRoutesDB));
+              }
+            }
+          } finally {
+            __isApplyingRemoteCloudData = false;
+          }
+        },
+        applyRemoteActiveUnits: (units) => {
+          __isApplyingRemoteCloudData = true;
+          try {
+            const nextUnits = Array.isArray(units) ? units.map(normalizeUnitRecord) : [];
+            const ordMap = loadStopOrderMap();
+            if (ordMap && ordMap.unitStopOrders) {
+              nextUnits.forEach((u) => {
+                if (!u || !u.id || !Array.isArray(u.routeStops)) return;
+                const ord = ordMap.unitStopOrders[String(u.id)];
+                if (Array.isArray(ord) && ord.length) {
+                  u.routeStops = applyStopOrderToStopsList(u.routeStops, ord);
+                }
+              });
+            }
+            state = Object.assign({}, state || { appMode: "operador" }, { units: nextUnits, appMode: "operador" });
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            const currentTrack = new URLSearchParams(window.location.search).get("track");
+            if (currentTrack && typeof renderTrackingView === "function") {
+              renderTrackingView(currentTrack);
+            } else {
+              renderApp();
+            }
+          } finally {
+            __isApplyingRemoteCloudData = false;
+          }
+        },
+        notify: (msg) => {
+          if (typeof showToast === "function") showToast(msg);
+        },
+      };
+    </script>
+
+    <!-- Módulo ESM: Firebase Firestore compartido (sin depender de cuenta de Google del navegador) -->
+    <script type="module">
+      (async () => {
+        const COL_NAME = "petrosantander_shared";
+        const CHUNK_MAX_CHARS = 450000;
+        const clientId = "cli-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+        const statusTextEl = () => document.getElementById("cloud-sync-status-text");
+        const liveStatusEl = () => document.getElementById("live-sync-status");
+        const btnUpload = () => document.getElementById("btn-upload-local-backup");
+        const btnPull = () => document.getElementById("btn-pull-cloud-now");
+        const confirmBar = () => document.getElementById("cloud-upload-confirm-bar");
+        const btnConfirmUpload = () => document.getElementById("btn-cloud-upload-confirm");
+        const btnCancelUpload = () => document.getElementById("btn-cloud-upload-cancel");
+
+        let syncState = {
+          connected: false,
+          cloudHasAnyData: false,
+          lastSyncAt: "",
+          lastError: "",
+        };
+
+        const setStatus = (msg, tone) => {
+          const el = statusTextEl();
+          if (el) {
+            el.textContent = msg;
+            el.className = "text-[11px] font-extrabold leading-snug " + (
+              tone === "error" ? "text-red-700" : tone === "warn" ? "text-amber-800" : "text-teal-950"
+            );
+          }
+          const lv = liveStatusEl();
+          if (lv && (tone === "ok" || tone === "error" || tone === "warn")) {
+            lv.textContent = msg;
+          }
+        };
+
+        const formatErr = (err) => {
+          const code = String((err && err.code) || "").toLowerCase();
+          if (code.includes("permission-denied")) {
+            return "Permisos de Firestore bloqueados. Revisa las reglas de petrosantander_shared en Firebase Console.";
+          }
+          if (code.includes("unavailable") || code.includes("network")) {
+            return "Sin conexión a internet · usando caché local";
+          }
+          return "Error de nube: " + ((err && err.message) || "sin respuesta") + " · usando caché local";
+        };
+
+        const splitChunks = (jsonStr) => {
+          const chunks = [];
+          for (let i = 0; i < jsonStr.length; i += CHUNK_MAX_CHARS) {
+            chunks.push(jsonStr.slice(i, i + CHUNK_MAX_CHARS));
+          }
+          return chunks.length ? chunks : ["[]"];
+        };
+
+        const bridge = window.__petrosantanderCloudBridge;
+        if (!bridge) return;
+        const cfg = bridge.getConfig();
+        if (!cfg || !cfg.apiKey || !cfg.projectId) {
+          setStatus("Firebase Firestore no configurado · usando caché local", "warn");
+          return;
+        }
+
+        let db = null;
+        let fsMod = null;
+        try {
+          const [appMod, firestoreMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js"),
+          ]);
+          fsMod = firestoreMod;
+          const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg);
+          db = firestoreMod.getFirestore(app);
+        } catch (initErr) {
+          syncState.lastError = String((initErr && initErr.message) || initErr);
+          setStatus("Sin conexión a Firebase · usando caché local", "warn");
+          return;
+        }
+
+        const { doc, getDoc, setDoc, deleteDoc, onSnapshot } = fsMod;
+        const nowStamp = () => {
+          const d = new Date();
+          return d.toISOString();
+        };
+        const shortClock = () => {
+          const d = new Date();
+          return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        };
+
+        const writeChunked = async (prefix, arr) => {
+          const safeArr = Array.isArray(arr) ? arr : [];
+          const jsonStr = JSON.stringify(safeArr);
+          const chunks = splitChunks(jsonStr);
+          const metaRef = doc(db, COL_NAME, prefix + "_meta");
+          let prevChunks = 0;
+          try {
+            const prevSnap = await getDoc(metaRef);
+            if (prevSnap.exists()) prevChunks = Number(prevSnap.data().totalChunks) || 0;
+          } catch (_e) {}
+          const ts = nowStamp();
+          const tsMs = Date.now();
+          for (let i = 0; i < chunks.length; i += 1) {
+            await setDoc(doc(db, COL_NAME, prefix + "_chunk_" + i), {
+              payloadJson: chunks[i],
+              chunkIndex: i,
+              updatedAt: ts,
+              updatedAtMs: tsMs,
+              sourceClientId: clientId,
+            });
+          }
+          await setDoc(metaRef, {
+            totalChunks: chunks.length,
+            totalCount: safeArr.length,
+            updatedAt: ts,
+            updatedAtMs: tsMs,
+            sourceClientId: clientId,
+          });
+          for (let j = chunks.length; j < prevChunks; j += 1) {
+            try { await deleteDoc(doc(db, COL_NAME, prefix + "_chunk_" + j)); } catch (_e) {}
+          }
+          syncState.cloudHasAnyData = true;
+          syncState.lastSyncAt = ts;
+        };
+
+        const readChunked = async (prefix, metaData) => {
+          const totalChunks = Number(metaData && metaData.totalChunks) || 0;
+          if (totalChunks <= 0) return [];
+          const parts = [];
+          for (let i = 0; i < totalChunks; i += 1) {
+            const snap = await getDoc(doc(db, COL_NAME, prefix + "_chunk_" + i));
+            if (!snap.exists()) return null;
+            parts.push(String(snap.data().payloadJson || ""));
+          }
+          return JSON.parse(parts.join(""));
+        };
+
+        const writeSingleDoc = async (docId, payloadObj) => {
+          const ts = nowStamp();
+          const tsMs = Date.now();
+          await setDoc(doc(db, COL_NAME, docId), {
+            payloadJson: JSON.stringify(payloadObj),
+            updatedAt: ts,
+            updatedAtMs: tsMs,
+            sourceClientId: clientId,
+          });
+          syncState.cloudHasAnyData = true;
+          syncState.lastSyncAt = ts;
+        };
+
+        const readSingleDoc = async (docId) => {
+          const snap = await getDoc(doc(db, COL_NAME, docId));
+          if (!snap.exists()) return { exists: false, data: null };
+          const d = snap.data() || {};
+          try {
+            return { exists: true, data: JSON.parse(String(d.payloadJson || "{}")), meta: d };
+          } catch (_e) {
+            return { exists: false, data: null };
+          }
+        };
+
+        // Debounce helpers to prevent write storms on rapid UI changes
+        const timers = {};
+        const scheduleWrite = (key, fn, delayMs) => {
+          if (timers[key]) window.clearTimeout(timers[key]);
+          timers[key] = window.setTimeout(async () => {
+            delete timers[key];
+            try {
+              await fn();
+              syncState.connected = true;
+              syncState.lastError = "";
+              setStatus("Firestore sincronizado · " + shortClock(), "ok");
+            } catch (err) {
+              syncState.lastError = formatErr(err);
+              setStatus(syncState.lastError, "error");
+            }
+          }, delayMs || 450);
+        };
+
+        const pullAll = async (opts) => {
+          try {
+            setStatus("Sincronizando desde Firestore…", "ok");
+            const [staffMetaSnap, fixedRes, freqRes, orderRes, sheetMetaSnap] = await Promise.all([
+              getDoc(doc(db, COL_NAME, "staff_meta")),
+              readSingleDoc("fixed_routes"),
+              readSingleDoc("frequent_prefs"),
+              readSingleDoc("stop_order"),
+              getDoc(doc(db, COL_NAME, "active_sheet_meta")),
+            ]);
+
+            let foundAny = false;
+            if (staffMetaSnap.exists()) {
+              const staffList = await readChunked("staff", staffMetaSnap.data());
+              if (Array.isArray(staffList)) {
+                foundAny = true;
+                bridge.applyRemoteStaff(staffList);
+              }
+            }
+            if (fixedRes.exists && Array.isArray(fixedRes.data)) {
+              foundAny = true;
+              bridge.applyRemoteFixedRoutes(fixedRes.data);
+            }
+            if (freqRes.exists && freqRes.data && typeof freqRes.data === "object") {
+              foundAny = true;
+              bridge.applyRemoteFrequentPrefs(freqRes.data);
+            }
+            if (orderRes.exists && orderRes.data && typeof orderRes.data === "object") {
+              foundAny = true;
+              bridge.applyRemoteStopOrder(orderRes.data);
+            }
+            if (sheetMetaSnap.exists()) {
+              const unitsList = await readChunked("active_sheet", sheetMetaSnap.data());
+              if (Array.isArray(unitsList)) {
+                foundAny = true;
+                bridge.applyRemoteActiveUnits(unitsList);
+              }
+            }
+
+            syncState.connected = true;
+            syncState.cloudHasAnyData = foundAny;
+            syncState.lastError = "";
+            if (foundAny) {
+              setStatus("Sincronizado desde Firestore · " + shortClock(), "ok");
+              if (opts && opts.reason === "manual") bridge.notify("Datos actualizados desde la nube");
+            } else {
+              setStatus("Nube vacía · pulsa «Subir respaldo local a la nube» para migrar", "warn");
+              if (opts && opts.reason === "manual") bridge.notify("La nube aún no tiene datos. Usa «Subir respaldo local a la nube».");
+            }
+            return foundAny;
+          } catch (err) {
+            syncState.connected = false;
+            syncState.lastError = formatErr(err);
+            setStatus(syncState.lastError, "error");
+            if (opts && opts.reason === "manual") bridge.notify(syncState.lastError);
+            return false;
+          }
+        };
+
+        const pushLocalBackup = async () => {
+          const snap = bridge.getLocalSnapshot();
+          const btn = btnUpload();
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Subiendo a Firestore…";
+          }
+          setStatus("Subiendo respaldo local a Firestore…", "ok");
+          try {
+            await writeChunked("staff", snap.staffDB);
+            await writeSingleDoc("fixed_routes", snap.fixedRoutesDB);
+            await writeSingleDoc("frequent_prefs", snap.frequentPrefs);
+            await writeSingleDoc("stop_order", snap.stopOrder);
+            await writeChunked("active_sheet", snap.activeUnits);
+            syncState.connected = true;
+            syncState.cloudHasAnyData = true;
+            syncState.lastError = "";
+            const msg =
+              "Respaldo subido: " +
+              snap.staffDB.length + " usuarios, " +
+              snap.fixedRoutesDB.length + " rutas fijas, " +
+              snap.activeUnits.length + " servicios";
+            setStatus("Respaldo subido a Firestore · " + shortClock(), "ok");
+            bridge.notify(msg);
+            return true;
+          } catch (err) {
+            syncState.lastError = formatErr(err);
+            setStatus(syncState.lastError, "error");
+            bridge.notify(syncState.lastError);
+            return false;
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "Subir respaldo local a la nube";
+            }
+            const cb = confirmBar();
+            if (cb) cb.classList.add("hidden");
+          }
+        };
+
+        // Wire real-time listeners (compact docs only — 5 listeners total)
+        const attachListeners = () => {
+          const isOwnWrite = (data) => data && data.sourceClientId === clientId;
+          try {
+            onSnapshot(doc(db, COL_NAME, "staff_meta"), async (snap) => {
+              if (!snap.exists() || isOwnWrite(snap.data())) return;
+              try {
+                const list = await readChunked("staff", snap.data());
+                if (Array.isArray(list)) {
+                  bridge.applyRemoteStaff(list);
+                  syncState.cloudHasAnyData = true;
+                  setStatus("Sincronizado desde Firestore · " + shortClock(), "ok");
+                }
+              } catch (_e) {}
+            }, () => {});
+
+            onSnapshot(doc(db, COL_NAME, "fixed_routes"), (snap) => {
+              if (!snap.exists() || isOwnWrite(snap.data())) return;
+              try {
+                const parsed = JSON.parse(String(snap.data().payloadJson || "[]"));
+                if (Array.isArray(parsed)) {
+                  bridge.applyRemoteFixedRoutes(parsed);
+                  syncState.cloudHasAnyData = true;
+                  setStatus("Sincronizado desde Firestore · " + shortClock(), "ok");
+                }
+              } catch (_e) {}
+            }, () => {});
+
+            onSnapshot(doc(db, COL_NAME, "frequent_prefs"), (snap) => {
+              if (!snap.exists() || isOwnWrite(snap.data())) return;
+              try {
+                const parsed = JSON.parse(String(snap.data().payloadJson || "{}"));
+                if (parsed && typeof parsed === "object") {
+                  bridge.applyRemoteFrequentPrefs(parsed);
+                  syncState.cloudHasAnyData = true;
+                  setStatus("Sincronizado desde Firestore · " + shortClock(), "ok");
+                }
+              } catch (_e) {}
+            }, () => {});
+
+            onSnapshot(doc(db, COL_NAME, "stop_order"), (snap) => {
+              if (!snap.exists() || isOwnWrite(snap.data())) return;
+              try {
+                const parsed = JSON.parse(String(snap.data().payloadJson || "{}"));
+                if (parsed && typeof parsed === "object") {
+                  bridge.applyRemoteStopOrder(parsed);
+                  syncState.cloudHasAnyData = true;
+                  setStatus("Sincronizado desde Firestore · " + shortClock(), "ok");
+                }
+              } catch (_e) {}
+            }, () => {});
+
+            onSnapshot(doc(db, COL_NAME, "active_sheet_meta"), async (snap) => {
+              if (!snap.exists() || isOwnWrite(snap.data())) return;
+              try {
+                const units = await readChunked("active_sheet", snap.data());
+                if (Array.isArray(units)) {
+                  bridge.applyRemoteActiveUnits(units);
+                  syncState.cloudHasAnyData = true;
+                  setStatus("Sincronizado desde Firestore · " + shortClock(), "ok");
+                }
+              } catch (_e) {}
+            }, () => {});
+          } catch (_e) {}
+        };
+
+        // Expose global sync API used by saveStaffDB, saveFixedRoutesDB, saveState, saveFrequentPrefs, moveDraftStop
+        const cloudSyncApi = {
+          pullAll,
+          pushLocalBackup,
+          saveStaff: (arr) => scheduleWrite("staff", () => writeChunked("staff", arr), 600),
+          saveFixedRoutes: (arr) => scheduleWrite("fixed_routes", () => writeSingleDoc("fixed_routes", arr), 500),
+          saveFrequentPrefs: (prefs) => scheduleWrite("frequent_prefs", () => writeSingleDoc("frequent_prefs", prefs), 350),
+          saveStopOrder: (mapObj) => scheduleWrite("stop_order", () => writeSingleDoc("stop_order", mapObj), 350),
+          saveActiveUnits: (units) => scheduleWrite("active_sheet", () => writeChunked("active_sheet", units), 500),
+          getStatus: () => Object.assign({}, syncState),
+        };
+        window.__cloudSync = cloudSyncApi;
+        window.__firebaseSyncSave = cloudSyncApi.saveActiveUnits;
+        window.__firebaseSyncSaveStaff = cloudSyncApi.saveStaff;
+
+        // Wire UI buttons in Directorio modal (inline confirm, no window.confirm)
+        const upBtn = btnUpload();
+        const pullBtn = btnPull();
+        const cfBar = confirmBar();
+        const cfYes = btnConfirmUpload();
+        const cfNo = btnCancelUpload();
+
+        if (pullBtn) {
+          pullBtn.addEventListener("click", () => {
+            pullAll({ reason: "manual" });
+          });
+        }
+        if (upBtn) {
+          upBtn.addEventListener("click", () => {
+            if (syncState.cloudHasAnyData && cfBar) {
+              cfBar.classList.remove("hidden");
+              return;
+            }
+            pushLocalBackup();
+          });
+        }
+        if (cfNo && cfBar) {
+          cfNo.addEventListener("click", () => cfBar.classList.add("hidden"));
+        }
+        if (cfYes) {
+          cfYes.addEventListener("click", () => pushLocalBackup());
+        }
+
+        // Initial cloud-first pull, then attach live listeners
+        await pullAll({ reason: "boot" });
+        attachListeners();
+      })();
     </script>
   </body>
 </html>
