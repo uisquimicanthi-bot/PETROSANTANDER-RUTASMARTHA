@@ -1,20 +1,20 @@
-const CACHE_NAME = "petrosantander-rutas-arrivesafe-v2";
+const CACHE_NAME = "petrosantander-rutas-arrivesafe-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json?v=arrivesafe-2",
-  "./assets/arrivesafe-petrosantander.png?v=arrivesafe-1",
-  "./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-1",
-  "./favicon.ico?v=arrivesafe-1",
-  "./favicon-32x32.png?v=arrivesafe-1",
+  "./manifest.json?v=arrivesafe-3",
+  "./assets/arrivesafe-petrosantander.png?v=arrivesafe-3",
+  "./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-3",
+  "./favicon.ico?v=arrivesafe-3",
+  "./favicon-32x32.png?v=arrivesafe-3",
   "./taxi-lado.png",
   "./camioneta-lado.png",
   "./taxi.png",
   "./camioneta.png",
-  "./apple-touch-icon.png?v=arrivesafe-1",
-  "./pwa-192x192.png?v=arrivesafe-1",
-  "./pwa-512x512.png?v=arrivesafe-1",
-  "./pwa-maskable-512x512.png?v=arrivesafe-1",
+  "./apple-touch-icon.png?v=arrivesafe-3",
+  "./pwa-192x192.png?v=arrivesafe-3",
+  "./pwa-512x512.png?v=arrivesafe-3",
+  "./pwa-maskable-512x512.png?v=arrivesafe-3",
 ];
 
 self.addEventListener("install", (event) => {
@@ -22,7 +22,13 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        Promise.allSettled(ASSETS.map((url) => cache.add(url)))
+        Promise.allSettled(
+          ASSETS.map((url) =>
+            fetch(url, { cache: "no-store" })
+              .then((res) => (res && res.ok ? cache.put(url, res) : null))
+              .catch(() => null)
+          )
+        )
       )
       .catch(() => {})
       .then(() => self.skipWaiting())
@@ -52,8 +58,15 @@ self.addEventListener("fetch", (event) => {
   // Nunca cachear el propio Service Worker para evitar bundles viejos en GitHub Pages
   if (/\/sw\.js$/i.test(reqUrl.pathname)) return;
 
+  const isFreshDoc =
+    event.request.mode === "navigate" ||
+    /\/$|\.(?:html|json)$/i.test(reqUrl.pathname);
+  const fetchReq = isFreshDoc
+    ? fetch(event.request, { cache: "no-store" })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    fetchReq
       .then((response) => {
         if (response && response.ok && response.type === "basic") {
           const copy = response.clone();
@@ -75,3 +88,4 @@ self.addEventListener("fetch", (event) => {
       )
   );
 });
+

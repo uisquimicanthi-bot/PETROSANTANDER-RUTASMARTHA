@@ -14,18 +14,18 @@
       content="Control y despacho rápido por placas: Torre Espinosa, Aeropuerto Palonegro, Natura (Anillo Vial), Base Payoa e Interno Bucaramanga."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1" />
+    <meta property="og:image" content="./assets/arrivesafe-petrosantander.png?v=arrivesafe-3" />
     <meta name="theme-color" content="#09111A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="PetroRutas" />
-    <link rel="manifest" href="./manifest.json?v=arrivesafe-1" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=arrivesafe-1" />
-    <link rel="icon" href="./favicon.ico?v=arrivesafe-1" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=arrivesafe-1" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png?v=arrivesafe-1" />
-    <link rel="shortcut icon" href="./favicon.ico?v=arrivesafe-1" />
+    <link rel="manifest" href="./manifest.json?v=arrivesafe-3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=arrivesafe-3" />
+    <link rel="icon" href="./favicon.ico?v=arrivesafe-3" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=arrivesafe-3" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png?v=arrivesafe-3" />
+    <link rel="shortcut icon" href="./favicon.ico?v=arrivesafe-3" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -377,7 +377,7 @@
     <!-- Pantalla de carga inicial (Splash Screen) -->
     <div id="app-splash" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#09111A] px-6 text-center" aria-hidden="true">
       <img
-        src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-1"
+        src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-3"
         alt="ARRIVESAFE — PetroSantander Colombia Rutas de Transporte"
         class="splash-logo-anim h-[168px] w-[168px] sm:h-[188px] sm:w-[188px] object-contain"
       />
@@ -399,10 +399,15 @@
               window.clearTimeout(window.__splashSafetyTimer);
               window.__splashSafetyTimer = 0;
             }
+            if (document.body) {
+              document.body.classList.remove("overflow-hidden");
+              document.body.style.pointerEvents = "";
+            }
             var el = document.getElementById("app-splash");
             if (!el) return;
             el.classList.add("splash-hidden");
             el.style.pointerEvents = "none";
+            el.style.display = "none";
             window.setTimeout(function () {
               try {
                 if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -427,7 +432,7 @@
         <div class="min-w-0 flex items-center gap-1.5 sm:gap-3 shrink-0">
           <div id="header-brand" class="min-w-0 flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <img
-              src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-1"
+              src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-3"
               alt="Escudo ARRIVESAFE PetroSantander Colombia - Rutas"
               class="h-8 sm:h-11 w-auto object-contain shrink-0"
             />
@@ -549,9 +554,6 @@
                     <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0F172A">TTX-381</text>
                   </svg>
                 </div>
-                <span class="vl-plate-block vl-plate-block-taxi whitespace-nowrap shrink-0">
-                  <span class="vl-plate-text whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">TAXI</span>
-                </span>
               </div>
             </div>
 
@@ -603,9 +605,6 @@
                     <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0B192C">TTX-381</text>
                   </svg>
                 </div>
-                <span class="vl-plate-block vl-plate-block-camioneta whitespace-nowrap shrink-0">
-                  <span class="vl-plate-text vl-plate-text-exec whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">EJECUTIVO</span>
-                </span>
               </div>
             </div>
 
@@ -2069,14 +2068,26 @@
 
       function getAllKnownUserRecords() {
         const list = [];
-        if (typeof staffDB !== "undefined" && Array.isArray(staffDB)) {
-          staffDB.forEach((s) => { if (s && typeof s === "object") list.push(s); });
-        }
-        if (typeof conteoState !== "undefined" && conteoState && conteoState.data && Array.isArray(conteoState.data.usuarios)) {
-          conteoState.data.usuarios.forEach((u) => { if (u && typeof u === "object") list.push(u); });
-        } else {
+        try {
+          if (typeof staffDB !== "undefined" && Array.isArray(staffDB)) {
+            staffDB.forEach((s) => { if (s && typeof s === "object") list.push(s); });
+          }
+        } catch (_tdzStaff) {}
+        let loadedFromConteo = false;
+        try {
+          if (typeof conteoState !== "undefined" && conteoState && conteoState.data && Array.isArray(conteoState.data.usuarios)) {
+            conteoState.data.usuarios.forEach((u) => { if (u && typeof u === "object") list.push(u); });
+            loadedFromConteo = true;
+          }
+        } catch (_tdzConteo) {}
+        if (!loadedFromConteo) {
           try {
-            const key = typeof CONTEO_STORAGE_KEY !== "undefined" ? CONTEO_STORAGE_KEY : "petrosantander_conteo_rutas_v1";
+            let key = "petrosantander_conteo_rutas_v1";
+            try {
+              if (typeof CONTEO_STORAGE_KEY !== "undefined" && CONTEO_STORAGE_KEY) {
+                key = CONTEO_STORAGE_KEY;
+              }
+            } catch (_tdzKey) {}
             const cached = window.localStorage.getItem(key);
             if (cached) {
               const parsed = JSON.parse(cached);
@@ -4062,7 +4073,6 @@
         const isTaxi = data.type !== "camioneta";
         const accent = isTaxi ? "#F59E0B" : "#0D9488";
         const plateBg = "#FFFFFF";
-        const typeLabel = isTaxi ? "TAXI" : "EJECUTIVO";
         const plate = resolveDoorPlate(data.plate);
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
         const dest = resolveReadableDestination(data.destination, origin, svcMode, data);
@@ -12244,21 +12254,80 @@
       window.addEventListener("offline", updateOnlineUI);
       updateOnlineUI();
 
+      const APP_SW_VERSION = "arrivesafe-3";
+      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v3";
       if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
+        const cleanupAndRegisterSW = () => {
           try {
-            navigator.serviceWorker
-              .register("./sw.js?v=arrivesafe-2", { updateViaCache: "none" })
-              .then((reg) => {
-                try {
-                  if (reg && typeof reg.update === "function") reg.update().catch(() => {});
-                } catch (_uErr) {}
+            const hadLegacyController = Boolean(
+              navigator.serviceWorker.controller &&
+              navigator.serviceWorker.controller.scriptURL &&
+              !navigator.serviceWorker.controller.scriptURL.includes("v=" + APP_SW_VERSION)
+            );
+            // Limpiar SOLO caches de SW obsoletos (localStorage y Firebase quedan intactos)
+            const cachePromise =
+              typeof caches !== "undefined" && caches && typeof caches.keys === "function"
+                ? caches
+                    .keys()
+                    .then((keys) =>
+                      Promise.all(
+                        keys
+                          .filter((k) => k !== APP_SW_CACHE_NAME && /petrosantander|arrivesafe/i.test(k))
+                          .map((k) => caches.delete(k))
+                      )
+                    )
+                    .catch(() => {})
+                : Promise.resolve();
+
+            const regsPromise =
+              typeof navigator.serviceWorker.getRegistrations === "function"
+                ? navigator.serviceWorker
+                    .getRegistrations()
+                    .then((regs) =>
+                      Promise.all(
+                        regs.map((r) => {
+                          const url = (r.active && r.active.scriptURL) || (r.waiting && r.waiting.scriptURL) || (r.installing && r.installing.scriptURL) || "";
+                          if (url && !url.includes("v=" + APP_SW_VERSION)) {
+                            return r.unregister().catch(() => false);
+                          }
+                          return false;
+                        })
+                      )
+                    )
+                    .catch(() => [])
+                : Promise.resolve([]);
+
+            Promise.all([cachePromise, regsPromise])
+              .then(() => {
+                if (hadLegacyController) {
+                  let reloaded = false;
+                  try {
+                    const flagKey = "ps_sw_reloaded_" + APP_SW_VERSION;
+                    if (!window.sessionStorage.getItem(flagKey)) {
+                      window.sessionStorage.setItem(flagKey, "1");
+                      reloaded = true;
+                      window.location.reload();
+                    }
+                  } catch (_ssErr) {}
+                  if (reloaded) return;
+                }
+                navigator.serviceWorker
+                  .register("./sw.js?v=" + APP_SW_VERSION, { updateViaCache: "none" })
+                  .then((reg) => {
+                    try {
+                      if (reg && typeof reg.update === "function") reg.update().catch(() => {});
+                    } catch (_uErr) {}
+                  })
+                  .catch(() => {});
               })
-              .catch(() => {
-                // Ignorar silenciosamente si el entorno no permite SW
-              });
+              .catch(() => {});
           } catch (_swErr) {}
-        });
+        };
+        if (document.readyState === "complete") {
+          cleanupAndRegisterSW();
+        } else {
+          window.addEventListener("load", cleanupAndRegisterSW, { once: true });
+        }
       }
 
       document.querySelectorAll("img.vl-img").forEach((img) => {
