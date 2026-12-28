@@ -10759,6 +10759,120 @@
         openUnitModal(target.id, tpl);
       }
 
+      const FREQUENT_PREFS_KEY = "petrosantander_frequent_prefs_v1";
+      let dbFrequentSelectedIds = new Set();
+      let dbFrequentConfirmClearAll = false;
+
+      function loadFrequentPrefs() {
+        try {
+          const raw = window.localStorage.getItem(FREQUENT_PREFS_KEY);
+          if (!raw) return { excludedKeys: [], allowedKeys: [], frequentClearedAll: false };
+          const parsed = JSON.parse(raw);
+          return {
+            excludedKeys: Array.isArray(parsed && parsed.excludedKeys)
+              ? Array.from(new Set(parsed.excludedKeys.map((k) => String(k || "").trim()).filter(Boolean)))
+              : [],
+            allowedKeys: Array.isArray(parsed && parsed.allowedKeys)
+              ? Array.from(new Set(parsed.allowedKeys.map((k) => String(k || "").trim()).filter(Boolean)))
+              : [],
+            frequentClearedAll: Boolean(parsed && parsed.frequentClearedAll),
+          };
+        } catch (_err) {
+          return { excludedKeys: [], allowedKeys: [], frequentClearedAll: false };
+        }
+      }
+
+      function saveFrequentPrefs(prefs) {
+        try {
+          const clean = {
+            excludedKeys: Array.isArray(prefs && prefs.excludedKeys)
+              ? Array.from(new Set(prefs.excludedKeys.map((k) => String(k || "").trim()).filter(Boolean)))
+              : [],
+            allowedKeys: Array.isArray(prefs && prefs.allowedKeys)
+              ? Array.from(new Set(prefs.allowedKeys.map((k) => String(k || "").trim()).filter(Boolean)))
+              : [],
+            frequentClearedAll: Boolean(prefs && prefs.frequentClearedAll),
+          };
+          window.localStorage.setItem(FREQUENT_PREFS_KEY, JSON.stringify(clean));
+          return clean;
+        } catch (_err) {
+          return prefs;
+        }
+      }
+
+      function getFrequentStaffKeys(s) {
+        const keys = [];
+        if (!s || typeof s !== "object") return keys;
+        const idVal = String(s.id || "").trim();
+        if (idVal) keys.push("id:" + idVal);
+        const docVal = String(s.cedula || s.documento || s.document || s.cc || "").replace(/\D+/g, "").trim();
+        if (docVal) keys.push("cc:" + docVal);
+        const pk = normalizeDupPhoneKey(s.phone || s.telefono || s.celular || "");
+        if (pk) keys.push("ph:" + pk);
+        const nk = normalizeDupNameKey(s.fullName || s.name || s.nombre || "");
+        if (nk) keys.push("nm:" + nk);
+        return keys;
+      }
+
+      function isStaffExcludedFromFrequent(s, prefs) {
+        const p = prefs || loadFrequentPrefs();
+        const keys = getFrequentStaffKeys(s);
+        if (keys.length === 0) return false;
+        const excludedSet = new Set(p.excludedKeys || []);
+        if (keys.some((k) => excludedSet.has(k))) return true;
+        if (p.frequentClearedAll) {
+          const allowedSet = new Set(p.allowedKeys || []);
+          return !keys.some((k) => allowedSet.has(k));
+        }
+        return false;
+      }
+
+      function excludeStaffFromFrequent(records) {
+        const prefs = loadFrequentPrefs();
+        const excl = new Set(prefs.excludedKeys || []);
+        const allow = new Set(prefs.allowedKeys || []);
+        (Array.isArray(records) ? records : []).forEach((s) => {
+          getFrequentStaffKeys(s).forEach((k) => {
+            excl.add(k);
+            allow.delete(k);
+          });
+        });
+        return saveFrequentPrefs({
+          excludedKeys: Array.from(excl),
+          allowedKeys: Array.from(allow),
+          frequentClearedAll: prefs.frequentClearedAll,
+        });
+      }
+
+      function unexcludeStaffFromFrequent(s) {
+        const prefs = loadFrequentPrefs();
+        const keys = new Set(getFrequentStaffKeys(s));
+        const excl = (prefs.excludedKeys || []).filter((k) => !keys.has(k));
+        const allow = new Set(prefs.allowedKeys || []);
+        if (prefs.frequentClearedAll) {
+          keys.forEach((k) => allow.add(k));
+        }
+        return saveFrequentPrefs({
+          excludedKeys: excl,
+          allowedKeys: Array.from(allow),
+          frequentClearedAll: prefs.frequentClearedAll,
+        });
+      }
+
+      function clearAllFrequentClients() {
+        const prefs = loadFrequentPrefs();
+        const excl = new Set(prefs.excludedKeys || []);
+        // Guardar además las claves actuales visibles/recurrentes para que nunca reaparezcan
+        getFrequentStaffList("all").forEach((s) => {
+          getFrequentStaffKeys(s).forEach((k) => excl.add(k));
+        });
+        return saveFrequentPrefs({
+          excludedKeys: Array.from(excl),
+          allowedKeys: [],
+          frequentClearedAll: true,
+        });
+      }
+
       function computeStaffRecurrenceMap() {
         const countsByPhone = new Map();
         const countsByName = new Map();
@@ -10781,9 +10895,11 @@
       }
 
       function getFrequentStaffList(filterKey) {
+        const prefs = loadFrequentPrefs();
         const { countsByPhone, countsByName } = computeStaffRecurrenceMap();
         const list = [];
         staffDB.forEach((s) => {
+          if (isStaffExcludedFromFrequent(s, prefs)) return;
           const nk = normalizeDupNameKey(s.fullName);
           const pk = normalizeDupPhoneKey(s.phone);
           const liveHits = Math.max(
@@ -11025,10 +11141,350 @@
         });
       }
 
+      function findFreqRouteSelect(wrap, sid) {
+        if (!wrap || !sid) return null;
+        const selects = wrap.querySelectorAll("[data-freq-route-sel]");
+        for (let i = 0; i < selects.length; i += 1) {
+          if (selects[i].getAttribute("data-freq-route-sel") === sid) return selects[i];
+        }
+        return null;
+      }
+
+      function syncFrequentSelectionToolbar(wrap, visibleIds) {
+        if (!wrap) return;
+        const ids = Array.isArray(visibleIds)
+          ? visibleIds
+          : Array.from(wrap.querySelectorAll("[data-freq-select]")).map((el) => el.getAttribute("data-freq-select") || "").filter(Boolean);
+        let selectedCount = 0;
+        ids.forEach((id) => {
+          if (dbFrequentSelectedIds.has(id)) selectedCount += 1;
+        });
+        const selAll = wrap.querySelector("#db-freq-select-all");
+        if (selAll) {
+          selAll.checked = ids.length > 0 && selectedCount === ids.length;
+          selAll.indeterminate = selectedCount > 0 && selectedCount < ids.length;
+          selAll.disabled = ids.length === 0;
+        }
+        const delSelBtn = wrap.querySelector("#db-freq-delete-selected");
+        if (delSelBtn) {
+          delSelBtn.disabled = selectedCount === 0;
+          delSelBtn.textContent = selectedCount > 0 ? "Borrar seleccionados (" + selectedCount + ")" : "Borrar seleccionados";
+        }
+        const delAllBtn = wrap.querySelector("#db-freq-delete-all");
+        if (delAllBtn) {
+          delAllBtn.disabled = ids.length === 0;
+        }
+        wrap.querySelectorAll("[data-freq-select]").forEach((chk) => {
+          const id = chk.getAttribute("data-freq-select") || "";
+          chk.checked = dbFrequentSelectedIds.has(id);
+        });
+      }
+
+      function wireRoutesExtraDelegation(wrap) {
+        if (!wrap || wrap.dataset.freqDelegated === "1") return;
+        wrap.dataset.freqDelegated = "1";
+
+        wrap.addEventListener("click", (e) => {
+          const target = e.target;
+          if (!target || typeof target.closest !== "function") return;
+
+          const filterBtn = target.closest("[data-freq-filter]");
+          if (filterBtn) {
+            e.preventDefault();
+            dbFrequentFilter = filterBtn.getAttribute("data-freq-filter") || "all";
+            dbFrequentConfirmClearAll = false;
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          const tagBtn = target.closest("[data-freq-tag-staff]");
+          if (tagBtn) {
+            e.preventDefault();
+            const sid = tagBtn.getAttribute("data-freq-tag-staff") || "";
+            const key = tagBtn.getAttribute("data-freq-tag-key") || "";
+            const targetStaff = staffDB.find((x) => x.id === sid);
+            if (!targetStaff || !key) return;
+            unexcludeStaffFromFrequent(targetStaff);
+            staffDB = staffDB.map((x) => {
+              if (x.id !== sid) return x;
+              const cur = Array.isArray(x.frequentRoutes) ? x.frequentRoutes.slice() : [];
+              const next = cur.includes(key) ? cur.filter((k) => k !== key) : cur.concat([key]);
+              return Object.assign({}, x, { isFrequent: true, frequentRoutes: next });
+            });
+            saveStaffDB();
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          const removeBtn = target.closest("[data-freq-remove]");
+          if (removeBtn) {
+            e.preventDefault();
+            const sid = removeBtn.getAttribute("data-freq-remove") || "";
+            const s = staffDB.find((x) => x.id === sid);
+            if (!s) return;
+            excludeStaffFromFrequent([s]);
+            dbFrequentSelectedIds.delete(sid);
+            dbFrequentConfirmClearAll = false;
+            showToast("Cliente quitado de frecuentes");
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          const assignBtn = target.closest("[data-freq-assign]");
+          if (assignBtn) {
+            e.preventDefault();
+            const sid = assignBtn.getAttribute("data-freq-assign") || "";
+            const s = staffDB.find((x) => x.id === sid);
+            const sel = findFreqRouteSelect(wrap, sid);
+            const routeId = sel ? sel.value : "";
+            const tpl = fixedRoutesDB.find((r) => r.id === routeId) || fixedRoutesDB[0];
+            if (!s) {
+              showToast("No se encontró el usuario seleccionado");
+              return;
+            }
+            if (!tpl) {
+              showToast("Crea primero una ruta fija para asignar");
+              return;
+            }
+            const sHyd = hydrateUserAddressFromDB(s, s.fullName, s.phone);
+            if (tpl.serviceMode === "colectivo") {
+              const stops = normalizeRouteStops(tpl.routeStops);
+              const emptyIdx = stops.findIndex((st) => !st.fullName && !st.phone);
+              const newStop = normalizeRouteStop({
+                id: "frs-" + Date.now(),
+                title: s.title && s.title !== "Ninguno" ? s.title : "",
+                fullName: s.fullName,
+                role: s.role,
+                address: sHyd.address,
+                direccion: sHyd.direccion,
+                barrio: sHyd.barrio,
+                zona: sHyd.zona,
+                zone: sHyd.zone,
+                phone: sHyd.phone || s.phone,
+                telefono: sHyd.telefono || s.phone,
+                gender: s.gender || "neutro",
+              }, emptyIdx >= 0 ? emptyIdx : stops.length);
+              if (emptyIdx >= 0) stops[emptyIdx] = newStop;
+              else if (stops.length < 3) stops.push(newStop);
+              else {
+                showToast("La ruta colectivo ya tiene 3 paradas ocupadas");
+                return;
+              }
+              fixedRoutesDB = fixedRoutesDB.map((r) => (r.id === tpl.id ? Object.assign({}, r, { routeStops: stops }) : r));
+            } else {
+              fixedRoutesDB = fixedRoutesDB.map((r) =>
+                r.id === tpl.id
+                  ? Object.assign({}, r, {
+                      origin: sHyd.direccion || r.origin,
+                      passengerTitle: s.title && s.title !== "Ninguno" ? s.title : "",
+                      passengerName: normalizeUpperName(s.fullName),
+                      passengerRole: s.role,
+                      passengerPhone: sHyd.phone || s.phone,
+                      passengerAddress: sHyd.direccion,
+                      passengerBarrio: sHyd.barrio,
+                      passengerZone: sHyd.zona,
+                      passengerGender: s.gender || "neutro",
+                    })
+                  : r
+              );
+            }
+            saveFixedRoutesDB();
+            showToast(
+              sHyd.direccion
+                ? s.fullName + " asignado a " + tpl.name + " · dirección copiada"
+                : s.fullName + " asignado a " + tpl.name + " (sin dirección en base)"
+            );
+            renderDatabasesModal();
+            return;
+          }
+
+          const dispatchBtn = target.closest("[data-freq-dispatch]");
+          if (dispatchBtn) {
+            e.preventDefault();
+            const sid = dispatchBtn.getAttribute("data-freq-dispatch") || "";
+            const s = staffDB.find((x) => x.id === sid);
+            if (!s) {
+              showToast("No se encontró el usuario seleccionado");
+              return;
+            }
+            const sel = findFreqRouteSelect(wrap, sid);
+            const tpl = sel ? fixedRoutesDB.find((r) => r.id === sel.value) : null;
+            const sHyd = hydrateUserAddressFromDB(s, s.fullName, s.phone);
+            const dispatchTpl = normalizeFixedRouteRecord({
+              name: tpl ? tpl.name : "Despacho frecuente",
+              routeCategory: tpl ? tpl.routeCategory : "otra",
+              serviceDay: tpl ? tpl.serviceDay : "",
+              serviceMode: "express",
+              origin: sHyd.direccion || (tpl ? tpl.origin : "") || s.zone || "",
+              destination: tpl ? tpl.destination : "Centro Empresarial Natura",
+              pickupTime: tpl ? tpl.pickupTime : "Ahora",
+              passengerTitle: s.title && s.title !== "Ninguno" ? s.title : "",
+              passengerName: normalizeUpperName(s.fullName),
+              passengerRole: s.role,
+              passengerPhone: sHyd.phone || s.phone,
+              passengerAddress: sHyd.direccion,
+              passengerBarrio: sHyd.barrio,
+              passengerZone: sHyd.zona,
+              passengerGender: s.gender || "neutro",
+              note: tpl ? tpl.note : "",
+            });
+            openTemplateInDispatchModal(dispatchTpl);
+            return;
+          }
+
+          if (target.closest("#db-freq-delete-selected")) {
+            e.preventDefault();
+            const visible = getFrequentStaffList(dbFrequentFilter);
+            const toRemove = visible.filter((s) => dbFrequentSelectedIds.has(s.id));
+            if (toRemove.length === 0) return;
+            excludeStaffFromFrequent(toRemove);
+            toRemove.forEach((s) => dbFrequentSelectedIds.delete(s.id));
+            dbFrequentConfirmClearAll = false;
+            showToast(toRemove.length === 1 ? "1 cliente quitado de frecuentes" : toRemove.length + " clientes quitados de frecuentes");
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          if (target.closest("#db-freq-delete-all")) {
+            e.preventDefault();
+            const visible = getFrequentStaffList(dbFrequentFilter);
+            if (visible.length === 0) return;
+            dbFrequentConfirmClearAll = true;
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          if (target.closest("#db-freq-clear-confirm-yes")) {
+            e.preventDefault();
+            clearAllFrequentClients();
+            dbFrequentSelectedIds.clear();
+            dbFrequentConfirmClearAll = false;
+            showToast("Lista de clientes frecuentes borrada");
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          if (target.closest("#db-freq-clear-confirm-no")) {
+            e.preventDefault();
+            dbFrequentConfirmClearAll = false;
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          if (target.closest("#db-zone-analyze-btn")) {
+            e.preventDefault();
+            const elZoneTa = wrap.querySelector("#db-zone-textarea");
+            const raw = elZoneTa ? elZoneTa.value : dbZoneRawText;
+            dbZoneRawText = raw;
+            const res = groupListingByZone(raw);
+            dbZoneGroupsDraft = res.groups;
+            dbZoneConflictsDraft = res.conflicts;
+            if (res.groups.length === 0) {
+              showToast("Pega al menos una fila con nombre, teléfono o barrio");
+            } else {
+              showToast(res.groups.length + " grupo(s) propuestos con " + res.totalPassengers + " pasajero(s)");
+            }
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          if (target.closest("#db-zone-clear-btn")) {
+            e.preventDefault();
+            dbZoneRawText = "";
+            dbZoneGroupsDraft = [];
+            dbZoneConflictsDraft = [];
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          if (target.closest("#db-zone-save-routes-btn")) {
+            e.preventDefault();
+            if (dbZoneGroupsDraft.length === 0) return;
+            const created = dbZoneGroupsDraft.map(groupToFixedRouteRecord);
+            for (let i = created.length - 1; i >= 0; i -= 1) {
+              fixedRoutesDB.unshift(created[i]);
+            }
+            saveFixedRoutesDB();
+            dbZoneGroupsDraft = [];
+            dbZoneConflictsDraft = [];
+            dbZoneRawText = "";
+            showToast(created.length + " ruta(s) creada(s) desde agrupación");
+            renderDatabasesModal();
+            renderApp();
+            return;
+          }
+
+          const zoneDispatchBtn = target.closest("[data-zone-dispatch]");
+          if (zoneDispatchBtn) {
+            e.preventDefault();
+            const gid = zoneDispatchBtn.getAttribute("data-zone-dispatch");
+            const grp = dbZoneGroupsDraft.find((g) => g.id === gid);
+            if (!grp) return;
+            openTemplateInDispatchModal(groupToFixedRouteRecord(grp));
+          }
+        });
+
+        wrap.addEventListener("change", (e) => {
+          const target = e.target;
+          if (!target) return;
+
+          if (target.id === "db-freq-quick-add") {
+            const sid = target.value;
+            if (!sid) return;
+            const targetStaff = staffDB.find((x) => x.id === sid);
+            if (!targetStaff) return;
+            unexcludeStaffFromFrequent(targetStaff);
+            dbFrequentConfirmClearAll = false;
+            staffDB = staffDB.map((x) => (x.id === sid ? Object.assign({}, x, { isFrequent: true }) : x));
+            saveStaffDB();
+            showToast("Cliente agregado a frecuentes");
+            renderRoutesExtraPanels();
+            return;
+          }
+
+          if (target.id === "db-freq-select-all") {
+            const shouldCheck = Boolean(target.checked);
+            const visibleIds = Array.from(wrap.querySelectorAll("[data-freq-select]"))
+              .map((el) => el.getAttribute("data-freq-select") || "")
+              .filter(Boolean);
+            if (shouldCheck) {
+              visibleIds.forEach((id) => dbFrequentSelectedIds.add(id));
+            } else {
+              visibleIds.forEach((id) => dbFrequentSelectedIds.delete(id));
+            }
+            syncFrequentSelectionToolbar(wrap, visibleIds);
+            return;
+          }
+
+          if (target.matches && target.matches("[data-freq-select]")) {
+            const sid = target.getAttribute("data-freq-select") || "";
+            if (!sid) return;
+            if (target.checked) dbFrequentSelectedIds.add(sid);
+            else dbFrequentSelectedIds.delete(sid);
+            syncFrequentSelectionToolbar(wrap);
+          }
+        });
+
+        wrap.addEventListener("input", (e) => {
+          const target = e.target;
+          if (target && target.id === "db-zone-textarea") {
+            dbZoneRawText = target.value;
+          }
+        });
+      }
+
       function renderRoutesExtraPanels() {
         const wrap = document.getElementById("db-routes-extra-wrap");
         if (!wrap) return;
+        wireRoutesExtraDelegation(wrap);
         const freqList = getFrequentStaffList(dbFrequentFilter);
+        const visibleIdSet = new Set(freqList.map((s) => s.id));
+        Array.from(dbFrequentSelectedIds).forEach((id) => {
+          if (!visibleIdSet.has(id)) dbFrequentSelectedIds.delete(id);
+        });
+        const selectedCount = dbFrequentSelectedIds.size;
+        const allSelected = freqList.length > 0 && selectedCount === freqList.length;
+
         const freqFilters = [
           { key: "all", label: "Todos" },
           { key: "natura", label: "Natura" },
@@ -11049,6 +11505,34 @@
             "</select>"
           : "";
 
+        const freqToolbarHtml =
+          '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-2.5 py-2">' +
+          '<label class="inline-flex items-center gap-2 text-[11px] font-extrabold text-[#0B192C] cursor-pointer select-none">' +
+          '<input id="db-freq-select-all" type="checkbox" class="h-4 w-4 rounded border-amber-400 accent-amber-600 cursor-pointer"' +
+          (allSelected ? " checked" : "") +
+          (freqList.length === 0 ? " disabled" : "") +
+          " />" +
+          "<span>Seleccionar todos</span>" +
+          "</label>" +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+          '<button id="db-freq-delete-selected" type="button"' +
+          (selectedCount === 0 ? " disabled" : "") +
+          ' class="min-h-[30px] rounded-lg bg-red-600 px-2.5 text-[11px] font-extrabold text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">' +
+          (selectedCount > 0 ? "Borrar seleccionados (" + selectedCount + ")" : "Borrar seleccionados") +
+          "</button>" +
+          '<button id="db-freq-delete-all" type="button"' +
+          (freqList.length === 0 ? " disabled" : "") +
+          ' class="min-h-[30px] rounded-lg border border-red-300 bg-red-50 px-2.5 text-[11px] font-extrabold text-red-700 hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">Borrar todos</button>' +
+          "</div></div>" +
+          (dbFrequentConfirmClearAll
+            ? '<div id="db-freq-clear-confirm-bar" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-[11px]">' +
+              '<span class="font-bold text-red-900">¿Seguro que deseas borrar todos los clientes frecuentes? No volverán a cargarse por recurrencia al recargar.</span>' +
+              '<div class="flex items-center gap-1.5">' +
+              '<button id="db-freq-clear-confirm-no" type="button" class="min-h-[28px] rounded-lg border border-slate-300 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>' +
+              '<button id="db-freq-clear-confirm-yes" type="button" class="min-h-[28px] rounded-lg bg-red-600 px-2.5 text-[11px] font-extrabold text-white hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar</button>' +
+              "</div></div>"
+            : "");
+
         const freqCardsHtml = freqList.length === 0
           ? '<p class="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-4 text-center text-xs text-slate-500">Sin clientes frecuentes para este filtro. Marca usuarios con «☆ Frecuente» en Base Usuarios Petrosantander o elige uno arriba.</p>'
           : '<div class="grid grid-cols-1 gap-2">' +
@@ -11056,9 +11540,13 @@
               .map((s) => {
                 const display = (s.title && s.title !== "Ninguno" ? s.title + " " : "") + s.fullName;
                 const tags = Array.isArray(s.frequentRoutes) ? s.frequentRoutes : [];
+                const isChecked = dbFrequentSelectedIds.has(s.id);
                 return (
                   '<div class="rounded-xl border border-slate-200 bg-white p-3 flex flex-col gap-2.5">' +
                   '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<input type="checkbox" data-freq-select="' + escapeHtml(s.id) + '" aria-label="Seleccionar ' + escapeHtml(normalizeUpperName(display)) + '" class="h-4 w-4 shrink-0 rounded border-amber-400 accent-amber-600 cursor-pointer"' +
+                  (isChecked ? " checked" : "") +
+                  " />" +
                   '<div class="w-12 h-12 shrink-0 rounded-full overflow-hidden flex items-center justify-center bg-slate-100 border border-slate-200">' +
                   renderExecutiveAvatarSvg(s.gender) +
                   "</div>" +
@@ -11174,6 +11662,7 @@
             )
             .join("") +
           "</div>" +
+          freqToolbarHtml +
           freqCardsHtml +
           "</section>" +
           '<section class="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2.5">' +
@@ -11186,193 +11675,7 @@
           zoneGroupsHtml +
           "</section>";
 
-        // Wire frequent filters & quick add
-        wrap.querySelectorAll("[data-freq-filter]").forEach((btn) => {
-          btn.onclick = () => {
-            dbFrequentFilter = btn.getAttribute("data-freq-filter") || "all";
-            renderRoutesExtraPanels();
-          };
-        });
-        const selQuickAdd = document.getElementById("db-freq-quick-add");
-        if (selQuickAdd) {
-          selQuickAdd.onchange = () => {
-            const sid = selQuickAdd.value;
-            if (!sid) return;
-            staffDB = staffDB.map((x) => (x.id === sid ? Object.assign({}, x, { isFrequent: true }) : x));
-            saveStaffDB();
-            showToast("Cliente agregado a frecuentes");
-            renderRoutesExtraPanels();
-          };
-        }
-        wrap.querySelectorAll("[data-freq-tag-staff]").forEach((btn) => {
-          btn.onclick = () => {
-            const sid = btn.getAttribute("data-freq-tag-staff");
-            const key = btn.getAttribute("data-freq-tag-key");
-            staffDB = staffDB.map((x) => {
-              if (x.id !== sid) return x;
-              const cur = Array.isArray(x.frequentRoutes) ? x.frequentRoutes.slice() : [];
-              const next = cur.includes(key) ? cur.filter((k) => k !== key) : cur.concat([key]);
-              return Object.assign({}, x, { isFrequent: true, frequentRoutes: next });
-            });
-            saveStaffDB();
-            renderRoutesExtraPanels();
-          };
-        });
-        wrap.querySelectorAll("[data-freq-remove]").forEach((btn) => {
-          btn.onclick = () => {
-            const sid = btn.getAttribute("data-freq-remove");
-            staffDB = staffDB.map((x) => (x.id === sid ? Object.assign({}, x, { isFrequent: false, tripCount: 0 }) : x));
-            saveStaffDB();
-            showToast("Cliente quitado de frecuentes");
-            renderRoutesExtraPanels();
-          };
-        });
-        wrap.querySelectorAll("[data-freq-assign]").forEach((btn) => {
-          btn.onclick = () => {
-            const sid = btn.getAttribute("data-freq-assign");
-            const s = staffDB.find((x) => x.id === sid);
-            const sel = wrap.querySelector('[data-freq-route-sel="' + sid + '"]');
-            const routeId = sel ? sel.value : "";
-            const tpl = fixedRoutesDB.find((r) => r.id === routeId);
-            if (!s || !tpl) return;
-            const sHyd = hydrateUserAddressFromDB(s, s.fullName, s.phone);
-            if (tpl.serviceMode === "colectivo") {
-              const stops = normalizeRouteStops(tpl.routeStops);
-              const emptyIdx = stops.findIndex((st) => !st.fullName && !st.phone);
-              const newStop = normalizeRouteStop({
-                id: "frs-" + Date.now(),
-                title: s.title && s.title !== "Ninguno" ? s.title : "",
-                fullName: s.fullName,
-                role: s.role,
-                address: sHyd.address,
-                direccion: sHyd.direccion,
-                barrio: sHyd.barrio,
-                zona: sHyd.zona,
-                zone: sHyd.zone,
-                phone: sHyd.phone || s.phone,
-                telefono: sHyd.telefono || s.phone,
-                gender: s.gender || "neutro",
-              }, emptyIdx >= 0 ? emptyIdx : stops.length);
-              if (emptyIdx >= 0) stops[emptyIdx] = newStop;
-              else if (stops.length < 3) stops.push(newStop);
-              else {
-                showToast("La ruta colectivo ya tiene 3 paradas ocupadas");
-                return;
-              }
-              fixedRoutesDB = fixedRoutesDB.map((r) => (r.id === tpl.id ? Object.assign({}, r, { routeStops: stops }) : r));
-            } else {
-              fixedRoutesDB = fixedRoutesDB.map((r) =>
-                r.id === tpl.id
-                  ? Object.assign({}, r, {
-                      origin: sHyd.direccion || r.origin,
-                      passengerTitle: s.title && s.title !== "Ninguno" ? s.title : "",
-                      passengerName: normalizeUpperName(s.fullName),
-                      passengerRole: s.role,
-                      passengerPhone: sHyd.phone || s.phone,
-                      passengerAddress: sHyd.direccion,
-                      passengerBarrio: sHyd.barrio,
-                      passengerZone: sHyd.zona,
-                      passengerGender: s.gender || "neutro",
-                    })
-                  : r
-              );
-            }
-            saveFixedRoutesDB();
-            showToast(
-              sHyd.direccion
-                ? s.fullName + " asignado a " + tpl.name + " · dirección copiada"
-                : s.fullName + " asignado a " + tpl.name + " (sin dirección en base)"
-            );
-            renderDatabasesModal();
-          };
-        });
-        wrap.querySelectorAll("[data-freq-dispatch]").forEach((btn) => {
-          btn.onclick = () => {
-            const sid = btn.getAttribute("data-freq-dispatch");
-            const s = staffDB.find((x) => x.id === sid);
-            const sel = wrap.querySelector('[data-freq-route-sel="' + sid + '"]');
-            const tpl = sel ? fixedRoutesDB.find((r) => r.id === sel.value) : null;
-            if (!s) return;
-            const sHyd = hydrateUserAddressFromDB(s, s.fullName, s.phone);
-            const dispatchTpl = normalizeFixedRouteRecord({
-              name: tpl ? tpl.name : "Despacho frecuente",
-              routeCategory: tpl ? tpl.routeCategory : "otra",
-              serviceDay: tpl ? tpl.serviceDay : "",
-              serviceMode: "express",
-              origin: sHyd.direccion || (tpl ? tpl.origin : "") || s.zone || "",
-              destination: tpl ? tpl.destination : "Centro Empresarial Natura",
-              pickupTime: tpl ? tpl.pickupTime : "Ahora",
-              passengerTitle: s.title && s.title !== "Ninguno" ? s.title : "",
-              passengerName: normalizeUpperName(s.fullName),
-              passengerRole: s.role,
-              passengerPhone: sHyd.phone || s.phone,
-              passengerAddress: sHyd.direccion,
-              passengerBarrio: sHyd.barrio,
-              passengerZone: sHyd.zona,
-              passengerGender: s.gender || "neutro",
-              note: tpl ? tpl.note : "",
-            });
-            openTemplateInDispatchModal(dispatchTpl);
-          };
-        });
-
-        // Wire Zone Grouping
-        const elZoneTa = document.getElementById("db-zone-textarea");
-        if (elZoneTa) {
-          elZoneTa.addEventListener("input", () => {
-            dbZoneRawText = elZoneTa.value;
-          });
-        }
-        const elZoneBtn = document.getElementById("db-zone-analyze-btn");
-        if (elZoneBtn) {
-          elZoneBtn.onclick = () => {
-            const raw = elZoneTa ? elZoneTa.value : dbZoneRawText;
-            dbZoneRawText = raw;
-            const res = groupListingByZone(raw);
-            dbZoneGroupsDraft = res.groups;
-            dbZoneConflictsDraft = res.conflicts;
-            if (res.groups.length === 0) {
-              showToast("Pega al menos una fila con nombre, teléfono o barrio");
-            } else {
-              showToast(res.groups.length + " grupo(s) propuestos con " + res.totalPassengers + " pasajero(s)");
-            }
-            renderRoutesExtraPanels();
-          };
-        }
-        const elZoneClear = document.getElementById("db-zone-clear-btn");
-        if (elZoneClear) {
-          elZoneClear.onclick = () => {
-            dbZoneRawText = "";
-            dbZoneGroupsDraft = [];
-            dbZoneConflictsDraft = [];
-            renderRoutesExtraPanels();
-          };
-        }
-        const elZoneSave = document.getElementById("db-zone-save-routes-btn");
-        if (elZoneSave) {
-          elZoneSave.onclick = () => {
-            if (dbZoneGroupsDraft.length === 0) return;
-            const created = dbZoneGroupsDraft.map(groupToFixedRouteRecord);
-            for (let i = created.length - 1; i >= 0; i -= 1) {
-              fixedRoutesDB.unshift(created[i]);
-            }
-            saveFixedRoutesDB();
-            dbZoneGroupsDraft = [];
-            dbZoneConflictsDraft = [];
-            dbZoneRawText = "";
-            showToast(created.length + " ruta(s) creada(s) desde agrupación");
-            renderDatabasesModal();
-            renderApp();
-          };
-        }
-        wrap.querySelectorAll("[data-zone-dispatch]").forEach((btn) => {
-          btn.onclick = () => {
-            const gid = btn.getAttribute("data-zone-dispatch");
-            const grp = dbZoneGroupsDraft.find((g) => g.id === gid);
-            if (!grp) return;
-            openTemplateInDispatchModal(groupToFixedRouteRecord(grp));
-          };
-        });
+        syncFrequentSelectionToolbar(wrap, freqList.map((s) => s.id));
       }
 
       function renderTrackingView(rawParam) {
