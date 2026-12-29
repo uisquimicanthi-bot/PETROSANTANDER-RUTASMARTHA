@@ -4270,22 +4270,34 @@
               .join("");
         } else if (svcMode === "colectivo" && cardMode === "user") {
           leftPanelHtml = vehicleLeftHtml;
-          const userStopIdx = stopInfo ? stopInfo.index : 0;
-          const userStopObj = (stopInfo && stopInfo.stops && stopInfo.stops[userStopIdx]) || displayStops[0];
-          const userStopTime = resolveColectivoStopPickupTime(userStopObj, userStopIdx, pickup, resolveDefaultSingleTimeForAll(data));
+          const userSingleTime = resolveDefaultSingleTimeForAll(data);
+          const stopTimes = displayStops.map((st, idx) =>
+            String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim()
+          );
+          const hasAnyStopTime = stopTimes.some(Boolean);
           const stopsSummaryHtml = displayStops
-            .map((st, idx) =>
-              '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-extrabold uppercase text-[#0B192C] break-words">' +
-              "PARADA " + (idx + 1) + ": " + escapeHtml(formatStopDisplay(st)) +
-              "</div>"
-            )
+            .map((st, idx) => {
+              const sTime = stopTimes[idx] || "";
+              return (
+                '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between gap-2">' +
+                '<span class="min-w-0 text-xs font-extrabold uppercase text-[#0B192C] break-words">' +
+                "PARADA " + (idx + 1) + ": " + escapeHtml(formatStopDisplay(st)) +
+                "</span>" +
+                (sTime
+                  ? '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(sTime) + "</span>"
+                  : "") +
+                "</div>"
+              );
+            })
             .join("");
           rightRowsHtml =
             rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
             rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
             rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", false) +
-            rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
-            rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(userStopTime) + "</span>", true);
+            rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", hasAnyStopTime) +
+            (hasAnyStopTime
+              ? ""
+              : rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true));
         } else {
           leftPanelHtml =
             cardMode === "driver"
@@ -4437,10 +4449,11 @@
         } else {
           let rowsDraft;
           if (svcMode === "colectivo" && cardMode === "user") {
-            const userStopIdx = stopInfo ? stopInfo.index : 0;
-            const userStopObj = (stopInfo && stopInfo.stops && stopInfo.stops[userStopIdx]) || displayStops[0];
             const userSingleTime = resolveDefaultSingleTimeForAll(data);
-            const userStopTime = resolveColectivoStopPickupTime(userStopObj, userStopIdx, pickup, userSingleTime);
+            const stopTimes = displayStops.map((st, idx) =>
+              String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim()
+            );
+            const hasAnyStopTime = stopTimes.some(Boolean);
             rowsDraft = [
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
@@ -4449,9 +4462,10 @@
                 value: formatStopDisplay(st),
                 mono: false,
                 wrap: true,
+                rightTime: stopTimes[idx] || "",
               })),
               { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
-              { label: "HORA DE RECOGIDA", value: userStopTime, mono: true, wrap: false },
+              ...(hasAnyStopTime ? [] : [{ label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false }]),
             ];
           } else if (cardMode === "driver") {
             const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
@@ -4505,7 +4519,8 @@
           let sumH = 152;
           precomputedRows = rowsDraft.map((r) => {
             mctx.font = (r.mono ? "800 " : "700 ") + baseFontSize + 'px "' + (r.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
-            const valLines = r.wrap ? wrapCanvasText(mctx, r.value, rw) : [String(r.value || "—")];
+            const valMaxW = r.rightTime ? Math.max(120, rw - 110) : rw;
+            const valLines = r.wrap ? wrapCanvasText(mctx, r.value, valMaxW) : [String(r.value || "—")];
             mctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
             const sectorLines = r.subSector ? wrapCanvasText(mctx, r.subSector, rw) : [];
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -4841,10 +4856,18 @@
 
             ctx.fillStyle = row.isPlainPhone ? "#1D4ED8" : "#0B192C";
             ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
+            const rowValStartY = y;
             row.valLines.forEach((ln) => {
               ctx.fillText(ln, rx, y);
               y += row.lineH;
             });
+            if (row.rightTime) {
+              ctx.textAlign = "right";
+              ctx.fillStyle = "#0D9488";
+              ctx.font = '800 15px "JetBrains Mono", ui-monospace, monospace';
+              ctx.fillText(row.rightTime, rx + rw, rowValStartY + Math.max(0, Math.round((row.lineH - 16) / 2)));
+              ctx.textAlign = "left";
+            }
 
             if (row.sectorLines && row.sectorLines.length) {
               y += 3;
