@@ -2251,6 +2251,8 @@
         if (!obj || typeof obj !== "object" || (depth || 0) > 2) return "";
         const d = depth || 0;
         const primaryKeys = [
+          "direccionExacta",
+          "direccion_exacta",
           "direccionLimpiada",
           "direccion_limpiada",
           "direccion_limpia",
@@ -4265,6 +4267,14 @@
         return false;
       }
 
+      function isSafePublicPlaceForUserCard(raw, privateAddr) {
+        const s = String(raw || "").trim();
+        if (!s || /^por confirmar$/i.test(s)) return false;
+        if (privateAddr && normalizeSearchToken(s) === normalizeSearchToken(privateAddr)) return false;
+        if (hasExactStreetAddress(s)) return false;
+        return true;
+      }
+
       function getIndividualGroupPassengerNames(data) {
         const d = data || {};
         const primary = normalizeUpperName(formatPassengerDisplay(d));
@@ -4459,32 +4469,27 @@
           leftPanelHtml = vehicleLeftHtml;
           const userSingleTime = resolveDefaultSingleTimeForAll(data);
           const stopTimes = displayStops.map((st, idx) =>
-            String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim()
+            String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim() || pickup
           );
-          const hasAnyStopTime = stopTimes.some(Boolean);
           const stopsSummaryHtml = displayStops
             .map((st, idx) => {
-              const sTime = stopTimes[idx] || "";
+              const sTime = stopTimes[idx] || pickup;
               return (
                 '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between gap-2">' +
                 '<span class="min-w-0 text-xs font-extrabold uppercase text-[#0B192C] break-words">' +
                 "PARADA " + (idx + 1) + ": " + escapeHtml(formatStopDisplay(st)) +
                 "</span>" +
-                (sTime
-                  ? '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(sTime) + "</span>"
-                  : "") +
+                '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(sTime) + "</span>" +
                 "</div>"
               );
             })
             .join("");
+          const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
           rightRowsHtml =
             rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
             rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
             rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", false) +
-            rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", hasAnyStopTime) +
-            (hasAnyStopTime
-              ? ""
-              : rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true));
+            rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeColDest) + "</span>", true);
         } else {
           const pickupCount = indivPickups.length;
           const isMultiPickup = pickupCount > 1;
@@ -4515,27 +4520,28 @@
               .map((pStop) => {
                 const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
                 const labelText = "RECOGIDA " + pStop.number + (pStop.number === 1 && groupLabel ? " · " + groupLabel : "");
-                const showStopTimeRight = isMultiPickup && pStop.pickupTime;
+                const rowTime = String(pStop.pickupTime || pickup || "Ahora").trim();
                 const namesHtml = pNames.length > 1
                   ? '<div class="mt-1.5 space-y-1">' +
                     pNames.map((nm, gi) =>
-                      '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center gap-2">' +
+                      '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center justify-between gap-2">' +
+                      '<div class="flex items-center gap-2 min-w-0">' +
                       '<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[9px] font-black text-[#F59E0B]">' + (gi + 1) + "</span>" +
                       '<span class="text-xs font-extrabold uppercase text-[#0B192C] break-words">' + escapeHtml(nm) + "</span>" +
+                      "</div>" +
+                      '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(rowTime) + "</span>" +
                       "</div>"
                     ).join("") +
                     "</div>"
-                  : '<div class="mt-1 text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(pStop.name) + "</div>";
+                  : '<div class="mt-1 flex items-center justify-between gap-2">' +
+                    '<span class="min-w-0 text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(pStop.name) + "</span>" +
+                    '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(rowTime) + "</span>" +
+                    "</div>";
                 return (
                   '<div class="border-b border-slate-200 pb-2.5">' +
-                  '<div class="flex items-center justify-between gap-2">' +
                   '<div class="flex items-center gap-1.5 min-w-0">' +
                   '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">' + pStop.number + "</span>" +
                   '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(labelText) + "</p>" +
-                  "</div>" +
-                  (showStopTimeRight
-                    ? '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(pStop.pickupTime) + "</span>"
-                    : "") +
                   "</div>" +
                   namesHtml +
                   '<div class="mt-1 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(pStop.exactAddress) + "</div>" +
@@ -4553,27 +4559,35 @@
                   (showDeliveryExtra
                     ? '<span class="block mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words"><span class="font-bold text-slate-500">Entrega: </span>' + escapeHtml(indivPickups[0].exactAddress) + "</span>"
                     : ""),
-                false
-              ) +
-              rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
+                true
+              );
           } else {
+            // Regla estricta de privacidad: la tarjeta de USUARIO nunca muestra dirección residencial ni teléfono de pasajeros
+            const privateAddrRef = (indivPickups[0] && indivPickups[0].exactAddress) || data.passengerAddress || "";
+            const showPublicOrigin = isSafePublicPlaceForUserCard(origin, privateAddrRef);
+            const safeUserDest = isSafePublicPlaceForUserCard(dest, privateAddrRef) ? dest : (hasExactStreetAddress(dest) ? "Residencia" : dest);
             const userNamesHtml = hasGroupList
               ? '<div class="space-y-1 mt-1">' +
                 firstGroupNames.map((nm, gi) =>
-                  '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center gap-2">' +
+                  '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-2 min-w-0">' +
                   '<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[9px] font-black text-[#F59E0B]">' + (gi + 1) + "</span>" +
                   '<span class="text-xs font-extrabold uppercase text-[#0B192C] break-words">' + escapeHtml(nm) + "</span>" +
+                  "</div>" +
+                  '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(pickup) + "</span>" +
                   "</div>"
                 ).join("") +
                 "</div>"
-              : '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>";
+              : '<div class="flex items-center justify-between gap-2">' +
+                '<span class="min-w-0 uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>" +
+                '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(pickup) + "</span>" +
+                "</div>";
             rightRowsHtml =
               rowHtml((hasGroupList ? "Pasajeros" : "Pasajero") + (groupLabel ? " · " + groupLabel : ""), userNamesHtml, false) +
               rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
               rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
-              rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>", false) +
-              rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
-              rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
+              (showPublicOrigin ? rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>", false) : "") +
+              rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeUserDest) + "</span>", true);
           }
         }
 
@@ -4670,9 +4684,9 @@
           if (svcMode === "colectivo" && cardMode === "user") {
             const userSingleTime = resolveDefaultSingleTimeForAll(data);
             const stopTimes = displayStops.map((st, idx) =>
-              String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim()
+              String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim() || pickup
             );
-            const hasAnyStopTime = stopTimes.some(Boolean);
+            const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
             rowsDraft = [
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
@@ -4681,10 +4695,9 @@
                 value: formatStopDisplay(st),
                 mono: false,
                 wrap: true,
-                rightTime: stopTimes[idx] || "",
+                rightTime: stopTimes[idx] || pickup,
               })),
-              { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
-              ...(hasAnyStopTime ? [] : [{ label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false }]),
+              { label: "DESTINO (ARRIBO)", value: safeColDest, mono: false, wrap: true },
             ];
           } else if (cardMode === "driver") {
             const isMultiPickup = indivPickups.length > 1;
@@ -4693,15 +4706,16 @@
             rowsDraft = [
               ...indivPickups.map((pStop) => {
                 const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
-                const numberedNames = pNames.length > 1 ? pNames.map((nm, gi) => (gi + 1) + ". " + nm) : null;
+                const rowTime = String(pStop.pickupTime || pickup || "Ahora").trim();
+                const numberedItems = pNames.length > 1 ? pNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm, time: rowTime })) : null;
                 return {
                   label: "RECOGIDA " + pStop.number + (pStop.number === 1 && groupLabel ? " · " + groupLabel.toUpperCase() : ""),
                   badgeNum: pStop.number,
-                  value: pNames.length > 1 ? numberedNames.join("\n") : pStop.name,
-                  multiValueLines: numberedNames,
+                  value: pNames.length > 1 ? numberedItems.map((it) => it.text).join("\n") : pStop.name,
+                  multiValueItems: numberedItems,
                   mono: false,
                   wrap: true,
-                  rightTime: isMultiPickup && pStop.pickupTime ? pStop.pickupTime : "",
+                  rightTime: pNames.length === 1 ? rowTime : "",
                   subAddress: pStop.exactAddress,
                   subPhone: pStop.phoneRaw ? pStop.phoneText : "Por confirmar",
                   subPhoneEmpty: !pStop.phoneRaw,
@@ -4714,25 +4728,27 @@
                 wrap: true,
                 subAddress: showDeliveryExtra ? "Entrega: " + indivPickups[0].exactAddress : "",
               },
-              { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
             ];
           } else {
+            const privateAddrRef = (indivPickups[0] && indivPickups[0].exactAddress) || data.passengerAddress || "";
+            const showPublicOrigin = isSafePublicPlaceForUserCard(origin, privateAddrRef);
+            const safeUserDest = isSafePublicPlaceForUserCard(dest, privateAddrRef) ? dest : (hasExactStreetAddress(dest) ? "Residencia" : dest);
             const firstGroupNames = (indivPickups[0] && Array.isArray(indivPickups[0].groupNames)) ? indivPickups[0].groupNames : [normalizeUpperName(passenger)];
             const hasGroupList = firstGroupNames.length > 1;
-            const numberedUserNames = hasGroupList ? firstGroupNames.map((nm, gi) => (gi + 1) + ". " + nm) : null;
+            const numberedUserItems = hasGroupList ? firstGroupNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm, time: pickup })) : null;
             rowsDraft = [
               {
                 label: (hasGroupList ? "PASAJEROS" : "PASAJERO") + (groupLabel ? " · " + groupLabel.toUpperCase() : ""),
-                value: hasGroupList ? numberedUserNames.join("\n") : normalizeUpperName(passenger),
-                multiValueLines: numberedUserNames,
+                value: hasGroupList ? numberedUserItems.map((it) => it.text).join("\n") : normalizeUpperName(passenger),
+                multiValueItems: numberedUserItems,
+                rightTime: hasGroupList ? "" : pickup,
                 mono: false,
                 wrap: true,
               },
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
-              { label: "RECOGER (ORIGEN)", value: origin, mono: false, wrap: true },
-              { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
-              { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
+              ...(showPublicOrigin ? [{ label: "RECOGER (ORIGEN)", value: origin, mono: false, wrap: true }] : []),
+              { label: "DESTINO (ARRIBO)", value: safeUserDest, mono: false, wrap: true },
             ];
           }
           const baseFontSize = rowsDraft.length >= 7 ? 17 : rowsDraft.length >= 6 ? 19 : 21;
@@ -4740,17 +4756,30 @@
           let sumH = 152;
           precomputedRows = rowsDraft.map((r) => {
             mctx.font = (r.mono ? "800 " : "700 ") + baseFontSize + 'px "' + (r.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
-            const valMaxW = r.rightTime && !r.badgeNum ? Math.max(120, rw - 110) : rw;
-            const valLines = Array.isArray(r.multiValueLines) && r.multiValueLines.length > 0
-              ? r.multiValueLines.flatMap((item) => wrapCanvasText(mctx, item, valMaxW))
-              : (r.wrap ? wrapCanvasText(mctx, r.value, valMaxW) : [String(r.value || "—")]);
+            const hasInlineTime = Boolean(r.rightTime || (Array.isArray(r.multiValueItems) && r.multiValueItems.length > 0));
+            const valMaxW = hasInlineTime ? Math.max(120, rw - 110) : rw;
+            let valEntries = [];
+            if (Array.isArray(r.multiValueItems) && r.multiValueItems.length > 0) {
+              r.multiValueItems.forEach((it) => {
+                const wrapped = wrapCanvasText(mctx, it.text, valMaxW);
+                wrapped.forEach((wLine, wi) => {
+                  valEntries.push({ text: wLine, time: wi === 0 ? (it.time || "") : "" });
+                });
+              });
+            } else {
+              const lines = r.wrap ? wrapCanvasText(mctx, r.value, valMaxW) : [String(r.value || "—")];
+              lines.forEach((wLine, wi) => {
+                valEntries.push({ text: wLine, time: wi === 0 ? (r.rightTime || "") : "" });
+              });
+            }
+            const valLines = valEntries.map((e) => e.text);
             mctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
             const sectorLines = r.subSector ? wrapCanvasText(mctx, r.subSector, rw) : [];
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             const subLines = r.subAddress ? wrapCanvasText(mctx, r.subAddress, rw) : [];
-            const rowH = (r.badgeNum ? 24 : 18) + valLines.length * lineH + (sectorLines.length ? 4 + sectorLines.length * 19 : 0) + (subLines.length ? 3 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 20;
+            const rowH = (r.badgeNum ? 24 : 18) + valEntries.length * lineH + (sectorLines.length ? 4 + sectorLines.length * 19 : 0) + (subLines.length ? 3 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 20;
             sumH += rowH;
-            return Object.assign({}, r, { valLines, sectorLines, subLines, fontSize: baseFontSize, lineH, rowH });
+            return Object.assign({}, r, { valLines, valEntries, sectorLines, subLines, fontSize: baseFontSize, lineH, rowH });
           });
           H = Math.max(628, sumH + 104);
         }
@@ -5097,13 +5126,6 @@
               ctx.fillStyle = "#64748B";
               ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
               ctx.fillText(row.label, rx + 29, y + 2);
-              if (row.rightTime) {
-                ctx.textAlign = "right";
-                ctx.fillStyle = "#0D9488";
-                ctx.font = '800 14px "JetBrains Mono", ui-monospace, monospace';
-                ctx.fillText(row.rightTime, rx + rw, y + 1);
-                ctx.textAlign = "left";
-              }
               y += 24;
             } else {
               ctx.fillStyle = "#64748B";
@@ -5112,20 +5134,23 @@
               y += 18;
             }
 
-            ctx.fillStyle = row.isPlainPhone ? "#1D4ED8" : "#0B192C";
-            ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
-            const rowValStartY = y;
-            row.valLines.forEach((ln) => {
-              ctx.fillText(ln, rx, y);
+            const entries = Array.isArray(row.valEntries) && row.valEntries.length > 0
+              ? row.valEntries
+              : row.valLines.map((ln, li) => ({ text: ln, time: li === 0 ? (row.rightTime || "") : "" }));
+            entries.forEach((entry) => {
+              ctx.textAlign = "left";
+              ctx.fillStyle = row.isPlainPhone ? "#1D4ED8" : "#0B192C";
+              ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
+              ctx.fillText(entry.text, rx, y);
+              if (entry.time) {
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#0D9488";
+                ctx.font = '800 15px "JetBrains Mono", ui-monospace, monospace';
+                ctx.fillText(entry.time, rx + rw, y + Math.max(0, Math.round((row.lineH - 16) / 2)));
+                ctx.textAlign = "left";
+              }
               y += row.lineH;
             });
-            if (row.rightTime && !row.badgeNum) {
-              ctx.textAlign = "right";
-              ctx.fillStyle = "#0D9488";
-              ctx.font = '800 15px "JetBrains Mono", ui-monospace, monospace';
-              ctx.fillText(row.rightTime, rx + rw, rowValStartY + Math.max(0, Math.round((row.lineH - 16) / 2)));
-              ctx.textAlign = "left";
-            }
 
             if (row.sectorLines && row.sectorLines.length) {
               y += 3;
@@ -5452,19 +5477,23 @@
         const freqRoutes = Array.isArray(s.frequentRoutes)
           ? Array.from(new Set(s.frequentRoutes.map((x) => normalizeRouteCategoryKey(x, x)).filter((x) => x !== "otra")))
           : [];
+        const rawRole = String(s.role || s.cargo || "").trim();
+        const roleLooksLikeAddr = hasExactStreetAddress(rawRole);
+        const extractedAddr = extractAddressFromAnyObject(s);
+        const resolvedAddr = ensureAddressWithBarrio(extractedAddr || (roleLooksLikeAddr ? rawRole : ""), s.zone || s.zona || s.zona_inferida || "");
         return {
           id: String(s.id || ("stf-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
           cedula: String(s.cedula || s.documento || s.cc || s.identificacion || "").trim(),
           title: validTitle,
           fullName: normalizeUpperName(s.fullName || s.name || s.nombre || ""),
-          role: String(s.role || s.cargo || "").trim(),
+          role: roleLooksLikeAddr ? "" : rawRole,
           phone: normalizePhoneColombia(s.phone || s.telefono_principal || s.telefono || s.celular || ""),
           email: String(s.email || "").trim(),
           gender: normalizePassengerGender(s.gender),
           isFrequent: Boolean(s.isFrequent),
           frequentRoutes: freqRoutes,
           zone: String(s.zone || s.zona || s.zona_inferida || "").trim(),
-          address: ensureAddressWithBarrio(extractAddressFromAnyObject(s), s.zone || s.zona || s.zona_inferida || ""),
+          address: resolvedAddr,
           referencePoint: String(s.referencePoint || s.puntoReferencia || s.referencia || "").trim(),
           tripCount: Math.max(0, Number(s.tripCount) || 0),
         };
@@ -7964,7 +7993,7 @@
               if (!person) return;
               selectedTitle = "";
               elPassName.value = person.fullName || "";
-              if (elPassRole) elPassRole.value = person.role || "";
+              if (elPassRole) elPassRole.value = "";
               elUserPhone.value = normalizePhoneLocal(person.phone || "");
               selectedGender = normalizePassengerGender(person.gender);
               unit.staffId = person.id || "";
@@ -7975,7 +8004,8 @@
                 unit.passengerBarrio = person.barrio || "";
                 unit.passengerZone = person.zone || person.zona || "";
                 if (elPassAddress) elPassAddress.value = staffAddr;
-                if (!elOrigin.value.trim() || isBareMunicipalityLabel(elOrigin.value)) {
+                // Enviar siempre la dirección exacta a RECOGER (ORIGEN), respetando hubs fijos si ya fueron elegidos
+                if (!/^(?:bah[íi]a\s*bomberos|aeropuerto)/i.test(elOrigin.value.trim())) {
                   elOrigin.value = staffAddr;
                 }
               } else if (elPassAddress && !elPassAddress.value.trim()) {
