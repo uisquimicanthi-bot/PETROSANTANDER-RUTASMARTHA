@@ -394,8 +394,8 @@ class UserRoutesActivity : AppCompatActivity() {
                 val ageMs = if (svc.gpsUpdatedAt > 0L) (System.currentTimeMillis() - svc.gpsUpdatedAt).coerceAtLeast(0L) else Long.MAX_VALUE
                 val (sigTxt, sigDotHex) = when {
                     !svc.hasGps -> "Esperando GPS" to "#DC2626"
-                    ageMs <= 30_000L -> "En vivo" to "#059669"
-                    ageMs <= 120_000L -> "Señal débil" to "#D97706"
+                    svc.gpsActive == false -> "Sin señal reciente" to "#DC2626"
+                    ageMs <= 45_000L -> "En vivo" to "#059669"
                     else -> "Sin señal reciente" to "#DC2626"
                 }
                 val liveRow = LinearLayout(this@UserRoutesActivity).apply {

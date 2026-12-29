@@ -50,23 +50,33 @@ class TrackingForegroundService : Service() {
         startForeground(NOTIFICATION_ID, buildNotification(activeServicioId))
 
         if (gpsTracker == null) {
-            gpsTracker = GpsTracker(applicationContext) { lat, lng, acc, heading ->
+            gpsTracker = GpsTracker(applicationContext) { lat, lng, acc, heading, speed ->
                 if (activeServicioId.isNotEmpty()) {
                     val current = ServiceRepository.findServiceByIdOrPlate(applicationContext, activeServicioId)
                     if (current == null || !current.isActiveRun) {
                         stopTracking()
                         stopSelf()
                     } else {
-                        ServiceRepository.updateLocation(applicationContext, activeServicioId, lat, lng, acc, heading)
+                        ServiceRepository.updateLocation(
+                            context = applicationContext,
+                            servicioId = activeServicioId,
+                            lat = lat,
+                            lng = lng,
+                            accuracyMeters = acc,
+                            heading = heading,
+                            speed = speed
+                        )
                     }
                 }
             }
         }
-        val ok = gpsTracker?.start() == true
+        val ok = gpsTracker?.start(minTimeMs = 5000L, minDistanceM = 15f) == true
         if (!ok) {
+            stopTracking()
             stopSelf()
             return START_NOT_STICKY
         }
+        ServiceRepository.setGpsActiveState(applicationContext, activeServicioId, true)
         return START_STICKY
     }
 
@@ -76,9 +86,13 @@ class TrackingForegroundService : Service() {
     }
 
     private fun stopTracking() {
+        val stoppingId = activeServicioId
         gpsTracker?.stop()
         gpsTracker = null
         activeServicioId = ""
+        if (stoppingId.isNotEmpty()) {
+            ServiceRepository.setGpsActiveState(applicationContext, stoppingId, false)
+        }
     }
 
     private fun ensureChannel() {

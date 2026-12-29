@@ -1,8 +1,11 @@
 package co.petrosantander.rutas.ui
 
+import android.Manifest
 import android.app.AlertDialog
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -10,8 +13,10 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.R
@@ -41,8 +46,31 @@ class DriverActivity : AppCompatActivity() {
     private var driverNameExtra: String = ""
     private var activeServicioId: String = ""
     private var gpsStreaming: Boolean = false
+    private var userManuallyPausedGps: Boolean = false
+    private var pendingStartGpsServiceId: String = ""
     private lateinit var headerHolder: LinearLayout
     private lateinit var contentContainer: LinearLayout
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val fine = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        val coarse = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        val targetId = pendingStartGpsServiceId
+        pendingStartGpsServiceId = ""
+        if (fine || coarse) {
+            ServiceRepository.setDriverGpsAuthorized(this, true)
+            userManuallyPausedGps = false
+            if (targetId.isNotBlank()) {
+                startGpsFor(targetId)
+                Toast.makeText(this, "Transmisión GPS iniciada", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            userManuallyPausedGps = true
+            Toast.makeText(this, "Se requiere permiso de ubicación para transmitir GPS real.", Toast.LENGTH_LONG).show()
+        }
+        renderDriverView()
+    }
 
     private val refreshTask = object : Runnable {
         override fun run() {
@@ -100,21 +128,62 @@ class DriverActivity : AppCompatActivity() {
         uiHandler.removeCallbacks(refreshTask)
     }
 
+    override fun onDestroy() {
+        if (gpsStreaming || activeServicioId.isNotEmpty()) {
+            stopGps(activeServicioId)
+        }
+        super.onDestroy()
+    }
+
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
+
+    private fun requestGpsPermissionAndStart(servicioId: String) {
+        pendingStartGpsServiceId = servicioId
+        val perms = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        locationPermissionLauncher.launch(perms.toTypedArray())
+    }
+
     private fun startGpsFor(servicioId: String) {
         if (servicioId.isBlank()) return
+        if (!hasLocationPermission()) {
+            requestGpsPermissionAndStart(servicioId)
+            return
+        }
+        userManuallyPausedGps = false
+        activeServicioId = servicioId
+        ServiceRepository.setDriverGpsAuthorized(this, true)
+        ServiceRepository.setGpsActiveState(this, servicioId, true)
         TrackingForegroundService.start(this, servicioId)
         gpsStreaming = true
     }
 
-    private fun stopGps() {
+    private fun stopGps(servicioIdOverride: String = activeServicioId) {
+        val targetId = servicioIdOverride.trim()
         TrackingForegroundService.stop(this)
+        if (targetId.isNotEmpty()) {
+            ServiceRepository.setGpsActiveState(this, targetId, false)
+        }
         gpsStreaming = false
     }
 
     private fun updateHeader(kicker: String, subtitle: String) {
         headerHolder.removeAllViews()
         val exitBtn = UiHelpers.createHeaderPillButton(this, "Salir") {
-            stopGps()
+            stopGps(activeServicioId)
             finish()
         }
         headerHolder.addView(
@@ -126,7 +195,7 @@ class DriverActivity : AppCompatActivity() {
                 rightView = exitBtn,
                 showBackArrow = true,
                 onBackClick = {
-                    stopGps()
+                    stopGps(activeServicioId)
                     finish()
                 }
             )
@@ -139,20 +208,25 @@ class DriverActivity : AppCompatActivity() {
 
         if (activeSvc != null && activeSvc.isActiveRun) {
             activeServicioId = activeSvc.servicioId
-            if (!gpsStreaming && ServiceRepository.isDriverGpsAuthorized(this)) {
+            if (!gpsStreaming && !userManuallyPausedGps && ServiceRepository.isDriverGpsAuthorized(this) && hasLocationPermission()) {
                 startGpsFor(activeSvc.servicioId)
             }
             updateHeader(
                 kicker = "SERVICIO ACTIVO · ${activeSvc.servicioId}",
-                subtitle = "GPS en vivo transmitiendo · ${activeSvc.plate}"
+                subtitle = if (gpsStreaming) {
+                    "GPS en vivo transmitiendo · ${activeSvc.plate}"
+                } else {
+                    "GPS en pausa · ${activeSvc.plate}"
+                }
             )
             renderActiveServiceCard(activeSvc)
         } else {
-            // Sin servicio tomado: garantizar GPS detenido y bandeja limpia
+            // Sin servicio tomado: garantizar GPS detenido y bandera gpsActive=false
             if (gpsStreaming || activeServicioId.isNotEmpty()) {
-                stopGps()
+                stopGps(activeServicioId)
                 activeServicioId = ""
             }
+            userManuallyPausedGps = false
             updateHeader(
                 kicker = "BANDEJA CONDUCTOR · ${driverCode.ifBlank { driverPlate }}",
                 subtitle = "GPS en espera · toma un servicio para transmitir"
@@ -391,39 +465,115 @@ class DriverActivity : AppCompatActivity() {
     private fun renderActiveServiceCard(rec: ServiceRecord) {
         val assessment = ServiceRepository.assessDelayAndEta(rec)
 
-        // Tarjeta GPS en vivo (solo visible mientras hay servicio tomado)
+        // Tarjeta con interruptor "Transmitir GPS" ligado al viaje activo
+        val isTxActive = gpsStreaming
         val gpsCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = UiHelpers.roundedBg(
-                ContextCompat.getColor(this@DriverActivity, R.color.ps_emerald_soft), 14f,
+                ContextCompat.getColor(
+                    this@DriverActivity,
+                    if (isTxActive) R.color.ps_emerald_soft else R.color.ps_navy_soft
+                ),
+                14f,
                 this@DriverActivity,
-                ContextCompat.getColor(this@DriverActivity, R.color.ps_emerald_border), 1.3f
+                ContextCompat.getColor(
+                    this@DriverActivity,
+                    if (isTxActive) R.color.ps_emerald_border else R.color.ps_border
+                ),
+                1.3f
             )
             setPadding(dp(this@DriverActivity, 14), dp(this@DriverActivity, 11), dp(this@DriverActivity, 14), dp(this@DriverActivity, 11))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(this@DriverActivity, 10) }
 
-            addView(
-                TextView(this@DriverActivity).apply {
-                    text = "GPS EN VIVO TRANSMITIENDO · SERVICIO TOMADO"
-                    setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_emerald_text))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    letterSpacing = 0.05f
-                }
-            )
+            val switchRow = LinearLayout(this@DriverActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(
+                    LinearLayout(this@DriverActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        addView(
+                            TextView(this@DriverActivity).apply {
+                                text = if (isTxActive) {
+                                    "TRANSMITIR GPS · EN VIVO (${rec.servicioId})"
+                                } else {
+                                    "TRANSMITIR GPS · DETENIDO (${rec.servicioId})"
+                                }
+                                setTextColor(
+                                    ContextCompat.getColor(
+                                        this@DriverActivity,
+                                        if (isTxActive) R.color.ps_emerald_text else R.color.ps_navy
+                                    )
+                                )
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                letterSpacing = 0.05f
+                            }
+                        )
+                        addView(
+                            TextView(this@DriverActivity).apply {
+                                text = if (isTxActive) {
+                                    "Enviando ubicación real cada 5s o >15m a Firestore"
+                                } else {
+                                    "Activa para publicar lat, lng, rumbo y velocidad en vivo"
+                                }
+                                setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                            }
+                        )
+                    }
+                )
+                addView(
+                    Switch(this@DriverActivity).apply {
+                        text = "Transmitir GPS"
+                        isChecked = isTxActive
+                        setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        showText = false
+                        contentDescription = "Transmitir GPS"
+                        setOnCheckedChangeListener { _, checked ->
+                            if (checked) {
+                                userManuallyPausedGps = false
+                                startGpsFor(rec.servicioId)
+                                Toast.makeText(
+                                    this@DriverActivity,
+                                    "Transmitiendo GPS real para ${rec.servicioId}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                userManuallyPausedGps = true
+                                stopGps(rec.servicioId)
+                                Toast.makeText(
+                                    this@DriverActivity,
+                                    "Transmisión GPS detenida (gpsActive: false)",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                            renderDriverView()
+                        }
+                    }
+                )
+            }
+            addView(switchRow)
+
             addView(
                 TextView(this@DriverActivity).apply {
                     text = if (rec.hasGps) {
-                        "Lat ${String.format(Locale.US, "%.5f", rec.lat)} · Lng ${String.format(Locale.US, "%.5f", rec.lng)}"
+                        val spdTxt = rec.speed?.let { " · ${(it * 3.6f).toInt()} km/h" }.orEmpty()
+                        val hdgTxt = rec.heading?.let { " · Rumbo ${(((it.toInt() % 360) + 360) % 360)}°" }.orEmpty()
+                        "Lat ${String.format(Locale.US, "%.5f", rec.lat)} · Lng ${String.format(Locale.US, "%.5f", rec.lng)}$spdTxt$hdgTxt"
+                    } else if (isTxActive) {
+                        "Fijando señal satelital real del dispositivo…"
                     } else {
-                        "Fijando señal satelital del dispositivo…"
+                        "Sin transmisión activa en este momento."
                     }
                     setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                     typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    setPadding(0, dp(this@DriverActivity, 2), 0, 0)
+                    setPadding(0, dp(this@DriverActivity, 6), 0, 0)
                 }
             )
             addView(
@@ -700,8 +850,9 @@ class DriverActivity : AppCompatActivity() {
                 ) {
                     if (status == ServiceStatus.FINALIZADO) {
                         ServiceRepository.updateStatus(this@DriverActivity, rec.servicioId, ServiceStatus.FINALIZADO)
-                        stopGps()
+                        stopGps(rec.servicioId)
                         activeServicioId = ""
+                        userManuallyPausedGps = false
                         Toast.makeText(
                             this@DriverActivity,
                             "Servicio archivado · GPS detenido",
@@ -709,7 +860,7 @@ class DriverActivity : AppCompatActivity() {
                         ).show()
                     } else {
                         ServiceRepository.updateStatus(this@DriverActivity, rec.servicioId, status)
-                        if (!gpsStreaming && ServiceRepository.isDriverGpsAuthorized(this@DriverActivity)) {
+                        if (!gpsStreaming && !userManuallyPausedGps && ServiceRepository.isDriverGpsAuthorized(this@DriverActivity)) {
                             startGpsFor(rec.servicioId)
                         }
                         Toast.makeText(this@DriverActivity, "Estado: ${status.label}", Toast.LENGTH_SHORT).show()

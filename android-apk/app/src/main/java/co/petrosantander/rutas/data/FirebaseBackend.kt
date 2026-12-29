@@ -34,6 +34,8 @@ object FirebaseBackend {
         val lat: Double,
         val lng: Double,
         val heading: Float? = null,
+        val speed: Float? = null,
+        val gpsActive: Boolean? = null,
         val accuracyMeters: Float? = null,
         val updatedAtMs: Long = 0L,
         val statusKey: String = "",
@@ -48,7 +50,8 @@ object FirebaseBackend {
 
     private const val DOC_ACTIVE_SHEET_META = "active_sheet_meta"
     private const val PREFIX_ACTIVE_SHEET_CHUNK = "active_sheet_chunk_"
-    private const val GPS_PUBLISH_MIN_INTERVAL_MS = 4000L
+    private const val GPS_PUBLISH_MIN_INTERVAL_MS = 5000L
+    private const val GPS_PUBLISH_MIN_DISTANCE_M = 15.0
     private const val GPS_LISTEN_THROTTLE_MS = 1200L
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -317,6 +320,8 @@ object FirebaseBackend {
                     val lat = readDouble(snap.get("lat")) ?: return@addSnapshotListener
                     val lng = readDouble(snap.get("lng")) ?: return@addSnapshotListener
                     val heading = readDouble(snap.get("heading"))?.toFloat()
+                    val speed = readDouble(snap.get("speed"))?.toFloat()
+                    val gpsActiveVal = snap.getBoolean("gpsActive")
                     val accuracy = readDouble(snap.get("accuracy") ?: snap.get("gpsAccuracyMeters"))?.toFloat()
                     val updatedAtMs = readTimestampMs(snap.get("updatedAtMs") ?: snap.get("updatedAt") ?: snap.get("gpsUpdatedAt"))
                         .let { if (it > 0L) it else System.currentTimeMillis() }
@@ -325,9 +330,10 @@ object FirebaseBackend {
 
                     val now = System.currentTimeMillis()
                     val movedEnough = lastLat.isNaN() ||
-                        ServiceRepository.haversineKm(lastLat, lastLng, lat, lng) * 1000.0 >= 8.0
+                        ServiceRepository.haversineKm(lastLat, lastLng, lat, lng) * 1000.0 >= 5.0
                     val statusChanged = statusKey.isNotEmpty() && statusKey != lastStatus
-                    if (!movedEnough && !statusChanged && (now - lastEmitAtMs) < GPS_LISTEN_THROTTLE_MS) {
+                    val activeChanged = gpsActiveVal != null && gpsActiveVal == false
+                    if (!movedEnough && !statusChanged && !activeChanged && (now - lastEmitAtMs) < GPS_LISTEN_THROTTLE_MS) {
                         return@addSnapshotListener
                     }
                     lastEmitAtMs = now
@@ -340,6 +346,8 @@ object FirebaseBackend {
                         lat = lat,
                         lng = lng,
                         heading = heading,
+                        speed = speed,
+                        gpsActive = gpsActiveVal,
                         accuracyMeters = accuracy,
                         updatedAtMs = updatedAtMs,
                         statusKey = statusKey,
@@ -356,7 +364,7 @@ object FirebaseBackend {
     }
 
     /**
-     * Publica GPS en vivo del conductor con throttle (máx. cada 4s salvo desplazamiento >= 25m).
+     * Publica GPS en vivo del conductor con throttle (cada 5s o desplazamiento > 15m).
      */
     fun publishLiveGps(context: Context, record: ServiceRecord) {
         if (!record.isActiveRun || !record.hasGps) return
@@ -370,9 +378,10 @@ object FirebaseBackend {
         if (prev != null) {
             val elapsed = now - prev.first
             val movedMeters = ServiceRepository.haversineKm(prev.second.first, prev.second.second, lat, lng) * 1000.0
-            if (elapsed < GPS_PUBLISH_MIN_INTERVAL_MS && movedMeters < 25.0) return
+            if (elapsed < GPS_PUBLISH_MIN_INTERVAL_MS && movedMeters <= GPS_PUBLISH_MIN_DISTANCE_M) return
         }
-        val db = getFirestore(context.applicationContext) ?: return
+        val appCtx = context.applicationContext
+        val db = getFirestore(appCtx) ?: return
         lastPublishByService[key] = now to (lat to lng)
 
         val payload = hashMapOf<String, Any>(
@@ -381,17 +390,48 @@ object FirebaseBackend {
             "status" to record.status.key,
             "lat" to lat,
             "lng" to lng,
+            "gpsActive" to true,
             "updatedAt" to now,
             "updatedAtMs" to now
         )
         record.heading?.let { payload["heading"] = it.toDouble() }
+        record.speed?.let { payload["speed"] = it.toDouble() }
         record.gpsAccuracyMeters?.let { payload["accuracy"] = it.toDouble() }
-        getCurrentUid(context)?.let { payload["driverUid"] = it }
+        getCurrentUid(appCtx)?.let { payload["driverUid"] = it }
 
-        runCatching {
-            db.collection(BuildConfig.FIRESTORE_LIVE_GPS_COLLECTION)
-                .document(key)
-                .set(payload, SetOptions.merge())
+        ensureAuthenticated(appCtx) {
+            runCatching {
+                db.collection(BuildConfig.FIRESTORE_LIVE_GPS_COLLECTION)
+                    .document(key)
+                    .set(payload, SetOptions.merge())
+            }
+        }
+    }
+
+    /**
+     * Actualiza la bandera gpsActive en Firestore (default) sin sobrescribir últimas coordenadas válidas.
+     */
+    fun setLiveGpsActive(context: Context, servicioId: String, active: Boolean, statusKey: String = "") {
+        val key = servicioId.trim()
+        if (key.isEmpty()) return
+        val appCtx = context.applicationContext
+        val db = getFirestore(appCtx) ?: return
+        val now = System.currentTimeMillis()
+        if (!active) lastPublishByService.remove(key)
+
+        val payload = hashMapOf<String, Any>(
+            "servicioId" to key,
+            "gpsActive" to active,
+            "updatedAt" to now,
+            "updatedAtMs" to now
+        )
+        if (statusKey.isNotBlank()) payload["status"] = statusKey
+        ensureAuthenticated(appCtx) {
+            runCatching {
+                db.collection(BuildConfig.FIRESTORE_LIVE_GPS_COLLECTION)
+                    .document(key)
+                    .set(payload, SetOptions.merge())
+            }
         }
     }
 
@@ -399,24 +439,7 @@ object FirebaseBackend {
      * Marca en live_gps que el viaje ya no está activo para que los usuarios pausen su seguimiento.
      */
     fun markLiveGpsInactive(context: Context, servicioId: String, status: ServiceStatus) {
-        val key = servicioId.trim()
-        if (key.isEmpty()) return
-        val db = getFirestore(context.applicationContext) ?: return
-        val now = System.currentTimeMillis()
-        lastPublishByService.remove(key)
-        runCatching {
-            db.collection(BuildConfig.FIRESTORE_LIVE_GPS_COLLECTION)
-                .document(key)
-                .set(
-                    mapOf(
-                        "servicioId" to key,
-                        "status" to status.key,
-                        "updatedAt" to now,
-                        "updatedAtMs" to now
-                    ),
-                    SetOptions.merge()
-                )
-        }
+        setLiveGpsActive(context, servicioId, active = false, statusKey = status.key)
     }
 
     private fun readDouble(raw: Any?): Double? = when (raw) {

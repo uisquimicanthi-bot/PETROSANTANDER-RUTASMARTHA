@@ -202,7 +202,11 @@ class UserTrackingActivity : AppCompatActivity() {
 
     private fun updateMap(rec: ServiceRecord) {
         val assessment = ServiceRepository.assessDelayAndEta(rec)
-        val pickupCoords = ServiceRepository.resolvePickupCoords(rec)
+        val pickupCoords = when {
+            rec.hasPickupCoords -> rec.pickupLat!! to rec.pickupLng!!
+            !rec.hasGps -> ServiceRepository.resolvePickupCoords(rec)
+            else -> null
+        }
         val safePickupLabel = ServiceRepository.sanitizePublicPlaceForUser(rec.origin, "Punto de recogida")
         osmMapView?.updateState(
             vehicleLat = rec.lat,
@@ -215,8 +219,10 @@ class UserTrackingActivity : AppCompatActivity() {
             userLng = pickupCoords?.second,
             userLabel = safePickupLabel,
             isActiveRun = rec.isActiveRun,
-            distanceKm = assessment.distanceKm,
-            etaMinutes = assessment.etaMinutes
+            distanceKm = if (pickupCoords != null) assessment.distanceKm else null,
+            etaMinutes = if (pickupCoords != null) assessment.etaMinutes else null,
+            gpsActive = rec.gpsActive,
+            speed = rec.speed
         )
     }
 

@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
  */
 class GpsTracker(
     private val context: Context,
-    private val onLocationUpdate: (lat: Double, lng: Double, accuracy: Float, heading: Float?) -> Unit
+    private val onLocationUpdate: (lat: Double, lng: Double, accuracy: Float, heading: Float?, speed: Float?) -> Unit
 ) {
 
     private val locationManager =
@@ -24,7 +24,8 @@ class GpsTracker(
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             val bearing = if (location.hasBearing()) location.bearing else null
-            onLocationUpdate(location.latitude, location.longitude, location.accuracy, bearing)
+            val spd = if (location.hasSpeed()) location.speed else null
+            onLocationUpdate(location.latitude, location.longitude, location.accuracy, bearing, spd)
         }
 
         @Deprecated("Deprecated in Java")
@@ -49,7 +50,7 @@ class GpsTracker(
     }
 
     @SuppressLint("MissingPermission")
-    fun start(minTimeMs: Long = 5000L, minDistanceM: Float = 8f): Boolean {
+    fun start(minTimeMs: Long = 5000L, minDistanceM: Float = 15f): Boolean {
         if (!hasLocationPermission()) return false
         if (isRunning) return true
 
@@ -57,7 +58,16 @@ class GpsTracker(
         try {
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { loc ->
-                    onLocationUpdate(loc.latitude, loc.longitude, loc.accuracy, if (loc.hasBearing()) loc.bearing else null)
+                    val ageMs = System.currentTimeMillis() - loc.time
+                    if (ageMs in 0L..120_000L) {
+                        onLocationUpdate(
+                            loc.latitude,
+                            loc.longitude,
+                            loc.accuracy,
+                            if (loc.hasBearing()) loc.bearing else null,
+                            if (loc.hasSpeed()) loc.speed else null
+                        )
+                    }
                 }
                 locationManager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
@@ -73,7 +83,16 @@ class GpsTracker(
         try {
             if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { loc ->
-                    onLocationUpdate(loc.latitude, loc.longitude, loc.accuracy, if (loc.hasBearing()) loc.bearing else null)
+                    val ageMs = System.currentTimeMillis() - loc.time
+                    if (ageMs in 0L..120_000L) {
+                        onLocationUpdate(
+                            loc.latitude,
+                            loc.longitude,
+                            loc.accuracy,
+                            if (loc.hasBearing()) loc.bearing else null,
+                            if (loc.hasSpeed()) loc.speed else null
+                        )
+                    }
                 }
                 locationManager.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,

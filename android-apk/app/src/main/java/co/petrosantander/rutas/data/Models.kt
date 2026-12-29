@@ -66,6 +66,8 @@ data class ServiceRecord(
     val lat: Double? = null,
     val lng: Double? = null,
     val heading: Float? = null,
+    val speed: Float? = null,
+    val gpsActive: Boolean? = null,
     val pickupLat: Double? = null,
     val pickupLng: Double? = null,
     val gpsAccuracyMeters: Float? = null,

@@ -522,7 +522,8 @@ object ServiceRepository {
         lat: Double,
         lng: Double,
         accuracyMeters: Float,
-        heading: Float? = null
+        heading: Float? = null,
+        speed: Float? = null
     ): ServiceRecord? {
         val list = getAllServices(context).toMutableList()
         val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
@@ -532,7 +533,7 @@ object ServiceRepository {
 
         val now = System.currentTimeMillis()
         val moved = if (current.lat != null && current.lng != null) {
-            haversineKm(current.lat, current.lng, lat, lng) * 1000.0 >= 35.0
+            haversineKm(current.lat, current.lng, lat, lng) * 1000.0 >= 15.0
         } else {
             true
         }
@@ -540,6 +541,8 @@ object ServiceRepository {
             lat = lat,
             lng = lng,
             heading = heading ?: current.heading,
+            speed = speed ?: current.speed,
+            gpsActive = true,
             gpsAccuracyMeters = accuracyMeters,
             gpsUpdatedAt = now,
             lastMovedAt = if (moved) now else (if (current.lastMovedAt > 0L) current.lastMovedAt else now),
@@ -550,6 +553,23 @@ object ServiceRepository {
         pushRemoteIfConfigured(updated)
         FirebaseBackend.publishLiveGps(context, updated)
         return updated
+    }
+
+    @Synchronized
+    fun setGpsActiveState(context: Context, servicioId: String, active: Boolean) {
+        val list = getAllServices(context).toMutableList()
+        val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
+        if (idx < 0) {
+            if (!active) FirebaseBackend.setLiveGpsActive(context, servicioId, false)
+            return
+        }
+        val current = list[idx]
+        list[idx] = current.copy(
+            gpsActive = active,
+            updatedAt = System.currentTimeMillis()
+        )
+        saveServicesLocal(context, list)
+        FirebaseBackend.setLiveGpsActive(context, current.servicioId, active, current.status.key)
     }
 
     /**
@@ -1031,6 +1051,8 @@ object ServiceRepository {
                         lat = existing.lat,
                         lng = existing.lng,
                         heading = existing.heading,
+                        speed = existing.speed,
+                        gpsActive = existing.gpsActive,
                         gpsAccuracyMeters = existing.gpsAccuracyMeters,
                         gpsUpdatedAt = existing.gpsUpdatedAt,
                         lastMovedAt = existing.lastMovedAt
@@ -1055,16 +1077,19 @@ object ServiceRepository {
         val current = list[idx]
         val nextStatus = if (fix.statusKey.isNotBlank()) ServiceStatus.fromKey(fix.statusKey) else current.status
         val moved = if (current.lat != null && current.lng != null) {
-            haversineKm(current.lat, current.lng, fix.lat, fix.lng) * 1000.0 >= 35.0
+            haversineKm(current.lat, current.lng, fix.lat, fix.lng) * 1000.0 >= 15.0
         } else true
         val ts = if (fix.updatedAtMs > 0L) fix.updatedAtMs else System.currentTimeMillis()
+        val isDeactivated = fix.gpsActive == false
         list[idx] = current.copy(
             lat = fix.lat,
             lng = fix.lng,
             heading = fix.heading ?: current.heading,
+            speed = fix.speed ?: current.speed,
+            gpsActive = fix.gpsActive ?: current.gpsActive,
             gpsAccuracyMeters = fix.accuracyMeters ?: current.gpsAccuracyMeters,
-            gpsUpdatedAt = ts,
-            lastMovedAt = if (moved) ts else current.lastMovedAt,
+            gpsUpdatedAt = if (isDeactivated && current.gpsUpdatedAt > 0L) current.gpsUpdatedAt else ts,
+            lastMovedAt = if (moved && !isDeactivated) ts else current.lastMovedAt,
             status = nextStatus,
             plate = fix.plate.ifBlank { current.plate },
             updatedAt = maxOf(current.updatedAt, ts)
@@ -1388,6 +1413,8 @@ object ServiceRepository {
                 if (s.lat != null) put("lat", s.lat)
                 if (s.lng != null) put("lng", s.lng)
                 if (s.heading != null) put("heading", s.heading.toDouble())
+                if (s.speed != null) put("speed", s.speed.toDouble())
+                if (s.gpsActive != null) put("gpsActive", s.gpsActive)
                 if (s.pickupLat != null) put("pickupLat", s.pickupLat)
                 if (s.pickupLng != null) put("pickupLng", s.pickupLng)
                 if (s.gpsAccuracyMeters != null) put("gpsAccuracyMeters", s.gpsAccuracyMeters.toDouble())
@@ -1479,6 +1506,10 @@ object ServiceRepository {
         val headingVal = if (o.has("heading") && !o.isNull("heading")) {
             o.optDouble("heading").takeIf { !it.isNaN() && !it.isInfinite() }?.toFloat()
         } else null
+        val speedVal = if (o.has("speed") && !o.isNull("speed")) {
+            o.optDouble("speed").takeIf { !it.isNaN() && !it.isInfinite() }?.toFloat()
+        } else null
+        val gpsActiveVal = if (o.has("gpsActive") && !o.isNull("gpsActive")) o.optBoolean("gpsActive") else null
         return ServiceRecord(
             servicioId = resolvedId,
             type = o.optString("type", "taxi"),
@@ -1500,6 +1531,8 @@ object ServiceRepository {
             lat = if (o.has("lat") && !o.isNull("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
             lng = if (o.has("lng") && !o.isNull("lng")) o.optDouble("lng").takeIf { !it.isNaN() } else null,
             heading = headingVal,
+            speed = speedVal,
+            gpsActive = gpsActiveVal,
             pickupLat = if (o.has("pickupLat") && !o.isNull("pickupLat")) o.optDouble("pickupLat").takeIf { !it.isNaN() } else null,
             pickupLng = if (o.has("pickupLng") && !o.isNull("pickupLng")) o.optDouble("pickupLng").takeIf { !it.isNaN() } else null,
             gpsAccuracyMeters = if (o.has("gpsAccuracyMeters") && !o.isNull("gpsAccuracyMeters"))

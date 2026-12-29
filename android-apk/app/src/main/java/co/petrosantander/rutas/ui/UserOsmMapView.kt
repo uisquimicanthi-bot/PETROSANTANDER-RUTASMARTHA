@@ -236,6 +236,8 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
         addView(btnRow)
     }
 
+    private var hasAutoFittedToVehicle: Boolean = false
+
     fun updateState(
         vehicleLat: Double?,
         vehicleLng: Double?,
@@ -248,7 +250,9 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
         userLabel: String,
         isActiveRun: Boolean,
         distanceKm: Double?,
-        etaMinutes: Int?
+        etaMinutes: Int?,
+        gpsActive: Boolean? = null,
+        speed: Float? = null
     ) {
         if (isDetached) return
 
@@ -258,13 +262,13 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
         currentUserPoint = uPoint
         currentHeading = heading
 
-        // Actualizar indicador de señal
+        // Actualizar indicador de señal (EN VIVO < 45s y gpsActive != false)
         val ageMs = if (gpsUpdatedAtMs > 0L) (System.currentTimeMillis() - gpsUpdatedAtMs).coerceAtLeast(0L) else Long.MAX_VALUE
         val (sigLabel, dotHex, textColRes) = when {
             !isActiveRun -> Triple("PAUSADO", "#64748B", R.color.ps_text_muted)
             vPoint == null -> Triple("SIN SEÑAL", "#DC2626", R.color.ps_danger)
-            ageMs <= 30_000L -> Triple("EN VIVO", "#059669", R.color.ps_emerald_text)
-            ageMs <= 120_000L -> Triple("SEÑAL DÉBIL", "#D97706", R.color.ps_amber_text)
+            gpsActive == false -> Triple("SIN SEÑAL RECIENTE", "#DC2626", R.color.ps_danger)
+            ageMs <= 45_000L -> Triple("EN VIVO", "#059669", R.color.ps_emerald_text)
             else -> Triple("SIN SEÑAL RECIENTE", "#DC2626", R.color.ps_danger)
         }
         signalDot.background = UiHelpers.roundedBg(Color.parseColor(dotHex), 5f, context)
@@ -274,8 +278,10 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
         // Actualizar ETA
         etaBadge.text = when {
             !isActiveRun -> "Seguimiento pausado"
+            gpsActive == false -> "Transmisión detenida"
             distanceKm != null && etaMinutes != null -> UiHelpers.formatDistanceEta(distanceKm, etaMinutes)
-            vPoint != null -> "Señal GPS activa"
+            vPoint != null && ageMs <= 45_000L -> "Señal GPS activa"
+            vPoint != null -> "Última posición"
             else -> "Esperando GPS"
         }
 
@@ -284,12 +290,14 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
             !isActiveRun -> "Actualizaciones en vivo en pausa porque el servicio no está activo."
             vPoint != null -> {
                 val ageTxt = when {
+                    gpsActive == false -> "transmisión detenida"
                     gpsUpdatedAtMs <= 0L -> "sin hora"
                     ageMs < 60_000L -> "hace ${(ageMs / 1000L).coerceAtLeast(1L)} s"
                     else -> "act. ${UiHelpers.formatTime(gpsUpdatedAtMs)}"
                 }
-                val hdgTxt = heading?.let { " · Rumbo ${it.toInt().let { d -> ((d % 360) + 360) % 360 }}°" }.orEmpty()
-                "Móvil ${vehiclePlate.uppercase(Locale.US)} · $ageTxt$hdgTxt"
+                val hdgTxt = heading?.let { " · Rumbo ${(((it.toInt() % 360) + 360) % 360)}°" }.orEmpty()
+                val spdTxt = speed?.takeIf { it >= 0.3f }?.let { " · ${(it * 3.6f).toInt()} km/h" }.orEmpty()
+                "Móvil ${vehiclePlate.uppercase(Locale.US)} · $ageTxt$spdTxt$hdgTxt"
             }
             else -> "Esperando transmisión GPS del móvil ${vehiclePlate.uppercase(Locale.US)}…"
         }
@@ -322,7 +330,12 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
             }
             vehicleMarker?.position = vPoint
             vehicleMarker?.title = "${if (vehicleType.equals("camioneta", true)) "Camioneta" else "Taxi"} · ${vehiclePlate.uppercase(Locale.US)}"
-            vehicleMarker?.snippet = if (isActiveRun) "En seguimiento" else "Última posición conocida"
+            vehicleMarker?.snippet = when {
+                !isActiveRun -> "Última posición conocida"
+                gpsActive == false -> "Transmisión detenida"
+                ageMs <= 45_000L -> "En vivo"
+                else -> "Sin señal reciente"
+            }
             vehicleMarker?.icon = BitmapDrawable(resources, buildVehicleArrowBitmap(vehicleType))
             // OSMDroid rota en sentido antihorario para valores positivos; invertimos para rumbo horario.
             heading?.let { vehicleMarker?.rotation = -it }
@@ -351,7 +364,11 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
         btnCenterUser.alpha = if (uPoint != null) 1f else 0.55f
         btnFitRoute.alpha = if (vPoint != null && uPoint != null) 1f else 0.55f
 
-        if (!hasAutoFitted && (vPoint != null || uPoint != null)) {
+        if (vPoint != null && !hasAutoFittedToVehicle) {
+            hasAutoFitted = true
+            hasAutoFittedToVehicle = true
+            post { fitRouteBounds() }
+        } else if (!hasAutoFitted && uPoint != null) {
             hasAutoFitted = true
             post { fitRouteBounds() }
         }
@@ -360,7 +377,7 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
     }
 
     fun centerOnVehicle() {
-        val target = currentVehiclePoint ?: currentUserPoint ?: return
+        val target = currentVehiclePoint ?: return
         runCatching {
             mapView.controller.setZoom(15.6)
             mapView.controller.animateTo(target)
