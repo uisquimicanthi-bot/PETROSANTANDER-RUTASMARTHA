@@ -65,6 +65,7 @@ data class ServiceRecord(
     val status: ServiceStatus,
     val lat: Double? = null,
     val lng: Double? = null,
+    val heading: Float? = null,
     val pickupLat: Double? = null,
     val pickupLng: Double? = null,
     val gpsAccuracyMeters: Float? = null,
@@ -76,6 +77,7 @@ data class ServiceRecord(
     val sourceQueue: String = "central", // "central" | "web"
     val delayReason: String = "",
     val delayReportedAt: Long = 0L,
+    val singleTimeForAll: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
     val note: String = ""
 ) {
@@ -92,9 +94,14 @@ data class ServiceRecord(
                 status == ServiceStatus.EN_RUTA
             )
 
+    val isScheduledOrActive: Boolean
+        get() = !archived &&
+            status != ServiceStatus.FINALIZADO &&
+            status != ServiceStatus.CANCELADO
+
     val effectivePassengers: List<PassengerStop>
         get() = if (passengers.isNotEmpty()) {
-            passengers.take(3)
+            passengers.take(8)
         } else {
             listOf(
                 PassengerStop(

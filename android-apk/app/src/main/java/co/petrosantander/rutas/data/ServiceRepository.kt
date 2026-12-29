@@ -181,6 +181,82 @@ object ServiceRepository {
         ).firstOrNull()
     }
 
+    /**
+     * Lista completa de servicios activos y programados del usuario ("Mis servicios"),
+     * ordenados por prioridad de ejecución y luego por hora militar.
+     */
+    @Synchronized
+    fun findUserServices(context: Context, rawIdentifier: String): List<ServiceRecord> {
+        val matches = if (rawIdentifier.trim().isEmpty()) {
+            getAllServices(context)
+        } else {
+            findServicesForUser(context, rawIdentifier)
+        }
+        return matches
+            .filter { it.isScheduledOrActive }
+            .sortedWith(
+                compareBy<ServiceRecord> { statusPrioritySort(it.status) }
+                    .thenBy { parseMilitaryMinutes(it.pickupTime) ?: 9999 }
+                    .thenByDescending { it.updatedAt }
+            )
+    }
+
+    /**
+     * Convierte cualquier hora (ej. "7:00 am", "2:40 pm", "07:00", "18:20") a hora militar 24h HH:MM.
+     */
+    fun formatMilitaryTime(raw: String): String {
+        val s = raw.trim()
+        if (s.isEmpty()) return ""
+        if (Regex("^ahora$", RegexOption.IGNORE_CASE).matches(s)) return "Ahora"
+        val mins = parseMilitaryMinutes(s) ?: return s
+        return String.format(Locale.US, "%02d:%02d", mins / 60, mins % 60)
+    }
+
+    private fun parseMilitaryMinutes(raw: String): Int? {
+        val s = raw.trim()
+        if (s.isEmpty() || Regex("^ahora$", RegexOption.IGNORE_CASE).matches(s)) return null
+        val m = Regex("(\\d{1,2})\\s*:\\s*(\\d{2})(?:\\s*(a\\.?\\s*m\\.?|p\\.?\\s*m\\.?|am|pm))?", RegexOption.IGNORE_CASE).find(s)
+            ?: return null
+        var hh = m.groupValues[1].toIntOrNull() ?: return null
+        val mm = m.groupValues[2].toIntOrNull() ?: return null
+        if (hh !in 0..23 || mm !in 0..59) return null
+        val mer = m.groupValues[3].lowercase(Locale.US).replace(Regex("[^ap]"), "")
+        if (mer == "p" && hh < 12) hh += 12
+        if (mer == "a" && hh == 12) hh = 0
+        return hh * 60 + mm
+    }
+
+    /**
+     * Etiqueta compacta con hora militar junto a la recogida (ej. "RECOGIDA 1 · 07:00").
+     */
+    fun formatPickupTag(index: Int, rawTime: String, baseTime: String, singleTimeForAll: Boolean = false): String {
+        val effective = when {
+            singleTimeForAll -> formatMilitaryTime(baseTime.ifBlank { rawTime })
+            rawTime.isNotBlank() -> formatMilitaryTime(rawTime)
+            else -> formatMilitaryTime(resolveColectivoStopPickupTime("", index, baseTime))
+        }
+        val cleanTime = effective.ifBlank { "Por confirmar" }
+        return "RECOGIDA ${index + 1} · $cleanTime"
+    }
+
+    /**
+     * Privacidad estricta en vistas de Usuario: oculta direcciones exactas de residencia.
+     */
+    fun sanitizePublicPlaceForUser(raw: String, fallback: String = "Punto de recogida"): String {
+        val cleaned = normalizeBasePayol(raw.trim())
+        if (cleaned.isEmpty() || isBlankOrPlaceholderAddr(cleaned)) return fallback
+        if (hasExactStreetAddress(cleaned)) return fallback
+        return cleaned
+    }
+
+    /**
+     * Sanitiza destino para vista de Usuario manteniendo puntos públicos conocidos.
+     */
+    fun sanitizeDestinationForUser(svc: ServiceRecord): String {
+        val readable = resolveReadableDestination(svc.destination, svc.origin, svc.serviceMode, svc.anchorTag, svc.note)
+        return if (hasExactStreetAddress(readable)) "Residencia" else readable
+    }
+
     private fun userStatusPriority(status: ServiceStatus): Int = when (status) {
         ServiceStatus.EN_RUTA -> 0
         ServiceStatus.EN_EL_PUNTO -> 1
@@ -399,6 +475,9 @@ object ServiceRepository {
         list[idx] = updated
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
+        if (isFinishing) {
+            FirebaseBackend.markLiveGpsInactive(context, updated.servicioId, nextStatus)
+        }
         return updated
     }
 
@@ -442,7 +521,8 @@ object ServiceRepository {
         servicioId: String,
         lat: Double,
         lng: Double,
-        accuracyMeters: Float
+        accuracyMeters: Float,
+        heading: Float? = null
     ): ServiceRecord? {
         val list = getAllServices(context).toMutableList()
         val idx = list.indexOfFirst { it.servicioId.equals(servicioId, ignoreCase = true) }
@@ -459,6 +539,7 @@ object ServiceRepository {
         val updated = current.copy(
             lat = lat,
             lng = lng,
+            heading = heading ?: current.heading,
             gpsAccuracyMeters = accuracyMeters,
             gpsUpdatedAt = now,
             lastMovedAt = if (moved) now else (if (current.lastMovedAt > 0L) current.lastMovedAt else now),
@@ -467,6 +548,7 @@ object ServiceRepository {
         list[idx] = updated
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
+        FirebaseBackend.publishLiveGps(context, updated)
         return updated
     }
 
@@ -917,19 +999,77 @@ object ServiceRepository {
                 }
             }
             if (remoteList.isEmpty()) return false
-            val byId = getAllServices(context).associateBy { it.servicioId.lowercase(Locale.US) }.toMutableMap()
-            remoteList.forEach { remote ->
-                val key = remote.servicioId.lowercase(Locale.US)
-                val existing = byId[key]
-                if (existing == null || remote.updatedAt >= existing.updatedAt) {
-                    byId[key] = remote
-                }
-            }
-            saveServicesLocal(context, byId.values.toList())
-            true
+            mergeRemoteList(context, remoteList) > 0
         } catch (_: Exception) {
             false
         }
+    }
+
+    @Synchronized
+    fun mergeRemoteJsonArray(context: Context, arr: JSONArray): Int {
+        val list = mutableListOf<ServiceRecord>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val parsed = parseSingleService(o)
+            if (parsed.servicioId.isNotBlank()) list.add(parsed)
+        }
+        return if (list.isEmpty()) 0 else mergeRemoteList(context, list)
+    }
+
+    @Synchronized
+    private fun mergeRemoteList(context: Context, remoteList: List<ServiceRecord>): Int {
+        val byId = getAllServices(context).associateBy { it.servicioId.lowercase(Locale.US) }.toMutableMap()
+        var merged = 0
+        remoteList.forEach { remote ->
+            val key = remote.servicioId.lowercase(Locale.US)
+            if (key.isEmpty()) return@forEach
+            val existing = byId[key]
+            if (existing == null || remote.updatedAt >= existing.updatedAt) {
+                // Conservar última lectura GPS en vivo si la hoja web aún no trae lat/lng
+                val preserved = if (!remote.hasGps && existing != null && existing.hasGps) {
+                    remote.copy(
+                        lat = existing.lat,
+                        lng = existing.lng,
+                        heading = existing.heading,
+                        gpsAccuracyMeters = existing.gpsAccuracyMeters,
+                        gpsUpdatedAt = existing.gpsUpdatedAt,
+                        lastMovedAt = existing.lastMovedAt
+                    )
+                } else remote
+                byId[key] = preserved
+                merged += 1
+            }
+        }
+        if (merged > 0) {
+            saveServicesLocal(context, byId.values.toList())
+            prefs(context).edit().putLong(KEY_LAST_SYNC_AT, System.currentTimeMillis()).apply()
+        }
+        return merged
+    }
+
+    @Synchronized
+    fun applyLiveGpsFixLocal(context: Context, fix: FirebaseBackend.LiveGpsFix) {
+        val list = getAllServices(context).toMutableList()
+        val idx = list.indexOfFirst { it.servicioId.equals(fix.servicioId, ignoreCase = true) }
+        if (idx < 0) return
+        val current = list[idx]
+        val nextStatus = if (fix.statusKey.isNotBlank()) ServiceStatus.fromKey(fix.statusKey) else current.status
+        val moved = if (current.lat != null && current.lng != null) {
+            haversineKm(current.lat, current.lng, fix.lat, fix.lng) * 1000.0 >= 35.0
+        } else true
+        val ts = if (fix.updatedAtMs > 0L) fix.updatedAtMs else System.currentTimeMillis()
+        list[idx] = current.copy(
+            lat = fix.lat,
+            lng = fix.lng,
+            heading = fix.heading ?: current.heading,
+            gpsAccuracyMeters = fix.accuracyMeters ?: current.gpsAccuracyMeters,
+            gpsUpdatedAt = ts,
+            lastMovedAt = if (moved) ts else current.lastMovedAt,
+            status = nextStatus,
+            plate = fix.plate.ifBlank { current.plate },
+            updatedAt = maxOf(current.updatedAt, ts)
+        )
+        saveServicesLocal(context, list)
     }
 
     fun extractServicioId(raw: String): String {
@@ -1026,6 +1166,8 @@ object ServiceRepository {
     private fun extractAddressFromJson(obj: JSONObject, depth: Int = 0): String {
         if (depth > 2) return ""
         val primaryKeys = listOf(
+            "direccionExacta",
+            "direccion_exacta",
             "direccion",
             "direccion_limpia",
             "direccionLimpia",
@@ -1208,7 +1350,7 @@ object ServiceRepository {
         val arr = JSONArray()
         list.forEach { s ->
             val paxArr = JSONArray()
-            s.passengers.take(3).forEach { p ->
+            s.passengers.take(8).forEach { p ->
                 val cleanAddr = normalizeBasePayol(p.pickupAddress)
                 val cleanPhone = normalizePhoneLocal(p.phone)
                 paxArr.put(
@@ -1245,6 +1387,7 @@ object ServiceRepository {
                 put("status", s.status.key)
                 if (s.lat != null) put("lat", s.lat)
                 if (s.lng != null) put("lng", s.lng)
+                if (s.heading != null) put("heading", s.heading.toDouble())
                 if (s.pickupLat != null) put("pickupLat", s.pickupLat)
                 if (s.pickupLng != null) put("pickupLng", s.pickupLng)
                 if (s.gpsAccuracyMeters != null) put("gpsAccuracyMeters", s.gpsAccuracyMeters.toDouble())
@@ -1256,6 +1399,7 @@ object ServiceRepository {
                 put("sourceQueue", s.sourceQueue)
                 put("delayReason", s.delayReason)
                 put("delayReportedAt", s.delayReportedAt)
+                put("singleTimeForAll", s.singleTimeForAll)
                 put("updatedAt", s.updatedAt)
                 put("note", normalizeBasePayol(s.note))
             }
@@ -1287,7 +1431,7 @@ object ServiceRepository {
         val paxList = mutableListOf<PassengerStop>()
         val paxArr = o.optJSONArray("passengers") ?: o.optJSONArray("routeStops") ?: o.optJSONArray("paradas")
         if (paxArr != null) {
-            for (j in 0 until minOf(paxArr.length(), 3)) {
+            for (j in 0 until minOf(paxArr.length(), 8)) {
                 val po = paxArr.optJSONObject(j) ?: continue
                 val subUser = po.optJSONObject("usuario") ?: po.optJSONObject("pasajero")
                 val paxName = po.optString("name")
@@ -1316,14 +1460,33 @@ object ServiceRepository {
                 )
             }
         }
+        val rawUpdatedAt = o.opt("updatedAt")
+        val parsedUpdatedAt = FirebaseBackend.readTimestampMs(rawUpdatedAt).let {
+            if (it > 0L) it else System.currentTimeMillis()
+        }
+        val rawStatus = o.optString("status")
+        val parsedStatus = when (rawStatus.lowercase(Locale.US)) {
+            "en_servicio", "asignado" -> ServiceStatus.EN_CAMINO
+            "disponible" -> ServiceStatus.LIBRE
+            else -> ServiceStatus.fromKey(rawStatus)
+        }
+        val rawMode = o.optString("serviceMode")
+        val parsedMode = if (rawMode.equals("colectivo", ignoreCase = true)) ServiceMode.COLECTIVO else ServiceMode.EXPRESO
+        val resolvedId = o.optString("servicioId")
+            .ifBlank { o.optString("id") }
+            .ifBlank { fallbackId }
+        val resolvedDriver = o.optString("driverName").ifBlank { o.optString("driver") }
+        val headingVal = if (o.has("heading") && !o.isNull("heading")) {
+            o.optDouble("heading").takeIf { !it.isNaN() && !it.isInfinite() }?.toFloat()
+        } else null
         return ServiceRecord(
-            servicioId = o.optString("servicioId").ifBlank { fallbackId },
+            servicioId = resolvedId,
             type = o.optString("type", "taxi"),
             plate = o.optString("plate").uppercase(),
             vehicleCode = o.optString("vehicleCode"),
-            serviceMode = ServiceMode.fromKey(o.optString("serviceMode")),
+            serviceMode = parsedMode,
             driverId = o.optString("driverId"),
-            driverName = o.optString("driverName"),
+            driverName = resolvedDriver,
             driverPhone = normalizePhoneLocal(o.optString("driverPhone")),
             passengerName = o.optString("passengerName"),
             passengerPhone = normalizePhoneLocal(o.optString("passengerPhone")),
@@ -1333,22 +1496,24 @@ object ServiceRepository {
             destination = normalizeBasePayol(o.optString("destination")),
             anchorTag = normalizeBasePayol(o.optString("anchorTag")),
             pickupTime = o.optString("pickupTime", "Ahora"),
-            status = ServiceStatus.fromKey(o.optString("status")),
-            lat = if (o.has("lat") && !o.isNull("lat")) o.optDouble("lat") else null,
-            lng = if (o.has("lng") && !o.isNull("lng")) o.optDouble("lng") else null,
-            pickupLat = if (o.has("pickupLat") && !o.isNull("pickupLat")) o.optDouble("pickupLat") else null,
-            pickupLng = if (o.has("pickupLng") && !o.isNull("pickupLng")) o.optDouble("pickupLng") else null,
+            status = parsedStatus,
+            lat = if (o.has("lat") && !o.isNull("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
+            lng = if (o.has("lng") && !o.isNull("lng")) o.optDouble("lng").takeIf { !it.isNaN() } else null,
+            heading = headingVal,
+            pickupLat = if (o.has("pickupLat") && !o.isNull("pickupLat")) o.optDouble("pickupLat").takeIf { !it.isNaN() } else null,
+            pickupLng = if (o.has("pickupLng") && !o.isNull("pickupLng")) o.optDouble("pickupLng").takeIf { !it.isNaN() } else null,
             gpsAccuracyMeters = if (o.has("gpsAccuracyMeters") && !o.isNull("gpsAccuracyMeters"))
                 o.optDouble("gpsAccuracyMeters").toFloat() else null,
-            gpsUpdatedAt = o.optLong("gpsUpdatedAt", 0L),
-            lastMovedAt = o.optLong("lastMovedAt", 0L),
-            driverTakenAt = o.optLong("driverTakenAt", 0L),
+            gpsUpdatedAt = FirebaseBackend.readTimestampMs(o.opt("gpsUpdatedAt")),
+            lastMovedAt = FirebaseBackend.readTimestampMs(o.opt("lastMovedAt")),
+            driverTakenAt = FirebaseBackend.readTimestampMs(o.opt("driverTakenAt")),
             takenByDriver = o.optBoolean("takenByDriver", false),
             archived = o.optBoolean("archived", false),
             sourceQueue = o.optString("sourceQueue", "central"),
             delayReason = o.optString("delayReason", ""),
-            delayReportedAt = o.optLong("delayReportedAt", 0L),
-            updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),
+            delayReportedAt = FirebaseBackend.readTimestampMs(o.opt("delayReportedAt")),
+            singleTimeForAll = o.optBoolean("singleTimeForAll", false),
+            updatedAt = parsedUpdatedAt,
             note = normalizeBasePayol(o.optString("note"))
         )
     }

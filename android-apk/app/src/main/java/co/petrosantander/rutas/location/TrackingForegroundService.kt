@@ -50,14 +50,14 @@ class TrackingForegroundService : Service() {
         startForeground(NOTIFICATION_ID, buildNotification(activeServicioId))
 
         if (gpsTracker == null) {
-            gpsTracker = GpsTracker(applicationContext) { lat, lng, acc ->
+            gpsTracker = GpsTracker(applicationContext) { lat, lng, acc, heading ->
                 if (activeServicioId.isNotEmpty()) {
                     val current = ServiceRepository.findServiceByIdOrPlate(applicationContext, activeServicioId)
                     if (current == null || !current.isActiveRun) {
                         stopTracking()
                         stopSelf()
                     } else {
-                        ServiceRepository.updateLocation(applicationContext, activeServicioId, lat, lng, acc)
+                        ServiceRepository.updateLocation(applicationContext, activeServicioId, lat, lng, acc, heading)
                     }
                 }
             }

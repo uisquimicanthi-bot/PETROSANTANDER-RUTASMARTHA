@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
  */
 class GpsTracker(
     private val context: Context,
-    private val onLocationUpdate: (lat: Double, lng: Double, accuracy: Float) -> Unit
+    private val onLocationUpdate: (lat: Double, lng: Double, accuracy: Float, heading: Float?) -> Unit
 ) {
 
     private val locationManager =
@@ -23,7 +23,8 @@ class GpsTracker(
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            onLocationUpdate(location.latitude, location.longitude, location.accuracy)
+            val bearing = if (location.hasBearing()) location.bearing else null
+            onLocationUpdate(location.latitude, location.longitude, location.accuracy, bearing)
         }
 
         @Deprecated("Deprecated in Java")
@@ -56,7 +57,7 @@ class GpsTracker(
         try {
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { loc ->
-                    onLocationUpdate(loc.latitude, loc.longitude, loc.accuracy)
+                    onLocationUpdate(loc.latitude, loc.longitude, loc.accuracy, if (loc.hasBearing()) loc.bearing else null)
                 }
                 locationManager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
@@ -72,7 +73,7 @@ class GpsTracker(
         try {
             if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { loc ->
-                    onLocationUpdate(loc.latitude, loc.longitude, loc.accuracy)
+                    onLocationUpdate(loc.latitude, loc.longitude, loc.accuracy, if (loc.hasBearing()) loc.bearing else null)
                 }
                 locationManager.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,

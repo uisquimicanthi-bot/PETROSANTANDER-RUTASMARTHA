@@ -14,26 +14,43 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.R
-import co.petrosantander.rutas.data.ServiceMode
+import co.petrosantander.rutas.data.FirebaseBackend
+import co.petrosantander.rutas.data.ServiceRecord
 import co.petrosantander.rutas.data.ServiceRepository
 import co.petrosantander.rutas.data.ServiceStatus
 import co.petrosantander.rutas.ui.UiHelpers.dp
 import java.util.Locale
 
 /**
- * Vista de detalle en vivo de solo lectura para un servicioId (accedida desde
- * Mis rutas del día o mediante deep link petrorutas://track/<servicioId>).
+ * Vista de seguimiento en vivo de solo lectura para un servicioId:
+ * - Integra mapa gratuito OpenStreetMap (OSMDroid) suscrito a live_gps/{servicioId} en tiempo real.
+ * - Pausa/desconecta el listener GPS cuando el viaje NO está activo o la pantalla pasa a segundo plano.
+ * - Orden coherente con la tarjeta de usuario web: primero CONDUCTOR, CELULAR DEL CONDUCTOR, placa y DESTINO;
+ *   después pasajeros en orden con hora militar pegada ("RECOGIDA 1 · 07:00").
+ * - Privacidad estricta: prohibido mostrar direcciones exactas o teléfonos de pasajeros.
  */
 class UserTrackingActivity : AppCompatActivity() {
 
-    private val refreshHandler = Handler(Looper.getMainLooper())
+    private val uiHandler = Handler(Looper.getMainLooper())
     private var servicioId: String = ""
-    private lateinit var contentContainer: LinearLayout
 
-    private val refreshTask = object : Runnable {
+    private lateinit var summaryHeaderContainer: LinearLayout
+    private lateinit var mapContainer: LinearLayout
+    private lateinit var detailsContainer: LinearLayout
+    private lateinit var emptyText: TextView
+
+    private var osmMapView: UserOsmMapView? = null
+    private var sheetHandle: FirebaseBackend.SubscriptionHandle? = null
+    private var gpsHandle: FirebaseBackend.SubscriptionHandle? = null
+    private var gpsSubscribedForActiveRun: Boolean = false
+    private var isResumedState: Boolean = false
+
+    private val signalTick = object : Runnable {
         override fun run() {
-            renderService()
-            refreshHandler.postDelayed(this, 5000L)
+            if (!isFinishing && isResumedState) {
+                refreshMapStateOnly()
+                uiHandler.postDelayed(this, 10_000L)
+            }
         }
     }
 
@@ -58,11 +75,48 @@ class UserTrackingActivity : AppCompatActivity() {
             )
         )
 
-        contentContainer = LinearLayout(this).apply {
+        val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 28))
+            setPadding(
+                dp(this@UserTrackingActivity, 16),
+                dp(this@UserTrackingActivity, 14),
+                dp(this@UserTrackingActivity, 16),
+                dp(this@UserTrackingActivity, 28)
+            )
         }
-        root.addView(contentContainer)
+
+        emptyText = TextView(this).apply {
+            text = "Servicio '$servicioId' no encontrado."
+            setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            visibility = View.GONE
+            setPadding(dp(this@UserTrackingActivity, 4), dp(this@UserTrackingActivity, 12), 0, 0)
+        }
+        body.addView(emptyText)
+
+        summaryHeaderContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        mapContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(this@UserTrackingActivity, 10)
+                bottomMargin = dp(this@UserTrackingActivity, 10)
+            }
+        }
+        detailsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        // Se crea una sola instancia del mapa OSM para no perder zoom/paneo ni parpadear tiles
+        osmMapView = UserOsmMapView(this)
+        mapContainer.addView(osmMapView)
+
+        body.addView(summaryHeaderContainer)
+        body.addView(mapContainer)
+        body.addView(detailsContainer)
+
+        root.addView(body)
         scroll.addView(root)
         setContentView(scroll)
 
@@ -73,301 +127,428 @@ class UserTrackingActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshHandler.post(refreshTask)
+        isResumedState = true
+        osmMapView?.onResume()
+        renderService()
+        attachSheetListener()
+        uiHandler.removeCallbacks(signalTick)
+        uiHandler.postDelayed(signalTick, 10_000L)
     }
 
     override fun onPause() {
+        isResumedState = false
+        uiHandler.removeCallbacks(signalTick)
+        detachAllListeners()
+        osmMapView?.onPause()
         super.onPause()
-        refreshHandler.removeCallbacks(refreshTask)
+    }
+
+    override fun onDestroy() {
+        detachAllListeners()
+        osmMapView?.onDetach()
+        osmMapView = null
+        super.onDestroy()
+    }
+
+    private fun attachSheetListener() {
+        sheetHandle?.remove()
+        sheetHandle = FirebaseBackend.listenUserSheet(
+            context = this,
+            onUpdated = {
+                if (!isFinishing && isResumedState) renderService()
+            }
+        )
+    }
+
+    private fun syncGpsListener(rec: ServiceRecord?) {
+        val shouldSubscribe = isResumedState && rec != null && rec.isActiveRun
+        if (!shouldSubscribe) {
+            gpsHandle?.remove()
+            gpsHandle = null
+            gpsSubscribedForActiveRun = false
+            return
+        }
+        if (gpsSubscribedForActiveRun && gpsHandle != null) return
+        gpsHandle?.remove()
+        gpsSubscribedForActiveRun = true
+        gpsHandle = FirebaseBackend.listenLiveGps(
+            context = this,
+            servicioId = rec!!.servicioId,
+            onFix = { fix ->
+                if (!isFinishing && isResumedState) {
+                    if (fix.statusKey.isNotBlank() && !fix.statusKey.equals(rec.status.key, ignoreCase = true)) {
+                        renderService()
+                    } else {
+                        refreshMapStateOnly()
+                    }
+                }
+            }
+        )
+    }
+
+    private fun detachAllListeners() {
+        sheetHandle?.remove()
+        sheetHandle = null
+        gpsHandle?.remove()
+        gpsHandle = null
+        gpsSubscribedForActiveRun = false
+    }
+
+    private fun refreshMapStateOnly() {
+        val rec = ServiceRepository.findServiceByIdOrPlate(this, servicioId) ?: return
+        syncGpsListener(rec)
+        updateMap(rec)
+    }
+
+    private fun updateMap(rec: ServiceRecord) {
+        val assessment = ServiceRepository.assessDelayAndEta(rec)
+        val pickupCoords = ServiceRepository.resolvePickupCoords(rec)
+        val safePickupLabel = ServiceRepository.sanitizePublicPlaceForUser(rec.origin, "Punto de recogida")
+        osmMapView?.updateState(
+            vehicleLat = rec.lat,
+            vehicleLng = rec.lng,
+            heading = rec.heading,
+            vehiclePlate = rec.plate,
+            vehicleType = rec.type,
+            gpsUpdatedAtMs = rec.gpsUpdatedAt,
+            userLat = pickupCoords?.first,
+            userLng = pickupCoords?.second,
+            userLabel = safePickupLabel,
+            isActiveRun = rec.isActiveRun,
+            distanceKm = assessment.distanceKm,
+            etaMinutes = assessment.etaMinutes
+        )
     }
 
     private fun renderService() {
-        contentContainer.removeAllViews()
         val rec = ServiceRepository.findServiceByIdOrPlate(this, servicioId)
         if (rec == null) {
-            contentContainer.addView(
-                TextView(this).apply {
-                    text = "Servicio '$servicioId' no encontrado."
-                    setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                }
-            )
+            emptyText.visibility = View.VISIBLE
+            summaryHeaderContainer.visibility = View.GONE
+            mapContainer.visibility = View.GONE
+            detailsContainer.visibility = View.GONE
+            syncGpsListener(null)
             return
         }
 
-        val card = LinearLayout(this).apply {
+        emptyText.visibility = View.GONE
+        summaryHeaderContainer.visibility = View.VISIBLE
+        mapContainer.visibility = View.VISIBLE
+        detailsContainer.visibility = View.VISIBLE
+
+        syncGpsListener(rec)
+        updateMap(rec)
+
+        val esLocale = Locale("es", "CO")
+        val assessment = ServiceRepository.assessDelayAndEta(rec)
+        val safeDest = ServiceRepository.sanitizeDestinationForUser(rec)
+        val safeOrigin = ServiceRepository.sanitizePublicPlaceForUser(rec.origin, "")
+
+        // 1. Cabecera superior (estado, modalidad, placa compacta y progreso)
+        summaryHeaderContainer.removeAllViews()
+        val headerCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = UiHelpers.roundedBg(
                 Color.WHITE, 16f, this@UserTrackingActivity,
                 ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_border_light), 1f
             )
             elevation = dp(this@UserTrackingActivity, 2).toFloat()
-            setPadding(dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 16))
-        }
+            setPadding(dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 14))
 
-        // Cabecera: tipo + modalidad + placa compacta sin ciudad
-        val topRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(
-                LinearLayout(this@UserTrackingActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    addView(
-                        TextView(this@UserTrackingActivity).apply {
-                            text = if (rec.type == "camioneta") "Camioneta Blanca" else "Taxi asignado"
-                            setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                        }
-                    )
-                    addView(
-                        TextView(this@UserTrackingActivity).apply {
-                            text = "Recogida ${rec.pickupTime} · Act. ${UiHelpers.formatTime(rec.updatedAt)}"
-                            setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_text_muted))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        }
-                    )
-                }
-            )
-            addView(UiHelpers.createCompactPlateBadge(this@UserTrackingActivity, rec.plate, rec.type))
-        }
-        card.addView(topRow)
-
-        val pillsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(this@UserTrackingActivity, 10) }
-            addView(UiHelpers.createStatusPill(this@UserTrackingActivity, rec.status))
-            addView(
-                UiHelpers.createModePill(
-                    this@UserTrackingActivity, rec.serviceMode, rec.effectivePassengers.size
-                ).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = dp(this@UserTrackingActivity, 6) }
-                }
-            )
-        }
-        card.addView(pillsRow)
-
-        if (rec.anchorTag.isNotBlank()) {
-            card.addView(
-                UiHelpers.createAnchorChip(this, rec.anchorTag).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(this@UserTrackingActivity, 8) }
-                }
-            )
-        }
-
-        // Progreso 4 etapas
-        val stepsOrder = listOf(
-            ServiceStatus.EN_CAMINO,
-            ServiceStatus.EN_EL_PUNTO,
-            ServiceStatus.EN_RUTA,
-            ServiceStatus.FINALIZADO
-        )
-        val activeIdx = stepsOrder.indexOf(rec.status)
-        val progressRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(this@UserTrackingActivity, 14) }
-        }
-        stepsOrder.forEachIndexed { idx, step ->
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = if (idx < stepsOrder.lastIndex) dp(this@UserTrackingActivity, 5) else 0
-                }
+            val topRow = LinearLayout(this@UserTrackingActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 addView(
-                    View(this@UserTrackingActivity).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, dp(this@UserTrackingActivity, 7)
+                    LinearLayout(this@UserTrackingActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        addView(
+                            TextView(this@UserTrackingActivity).apply {
+                                text = if (rec.type.equals("camioneta", ignoreCase = true)) "Camioneta Blanca" else "Taxi asignado"
+                                setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            }
                         )
-                        val color = when {
-                            idx == activeIdx -> ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_teal)
-                            idx < activeIdx -> ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy)
-                            else -> ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_border_light)
-                        }
-                        background = UiHelpers.roundedBg(color, 4f, this@UserTrackingActivity)
+                        addView(
+                            TextView(this@UserTrackingActivity).apply {
+                                text = "Hora ${ServiceRepository.formatMilitaryTime(rec.pickupTime).ifBlank { "Ahora" }} · Act. ${UiHelpers.formatTime(rec.updatedAt)}"
+                                setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_text_muted))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                            }
+                        )
                     }
                 )
+                addView(UiHelpers.createCompactPlateBadge(this@UserTrackingActivity, rec.plate, rec.type))
+            }
+            addView(topRow)
+
+            val pillsRow = LinearLayout(this@UserTrackingActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(this@UserTrackingActivity, 10) }
+                addView(UiHelpers.createStatusPill(this@UserTrackingActivity, rec.status))
                 addView(
-                    TextView(this@UserTrackingActivity).apply {
-                        text = step.label
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
-                        typeface = Typeface.create(
-                            "sans-serif",
-                            if (idx == activeIdx) Typeface.BOLD else Typeface.NORMAL
-                        )
-                        setTextColor(
-                            ContextCompat.getColor(
-                                this@UserTrackingActivity,
-                                if (idx == activeIdx) R.color.ps_teal_text else R.color.ps_text_muted
-                            )
-                        )
-                        setPadding(0, dp(this@UserTrackingActivity, 4), 0, 0)
+                    UiHelpers.createModePill(
+                        this@UserTrackingActivity, rec.serviceMode, rec.effectivePassengers.size
+                    ).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { marginStart = dp(this@UserTrackingActivity, 6) }
                     }
                 )
             }
-            progressRow.addView(col)
-        }
-        card.addView(progressRow)
+            addView(pillsRow)
 
-        val assessment = ServiceRepository.assessDelayAndEta(rec)
-        if (assessment.isDelayed) {
-            card.addView(
-                UiHelpers.createDelayAlertBanner(
-                    context = this,
-                    title = "NOVEDAD / DEMORA EN RUTA",
-                    detail = assessment.reasonLabel
-                ).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(this@UserTrackingActivity, 12) }
-                }
-            )
-        }
-
-        // GPS en vivo
-        val gpsCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = UiHelpers.roundedBg(
-                ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_sky_bg), 12f,
-                this@UserTrackingActivity,
-                ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_sky_border), 1f
-            )
-            setPadding(dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 12), dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 12))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(this@UserTrackingActivity, 14) }
-            addView(
-                TextView(this@UserTrackingActivity).apply {
-                    text = "UBICACIÓN GPS DEL MÓVIL"
-                    setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_sky_text))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    letterSpacing = 0.08f
-                }
-            )
-            addView(
-                TextView(this@UserTrackingActivity).apply {
-                    text = if (rec.hasGps) {
-                        val latS = String.format(Locale.US, "%.5f", rec.lat)
-                        val lngS = String.format(Locale.US, "%.5f", rec.lng)
-                        "${UiHelpers.formatDistanceEta(assessment.distanceKm, assessment.etaMinutes)}\nLat $latS · Lng $lngS (act. ${UiHelpers.formatTime(rec.gpsUpdatedAt)})"
-                    } else {
-                        "Esperando transmisión GPS del conductor…"
+            if (rec.anchorTag.isNotBlank()) {
+                addView(
+                    UiHelpers.createAnchorChip(this@UserTrackingActivity, rec.anchorTag).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(this@UserTrackingActivity, 8) }
                     }
-                    setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    setPadding(0, dp(this@UserTrackingActivity, 4), 0, dp(this@UserTrackingActivity, 8))
-                }
-            )
-            addView(
-                UiHelpers.createActionButton(
-                    context = this@UserTrackingActivity,
-                    label = if (rec.hasGps) "Ver ubicación en vivo en Maps" else "Abrir punto de recogida en Maps",
-                    bgColor = ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy),
-                    textColor = Color.WHITE
-                ) {
-                    if (rec.hasGps) {
-                        UiHelpers.openMapsCoords(this@UserTrackingActivity, rec.lat!!, rec.lng!!)
-                    } else {
-                        UiHelpers.openMapsQuery(this@UserTrackingActivity, rec.origin)
-                    }
-                }
-            )
-        }
-        card.addView(gpsCard)
+                )
+            }
 
-        // Línea de tiempo Recoger / Destino
-        card.addView(
-            UiHelpers.createRouteTimeline(
-                this,
-                ServiceRepository.normalizeBasePayol(rec.origin),
-                ServiceRepository.resolveReadableDestination(rec.destination, rec.origin, rec.serviceMode, rec.anchorTag, rec.note)
-            ).apply {
+            // Progreso 4 etapas
+            val stepsOrder = listOf(
+                ServiceStatus.EN_CAMINO,
+                ServiceStatus.EN_EL_PUNTO,
+                ServiceStatus.EN_RUTA,
+                ServiceStatus.FINALIZADO
+            )
+            val activeIdx = stepsOrder.indexOf(rec.status)
+            val progressRow = LinearLayout(this@UserTrackingActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(this@UserTrackingActivity, 12) }
             }
-        )
+            stepsOrder.forEachIndexed { idx, step ->
+                progressRow.addView(
+                    LinearLayout(this@UserTrackingActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                            marginEnd = if (idx < stepsOrder.lastIndex) dp(this@UserTrackingActivity, 5) else 0
+                        }
+                        addView(
+                            View(this@UserTrackingActivity).apply {
+                                layoutParams = LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.MATCH_PARENT, dp(this@UserTrackingActivity, 6)
+                                )
+                                val color = when {
+                                    idx == activeIdx -> ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_teal)
+                                    idx < activeIdx -> ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy)
+                                    else -> ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_border_light)
+                                }
+                                background = UiHelpers.roundedBg(color, 4f, this@UserTrackingActivity)
+                            }
+                        )
+                        addView(
+                            TextView(this@UserTrackingActivity).apply {
+                                text = step.label
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                                typeface = Typeface.create(
+                                    "sans-serif",
+                                    if (idx == activeIdx) Typeface.BOLD else Typeface.NORMAL
+                                )
+                                setTextColor(
+                                    ContextCompat.getColor(
+                                        this@UserTrackingActivity,
+                                        if (idx == activeIdx) R.color.ps_teal_text else R.color.ps_text_muted
+                                    )
+                                )
+                                setPadding(0, dp(this@UserTrackingActivity, 4), 0, 0)
+                            }
+                        )
+                    }
+                )
+            }
+            addView(progressRow)
 
-        // Paradas de colectivo si aplica (hasta 3)
-        if (rec.serviceMode == ServiceMode.COLECTIVO) {
-            card.addView(UiHelpers.createSectionTitle(this, "Pasajeros del colectivo (${rec.effectivePassengers.size}/3)"))
+            if (assessment.isDelayed && rec.isActiveRun) {
+                addView(
+                    UiHelpers.createDelayAlertBanner(
+                        context = this@UserTrackingActivity,
+                        title = "NOVEDAD / DEMORA EN RUTA",
+                        detail = assessment.reasonLabel
+                    ).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(this@UserTrackingActivity, 10) }
+                    }
+                )
+            }
+        }
+        summaryHeaderContainer.addView(headerCard)
+
+        // 2. Detalle inferior (privacidad estricta + orden web: CONDUCTOR primero, luego pasajeros)
+        detailsContainer.removeAllViews()
+        val infoCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiHelpers.roundedBg(
+                Color.WHITE, 16f, this@UserTrackingActivity,
+                ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_border_light), 1f
+            )
+            elevation = dp(this@UserTrackingActivity, 2).toFloat()
+            setPadding(dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 16))
+
+            // PRIMERO: CONDUCTOR + CELULAR DEL CONDUCTOR
+            val driverRow = LinearLayout(this@UserTrackingActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = UiHelpers.roundedBg(
+                    ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_surface_alt), 12f,
+                    this@UserTrackingActivity,
+                    ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_border), 1f
+                )
+                setPadding(dp(this@UserTrackingActivity, 12), dp(this@UserTrackingActivity, 10), dp(this@UserTrackingActivity, 12), dp(this@UserTrackingActivity, 10))
+
+                addView(
+                    LinearLayout(this@UserTrackingActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        addView(
+                            TextView(this@UserTrackingActivity).apply {
+                                text = "CONDUCTOR"
+                                setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_text_muted))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                letterSpacing = 0.06f
+                            }
+                        )
+                        addView(
+                            TextView(this@UserTrackingActivity).apply {
+                                text = rec.driverName.ifBlank { "Por asignar" }.uppercase(esLocale)
+                                setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            }
+                        )
+                    }
+                )
+                addView(UiHelpers.createPhoneLinkChip(this@UserTrackingActivity, rec.driverPhone))
+            }
+            addView(driverRow)
+
+            // Destino (y origen solo si es referencia pública, nunca dirección exacta)
+            addView(
+                UiHelpers.createRouteTimeline(
+                    this@UserTrackingActivity,
+                    if (safeOrigin.isNotBlank()) safeOrigin else "Punto de recogida",
+                    safeDest
+                ).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(this@UserTrackingActivity, 12) }
+                }
+            )
+
+            // DESPUÉS: PASAJEROS en orden (solo nombre + RECOGIDA N · HH:MM; cero direcciones ni teléfonos)
+            addView(
+                UiHelpers.createSectionTitle(
+                    this@UserTrackingActivity,
+                    if (rec.effectivePassengers.size > 1) "Pasajeros (${rec.effectivePassengers.size})" else "Pasajero"
+                )
+            )
             rec.effectivePassengers.forEachIndexed { idx, pax ->
-                val pRow = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
+                val pickupTag = ServiceRepository.formatPickupTag(
+                    index = idx,
+                    rawTime = pax.pickupTime,
+                    baseTime = rec.pickupTime,
+                    singleTimeForAll = rec.singleTimeForAll
+                )
+                val pRow = LinearLayout(this@UserTrackingActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                     background = UiHelpers.roundedBg(
                         ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_indigo_bg), 10f,
                         this@UserTrackingActivity,
                         ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_indigo_border), 1f
                     )
-                    setPadding(dp(this@UserTrackingActivity, 12), dp(this@UserTrackingActivity, 9), dp(this@UserTrackingActivity, 12), dp(this@UserTrackingActivity, 9))
+                    setPadding(dp(this@UserTrackingActivity, 11), dp(this@UserTrackingActivity, 9), dp(this@UserTrackingActivity, 11), dp(this@UserTrackingActivity, 9))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { bottomMargin = dp(this@UserTrackingActivity, 6) }
+
                     addView(
                         TextView(this@UserTrackingActivity).apply {
-                            text = "PARADA ${idx + 1}: ${pax.name.trim().uppercase(java.util.Locale("es", "CO"))}"
-                            setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                            text = "${idx + 1}"
+                            setTextColor(Color.WHITE)
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                             typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            gravity = Gravity.CENTER
+                            background = UiHelpers.roundedBg(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy), 12f, this@UserTrackingActivity)
+                            layoutParams = LinearLayout.LayoutParams(dp(this@UserTrackingActivity, 24), dp(this@UserTrackingActivity, 24)).apply {
+                                marginEnd = dp(this@UserTrackingActivity, 10)
+                            }
+                        }
+                    )
+                    addView(
+                        LinearLayout(this@UserTrackingActivity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                            addView(
+                                TextView(this@UserTrackingActivity).apply {
+                                    text = pickupTag
+                                    setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_amber_text))
+                                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                    letterSpacing = 0.04f
+                                }
+                            )
+                            addView(
+                                TextView(this@UserTrackingActivity).apply {
+                                    text = pax.name.ifBlank { "Pasajero asignado" }.trim().uppercase(esLocale)
+                                    setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
+                                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                }
+                            )
                         }
                     )
                 }
-                card.addView(pRow)
+                addView(pRow)
             }
-        }
 
-        // Conductor y llamada directa azul tel:
-        val driverRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = UiHelpers.roundedBg(
-                Color.WHITE, 12f, this@UserTrackingActivity,
-                ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_border), 1f
-            )
-            setPadding(dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 12), dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 12))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(this@UserTrackingActivity, 12) }
+            // Botón externo seguro (solo coordenadas del vehículo o destino público)
             addView(
-                LinearLayout(this@UserTrackingActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    addView(
-                        TextView(this@UserTrackingActivity).apply {
-                            text = "CONDUCTOR ASIGNADO"
-                            setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_text_muted))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                        }
-                    )
-                    addView(
-                        TextView(this@UserTrackingActivity).apply {
-                            text = rec.driverName.ifBlank { "Por asignar" }.uppercase(java.util.Locale("es", "CO"))
-                            setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
-                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                        }
-                    )
+                UiHelpers.createActionButton(
+                    context = this@UserTrackingActivity,
+                    label = if (rec.hasGps) "Abrir ubicación en mapa externo" else "Abrir destino en mapa externo",
+                    bgColor = ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy_soft),
+                    textColor = ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_navy),
+                    strokeColor = ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_border),
+                    minHeightDp = 42
+                ) {
+                    if (rec.hasGps) {
+                        UiHelpers.openMapsCoords(this@UserTrackingActivity, rec.lat!!, rec.lng!!)
+                    } else {
+                        UiHelpers.openMapsQuery(this@UserTrackingActivity, safeDest)
+                    }
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(this@UserTrackingActivity, 8) }
                 }
             )
-            addView(UiHelpers.createPhoneLinkChip(this@UserTrackingActivity, rec.driverPhone))
         }
-        card.addView(driverRow)
+        detailsContainer.addView(infoCard)
 
-        contentContainer.addView(card)
+        detailsContainer.addView(
+            TextView(this).apply {
+                text = "Por privacidad, esta vista no muestra direcciones exactas ni teléfonos de otros pasajeros."
+                setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_text_subtle))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                gravity = Gravity.CENTER
+                setPadding(dp(this@UserTrackingActivity, 10), dp(this@UserTrackingActivity, 10), dp(this@UserTrackingActivity, 10), 0)
+            }
+        )
     }
 
     companion object {
