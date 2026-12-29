@@ -217,46 +217,40 @@
         user-select: none;
         opacity: 0.92;
         transform-origin: center center;
-        transform: skewX(-3deg);
+        transform: skewX(-3.5deg);
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
         box-sizing: border-box;
       }
       .vl-arrive-safe-taxi {
         left: 49.4%;
-        top: 47.9%;
-        width: 17.8%;
+        top: 47.6%;
+        width: 18.2%;
         height: 18.4%;
-        padding: 3.5% 4.5%;
-        border-radius: 14% / 22%;
-        background: rgba(255, 255, 255, 0.96);
-        border: 1px solid rgba(15, 23, 42, 0.14);
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+        filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.65));
       }
       .vl-arrive-safe-camioneta {
         left: 31.2%;
-        top: 44.8%;
-        width: 14.6%;
-        height: 15.8%;
-        padding: 1.5% 2%;
-        border-radius: 14% / 22%;
-        background: rgba(255, 255, 255, 0.56);
+        top: 44.4%;
+        width: 15.2%;
+        height: 16%;
       }
       .vl-arrive-safe-dark {
-        background: rgba(255, 255, 255, 0.96);
-        border: 1px solid rgba(15, 23, 42, 0.16);
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
-        padding: 3.5% 4.5%;
-        border-radius: 14% / 22%;
+        filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.72));
       }
+      .vl-arrive-safe-svg,
       .vl-arrive-safe-img {
         display: block;
         width: 100%;
         height: 100%;
         object-fit: contain;
         object-position: center;
+        background: transparent;
         pointer-events: none;
         user-select: none;
         -webkit-user-drag: none;
-        filter: contrast(1.06) saturate(1.12);
       }
       .vl-svg-fallback {
         position: absolute;
@@ -431,6 +425,7 @@
         src="./assets/arrivesafe-petrosantander.png?v=arrivesafe-3"
         alt="ARRIVESAFE — PetroSantander Colombia Rutas de Transporte"
         class="splash-logo-anim h-[168px] w-[168px] sm:h-[188px] sm:w-[188px] object-contain"
+        onerror="this.style.display='none'"
       />
       <p class="mt-3 text-xs sm:text-sm font-medium tracking-wide text-slate-300">
         Sistema de Control y Coordinación de Rutas
@@ -488,6 +483,7 @@
             src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-3"
             alt="Escudo PetroSantander Colombia"
             class="h-16 w-auto object-contain"
+            onerror="this.style.display='none'"
           />
           <span class="inline-block rounded border border-amber-400/50 bg-[#F59E0B]/15 px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.14em] text-amber-300 uppercase">
             PetroSantander · Central de Despacho
@@ -560,6 +556,7 @@
               src="./assets/arrivesafe-petrosantander-shield.png?v=arrivesafe-3"
               alt="Escudo ARRIVESAFE PetroSantander Colombia - Rutas"
               class="h-8 sm:h-11 w-auto object-contain shrink-0"
+              onerror="this.style.display='none'"
             />
             <span
               class="inline-flex min-h-[30px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/40 bg-white/10 px-2 sm:px-3 py-1 text-[10px] sm:text-xs font-extrabold text-amber-200 whitespace-nowrap shrink-0"
@@ -693,7 +690,40 @@
                     <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0F172A">TTX-381</text>
                   </svg>
                   <span class="vl-arrive-safe vl-arrive-safe-taxi" aria-hidden="true">
-                    <img src="./arrive-safe-emblem.png" alt="arrive safe" class="vl-arrive-safe-img" loading="eager" decoding="async" />
+                    <svg class="vl-arrive-safe-svg" viewBox="0 0 460 220" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="asHeroBlueT" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#175880"/>
+                          <stop offset="55%" stop-color="#277FAD"/>
+                          <stop offset="100%" stop-color="#489CC6"/>
+                        </linearGradient>
+                        <linearGradient id="asHeroSafeT" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#2E86B3"/>
+                          <stop offset="100%" stop-color="#5AA5CA"/>
+                        </linearGradient>
+                        <linearGradient id="asHeroLavT" x1="0.15" y1="0" x2="0.65" y2="1">
+                          <stop offset="0%" stop-color="#6F5398" stop-opacity="0.96"/>
+                          <stop offset="55%" stop-color="#8A70B0" stop-opacity="0.72"/>
+                          <stop offset="100%" stop-color="#AA96C8" stop-opacity="0.18"/>
+                        </linearGradient>
+                        <clipPath id="asHeroTriT">
+                          <polygon points="10,116 448,116 228,210"/>
+                        </clipPath>
+                      </defs>
+                      <text x="12" y="102" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="112" letter-spacing="-3" fill="url(#asHeroBlueT)">arrive</text>
+                      <text x="320" y="102" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="58" letter-spacing="-1.2" fill="url(#asHeroSafeT)">safe</text>
+                      <g clip-path="url(#asHeroTriT)" fill="url(#asHeroLavT)">
+                        <polygon points="-20,116 -2,116 218,214 200,214"/>
+                        <polygon points="22,116 44,116 264,214 242,214"/>
+                        <polygon points="68,116 92,116 312,214 288,214"/>
+                        <polygon points="116,116 142,116 362,214 336,214"/>
+                        <polygon points="166,116 194,116 414,214 386,214"/>
+                        <polygon points="218,116 248,116 468,214 438,214"/>
+                        <polygon points="272,116 302,116 522,214 492,214"/>
+                        <polygon points="326,116 358,116 578,214 546,214"/>
+                        <polygon points="382,116 416,116 636,214 602,214"/>
+                      </g>
+                    </svg>
                   </span>
                 </div>
               </div>
@@ -747,7 +777,40 @@
                     <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0B192C">TTX-381</text>
                   </svg>
                   <span class="vl-arrive-safe vl-arrive-safe-camioneta" aria-hidden="true">
-                    <img src="./arrive-safe-emblem.png" alt="arrive safe" class="vl-arrive-safe-img" loading="eager" decoding="async" />
+                    <svg class="vl-arrive-safe-svg" viewBox="0 0 460 220" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="asHeroBlueV" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#297094"/>
+                          <stop offset="55%" stop-color="#3D95C0"/>
+                          <stop offset="100%" stop-color="#6CB1D4"/>
+                        </linearGradient>
+                        <linearGradient id="asHeroSafeV" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#5BA3C8"/>
+                          <stop offset="100%" stop-color="#92C1DC"/>
+                        </linearGradient>
+                        <linearGradient id="asHeroLavV" x1="0.15" y1="0" x2="0.65" y2="1">
+                          <stop offset="0%" stop-color="#8A71AD" stop-opacity="0.95"/>
+                          <stop offset="55%" stop-color="#A693C4" stop-opacity="0.66"/>
+                          <stop offset="100%" stop-color="#C8BCD9" stop-opacity="0.14"/>
+                        </linearGradient>
+                        <clipPath id="asHeroTriV">
+                          <polygon points="10,116 448,116 228,210"/>
+                        </clipPath>
+                      </defs>
+                      <text x="12" y="102" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="112" letter-spacing="-3" fill="url(#asHeroBlueV)">arrive</text>
+                      <text x="320" y="102" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="58" letter-spacing="-1.2" fill="url(#asHeroSafeV)">safe</text>
+                      <g clip-path="url(#asHeroTriV)" fill="url(#asHeroLavV)">
+                        <polygon points="-20,116 -2,116 218,214 200,214"/>
+                        <polygon points="22,116 44,116 264,214 242,214"/>
+                        <polygon points="68,116 92,116 312,214 288,214"/>
+                        <polygon points="116,116 142,116 362,214 336,214"/>
+                        <polygon points="166,116 194,116 414,214 386,214"/>
+                        <polygon points="218,116 248,116 468,214 438,214"/>
+                        <polygon points="272,116 302,116 522,214 492,214"/>
+                        <polygon points="326,116 358,116 578,214 546,214"/>
+                        <polygon points="382,116 416,116 636,214 602,214"/>
+                      </g>
+                    </svg>
                   </span>
                 </div>
               </div>
@@ -1562,11 +1625,10 @@
         taxi: { x: 0.3253, y: 0.4839, w: 0.1354, h: 0.1724 },
         camioneta: { x: 0.5299, y: 0.4685, w: 0.1129, h: 0.1373 },
       };
-      const ARRIVE_SAFE_EMBLEM_SRC = "./arrive-safe-emblem.png";
-      // Emblema "arrive safe" ubicado en la puerta lateral OPUESTA a la placa dinámica
+      // Emblema "arrive safe" inline SVG (transparente, sin caja ni dependencias externas) en la puerta opuesta a la placa
       const VEHICLE_EMBLEM_BOXES = {
-        taxi: { x: 0.494, y: 0.479, w: 0.178, h: 0.184, backing: "pill", skewX: -0.052, opacity: 0.92 },
-        camioneta: { x: 0.312, y: 0.448, w: 0.146, h: 0.158, backing: "halo", skewX: -0.052, opacity: 0.92 },
+        taxi: { x: 0.494, y: 0.476, w: 0.182, h: 0.184, skewX: -0.06, opacity: 0.92 },
+        camioneta: { x: 0.312, y: 0.444, w: 0.152, h: 0.16, skewX: -0.06, opacity: 0.92 },
       };
       function resolveDoorPlate(rawPlate) {
         const clean = String(rawPlate || "").trim().toUpperCase();
@@ -3839,11 +3901,10 @@
           // Rotulado de placa en la puerta lateral
           '<rect x="90" y="57.2" width="38" height="12.6" rx="2.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.3"/>' +
           '<text x="109" y="64" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + plateFontSize + '" fill="#0F172A">' + escapeHtml(plateText) + "</text>" +
-          // Emblema arrive safe en la puerta opuesta (delantera)
-          '<g opacity="0.92" transform="translate(152 63.5) skewX(-3) translate(-152 -63.5)">' +
-          '<rect x="134.5" y="57.2" width="35" height="12.6" rx="2.4" fill="#FFFFFF" fill-opacity="0.96" stroke="#0F172A" stroke-opacity="0.16" stroke-width="0.6"/>' +
-          '<text x="152" y="62.2" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-style="italic" font-weight="800" font-size="6.1" fill="#3B82A6">arrive <tspan font-size="4.4" fill="#7FB1CE">safe</tspan></text>' +
-          '<path d="M139 64.5 H165 L152 68.5 Z" fill="#9E8BBF" fill-opacity="0.72"/>' +
+          // Emblema arrive safe en la puerta opuesta (delantera, fondo transparente)
+          '<g opacity="0.92" transform="translate(152 63.5) skewX(-3.5) translate(-152 -63.5)">' +
+          '<text x="152" y="62.2" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="6.4" fill="#1E6691">arrive <tspan font-size="3.9" fill="#3C8EBA">safe</tspan></text>' +
+          '<path d="M137 64 H167 L152 69.2 Z" fill="#7D62A6" fill-opacity="0.72"/>' +
           "</g>" +
           // Espejo retrovisor lateral
           '<rect x="172" y="45" width="9" height="5.5" rx="2.5" fill="#FACC15" stroke="#0B192C" stroke-width="1.5"/>' +
@@ -3920,10 +3981,10 @@
           // Rotulado de placa en la puerta lateral
           '<rect x="135" y="53.5" width="38" height="12.6" rx="2.4" fill="#FFFFFF" stroke="#0B192C" stroke-width="1.3"/>' +
           '<text x="154" y="60.3" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="' + plateFontSize + '" fill="#0B192C">' + escapeHtml(plateText) + "</text>" +
-          // Emblema arrive safe en la puerta opuesta (trasera)
-          '<g opacity="0.92" transform="translate(107 57.5) skewX(-3) translate(-107 -57.5)">' +
-          '<text x="107" y="56.5" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-style="italic" font-weight="800" font-size="6.1" fill="#3B82A6">arrive <tspan font-size="4.4" fill="#7FB1CE">safe</tspan></text>' +
-          '<path d="M94 58.6 H120 L107 62.6 Z" fill="#9E8BBF" fill-opacity="0.72"/>' +
+          // Emblema arrive safe en la puerta opuesta (trasera, fondo transparente)
+          '<g opacity="0.92" transform="translate(107 57.5) skewX(-3.5) translate(-107 -57.5)">' +
+          '<text x="107" y="56.4" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="6.4" fill="#297094">arrive <tspan font-size="3.9" fill="#5BA3C8">safe</tspan></text>' +
+          '<path d="M92 58.2 H122 L107 63.4 Z" fill="#8C74AE" fill-opacity="0.72"/>' +
           "</g>" +
           // Espejo retrovisor lateral
           '<rect x="172" y="42" width="10" height="6" rx="2.5" fill="#0B192C"/>' +
@@ -3960,6 +4021,72 @@
         );
       }
 
+      let asEmblemCounter = 0;
+      function renderArriveSafeSvg(type, options) {
+        const opts = options && typeof options === "object" ? options : {};
+        const isTaxi = type !== "camioneta";
+        const darkPaint = Boolean(opts.darkPaint);
+        const uid = String(opts.uid || (++asEmblemCounter));
+        const blueStops = darkPaint
+          ? ["#7DD3FC", "#A5DCFA", "#E0F2FE"]
+          : isTaxi
+          ? ["#175880", "#277FAD", "#489CC6"]
+          : ["#297094", "#3D95C0", "#6CB1D4"];
+        const safeStops = darkPaint
+          ? ["#BAE6FD", "#E0F2FE"]
+          : isTaxi
+          ? ["#2E86B3", "#5AA5CA"]
+          : ["#5BA3C8", "#92C1DC"];
+        const lavStops = darkPaint
+          ? ["#C4B5FD", "#DDD6FE", "#EDE9FE"]
+          : isTaxi
+          ? ["#6F5398", "#8A70B0", "#AA96C8"]
+          : ["#8A71AD", "#A693C4", "#C8BCD9"];
+        const clsAttr = opts.standalone ? "" : ' class="vl-arrive-safe-svg"';
+        return (
+          '<svg' + clsAttr + ' viewBox="0 0 460 220" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          "<defs>" +
+          '<linearGradient id="asBlue-' + uid + '" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="' + blueStops[0] + '"/>' +
+          '<stop offset="55%" stop-color="' + blueStops[1] + '"/>' +
+          '<stop offset="100%" stop-color="' + blueStops[2] + '"/>' +
+          "</linearGradient>" +
+          '<linearGradient id="asSafe-' + uid + '" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="' + safeStops[0] + '"/>' +
+          '<stop offset="100%" stop-color="' + safeStops[1] + '"/>' +
+          "</linearGradient>" +
+          '<linearGradient id="asLav-' + uid + '" x1="0.15" y1="0" x2="0.65" y2="1">' +
+          '<stop offset="0%" stop-color="' + lavStops[0] + '" stop-opacity="0.96"/>' +
+          '<stop offset="55%" stop-color="' + lavStops[1] + '" stop-opacity="0.72"/>' +
+          '<stop offset="100%" stop-color="' + lavStops[2] + '" stop-opacity="0.16"/>' +
+          "</linearGradient>" +
+          '<clipPath id="asTri-' + uid + '">' +
+          '<polygon points="10,116 448,116 228,210"/>' +
+          "</clipPath>" +
+          "</defs>" +
+          '<text x="12" y="102" font-family="Georgia, \'Times New Roman\', serif" font-style="italic" font-weight="700" font-size="112" letter-spacing="-3" fill="url(#asBlue-' + uid + ')">arrive</text>' +
+          '<text x="320" y="102" font-family="Georgia, \'Times New Roman\', serif" font-style="italic" font-weight="700" font-size="58" letter-spacing="-1.2" fill="url(#asSafe-' + uid + ')">safe</text>' +
+          '<g clip-path="url(#asTri-' + uid + ')" fill="url(#asLav-' + uid + ')">' +
+          '<polygon points="-20,116 -2,116 218,214 200,214"/>' +
+          '<polygon points="22,116 44,116 264,214 242,214"/>' +
+          '<polygon points="68,116 92,116 312,214 288,214"/>' +
+          '<polygon points="116,116 142,116 362,214 336,214"/>' +
+          '<polygon points="166,116 194,116 414,214 386,214"/>' +
+          '<polygon points="218,116 248,116 468,214 438,214"/>' +
+          '<polygon points="272,116 302,116 522,214 492,214"/>' +
+          '<polygon points="326,116 358,116 578,214 546,214"/>' +
+          '<polygon points="382,116 416,116 636,214 602,214"/>' +
+          "</g>" +
+          "</svg>"
+        );
+      }
+      window.renderArriveSafeSvg = renderArriveSafeSvg;
+
+      function getArriveSafeDataUri(type, options) {
+        const opts = Object.assign({}, options || {}, { standalone: true });
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderArriveSafeSvg(type, opts));
+      }
+
       function VehicleArriveSafeEmblem(type, options) {
         const opts = options && typeof options === "object" ? options : {};
         const isTaxi = type !== "camioneta";
@@ -3969,7 +4096,7 @@
           (darkPaint ? " vl-arrive-safe-dark" : "");
         return (
           '<span class="' + cls + '" aria-hidden="true">' +
-          '<img src="' + escapeHtml(ARRIVE_SAFE_EMBLEM_SRC) + '" alt="arrive safe" class="vl-arrive-safe-img" loading="eager" decoding="async" />' +
+          renderArriveSafeSvg(type, { darkPaint: darkPaint }) +
           "</span>"
         );
       }
@@ -4054,6 +4181,20 @@
         parent.replaceChild(wrapper, imgEl);
       }
       window.handleVehicleImgError = handleVehicleImgError;
+
+      // Fallback seguro global: si cualquier asset <img> externo falla (sin handler propio), ocultarlo para evitar íconos rotos
+      if (typeof document !== "undefined" && document.addEventListener) {
+        document.addEventListener(
+          "error",
+          function (ev) {
+            const target = ev && ev.target;
+            if (!target || target.tagName !== "IMG") return;
+            if (target.classList && target.classList.contains("vl-crop-img")) return;
+            target.style.display = "none";
+          },
+          true
+        );
+      }
 
       function loadCanvasImage(src) {
         return new Promise((resolve) => {
@@ -5092,10 +5233,11 @@
               ctx.restore();
             }
 
-            // Emblema "arrive safe" rotulado en la puerta opuesta a la placa dinámica (sin recortar)
-            if (!usedSvgFallback && !skipExt && VEHICLE_EMBLEM_BOXES[vehicleKey]) {
+            // Emblema "arrive safe" SVG embebido (transparente, sin caja crema/blanca ni archivos externos)
+            if (!usedSvgFallback && VEHICLE_EMBLEM_BOXES[vehicleKey]) {
               const eb = VEHICLE_EMBLEM_BOXES[vehicleKey];
-              const emblemImg = await loadCanvasImage(ARRIVE_SAFE_EMBLEM_SRC);
+              const emblemDataUri = getArriveSafeDataUri(vehicleKey);
+              const emblemImg = await loadCanvasImage(emblemDataUri);
               if (emblemImg) {
                 const ex = dx + eb.x * drawW;
                 const ey = dy + eb.y * drawH;
@@ -5103,31 +5245,19 @@
                 const eh = eb.h * drawH;
                 const eCx = ex + ew / 2;
                 const eCy = ey + eh / 2;
-                const er = Math.min(ew * 0.14, eh * 0.24);
-                const padX = eb.backing === "pill" ? ew * 0.055 : ew * 0.02;
-                const padY = eb.backing === "pill" ? eh * 0.075 : eh * 0.03;
-                const innerW = Math.max(4, ew - padX * 2);
-                const innerH = Math.max(4, eh - padY * 2);
-                const imgNatW = emblemImg.naturalWidth || 459;
-                const imgNatH = emblemImg.naturalHeight || 226;
-                const fitRatio = Math.min(innerW / imgNatW, innerH / imgNatH);
+                const imgNatW = emblemImg.naturalWidth || 460;
+                const imgNatH = emblemImg.naturalHeight || 220;
+                const fitRatio = Math.min(ew / imgNatW, eh / imgNatH);
                 const drawEW = imgNatW * fitRatio;
                 const drawEH = imgNatH * fitRatio;
 
                 ctx.save();
                 ctx.globalAlpha = eb.opacity || 0.92;
                 ctx.translate(eCx, eCy);
-                ctx.transform(1, 0, eb.skewX || -0.052, 1, 0, 0);
-                drawRoundedRect(ctx, -ew / 2, -eh / 2, ew, eh, er);
-                if (eb.backing === "pill") {
-                  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
-                  ctx.fill();
-                  ctx.lineWidth = 1;
-                  ctx.strokeStyle = "rgba(15, 23, 42, 0.14)";
-                  ctx.stroke();
-                } else {
-                  ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
-                  ctx.fill();
+                ctx.transform(1, 0, eb.skewX || -0.06, 1, 0, 0);
+                if (vehicleKey === "taxi") {
+                  ctx.shadowColor = "rgba(255, 255, 255, 0.55)";
+                  ctx.shadowBlur = 1.5;
                 }
                 ctx.drawImage(emblemImg, -drawEW / 2, -drawEH / 2, drawEW, drawEH);
                 ctx.restore();
