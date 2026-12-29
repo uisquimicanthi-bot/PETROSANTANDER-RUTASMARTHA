@@ -173,3 +173,12 @@ data class NotificationQueueItem(
     val isNotified: Boolean
         get() = notifiedAt > 0L
 }
+
+data class TripMessage(
+    val id: String,
+    val text: String,
+    val senderRole: String, // "usuario" | "conductor"
+    val senderName: String,
+    val createdAtMs: Long
+)
+

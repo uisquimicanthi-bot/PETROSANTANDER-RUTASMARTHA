@@ -344,175 +344,159 @@ class UserRoutesActivity : AppCompatActivity() {
         )
         val safeDest = ServiceRepository.sanitizeDestinationForUser(svc)
         val safeOrigin = ServiceRepository.sanitizePublicPlaceForUser(svc.origin, "Punto de recogida")
+        val driverHasPhone = svc.driverPhone.any { it.isDigit() }
+        val extraRight = if (svc.isActiveRun && svc.hasGps && assessment.etaMinutes != null) {
+            UiHelpers.formatDistanceEta(assessment.distanceKm, assessment.etaMinutes)
+        } else {
+            pickupLabel
+        }
 
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = UiHelpers.roundedBg(
-                Color.WHITE, 16f, this@UserRoutesActivity,
-                ContextCompat.getColor(
-                    this@UserRoutesActivity,
-                    if (svc.isActiveRun) R.color.ps_teal_border else R.color.ps_border_light
-                ),
-                if (svc.isActiveRun) 1.5f else 1f
-            )
-            elevation = dp(this@UserRoutesActivity, if (svc.isActiveRun) 3 else 1).toFloat()
-            setPadding(dp(this@UserRoutesActivity, 15), dp(this@UserRoutesActivity, 14), dp(this@UserRoutesActivity, 15), dp(this@UserRoutesActivity, 14))
+        return UnifiedServiceCard.createCardShell(this, isActive = svc.isActiveRun).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(this@UserRoutesActivity, 12) }
+            ).apply { bottomMargin = dp(this@UserRoutesActivity, 14) }
             setOnClickListener { openTracking(svc) }
 
-            // Fila superior: estado + modalidad + placa compacta
-            val top = LinearLayout(this@UserRoutesActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(
-                    LinearLayout(this@UserRoutesActivity).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        addView(
-                            LinearLayout(this@UserRoutesActivity).apply {
-                                orientation = LinearLayout.HORIZONTAL
-                                gravity = Gravity.CENTER_VERTICAL
-                                addView(UiHelpers.createStatusPill(this@UserRoutesActivity, svc.status))
-                                addView(
-                                    UiHelpers.createModePill(
-                                        this@UserRoutesActivity,
-                                        svc.serviceMode,
-                                        svc.effectivePassengers.size
-                                    ).apply {
-                                        layoutParams = LinearLayout.LayoutParams(
-                                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                                            LinearLayout.LayoutParams.WRAP_CONTENT
-                                        ).apply { marginStart = dp(this@UserRoutesActivity, 6) }
-                                    }
-                                )
-                            }
-                        )
-                        // Hora militar junto a la recogida ("RECOGIDA 1 · 07:00")
-                        addView(
-                            TextView(this@UserRoutesActivity).apply {
-                                text = pickupLabel
-                                setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_amber_text))
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                                letterSpacing = 0.04f
-                                setPadding(0, dp(this@UserRoutesActivity, 6), 0, 0)
-                            }
-                        )
-                    }
+            // Cabecera oscura unificada con placa dinámica y emblema "arrive safe" centrado transparente
+            addView(
+                UnifiedServiceCard.createBrandedHeroHeader(
+                    context = this@UserRoutesActivity,
+                    rec = svc,
+                    compact = true,
+                    forceSignalPaused = !svc.isActiveRun && svc.gpsActive != true,
+                    extraStatusRight = extraRight
                 )
-                addView(
-                    LinearLayout(this@UserRoutesActivity).apply {
-                        orientation = LinearLayout.VERTICAL
-                        gravity = Gravity.END
-                        addView(UiHelpers.createCompactPlateBadge(this@UserRoutesActivity, svc.plate, svc.type))
-                        addView(
-                            TextView(this@UserRoutesActivity).apply {
-                                text = if (svc.type.equals("camioneta", ignoreCase = true)) "Camioneta" else "Taxi"
-                                setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_text_subtle))
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
-                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                                setPadding(0, dp(this@UserRoutesActivity, 2), dp(this@UserRoutesActivity, 2), 0)
-                            }
-                        )
-                    }
-                )
-            }
-            addView(top)
+            )
 
-            // Emblema transparente "arrive safe" + anticipación del vehículo asignado
-            val emblemRow = LinearLayout(this@UserRoutesActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(this@UserRoutesActivity, 6) }
-                addView(
-                    ArriveSafeEmblemView(this@UserRoutesActivity, svc.type).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            dp(this@UserRoutesActivity, 92),
-                            dp(this@UserRoutesActivity, 32)
-                        )
-                    }
+            // Cuerpo interactivo dentro de la misma tarjeta
+            val body = LinearLayout(this@UserRoutesActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(
+                    dp(this@UserRoutesActivity, 14),
+                    dp(this@UserRoutesActivity, 11),
+                    dp(this@UserRoutesActivity, 14),
+                    dp(this@UserRoutesActivity, 13)
                 )
-                addView(View(this@UserRoutesActivity).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+
+                // Etiqueta de recogida + hora militar
                 addView(
                     TextView(this@UserRoutesActivity).apply {
-                        val milTime = ServiceRepository.formatMilitaryTime(svc.scheduledAt.ifBlank { svc.pickupTime }).ifBlank { "--:--" }
-                        text = "Hora $milTime"
-                        setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy))
+                        text = pickupLabel
+                        setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_amber_text))
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                         typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        letterSpacing = 0.04f
                     }
                 )
-            }
-            addView(emblemRow)
 
-            // Indicador en vivo / ETA cuando el viaje está activo
-            if (svc.isActiveRun) {
-                val ageMs = if (svc.gpsUpdatedAt > 0L) (System.currentTimeMillis() - svc.gpsUpdatedAt).coerceAtLeast(0L) else Long.MAX_VALUE
-                val (sigTxt, sigDotHex) = when {
-                    !svc.hasGps -> "Esperando GPS" to "#DC2626"
-                    svc.gpsActive == false -> "Sin señal reciente" to "#DC2626"
-                    ageMs <= 45_000L -> "En vivo" to "#059669"
-                    else -> "Sin señal reciente" to "#DC2626"
-                }
-                val liveRow = LinearLayout(this@UserRoutesActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    background = UiHelpers.roundedBg(
-                        ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_sky_bg), 10f,
-                        this@UserRoutesActivity,
-                        ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_sky_border), 1f
+                // Conductor asignado
+                addView(
+                    TextView(this@UserRoutesActivity).apply {
+                        text = svc.driverName.ifBlank { "Conductor por asignar" }.uppercase(esLocale)
+                        setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy))
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        maxLines = 1
+                        setPadding(0, dp(this@UserRoutesActivity, 2), 0, dp(this@UserRoutesActivity, 4))
+                    }
+                )
+
+                // Destino público (sin dirección privada del pasajero)
+                addView(
+                    TextView(this@UserRoutesActivity).apply {
+                        val destTxt = if (svc.serviceMode == ServiceMode.COLECTIVO && safeOrigin != "Punto de recogida") {
+                            "$safeDest · ${svc.effectivePassengers.size} pax"
+                        } else safeDest
+                        text = "Destino: $destTxt"
+                        setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_text_muted))
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        maxLines = 1
+                    }
+                )
+
+                if (assessment.isDelayed && svc.isActiveRun) {
+                    addView(
+                        UiHelpers.createDelayAlertBanner(
+                            context = this@UserRoutesActivity,
+                            title = "NOVEDAD EN RUTA",
+                            detail = assessment.reasonLabel
+                        ).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { topMargin = dp(this@UserRoutesActivity, 8) }
+                        }
                     )
-                    setPadding(dp(this@UserRoutesActivity, 10), dp(this@UserRoutesActivity, 7), dp(this@UserRoutesActivity, 10), dp(this@UserRoutesActivity, 7))
+                }
+
+                // Fila compacta de acciones directas: Llamar + Chat del viaje
+                val quickRow = LinearLayout(this@UserRoutesActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = dp(this@UserRoutesActivity, 10) }
 
                     addView(
-                        View(this@UserRoutesActivity).apply {
-                            background = UiHelpers.roundedBg(Color.parseColor(sigDotHex), 5f, this@UserRoutesActivity)
-                            layoutParams = LinearLayout.LayoutParams(dp(this@UserRoutesActivity, 8), dp(this@UserRoutesActivity, 8)).apply {
-                                marginEnd = dp(this@UserRoutesActivity, 7)
-                            }
+                        UnifiedServiceCard.createInteractivePillButton(
+                            context = this@UserRoutesActivity,
+                            label = if (driverHasPhone) "Llamar" else "Sin tel.",
+                            bgColor = ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_phone_bg),
+                            textColor = ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_phone_blue),
+                            strokeColor = ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_phone_border),
+                            showPhoneIcon = driverHasPhone,
+                            enabled = driverHasPhone
+                        ) {
+                            UiHelpers.dialPhone(this@UserRoutesActivity, svc.driverPhone)
+                        }.apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                            ).apply { marginEnd = dp(this@UserRoutesActivity, 7) }
                         }
                     )
+
                     addView(
-                        TextView(this@UserRoutesActivity).apply {
-                            text = if (svc.hasGps && assessment.etaMinutes != null) {
-                                "$sigTxt · ${UiHelpers.formatDistanceEta(assessment.distanceKm, assessment.etaMinutes)}"
-                            } else sigTxt
-                            setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_sky_text))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        }
-                    )
-                    addView(
-                        TextView(this@UserRoutesActivity).apply {
-                            text = "VER MAPA ›"
-                            setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy))
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        UnifiedServiceCard.createInteractivePillButton(
+                            context = this@UserRoutesActivity,
+                            label = "Chat del viaje",
+                            bgColor = ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_teal_soft),
+                            textColor = ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_teal_text),
+                            strokeColor = ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_teal_border)
+                        ) {
+                            TripChatDialog.show(
+                                context = this@UserRoutesActivity,
+                                tripId = svc.servicioId,
+                                plate = svc.plate,
+                                vehicleType = svc.type,
+                                senderRole = "usuario",
+                                senderName = userName
+                            )
+                        }.apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                            )
                         }
                     )
                 }
-                addView(liveRow)
-            }
+                addView(quickRow)
 
-            // Alerta de demora si aplica
-            if (assessment.isDelayed && svc.isActiveRun) {
+                // Acción principal expandida: abrir seguimiento con mapa OpenStreetMap
                 addView(
-                    UiHelpers.createDelayAlertBanner(
+                    UiHelpers.createActionButton(
                         context = this@UserRoutesActivity,
-                        title = "NOVEDAD EN RUTA",
-                        detail = assessment.reasonLabel
-                    ).apply {
+                        label = if (svc.isActiveRun) "Abrir tarjeta y mapa en vivo" else "Ver detalle del servicio",
+                        bgColor = if (svc.isActiveRun) {
+                            ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy)
+                        } else {
+                            ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy_soft)
+                        },
+                        textColor = if (svc.isActiveRun) Color.WHITE else ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy),
+                        strokeColor = if (svc.isActiveRun) null else ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_border),
+                        minHeightDp = 42
+                    ) {
+                        openTracking(svc)
+                    }.apply {
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -520,101 +504,7 @@ class UserRoutesActivity : AppCompatActivity() {
                     }
                 )
             }
-
-            // Conductor PRIMERO + llamada directa (tel:)
-            val driverRow = LinearLayout(this@UserRoutesActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = UiHelpers.roundedBg(
-                    ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_surface_alt), 10f,
-                    this@UserRoutesActivity,
-                    ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_border_light), 1f
-                )
-                setPadding(dp(this@UserRoutesActivity, 11), dp(this@UserRoutesActivity, 8), dp(this@UserRoutesActivity, 11), dp(this@UserRoutesActivity, 8))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(this@UserRoutesActivity, 10) }
-
-                addView(
-                    LinearLayout(this@UserRoutesActivity).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        addView(
-                            TextView(this@UserRoutesActivity).apply {
-                                text = "CONDUCTOR"
-                                setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_text_subtle))
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
-                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                            }
-                        )
-                        addView(
-                            TextView(this@UserRoutesActivity).apply {
-                                text = svc.driverName.ifBlank { "Por asignar" }.uppercase(esLocale)
-                                setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy))
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                                maxLines = 1
-                            }
-                        )
-                    }
-                )
-                if (svc.driverPhone.isNotBlank()) {
-                    addView(UiHelpers.createPhoneLinkChip(this@UserRoutesActivity, svc.driverPhone))
-                }
-            }
-            addView(driverRow)
-
-            // Destino público (sin dirección privada del pasajero)
-            val routeRow = LinearLayout(this@UserRoutesActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(this@UserRoutesActivity, 2), dp(this@UserRoutesActivity, 9), dp(this@UserRoutesActivity, 2), dp(this@UserRoutesActivity, 2))
-                addView(
-                    TextView(this@UserRoutesActivity).apply {
-                        text = "DESTINO: "
-                        setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_amber_text))
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    }
-                )
-                addView(
-                    TextView(this@UserRoutesActivity).apply {
-                        text = if (svc.serviceMode == ServiceMode.COLECTIVO && safeOrigin != "Punto de recogida") {
-                            "$safeDest · ${svc.effectivePassengers.size} pax"
-                        } else safeDest
-                        setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy))
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        maxLines = 1
-                    }
-                )
-            }
-            addView(routeRow)
-
-            // Botón claro de acción
-            addView(
-                UiHelpers.createActionButton(
-                    context = this@UserRoutesActivity,
-                    label = if (svc.isActiveRun) "Abrir seguimiento en vivo" else "Ver detalle del servicio",
-                    bgColor = if (svc.isActiveRun) {
-                        ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_teal)
-                    } else {
-                        ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy_soft)
-                    },
-                    textColor = if (svc.isActiveRun) Color.WHITE else ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy),
-                    strokeColor = if (svc.isActiveRun) null else ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_border),
-                    minHeightDp = 42
-                ) {
-                    openTracking(svc)
-                }.apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(this@UserRoutesActivity, 9) }
-                }
-            )
+            addView(body)
         }
     }
 

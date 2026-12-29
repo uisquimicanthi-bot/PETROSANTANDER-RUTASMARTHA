@@ -11,6 +11,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import org.json.JSONArray
 import org.json.JSONObject
@@ -611,6 +612,130 @@ object FirebaseBackend {
             }
         }
     }
+
+    /**
+     * Suscripción en tiempo real (onSnapshot) al chat del viaje: trips/{tripId}/messages.
+     * Devuelve los últimos 80 mensajes ordenados cronológicamente.
+     */
+    fun listenTripMessages(
+        context: Context,
+        tripId: String,
+        onMessages: (List<TripMessage>) -> Unit,
+        onError: ((String) -> Unit)? = null
+    ): SubscriptionHandle {
+        val cleanTripId = sanitizeTripId(tripId)
+        if (cleanTripId.isEmpty()) {
+            postMain { onMessages(emptyList()) }
+            return SubscriptionHandle(null)
+        }
+        val appCtx = context.applicationContext
+        val db = getFirestore(appCtx)
+        if (db == null) {
+            postMain { onError?.invoke("Firestore no disponible") }
+            return SubscriptionHandle(null)
+        }
+        ensureAuthenticated(appCtx)
+        return try {
+            val reg = db.collection(TRIPS_COLLECTION)
+                .document(cleanTripId)
+                .collection(MESSAGES_SUBCOLLECTION)
+                .orderBy("createdAtMs", Query.Direction.ASCENDING)
+                .limitToLast(80)
+                .addSnapshotListener { snap, err ->
+                    if (err != null) {
+                        postMain { onError?.invoke(friendlyError(err)) }
+                        return@addSnapshotListener
+                    }
+                    if (snap == null) return@addSnapshotListener
+                    val list = snap.documents.mapNotNull { doc ->
+                        val text = doc.getString("text").orEmpty().trim()
+                        if (text.isEmpty()) return@mapNotNull null
+                        val role = doc.getString("senderRole").orEmpty()
+                            .trim()
+                            .lowercase(Locale.US)
+                            .let { if (it == "conductor") "conductor" else "usuario" }
+                        val senderName = doc.getString("senderName").orEmpty().trim()
+                            .ifBlank { if (role == "conductor") "Conductor" else "Pasajero" }
+                        val ts = readTimestampMs(doc.get("createdAtMs") ?: doc.get("createdAt"))
+                            .let { if (it > 0L) it else System.currentTimeMillis() }
+                        TripMessage(
+                            id = doc.id,
+                            text = text,
+                            senderRole = role,
+                            senderName = senderName,
+                            createdAtMs = ts
+                        )
+                    }.sortedBy { it.createdAtMs }
+                    postMain { onMessages(list) }
+                }
+            SubscriptionHandle(reg)
+        } catch (e: Exception) {
+            postMain { onError?.invoke(friendlyError(e)) }
+            SubscriptionHandle(null)
+        }
+    }
+
+    /**
+     * Envía un mensaje al chat del viaje: trips/{tripId}/messages.
+     * Sanitiza y trunca el texto a 300 caracteres para respetar cuotas de Firestore.
+     */
+    fun sendTripMessage(
+        context: Context,
+        tripId: String,
+        text: String,
+        senderRole: String,
+        senderName: String,
+        onComplete: ((ok: Boolean, errorMessage: String?) -> Unit)? = null
+    ) {
+        val cleanTripId = sanitizeTripId(tripId)
+        val cleanText = text.trim().replace(Regex("\\s+"), " ").take(300)
+        if (cleanTripId.isEmpty() || cleanText.isEmpty()) {
+            postMain { onComplete?.invoke(false, "Mensaje vacío") }
+            return
+        }
+        val appCtx = context.applicationContext
+        val db = getFirestore(appCtx)
+        if (db == null) {
+            postMain { onComplete?.invoke(false, "Firestore no disponible") }
+            return
+        }
+        val now = System.currentTimeMillis()
+        val roleKey = if (senderRole.equals("conductor", ignoreCase = true)) "conductor" else "usuario"
+        val cleanSender = senderName.trim().take(80).ifBlank {
+            if (roleKey == "conductor") "Conductor" else "Pasajero"
+        }
+        val payload = hashMapOf<String, Any>(
+            "text" to cleanText,
+            "senderRole" to roleKey,
+            "senderName" to cleanSender,
+            "createdAtMs" to now,
+            "createdAt" to Timestamp.now()
+        )
+        getCurrentUid(appCtx)?.let { payload["senderUid"] = it }
+
+        ensureAuthenticated(appCtx) {
+            runCatching {
+                db.collection(TRIPS_COLLECTION)
+                    .document(cleanTripId)
+                    .collection(MESSAGES_SUBCOLLECTION)
+                    .add(payload)
+                    .addOnSuccessListener {
+                        postMain { onComplete?.invoke(true, null) }
+                    }
+                    .addOnFailureListener { err ->
+                        postMain { onComplete?.invoke(false, friendlyError(err)) }
+                    }
+            }.onFailure { err ->
+                postMain { onComplete?.invoke(false, friendlyError(err)) }
+            }
+        }
+    }
+
+    private fun sanitizeTripId(raw: String): String =
+        raw.trim().replace("/", "_").replace("\\", "_").take(120)
+
+    private const val TRIPS_COLLECTION = "trips"
+    private const val MESSAGES_SUBCOLLECTION = "messages"
 
     private fun mapToJsonObject(map: Map<*, *>): JSONObject {
         val obj = JSONObject()

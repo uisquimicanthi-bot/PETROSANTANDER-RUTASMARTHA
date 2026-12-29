@@ -37,7 +37,10 @@ import java.util.Locale
  * - Muestra vehículo (rotado según heading), punto de recogida/usuario, línea punteada,
  *   indicador de señal en vivo, ETA y botones para centrar vehículo, usuario o ruta completa.
  */
-class UserOsmMapView(context: Context) : LinearLayout(context) {
+class UserOsmMapView(
+    context: Context,
+    private val mapHeightDp: Int = 228
+) : LinearLayout(context) {
 
     private val mapView: MapView
     private val signalDot: View
@@ -72,7 +75,7 @@ class UserOsmMapView(context: Context) : LinearLayout(context) {
                 1f
             )
             clipToOutline = true
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(context, 252))
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(context, mapHeightDp))
         }
 
         mapView = MapView(context).apply {
