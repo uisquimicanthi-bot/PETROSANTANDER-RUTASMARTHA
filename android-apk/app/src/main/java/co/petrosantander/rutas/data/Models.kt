@@ -13,6 +13,7 @@ enum class UserRole(val key: String, val label: String) {
 
 enum class ServiceStatus(val key: String, val label: String) {
     LIBRE("libre", "Disponible"),
+    PROGRAMADO("programado", "Programado"),
     EN_CAMINO("en_camino", "En camino"),
     EN_EL_PUNTO("en_el_punto", "En el punto"),
     EN_RUTA("en_ruta", "En ruta"),
@@ -62,6 +63,8 @@ data class ServiceRecord(
     val destination: String,
     val anchorTag: String = "",
     val pickupTime: String,
+    val scheduledAt: String = "",
+    val passengerRefs: List<String> = emptyList(),
     val status: ServiceStatus,
     val lat: Double? = null,
     val lng: Double? = null,

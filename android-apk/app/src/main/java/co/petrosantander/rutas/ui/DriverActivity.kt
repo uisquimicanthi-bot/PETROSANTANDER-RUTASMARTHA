@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.R
+import co.petrosantander.rutas.data.FirebaseBackend
 import co.petrosantander.rutas.data.ServiceMode
 import co.petrosantander.rutas.data.ServiceRecord
 import co.petrosantander.rutas.data.ServiceRepository
@@ -57,6 +58,7 @@ class DriverActivity : AppCompatActivity() {
     private val completedStopKeys: MutableSet<String> = mutableSetOf()
     private val expandedStopKeys: MutableSet<String> = mutableSetOf()
     private var initializedStopsForServiceId: String = ""
+    private var plateServicesHandle: FirebaseBackend.SubscriptionHandle? = null
     private lateinit var headerHolder: LinearLayout
     private lateinit var contentContainer: LinearLayout
 
@@ -134,19 +136,46 @@ class DriverActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        attachPlateServicesListener()
         uiHandler.post(refreshTask)
     }
 
     override fun onPause() {
         super.onPause()
         uiHandler.removeCallbacks(refreshTask)
+        detachPlateServicesListener()
     }
 
     override fun onDestroy() {
+        detachPlateServicesListener()
         if (gpsStreaming || activeServicioId.isNotEmpty()) {
             stopGps(activeServicioId)
         }
         super.onDestroy()
+    }
+
+    private fun attachPlateServicesListener() {
+        detachPlateServicesListener()
+        if (driverPlate.isBlank()) {
+            val acc = ServiceRepository.getDriverAccounts().firstOrNull {
+                it.code.equals(driverCode, ignoreCase = true) ||
+                    it.idNumber.equals(driverCode, ignoreCase = true)
+            }
+            if (acc != null) driverPlate = acc.assignedPlate.uppercase(Locale.US)
+        }
+        if (driverPlate.isBlank()) return
+        plateServicesHandle = FirebaseBackend.listenDriverServicesByPlate(
+            context = this,
+            driverPlate = driverPlate,
+            onUpdated = {
+                if (!isFinishing) renderDriverView()
+            }
+        )
+    }
+
+    private fun detachPlateServicesListener() {
+        plateServicesHandle?.remove()
+        plateServicesHandle = null
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -333,7 +362,10 @@ class DriverActivity : AppCompatActivity() {
         )
 
         contentContainer.addView(
-            UiHelpers.createSectionTitle(this, "Servicios asignados y disponibles (${inbox.size})")
+            UiHelpers.createSectionTitle(
+                this,
+                "Servicios placa ${driverPlate.ifBlank { driverCode }} (${inbox.size})"
+            )
         )
 
         if (inbox.isEmpty()) {

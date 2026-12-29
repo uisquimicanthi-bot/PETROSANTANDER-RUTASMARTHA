@@ -1712,6 +1712,7 @@
 
       const STATUS_LABELS = {
         libre: "Libre",
+        programado: "Programado",
         en_camino: "En camino",
         en_el_punto: "En el punto",
         en_ruta: "En ruta",
@@ -1721,6 +1722,7 @@
 
       const STATUS_BADGE_CLASSES = {
         libre: "bg-teal-50 text-teal-800 border border-teal-200",
+        programado: "bg-violet-50 text-violet-900 border border-violet-300",
         en_camino: "bg-sky-50 text-sky-900 border border-sky-300",
         en_el_punto: "bg-indigo-50 text-indigo-900 border border-indigo-300",
         en_ruta: "bg-amber-50 text-amber-900 border border-amber-300",
@@ -2897,7 +2899,7 @@
           .replace(/\b(?:v[aá]lladol(?:id)?|pay[oó]l|pay[oó]n)\b/gi, "Payoa");
       }
 
-      const VALID_SERVICE_STATUSES = ["libre", "en_camino", "en_el_punto", "en_ruta", "finalizado", "cancelado"];
+      const VALID_SERVICE_STATUSES = ["libre", "programado", "en_camino", "en_el_punto", "en_ruta", "finalizado", "cancelado"];
 
       function isActiveServiceStatus(st) {
         return st === "en_camino" || st === "en_el_punto" || st === "en_ruta";
@@ -6374,6 +6376,200 @@
         }
       }
 
+      function buildActiveServiceDoc(unit) {
+        if (!unit || !unit.id) return null;
+        const cleanPlate = String(unit.plate || "").trim().toUpperCase();
+        const plateKey = normalizePlate(cleanPlate);
+        const vehicleType = unit.type === "camioneta" ? "camioneta" : "taxi";
+        const rawStatus = String(unit.status || "programado").toLowerCase();
+        const status = ["programado", "en_camino", "en_el_punto", "en_ruta", "finalizado", "cancelado"].includes(rawStatus)
+          ? rawStatus
+          : "programado";
+        const scheduledAt = formatMilitaryTime(unit.pickupTime || "") || String(unit.pickupTime || "").trim();
+        const svcMode = normalizeServiceMode(unit.serviceMode) === "colectivo" ? "colectivo" : "expreso";
+        const singleTimeForAll = Boolean(unit.singleTimeForAll);
+
+        const resolveStaffMatch = (name, phone, cedula) => {
+          const pLocal = normalizePhoneLocal(phone);
+          const ccDigits = String(cedula || "").replace(/\D/g, "");
+          const nUpper = normalizeUpperName(name || "");
+          if (!Array.isArray(staffDB)) return null;
+          return staffDB.find((s) => {
+            const sp = normalizePhoneLocal(s && s.phone);
+            const sc = String((s && s.cedula) || "").replace(/\D/g, "");
+            const sn = normalizeUpperName((s && s.fullName) || "");
+            if (ccDigits.length >= 5 && sc && sc === ccDigits) return true;
+            if (pLocal.length >= 7 && sp && sp === pLocal) return true;
+            if (nUpper.length >= 4 && sn && sn === nUpper) return true;
+            return false;
+          }) || null;
+        };
+
+        const rawStops = [];
+        if (svcMode === "colectivo" && Array.isArray(unit.routeStops) && unit.routeStops.length > 0) {
+          unit.routeStops.slice(0, 3).forEach((s, idx) => {
+            if (!s) return;
+            const fullName = normalizeUpperName(s.fullName || s.name || "");
+            const phone = normalizePhoneColombia(s.phone || s.telefono || "");
+            const address = String(s.address || s.direccionExacta || s.direccion || "").trim();
+            if (!fullName && !phone && !address) return;
+            rawStops.push({
+              name: fullName || ("Pasajero " + (idx + 1)),
+              phone: normalizePhoneLocal(phone),
+              pickupAddress: address,
+              barrio: String(s.barrio || "").trim(),
+              zona: String(s.zona || s.zone || "").trim(),
+              pickupTime: formatMilitaryTime(s.pickupTime || "") || scheduledAt,
+              cedula: String(s.cedula || "").trim(),
+              staffId: String(s.staffId || "").trim(),
+            });
+          });
+        } else {
+          const primaryName = normalizeUpperName(unit.passengerName || "");
+          const primaryPhone = normalizePhoneLocal(unit.passengerPhone || "");
+          const primaryAddr = String(unit.passengerAddress || unit.origin || "").trim();
+          if (primaryName || primaryPhone || primaryAddr) {
+            rawStops.push({
+              name: primaryName || "Pasajero asignado",
+              phone: primaryPhone,
+              pickupAddress: primaryAddr,
+              barrio: String(unit.passengerBarrio || "").trim(),
+              zona: String(unit.passengerZone || "").trim(),
+              pickupTime: scheduledAt,
+              cedula: String(unit.passengerIdNumber || unit.passengerCedula || "").trim(),
+              staffId: String(unit.passengerStaffId || "").trim(),
+            });
+          }
+          if (Array.isArray(unit.individualPickups)) {
+            unit.individualPickups.slice(0, 2).forEach((p, idx) => {
+              if (!p) return;
+              const nm = normalizeUpperName(p.fullName || p.name || "");
+              const ph = normalizePhoneLocal(p.phone || p.telefono || "");
+              const ad = String(p.address || p.direccionExacta || p.direccion || "").trim();
+              if (!nm && !ph && !ad) return;
+              rawStops.push({
+                name: nm || ("Pasajero " + (idx + 2)),
+                phone: ph,
+                pickupAddress: ad,
+                barrio: "",
+                zona: "",
+                pickupTime: singleTimeForAll ? scheduledAt : (formatMilitaryTime(p.pickupTime || "") || scheduledAt),
+                cedula: String(p.cedula || "").trim(),
+                staffId: String(p.staffId || "").trim(),
+              });
+            });
+          }
+          if (Array.isArray(unit.groupPassengers)) {
+            unit.groupPassengers.slice(0, 7).forEach((p, idx) => {
+              if (!p) return;
+              const nm = normalizeUpperName(p.fullName || p.name || "");
+              const ph = normalizePhoneLocal(p.phone || p.telefono || "");
+              const ad = String(p.address || p.direccionExacta || p.direccion || "").trim();
+              if (!nm && !ph && !ad) return;
+              rawStops.push({
+                name: nm || ("Pasajero " + (idx + 2)),
+                phone: ph,
+                pickupAddress: ad,
+                barrio: "",
+                zona: "",
+                pickupTime: singleTimeForAll ? scheduledAt : (formatMilitaryTime(p.pickupTime || "") || scheduledAt),
+                cedula: String(p.cedula || "").trim(),
+                staffId: String(p.staffId || "").trim(),
+              });
+            });
+          }
+        }
+
+        const refsSet = new Set();
+        const addRef = (v) => {
+          const clean = String(v || "").trim().toLowerCase();
+          if (clean && refsSet.size < 30) refsSet.add(clean);
+        };
+        const passengers = rawStops.map((st, idx) => {
+          const matched = resolveStaffMatch(st.name, st.phone, st.cedula);
+          const resolvedPhone = st.phone || normalizePhoneLocal(matched && matched.phone);
+          const resolvedCedula = String(st.cedula || (matched && matched.cedula) || "").replace(/\D/g, "");
+          const resolvedStaffId = st.staffId || String((matched && matched.id) || "").trim();
+          const resolvedAddr = st.pickupAddress || String((matched && matched.address) || "").trim();
+          if (resolvedPhone.length >= 7) addRef(resolvedPhone);
+          if (resolvedCedula.length >= 5) addRef(resolvedCedula);
+          if (resolvedStaffId) addRef(resolvedStaffId);
+          return {
+            name: st.name,
+            phone: resolvedPhone,
+            pickupAddress: resolvedAddr,
+            barrio: st.barrio || String((matched && matched.zone) || "").trim(),
+            zona: st.zona || String((matched && matched.zone) || "").trim(),
+            pickupTime: st.pickupTime || scheduledAt,
+            cedula: resolvedCedula,
+            staffId: resolvedStaffId,
+            order: idx + 1,
+          };
+        });
+
+        const passengerPublic = passengers.map((p) => ({
+          name: p.name,
+          pickupTime: p.pickupTime || scheduledAt,
+          order: p.order,
+        }));
+
+        const cleanOrigin = String(unit.origin || "").trim();
+        const cleanDest = resolveReadableDestination(unit.destination || "", cleanOrigin, svcMode, unit);
+        const publicOrigin = cleanOrigin && !hasExactStreetAddress(cleanOrigin) ? cleanOrigin : "";
+        const isClosed = status === "finalizado" || status === "cancelado";
+        const isScheduled = status === "programado";
+        const nowMs = Date.now();
+
+        return {
+          servicioId: String(unit.id),
+          id: String(unit.id),
+          plate: cleanPlate,
+          plateKey: plateKey,
+          driverName: normalizeUpperName(unit.driver || unit.driverName || ""),
+          driverPhone: normalizePhoneLocal(unit.driverPhone || ""),
+          vehicleType: vehicleType,
+          type: vehicleType,
+          vehicleCode: String(unit.mobileNumber || "").trim(),
+          serviceMode: svcMode,
+          status: status,
+          scheduledAt: scheduledAt,
+          pickupTime: scheduledAt,
+          singleTimeForAll: singleTimeForAll,
+          origin: cleanOrigin,
+          destination: cleanDest,
+          publicOrigin: publicOrigin,
+          publicDestination: cleanDest || "Destino asignado",
+          anchorTag: String(unit.anchorTag || unit.note || "").trim(),
+          note: String(unit.note || "").trim(),
+          passengerRefs: Array.from(refsSet),
+          passengers: passengers,
+          passengerPublic: passengerPublic,
+          gpsActive: (isClosed || isScheduled) ? false : Boolean(unit.gpsActive),
+          archived: isClosed || Boolean(unit.archived),
+          sourceQueue: "web",
+          updatedAt: String(unit.updatedAt || new Date(nowMs).toISOString()),
+          updatedAtMs: nowMs,
+        };
+      }
+
+      function syncUnitToActiveServices(unit) {
+        if (!unit || !unit.id) return;
+        if (!FIREBASE_READY || __isApplyingRemoteCloudData) return;
+        const api = window.__cloudSync;
+        if (!api) return;
+        const st = String(unit.status || "").toLowerCase();
+        if (st === "libre") {
+          if (typeof api.deleteActiveService === "function") {
+            api.deleteActiveService(unit.id);
+          }
+          return;
+        }
+        const docObj = buildActiveServiceDoc(unit);
+        if (docObj && typeof api.saveActiveService === "function") {
+          api.saveActiveService(docObj);
+        }
+      }
+
       function finalizeServiceUnit(unitId) {
         const target = state.units.find((u) => u.id === unitId);
         if (!target) return;
@@ -6381,12 +6577,14 @@
           Object.assign({}, target, {
             status: "finalizado",
             archived: true,
+            gpsActive: false,
             takenByDriver: false,
             updatedAt: new Date().toISOString(),
           })
         );
         state.units = state.units.map((u) => (u.id === unitId ? updated : u));
         saveState();
+        syncUnitToActiveServices(updated);
         pushSingleUnitToRtdbRest(updated);
         closeAllUnitMenus();
         const dm = document.getElementById("dispatch-modal");
@@ -6405,6 +6603,7 @@
           Object.assign({}, target, {
             status: "cancelado",
             archived: true,
+            gpsActive: false,
             takenByDriver: false,
             cancelledAt: Date.now(),
             updatedAt: nowIso,
@@ -6412,6 +6611,7 @@
         );
         state.units = state.units.map((u) => (u.id === unitId ? updated : u));
         saveState();
+        syncUnitToActiveServices(updated);
         pushSingleUnitToRtdbRest(updated);
         closeAllUnitMenus();
         const dm = document.getElementById("dispatch-modal");
@@ -6442,6 +6642,9 @@
         if (!target) return;
         state.units = state.units.filter((u) => u.id !== unitId);
         saveState();
+        if (window.__cloudSync && typeof window.__cloudSync.deleteActiveService === "function") {
+          window.__cloudSync.deleteActiveService(unitId);
+        }
         deleteUnitFromRtdbRest(unitId);
         pendingDeleteServiceId = null;
         closeModal("service-delete-modal");
@@ -7091,12 +7294,13 @@
           '<span class="block text-xs font-bold uppercase tracking-wide text-slate-600">Estado rápido del servicio</span>' +
           '<span class="text-[10px] font-semibold text-slate-500">Se guarda al instante</span>' +
           "</div>" +
-          '<div class="mt-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5">' +
+          '<div class="mt-1.5 grid grid-cols-2 sm:grid-cols-6 gap-1.5">' +
+          '<button type="button" data-set-status="programado" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Programado</button>' +
           '<button type="button" data-set-status="en_camino" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">En camino</button>' +
           '<button type="button" data-set-status="en_el_punto" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Llegó al punto</button>' +
           '<button type="button" data-set-status="en_ruta" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">En ruta</button>' +
           '<button type="button" data-set-status="finalizado" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Finalizado</button>' +
-          '<button type="button" data-set-status="libre" class="st-btn col-span-2 sm:col-span-1 min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Libre</button>' +
+          '<button type="button" data-set-status="libre" class="st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap">Libre</button>' +
           "</div></div>" +
           // Rutas fijas (prediseñadas) — aplica plantilla en 1 toque SIN sobrescribir la placa del vehículo
           '<div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">' +
@@ -8011,10 +8215,11 @@
           modalBody.querySelectorAll(".st-btn").forEach((b) => {
             const st = b.getAttribute("data-set-status");
             const active = st === draftStatus;
-            const colSpan = st === "libre" ? "col-span-2 sm:col-span-1 " : "";
-            const base = "st-btn " + colSpan + "min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap ";
+            const base = "st-btn min-h-[40px] rounded-xl border-2 px-2 text-xs font-extrabold cursor-pointer whitespace-nowrap ";
             if (st === "libre") {
               b.className = base + (active ? "border-[#0D9488] bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-500 hover:border-teal-200");
+            } else if (st === "programado") {
+              b.className = base + (active ? "border-violet-500 bg-violet-50 text-violet-900" : "border-slate-200 bg-white text-slate-500 hover:border-violet-200");
             } else if (st === "en_camino") {
               b.className = base + (active ? "border-sky-500 bg-sky-50 text-sky-900" : "border-slate-200 bg-white text-slate-500 hover:border-sky-200");
             } else if (st === "en_el_punto") {
@@ -8423,35 +8628,41 @@
             // Persistencia inmediata para que el enlace ?track= refleje el avance sin llamar a central
             const nowIso = new Date().toISOString();
             const p = getDraftPayload();
-            state.units = state.units.map((u) =>
-              u.id === unit.id
-                ? Object.assign({}, u, {
-                    driver: p.driver,
-                    driverPhone: p.driverPhone,
-                    origin: p.origin,
-                    destination: p.destination,
-                    pickupTime: p.pickupTime,
-                    passengerTitle: p.passengerTitle,
-                    passengerName: p.passengerName,
-                    passengerRole: p.passengerRole,
-                    passengerGender: p.passengerGender,
-                    passengerCount: p.passengerCount,
-                    passengerPhone: p.passengerPhone,
-                    serviceMode: p.serviceMode,
-                    routeStops: p.routeStops,
-                    selectedStopIndex: p.selectedStopIndex,
-                    note: p.note,
-                    delayReason: p.delayReason,
-                    delayReportedAt: p.delayReportedAt,
-                    status: nextStatus,
-                    updatedAt: nowIso,
-                  })
-                : u
-            );
+            let updatedQuickUnit = null;
+            state.units = state.units.map((u) => {
+              if (u.id !== unit.id) return u;
+              updatedQuickUnit = Object.assign({}, u, {
+                driver: p.driver,
+                driverPhone: p.driverPhone,
+                origin: p.origin,
+                destination: p.destination,
+                pickupTime: p.pickupTime,
+                singleTimeForAll: p.singleTimeForAll,
+                passengerTitle: p.passengerTitle,
+                passengerName: p.passengerName,
+                passengerRole: p.passengerRole,
+                passengerGender: p.passengerGender,
+                passengerCount: p.passengerCount,
+                passengerPhone: p.passengerPhone,
+                serviceMode: p.serviceMode,
+                routeStops: p.routeStops,
+                individualPickups: p.individualPickups,
+                groupPassengers: p.groupPassengers,
+                selectedStopIndex: p.selectedStopIndex,
+                note: p.note,
+                delayReason: p.delayReason,
+                delayReportedAt: p.delayReportedAt,
+                gpsActive: (nextStatus === "finalizado" || nextStatus === "programado") ? false : Boolean(u.gpsActive),
+                status: nextStatus,
+                updatedAt: nowIso,
+              });
+              return updatedQuickUnit;
+            });
             unit.status = nextStatus;
             unit.updatedAt = nowIso;
             hasSavedDispatch = true;
             saveState();
+            if (updatedQuickUnit) syncUnitToActiveServices(updatedQuickUnit);
             renderApp();
             syncModalUI();
             const stText = STATUS_LABELS[nextStatus] || nextStatus;
@@ -8872,43 +9083,48 @@
             selectedPlate &&
             (normalizePlate(selectedPlate) === normalizePlate(unit.plate) ||
               !state.units.some((x) => x.id !== unit.id && normalizePlate(x.plate) === normalizePlate(selectedPlate)));
-          state.units = state.units.map((u) =>
-            u.id === unit.id
-              ? Object.assign({}, u, {
-                  type: selectedVehicleType,
-                  plate: canApplyPlate ? selectedPlate : u.plate,
-                  mobileNumber: payload.mobileNumber,
-                  driver: cleanDriver,
-                  driverPhone: payload.driverPhone,
-                  origin: finalStatus === "libre" ? "" : cleanOrigin,
-                  destination: finalStatus === "libre" ? "" : cleanDest,
-                  pickupTime: payload.pickupTime,
-                  singleTimeForAll: payload.singleTimeForAll,
-                  passengerTitle: selectedTitle,
-                  passengerName: payload.passengerName,
-                  passengerRole: payload.passengerRole,
-                  passengerGender: selectedGender,
-                  passengerCount: payload.passengerCount,
-                  passengerPhone: payload.passengerPhone,
-                  passengerAddress: payload.passengerAddress,
-                  passengerBarrio: payload.passengerBarrio,
-                  passengerZone: payload.passengerZone,
-                  serviceMode: payload.serviceMode,
-                  routeStops: payload.routeStops,
-                  individualPickups: payload.individualPickups,
-                  groupPassengers: payload.groupPassengers,
-                  selectedStopIndex: payload.selectedStopIndex,
-                  attachCardInNormal: payload.attachCardInNormal,
-                  note: payload.note,
-                  delayReason: payload.delayReason,
-                  delayReportedAt: payload.delayReportedAt,
-                  sourceQueue: "web",
-                  status: finalStatus,
-                  updatedAt: new Date().toISOString(),
-                })
-              : u
-          );
+          let savedDispatchUnit = null;
+          state.units = state.units.map((u) => {
+            if (u.id !== unit.id) return u;
+            savedDispatchUnit = Object.assign({}, u, {
+              type: selectedVehicleType,
+              plate: canApplyPlate ? selectedPlate : u.plate,
+              mobileNumber: payload.mobileNumber,
+              driver: cleanDriver,
+              driverPhone: payload.driverPhone,
+              origin: finalStatus === "libre" ? "" : cleanOrigin,
+              destination: finalStatus === "libre" ? "" : cleanDest,
+              pickupTime: payload.pickupTime,
+              singleTimeForAll: payload.singleTimeForAll,
+              passengerTitle: selectedTitle,
+              passengerName: payload.passengerName,
+              passengerRole: payload.passengerRole,
+              passengerGender: selectedGender,
+              passengerCount: payload.passengerCount,
+              passengerPhone: payload.passengerPhone,
+              passengerAddress: payload.passengerAddress,
+              passengerBarrio: payload.passengerBarrio,
+              passengerZone: payload.passengerZone,
+              serviceMode: payload.serviceMode,
+              routeStops: payload.routeStops,
+              individualPickups: payload.individualPickups,
+              groupPassengers: payload.groupPassengers,
+              selectedStopIndex: payload.selectedStopIndex,
+              attachCardInNormal: payload.attachCardInNormal,
+              note: payload.note,
+              delayReason: payload.delayReason,
+              delayReportedAt: payload.delayReportedAt,
+              gpsActive: (finalStatus === "finalizado" || finalStatus === "cancelado" || finalStatus === "programado" || finalStatus === "libre")
+                ? false
+                : Boolean(u.gpsActive),
+              sourceQueue: "web",
+              status: finalStatus,
+              updatedAt: new Date().toISOString(),
+            });
+            return savedDispatchUnit;
+          });
           saveState();
+          if (savedDispatchUnit) syncUnitToActiveServices(savedDispatchUnit);
           renderApp();
           if (finalStatus === "libre") {
             closeModal("dispatch-modal");
@@ -9333,15 +9549,21 @@
 
       function updateUnitStatus(unitId, nextStatus) {
         let plate = "";
+        let updatedUnit = null;
         state.units = state.units.map((u) => {
           if (u.id !== unitId) return u;
           plate = u.plate;
-          return Object.assign({}, u, {
+          updatedUnit = Object.assign({}, u, {
             status: nextStatus,
+            gpsActive: (nextStatus === "finalizado" || nextStatus === "cancelado" || nextStatus === "programado" || nextStatus === "libre")
+              ? false
+              : Boolean(u.gpsActive),
             updatedAt: new Date().toISOString(),
           });
+          return updatedUnit;
         });
         saveState();
+        if (updatedUnit) syncUnitToActiveServices(updatedUnit);
         closeModal("dispatch-modal");
         renderApp();
         const label = STATUS_LABELS[nextStatus] || nextStatus;
@@ -18638,6 +18860,27 @@
           },
         };
 
+        const ACTIVE_SERVICES_COL = "active_services";
+        const writeActiveServiceDoc = async (docObj) => {
+          if (!docObj || !docObj.servicioId) return;
+          const cleanId = String(docObj.servicioId).trim();
+          if (!cleanId) return;
+          await setDoc(
+            doc(db, ACTIVE_SERVICES_COL, cleanId),
+            Object.assign({}, docObj, { sourceClientId: clientId, updatedAtMs: Date.now() }),
+            { merge: true }
+          );
+          syncState.cloudHasAnyData = true;
+          syncState.lastSyncAt = nowStamp();
+        };
+        const removeActiveServiceDoc = async (servicioId) => {
+          const cleanId = String(servicioId || "").trim();
+          if (!cleanId) return;
+          try {
+            await deleteDoc(doc(db, ACTIVE_SERVICES_COL, cleanId));
+          } catch (_e) {}
+        };
+
         // Expose global sync API used by saveStaffDB, saveFixedRoutesDB, saveState, saveFrequentPrefs, moveDraftStop
         const cloudSyncApi = {
           pullAll,
@@ -18647,6 +18890,14 @@
           saveFrequentPrefs: (prefs) => scheduleWrite("frequent_prefs", () => writeSingleDoc("frequent_prefs", prefs), 350),
           saveStopOrder: (mapObj) => scheduleWrite("stop_order", () => writeSingleDoc("stop_order", mapObj), 350),
           saveActiveUnits: (units) => scheduleWrite("active_sheet", () => writeChunked("active_sheet", units), 500),
+          saveActiveService: (docObj) => {
+            if (!docObj || !docObj.servicioId) return;
+            scheduleWrite("active_svc_" + docObj.servicioId, () => writeActiveServiceDoc(docObj), 200);
+          },
+          deleteActiveService: (servicioId) => {
+            if (!servicioId) return;
+            scheduleWrite("active_svc_" + servicioId, () => removeActiveServiceDoc(servicioId), 200);
+          },
           saveAccessPins: (pinsObj) => scheduleWrite("access_pins", () => writeSingleDoc("access_pins", pinsObj), 250),
           getStatus: () => Object.assign({}, syncState),
         };

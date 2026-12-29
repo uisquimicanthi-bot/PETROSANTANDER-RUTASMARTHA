@@ -105,8 +105,9 @@ object ServiceRepository {
     }
 
     /**
-     * Servicios para la bandeja del conductor (asignados a él / su placa o disponibles en cola),
-     * excluyendo los ya finalizados/archivados.
+     * Servicios para la bandeja del conductor:
+     * ESTRICTAMENTE filtrados por la placa del conductor (sin mezclar servicios de otras placas),
+     * excluyendo los ya finalizados/cancelados/archivados.
      */
     @Synchronized
     fun getDriverInboxServices(
@@ -114,22 +115,22 @@ object ServiceRepository {
         driverCodeOrId: String,
         driverPlate: String
     ): List<ServiceRecord> {
-        val normCode = driverCodeOrId.trim().lowercase(Locale.US)
         val normPlate = normalizePlate(driverPlate)
+        if (normPlate.isEmpty()) return emptyList()
         return getAllServices(context)
             .filter { !it.archived && it.status != ServiceStatus.FINALIZADO && it.status != ServiceStatus.CANCELADO }
             .filter { svc ->
-                val matchesDriver = normCode.isNotEmpty() && (
-                    svc.driverId.equals(normCode, ignoreCase = true) ||
-                        svc.vehicleCode.equals(normCode, ignoreCase = true)
-                    )
-                val matchesPlate = normPlate.isNotEmpty() && normalizePlate(svc.plate) == normPlate
-                val isUnassignedAvailable = svc.status == ServiceStatus.LIBRE && !svc.takenByDriver
-                matchesDriver || matchesPlate || isUnassignedAvailable
+                normalizePlate(svc.plate) == normPlate &&
+                    (svc.status == ServiceStatus.PROGRAMADO ||
+                        svc.status == ServiceStatus.EN_CAMINO ||
+                        svc.status == ServiceStatus.EN_EL_PUNTO ||
+                        svc.status == ServiceStatus.EN_RUTA ||
+                        svc.status == ServiceStatus.LIBRE)
             }
             .sortedWith(
                 compareByDescending<ServiceRecord> { it.takenByDriver && it.isActiveRun }
                     .thenBy { statusPrioritySort(it.status) }
+                    .thenBy { parseMilitaryMinutes(it.scheduledAt.ifBlank { it.pickupTime }) ?: 9999 }
                     .thenByDescending { it.updatedAt }
             )
     }
@@ -261,6 +262,7 @@ object ServiceRepository {
         ServiceStatus.EN_RUTA -> 0
         ServiceStatus.EN_EL_PUNTO -> 1
         ServiceStatus.EN_CAMINO -> 2
+        ServiceStatus.PROGRAMADO -> 3
         else -> 9
     }
 
@@ -268,9 +270,34 @@ object ServiceRepository {
         ServiceStatus.EN_RUTA -> 0
         ServiceStatus.EN_EL_PUNTO -> 1
         ServiceStatus.EN_CAMINO -> 2
-        ServiceStatus.LIBRE -> 3
+        ServiceStatus.PROGRAMADO -> 3
+        ServiceStatus.LIBRE -> 4
         ServiceStatus.FINALIZADO -> 9
         ServiceStatus.CANCELADO -> 10
+    }
+
+    /**
+     * Tokens normalizados (hasta 10) para consultar whereArrayContainsAny("passengerRefs", ...) en Firestore.
+     */
+    fun buildUserLookupTokens(rawIdentifier: String, userName: String = ""): List<String> {
+        val cleaned = rawIdentifier.trim()
+        val tokens = linkedSetOf<String>()
+        val normPhone = normalizePhoneLocal(cleaned)
+        val normDigits = cleaned.filter { it.isDigit() }
+        if (normPhone.length >= 7) tokens.add(normPhone.lowercase(Locale.US))
+        if (normDigits.length >= 5) tokens.add(normDigits.lowercase(Locale.US))
+        if (cleaned.length >= 3 && !cleaned.contains(" ")) tokens.add(cleaned.lowercase(Locale.US))
+
+        val known = getUserAccounts().firstOrNull { acc ->
+            (normPhone.length >= 7 && normalizePhoneLocal(acc.phone) == normPhone) ||
+                (normDigits.length >= 5 && acc.idNumber == normDigits) ||
+                (userName.isNotBlank() && acc.name.equals(userName.trim(), ignoreCase = true))
+        }
+        if (known != null) {
+            normalizePhoneLocal(known.phone).takeIf { it.length >= 7 }?.let { tokens.add(it.lowercase(Locale.US)) }
+            known.idNumber.filter { it.isDigit() }.takeIf { it.length >= 5 }?.let { tokens.add(it.lowercase(Locale.US)) }
+        }
+        return tokens.take(10)
     }
 
     @Synchronized
@@ -281,16 +308,19 @@ object ServiceRepository {
         val normId = cleaned.filter { it.isDigit() }
         val all = getAllServices(context)
 
+        val lookupTokens = buildUserLookupTokens(cleaned)
         val matched = all.filter { rec ->
             val recPhone = normalizePhoneLocal(rec.passengerPhone)
             val recIdDigits = rec.passengerIdNumber.filter { it.isDigit() }
+            val refMatch = lookupTokens.isNotEmpty() &&
+                rec.passengerRefs.any { ref -> ref.lowercase(Locale.US) in lookupTokens }
             val phoneMatch = normPhone.length >= 7 && (
                 recPhone == normPhone ||
                     rec.effectivePassengers.any { normalizePhoneLocal(it.phone) == normPhone }
                 )
             val idMatch = normId.length >= 5 && recIdDigits == normId
             val serviceIdMatch = rec.servicioId.equals(extractServicioId(cleaned), ignoreCase = true)
-            phoneMatch || idMatch || serviceIdMatch
+            refMatch || phoneMatch || idMatch || serviceIdMatch
         }
 
         if (matched.isNotEmpty()) return matched
@@ -440,7 +470,7 @@ object ServiceRepository {
             driverId = driverId.ifBlank { current.driverId },
             driverName = driverName.ifBlank { current.driverName },
             plate = driverPlate.trim().uppercase().ifEmpty { current.plate },
-            status = if (current.status == ServiceStatus.LIBRE) initialStatus else current.status,
+            status = if (current.status == ServiceStatus.LIBRE || current.status == ServiceStatus.PROGRAMADO) initialStatus else current.status,
             takenByDriver = true,
             archived = false,
             driverTakenAt = if (current.driverTakenAt > 0L) current.driverTakenAt else now,
@@ -450,6 +480,7 @@ object ServiceRepository {
         list[idx] = updated
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
+        FirebaseBackend.syncActiveServiceState(context, updated)
         return updated
     }
 
@@ -469,12 +500,14 @@ object ServiceRepository {
             status = nextStatus,
             takenByDriver = if (isFinishing) false else true,
             archived = isFinishing,
+            gpsActive = if (isFinishing) false else current.gpsActive,
             driverTakenAt = if (current.driverTakenAt > 0L) current.driverTakenAt else now,
             updatedAt = now
         )
         list[idx] = updated
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
+        FirebaseBackend.syncActiveServiceState(context, updated)
         if (isFinishing) {
             FirebaseBackend.markLiveGpsInactive(context, updated.servicioId, nextStatus)
         }
@@ -495,6 +528,7 @@ object ServiceRepository {
         list[idx] = updated
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
+        FirebaseBackend.syncActiveServiceState(context, updated)
         return updated
     }
 
@@ -512,6 +546,7 @@ object ServiceRepository {
         list[idx] = updated
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
+        FirebaseBackend.syncActiveServiceState(context, updated)
         return updated
     }
 
@@ -564,12 +599,14 @@ object ServiceRepository {
             return
         }
         val current = list[idx]
-        list[idx] = current.copy(
+        val updated = current.copy(
             gpsActive = active,
             updatedAt = System.currentTimeMillis()
         )
+        list[idx] = updated
         saveServicesLocal(context, list)
         FirebaseBackend.setLiveGpsActive(context, current.servicioId, active, current.status.key)
+        FirebaseBackend.syncActiveServiceState(context, updated)
     }
 
     /**
@@ -1036,6 +1073,66 @@ object ServiceRepository {
         return if (list.isEmpty()) 0 else mergeRemoteList(context, list)
     }
 
+    /**
+     * Actualiza la caché local con el snapshot filtrado por placa proveniente de active_services.
+     * Solo reemplaza/actualiza registros de esa placa sin mezclar ni borrar servicios de otras placas.
+     */
+    @Synchronized
+    fun replaceRemoteActiveServicesForPlate(
+        context: Context,
+        plateKey: String,
+        activeArray: JSONArray,
+        remoteActiveIds: Set<String>
+    ): Int {
+        val byId = getAllServices(context).associateBy { it.servicioId.lowercase(Locale.US) }.toMutableMap()
+        val now = System.currentTimeMillis()
+        var changed = 0
+
+        for (i in 0 until activeArray.length()) {
+            val o = activeArray.optJSONObject(i) ?: continue
+            val remote = parseSingleService(o)
+            val key = remote.servicioId.lowercase(Locale.US)
+            if (key.isEmpty()) continue
+            val existing = byId[key]
+            val mergedRecord = if (!remote.hasGps && existing != null && existing.hasGps) {
+                remote.copy(
+                    lat = existing.lat,
+                    lng = existing.lng,
+                    heading = existing.heading,
+                    speed = existing.speed,
+                    gpsActive = existing.gpsActive ?: remote.gpsActive,
+                    gpsAccuracyMeters = existing.gpsAccuracyMeters,
+                    gpsUpdatedAt = existing.gpsUpdatedAt,
+                    lastMovedAt = existing.lastMovedAt,
+                    takenByDriver = existing.takenByDriver || remote.takenByDriver
+                )
+            } else {
+                remote
+            }
+            byId[key] = mergedRecord
+            changed += 1
+        }
+
+        // Archivar servicios remotos de ESTA placa que ya no aparecen activos en Firestore
+        val lowerActiveIds = remoteActiveIds.map { it.lowercase(Locale.US) }.toSet()
+        byId.entries.toList().forEach { (key, svc) ->
+            val samePlate = normalizePlate(svc.plate) == plateKey
+            val recentlyModifiedLocally = (now - svc.updatedAt) < 8_000L
+            if (samePlate && svc.sourceQueue == "web" && !svc.archived &&
+                key !in lowerActiveIds && !recentlyModifiedLocally
+            ) {
+                byId[key] = svc.copy(archived = true, status = ServiceStatus.FINALIZADO, gpsActive = false)
+                changed += 1
+            }
+        }
+
+        if (changed > 0) {
+            saveServicesLocal(context, byId.values.toList())
+            prefs(context).edit().putLong(KEY_LAST_SYNC_AT, now).apply()
+        }
+        return changed
+    }
+
     @Synchronized
     private fun mergeRemoteList(context: Context, remoteList: List<ServiceRecord>): Int {
         val byId = getAllServices(context).associateBy { it.servicioId.lowercase(Locale.US) }.toMutableMap()
@@ -1409,6 +1506,12 @@ object ServiceRepository {
                 put("destination", normalizeBasePayol(s.destination))
                 put("anchorTag", normalizeBasePayol(s.anchorTag))
                 put("pickupTime", s.pickupTime)
+                put("scheduledAt", s.scheduledAt)
+                if (s.passengerRefs.isNotEmpty()) {
+                    val refsArr = JSONArray()
+                    s.passengerRefs.take(30).forEach { refsArr.put(it) }
+                    put("passengerRefs", refsArr)
+                }
                 put("status", s.status.key)
                 if (s.lat != null) put("lat", s.lat)
                 if (s.lng != null) put("lng", s.lng)
@@ -1456,7 +1559,10 @@ object ServiceRepository {
 
     private fun parseSingleService(o: JSONObject, fallbackId: String = ""): ServiceRecord {
         val paxList = mutableListOf<PassengerStop>()
-        val paxArr = o.optJSONArray("passengers") ?: o.optJSONArray("routeStops") ?: o.optJSONArray("paradas")
+        val paxArr = o.optJSONArray("passengers")
+            ?: o.optJSONArray("routeStops")
+            ?: o.optJSONArray("paradas")
+            ?: o.optJSONArray("passengerPublic")
         if (paxArr != null) {
             for (j in 0 until minOf(paxArr.length(), 8)) {
                 val po = paxArr.optJSONObject(j) ?: continue
@@ -1487,12 +1593,21 @@ object ServiceRepository {
                 )
             }
         }
+        val refsList = mutableListOf<String>()
+        val refsArr = o.optJSONArray("passengerRefs")
+        if (refsArr != null) {
+            for (k in 0 until minOf(refsArr.length(), 30)) {
+                val v = refsArr.optString(k).trim().lowercase(Locale.US)
+                if (v.isNotEmpty()) refsList.add(v)
+            }
+        }
         val rawUpdatedAt = o.opt("updatedAt")
-        val parsedUpdatedAt = FirebaseBackend.readTimestampMs(rawUpdatedAt).let {
+        val parsedUpdatedAt = FirebaseBackend.readTimestampMs(o.opt("updatedAtMs") ?: rawUpdatedAt).let {
             if (it > 0L) it else System.currentTimeMillis()
         }
         val rawStatus = o.optString("status")
         val parsedStatus = when (rawStatus.lowercase(Locale.US)) {
+            "programado", "scheduled" -> ServiceStatus.PROGRAMADO
             "en_servicio", "asignado" -> ServiceStatus.EN_CAMINO
             "disponible" -> ServiceStatus.LIBRE
             else -> ServiceStatus.fromKey(rawStatus)
@@ -1503,6 +1618,10 @@ object ServiceRepository {
             .ifBlank { o.optString("id") }
             .ifBlank { fallbackId }
         val resolvedDriver = o.optString("driverName").ifBlank { o.optString("driver") }
+        val resolvedType = o.optString("vehicleType").ifBlank { o.optString("type", "taxi") }
+        val resolvedScheduled = o.optString("scheduledAt").ifBlank { o.optString("pickupTime", "Ahora") }
+        val resolvedPickup = o.optString("pickupTime").ifBlank { resolvedScheduled }
+        val resolvedDest = o.optString("publicDestination").ifBlank { o.optString("destination") }
         val headingVal = if (o.has("heading") && !o.isNull("heading")) {
             o.optDouble("heading").takeIf { !it.isNaN() && !it.isInfinite() }?.toFloat()
         } else null
@@ -1512,7 +1631,7 @@ object ServiceRepository {
         val gpsActiveVal = if (o.has("gpsActive") && !o.isNull("gpsActive")) o.optBoolean("gpsActive") else null
         return ServiceRecord(
             servicioId = resolvedId,
-            type = o.optString("type", "taxi"),
+            type = resolvedType,
             plate = o.optString("plate").uppercase(),
             vehicleCode = o.optString("vehicleCode"),
             serviceMode = parsedMode,
@@ -1524,9 +1643,11 @@ object ServiceRepository {
             passengerIdNumber = o.optString("passengerIdNumber"),
             passengers = paxList,
             origin = normalizeBasePayol(o.optString("origin")),
-            destination = normalizeBasePayol(o.optString("destination")),
+            destination = normalizeBasePayol(resolvedDest),
             anchorTag = normalizeBasePayol(o.optString("anchorTag")),
-            pickupTime = o.optString("pickupTime", "Ahora"),
+            pickupTime = resolvedPickup,
+            scheduledAt = resolvedScheduled,
+            passengerRefs = refsList,
             status = parsedStatus,
             lat = if (o.has("lat") && !o.isNull("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
             lng = if (o.has("lng") && !o.isNull("lng")) o.optDouble("lng").takeIf { !it.isNaN() } else null,

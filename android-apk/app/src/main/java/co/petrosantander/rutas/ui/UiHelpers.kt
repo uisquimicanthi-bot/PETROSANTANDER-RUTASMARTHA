@@ -183,6 +183,7 @@ object UiHelpers {
 
     fun createStatusPill(context: Context, status: ServiceStatus): TextView {
         val (bgRes, borderRes, textRes) = when (status) {
+            ServiceStatus.PROGRAMADO -> Triple(R.color.ps_indigo_bg, R.color.ps_indigo_border, R.color.ps_indigo_text)
             ServiceStatus.EN_CAMINO -> Triple(R.color.ps_sky_bg, R.color.ps_sky_border, R.color.ps_sky_text)
             ServiceStatus.EN_EL_PUNTO -> Triple(R.color.ps_indigo_bg, R.color.ps_indigo_border, R.color.ps_indigo_text)
             ServiceStatus.EN_RUTA -> Triple(R.color.ps_amber_soft, R.color.ps_amber, R.color.ps_amber_text)

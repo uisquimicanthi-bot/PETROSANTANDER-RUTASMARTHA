@@ -13,6 +13,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -440,6 +441,206 @@ object FirebaseBackend {
      */
     fun markLiveGpsInactive(context: Context, servicioId: String, status: ServiceStatus) {
         setLiveGpsActive(context, servicioId, active = false, statusKey = status.key)
+    }
+
+    /**
+     * Suscripción en tiempo real (onSnapshot) a la bandeja filtrada por placa del conductor:
+     * consulta únicamente documentos de active_services donde plate coincide con conductor.plate.
+     */
+    fun listenDriverServicesByPlate(
+        context: Context,
+        driverPlate: String,
+        onUpdated: (count: Int) -> Unit,
+        onError: ((String) -> Unit)? = null
+    ): SubscriptionHandle {
+        val cleanPlate = driverPlate.trim().uppercase(Locale.US)
+        val plateKey = ServiceRepository.normalizePlate(cleanPlate)
+        if (plateKey.isEmpty()) {
+            return SubscriptionHandle(null)
+        }
+        val appCtx = context.applicationContext
+        val db = getFirestore(appCtx)
+        if (db == null) {
+            postMain { onError?.invoke("Firestore no disponible") }
+            return SubscriptionHandle(null)
+        }
+        val plateCandidates = listOf(cleanPlate, plateKey).distinct()
+        ensureAuthenticated(appCtx)
+        return try {
+            val reg = db.collection(BuildConfig.FIRESTORE_ACTIVE_SERVICES_COLLECTION)
+                .whereIn("plate", plateCandidates)
+                .addSnapshotListener { snap, err ->
+                    if (err != null) {
+                        postMain { onError?.invoke(friendlyError(err)) }
+                        return@addSnapshotListener
+                    }
+                    if (snap == null) return@addSnapshotListener
+                    val activeDocs = JSONArray()
+                    val activeIds = mutableSetOf<String>()
+                    snap.documents.forEach { doc ->
+                        val data = doc.data ?: return@forEach
+                        val obj = mapToJsonObject(data)
+                        if (!obj.has("servicioId") || obj.optString("servicioId").isBlank()) {
+                            obj.put("servicioId", doc.id)
+                        }
+                        val st = obj.optString("status").lowercase(Locale.US)
+                        val archived = obj.optBoolean("archived", false)
+                        val isOpen = !archived && (
+                            st == "programado" || st == "en_camino" || st == "en_el_punto" || st == "en_ruta"
+                            )
+                        val docPlateKey = ServiceRepository.normalizePlate(
+                            obj.optString("plate").ifBlank { obj.optString("plateKey") }
+                        )
+                        if (isOpen && docPlateKey == plateKey) {
+                            activeDocs.put(obj)
+                            activeIds.add(obj.optString("servicioId").ifBlank { doc.id })
+                        }
+                    }
+                    val count = ServiceRepository.replaceRemoteActiveServicesForPlate(
+                        context = appCtx,
+                        plateKey = plateKey,
+                        activeArray = activeDocs,
+                        remoteActiveIds = activeIds
+                    )
+                    postMain { onUpdated(count) }
+                }
+            SubscriptionHandle(reg)
+        } catch (e: Exception) {
+            postMain { onError?.invoke(friendlyError(e)) }
+            SubscriptionHandle(null)
+        }
+    }
+
+    /**
+     * Suscripción en tiempo real (onSnapshot) para la APK de Usuario:
+     * lee únicamente servicios en active_services donde passengerRefs contiene el identificador del pasajero.
+     */
+    fun listenUserAssignedServices(
+        context: Context,
+        passengerTokens: List<String>,
+        onUpdated: (count: Int) -> Unit,
+        onStatus: ((label: String, isLive: Boolean) -> Unit)? = null
+    ): SubscriptionHandle {
+        val cleanTokens = passengerTokens
+            .map { it.trim().lowercase(Locale.US) }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(10)
+        if (cleanTokens.isEmpty()) {
+            return SubscriptionHandle(null)
+        }
+        val appCtx = context.applicationContext
+        val db = getFirestore(appCtx)
+        if (db == null) {
+            postMain { onStatus?.invoke("Caché local", false) }
+            return SubscriptionHandle(null)
+        }
+        ensureAuthenticated(appCtx)
+        return try {
+            val reg = db.collection(BuildConfig.FIRESTORE_ACTIVE_SERVICES_COLLECTION)
+                .whereArrayContainsAny("passengerRefs", cleanTokens)
+                .addSnapshotListener { snap, err ->
+                    if (err != null) {
+                        postMain { onStatus?.invoke("Caché local", false) }
+                        return@addSnapshotListener
+                    }
+                    if (snap == null) return@addSnapshotListener
+                    val arr = JSONArray()
+                    snap.documents.forEach { doc ->
+                        val data = doc.data ?: return@forEach
+                        val obj = mapToJsonObject(data)
+                        if (!obj.has("servicioId") || obj.optString("servicioId").isBlank()) {
+                            obj.put("servicioId", doc.id)
+                        }
+                        arr.put(obj)
+                    }
+                    val merged = if (arr.length() > 0) {
+                        ServiceRepository.mergeRemoteJsonArray(appCtx, arr)
+                    } else 0
+                    postMain {
+                        onStatus?.invoke("En vivo · Firestore", true)
+                        onUpdated(merged)
+                    }
+                }
+            SubscriptionHandle(reg)
+        } catch (_: Exception) {
+            postMain { onStatus?.invoke("Caché local", false) }
+            SubscriptionHandle(null)
+        }
+    }
+
+    /**
+     * Sincroniza cambios de estado/GPS del conductor hacia active_services/{servicioId}
+     * sin sobrescribir passengerRefs ni datos cargados desde la web.
+     */
+    fun syncActiveServiceState(context: Context, record: ServiceRecord) {
+        val key = record.servicioId.trim()
+        if (key.isEmpty()) return
+        val appCtx = context.applicationContext
+        val db = getFirestore(appCtx) ?: return
+        val now = System.currentTimeMillis()
+        val cleanPlate = record.plate.trim().uppercase(Locale.US)
+        val payload = hashMapOf<String, Any>(
+            "servicioId" to key,
+            "id" to key,
+            "plate" to cleanPlate,
+            "plateKey" to ServiceRepository.normalizePlate(cleanPlate),
+            "status" to record.status.key,
+            "archived" to record.archived,
+            "takenByDriver" to record.takenByDriver,
+            "gpsActive" to (record.gpsActive == true && record.isActiveRun),
+            "updatedAt" to now,
+            "updatedAtMs" to now
+        )
+        if (record.driverName.isNotBlank()) payload["driverName"] = record.driverName.uppercase(Locale.US)
+        if (record.driverPhone.isNotBlank()) payload["driverPhone"] = record.driverPhone
+        if (record.anchorTag.isNotBlank()) payload["anchorTag"] = record.anchorTag
+        payload["delayReason"] = record.delayReason
+        if (record.hasGps) {
+            payload["lat"] = record.lat!!
+            payload["lng"] = record.lng!!
+            record.heading?.let { payload["heading"] = it.toDouble() }
+            record.speed?.let { payload["speed"] = it.toDouble() }
+            payload["gpsUpdatedAt"] = record.gpsUpdatedAt
+        }
+        ensureAuthenticated(appCtx) {
+            runCatching {
+                db.collection(BuildConfig.FIRESTORE_ACTIVE_SERVICES_COLLECTION)
+                    .document(key)
+                    .set(payload, SetOptions.merge())
+            }
+        }
+    }
+
+    private fun mapToJsonObject(map: Map<*, *>): JSONObject {
+        val obj = JSONObject()
+        map.forEach { (k, v) ->
+            val key = k?.toString() ?: return@forEach
+            when (v) {
+                null -> obj.put(key, JSONObject.NULL)
+                is Timestamp -> obj.put(key, v.toDate().time)
+                is Map<*, *> -> obj.put(key, mapToJsonObject(v))
+                is List<*> -> obj.put(key, listToJsonArray(v))
+                is Boolean, is Int, is Long, is Double, is Float, is String -> obj.put(key, v)
+                else -> obj.put(key, v.toString())
+            }
+        }
+        return obj
+    }
+
+    private fun listToJsonArray(list: List<*>): JSONArray {
+        val arr = JSONArray()
+        list.forEach { item ->
+            when (item) {
+                null -> arr.put(JSONObject.NULL)
+                is Timestamp -> arr.put(item.toDate().time)
+                is Map<*, *> -> arr.put(mapToJsonObject(item))
+                is List<*> -> arr.put(listToJsonArray(item))
+                is Boolean, is Int, is Long, is Double, is Float, is String -> arr.put(item)
+                else -> arr.put(item.toString())
+            }
+        }
+        return arr
     }
 
     private fun readDouble(raw: Any?): Double? = when (raw) {

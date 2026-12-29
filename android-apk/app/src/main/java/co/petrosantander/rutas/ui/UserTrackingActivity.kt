@@ -36,11 +36,13 @@ class UserTrackingActivity : AppCompatActivity() {
 
     private lateinit var summaryHeaderContainer: LinearLayout
     private lateinit var mapContainer: LinearLayout
+    private lateinit var preTripNoticeCard: LinearLayout
     private lateinit var detailsContainer: LinearLayout
     private lateinit var emptyText: TextView
 
     private var osmMapView: UserOsmMapView? = null
     private var sheetHandle: FirebaseBackend.SubscriptionHandle? = null
+    private var assignedHandle: FirebaseBackend.SubscriptionHandle? = null
     private var gpsHandle: FirebaseBackend.SubscriptionHandle? = null
     private var gpsSubscribedForActiveRun: Boolean = false
     private var isResumedState: Boolean = false
@@ -108,11 +110,52 @@ class UserTrackingActivity : AppCompatActivity() {
         }
         detailsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
+        // Aviso limpio de anticipación cuando el viaje está programado y el GPS aún no está encendido
+        preTripNoticeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = UiHelpers.roundedBg(
+                ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_indigo_bg),
+                14f,
+                this@UserTrackingActivity,
+                ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_indigo_border),
+                1f
+            )
+            setPadding(dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 14), dp(this@UserTrackingActivity, 16), dp(this@UserTrackingActivity, 14))
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(this@UserTrackingActivity, 8)
+                bottomMargin = dp(this@UserTrackingActivity, 8)
+            }
+            addView(
+                TextView(this@UserTrackingActivity).apply {
+                    text = "VEHÍCULO ASIGNADO CON ANTELACIÓN"
+                    setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_indigo_text))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    letterSpacing = 0.06f
+                }
+            )
+            addView(
+                TextView(this@UserTrackingActivity).apply {
+                    text = "El mapa OpenStreetMap en vivo se activará automáticamente cuando el conductor inicie el GPS."
+                    gravity = Gravity.CENTER
+                    setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_text_muted))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    setPadding(0, dp(this@UserTrackingActivity, 4), 0, 0)
+                }
+            )
+        }
+
         // Se crea una sola instancia del mapa OSM para no perder zoom/paneo ni parpadear tiles
         osmMapView = UserOsmMapView(this)
         mapContainer.addView(osmMapView)
 
         body.addView(summaryHeaderContainer)
+        body.addView(preTripNoticeCard)
         body.addView(mapContainer)
         body.addView(detailsContainer)
 
@@ -152,6 +195,19 @@ class UserTrackingActivity : AppCompatActivity() {
 
     private fun attachSheetListener() {
         sheetHandle?.remove()
+        assignedHandle?.remove()
+        val lastQuery = ServiceRepository.getLastUserQuery(this)
+        val lastName = ServiceRepository.getLastUserName(this)
+        val tokens = ServiceRepository.buildUserLookupTokens(lastQuery, lastName)
+        if (tokens.isNotEmpty()) {
+            assignedHandle = FirebaseBackend.listenUserAssignedServices(
+                context = this,
+                passengerTokens = tokens,
+                onUpdated = {
+                    if (!isFinishing && isResumedState) renderService()
+                }
+            )
+        }
         sheetHandle = FirebaseBackend.listenUserSheet(
             context = this,
             onUpdated = {
@@ -161,7 +217,7 @@ class UserTrackingActivity : AppCompatActivity() {
     }
 
     private fun syncGpsListener(rec: ServiceRecord?) {
-        val shouldSubscribe = isResumedState && rec != null && rec.isActiveRun
+        val shouldSubscribe = isResumedState && rec != null && (rec.isActiveRun || rec.gpsActive == true)
         if (!shouldSubscribe) {
             gpsHandle?.remove()
             gpsHandle = null
@@ -178,6 +234,8 @@ class UserTrackingActivity : AppCompatActivity() {
                 if (!isFinishing && isResumedState) {
                     if (fix.statusKey.isNotBlank() && !fix.statusKey.equals(rec.status.key, ignoreCase = true)) {
                         renderService()
+                    } else if (fix.gpsActive == true && mapContainer.visibility != View.VISIBLE) {
+                        renderService()
                     } else {
                         refreshMapStateOnly()
                     }
@@ -187,6 +245,8 @@ class UserTrackingActivity : AppCompatActivity() {
     }
 
     private fun detachAllListeners() {
+        assignedHandle?.remove()
+        assignedHandle = null
         sheetHandle?.remove()
         sheetHandle = null
         gpsHandle?.remove()
@@ -231,19 +291,22 @@ class UserTrackingActivity : AppCompatActivity() {
         if (rec == null) {
             emptyText.visibility = View.VISIBLE
             summaryHeaderContainer.visibility = View.GONE
+            preTripNoticeCard.visibility = View.GONE
             mapContainer.visibility = View.GONE
             detailsContainer.visibility = View.GONE
             syncGpsListener(null)
             return
         }
 
+        val showLiveMap = rec.isActiveRun || rec.gpsActive == true || rec.hasGps
         emptyText.visibility = View.GONE
         summaryHeaderContainer.visibility = View.VISIBLE
-        mapContainer.visibility = View.VISIBLE
+        preTripNoticeCard.visibility = if (showLiveMap) View.GONE else View.VISIBLE
+        mapContainer.visibility = if (showLiveMap) View.VISIBLE else View.GONE
         detailsContainer.visibility = View.VISIBLE
 
         syncGpsListener(rec)
-        updateMap(rec)
+        if (showLiveMap) updateMap(rec)
 
         val esLocale = Locale("es", "CO")
         val assessment = ServiceRepository.assessDelayAndEta(rec)
@@ -278,7 +341,8 @@ class UserTrackingActivity : AppCompatActivity() {
                         )
                         addView(
                             TextView(this@UserTrackingActivity).apply {
-                                text = "Hora ${ServiceRepository.formatMilitaryTime(rec.pickupTime).ifBlank { "Ahora" }} · Act. ${UiHelpers.formatTime(rec.updatedAt)}"
+                                val milPickup = ServiceRepository.formatMilitaryTime(rec.scheduledAt.ifBlank { rec.pickupTime }).ifBlank { "Ahora" }
+                                text = "Hora $milPickup · Act. ${UiHelpers.formatTime(rec.updatedAt)}"
                                 setTextColor(ContextCompat.getColor(this@UserTrackingActivity, R.color.ps_text_muted))
                                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                             }
@@ -289,12 +353,13 @@ class UserTrackingActivity : AppCompatActivity() {
             }
             addView(topRow)
 
-            val pillsRow = LinearLayout(this@UserTrackingActivity).apply {
+            // Emblema transparente "arrive safe" integrado con el vehículo asignado
+            val brandRow = LinearLayout(this@UserTrackingActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(this@UserTrackingActivity, 10) }
+                ).apply { topMargin = dp(this@UserTrackingActivity, 8) }
                 addView(UiHelpers.createStatusPill(this@UserTrackingActivity, rec.status))
                 addView(
                     UiHelpers.createModePill(
@@ -305,8 +370,17 @@ class UserTrackingActivity : AppCompatActivity() {
                         ).apply { marginStart = dp(this@UserTrackingActivity, 6) }
                     }
                 )
+                addView(View(this@UserTrackingActivity).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+                addView(
+                    ArriveSafeEmblemView(this@UserTrackingActivity, rec.type).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            dp(this@UserTrackingActivity, 96),
+                            dp(this@UserTrackingActivity, 32)
+                        )
+                    }
+                )
             }
-            addView(pillsRow)
+            addView(brandRow)
 
             if (rec.anchorTag.isNotBlank()) {
                 addView(

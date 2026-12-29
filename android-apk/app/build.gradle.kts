@@ -35,6 +35,7 @@ android {
         val fbAuthDomain = ((project.findProperty("FIREBASE_AUTH_DOMAIN") as String?) ?: "petrosantander-rutas.firebaseapp.com").replace("\"", "\\\"")
         val fsCollection = ((project.findProperty("FIRESTORE_COLLECTION") as String?) ?: "petrosantander_shared").replace("\"", "\\\"")
         val fsLiveGpsCollection = ((project.findProperty("FIRESTORE_LIVE_GPS_COLLECTION") as String?) ?: "live_gps").replace("\"", "\\\"")
+        val fsActiveServicesCollection = ((project.findProperty("FIRESTORE_ACTIVE_SERVICES_COLLECTION") as String?) ?: "active_services").replace("\"", "\\\"")
 
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$fbProjectId\"")
         buildConfigField("String", "FIREBASE_API_KEY", "\"$fbApiKey\"")
@@ -44,6 +45,7 @@ android {
         buildConfigField("String", "FIREBASE_AUTH_DOMAIN", "\"$fbAuthDomain\"")
         buildConfigField("String", "FIRESTORE_COLLECTION", "\"$fsCollection\"")
         buildConfigField("String", "FIRESTORE_LIVE_GPS_COLLECTION", "\"$fsLiveGpsCollection\"")
+        buildConfigField("String", "FIRESTORE_ACTIVE_SERVICES_COLLECTION", "\"$fsActiveServicesCollection\"")
     }
 
     buildFeatures {

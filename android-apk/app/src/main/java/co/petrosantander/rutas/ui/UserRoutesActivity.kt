@@ -44,6 +44,7 @@ class UserRoutesActivity : AppCompatActivity() {
     private lateinit var contentContainer: LinearLayout
 
     private var sheetHandle: FirebaseBackend.SubscriptionHandle? = null
+    private var assignedHandle: FirebaseBackend.SubscriptionHandle? = null
     private var activeGpsHandle: FirebaseBackend.SubscriptionHandle? = null
     private var subscribedGpsServiceId: String = ""
     private var isResumedState: Boolean = false
@@ -170,7 +171,22 @@ class UserRoutesActivity : AppCompatActivity() {
     }
 
     private fun attachFirestoreListeners() {
-        sheetHandle?.remove()
+        detachFirestoreListeners()
+        val tokens = ServiceRepository.buildUserLookupTokens(userQuery, userName)
+        if (tokens.isNotEmpty()) {
+            assignedHandle = FirebaseBackend.listenUserAssignedServices(
+                context = this,
+                passengerTokens = tokens,
+                onUpdated = {
+                    if (!isFinishing && isResumedState) {
+                        renderServicesList()
+                    }
+                },
+                onStatus = { label, isLive ->
+                    if (!isFinishing) updateSyncBadge(label, isLive)
+                }
+            )
+        }
         sheetHandle = FirebaseBackend.listenUserSheet(
             context = this,
             onUpdated = {
@@ -179,12 +195,14 @@ class UserRoutesActivity : AppCompatActivity() {
                 }
             },
             onStatus = { label, isLive ->
-                if (!isFinishing) updateSyncBadge(label, isLive)
+                if (!isFinishing && assignedHandle == null) updateSyncBadge(label, isLive)
             }
         )
     }
 
     private fun detachFirestoreListeners() {
+        assignedHandle?.remove()
+        assignedHandle = null
         sheetHandle?.remove()
         sheetHandle = null
         detachActiveGpsListener()
@@ -201,7 +219,7 @@ class UserRoutesActivity : AppCompatActivity() {
             detachActiveGpsListener()
             return
         }
-        val activeTop = services.firstOrNull { it.isActiveRun }
+        val activeTop = services.firstOrNull { it.isActiveRun || it.gpsActive == true }
         if (activeTop == null) {
             // Sin viaje activo: pausamos lecturas GPS
             detachActiveGpsListener()
@@ -385,9 +403,53 @@ class UserRoutesActivity : AppCompatActivity() {
                         )
                     }
                 )
-                addView(UiHelpers.createCompactPlateBadge(this@UserRoutesActivity, svc.plate, svc.type))
+                addView(
+                    LinearLayout(this@UserRoutesActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.END
+                        addView(UiHelpers.createCompactPlateBadge(this@UserRoutesActivity, svc.plate, svc.type))
+                        addView(
+                            TextView(this@UserRoutesActivity).apply {
+                                text = if (svc.type.equals("camioneta", ignoreCase = true)) "Camioneta" else "Taxi"
+                                setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_text_subtle))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                setPadding(0, dp(this@UserRoutesActivity, 2), dp(this@UserRoutesActivity, 2), 0)
+                            }
+                        )
+                    }
+                )
             }
             addView(top)
+
+            // Emblema transparente "arrive safe" + anticipación del vehículo asignado
+            val emblemRow = LinearLayout(this@UserRoutesActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(this@UserRoutesActivity, 6) }
+                addView(
+                    ArriveSafeEmblemView(this@UserRoutesActivity, svc.type).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            dp(this@UserRoutesActivity, 92),
+                            dp(this@UserRoutesActivity, 32)
+                        )
+                    }
+                )
+                addView(View(this@UserRoutesActivity).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+                addView(
+                    TextView(this@UserRoutesActivity).apply {
+                        val milTime = ServiceRepository.formatMilitaryTime(svc.scheduledAt.ifBlank { svc.pickupTime }).ifBlank { "--:--" }
+                        text = "Hora $milTime"
+                        setTextColor(ContextCompat.getColor(this@UserRoutesActivity, R.color.ps_navy))
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    }
+                )
+            }
+            addView(emblemRow)
 
             // Indicador en vivo / ETA cuando el viaje está activo
             if (svc.isActiveRun) {
