@@ -904,7 +904,7 @@
             <button id="cp-tab-driver" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>
           </div>
 
-          <!-- Selector rápido de género ejecutivo (visible en Express + modo Conductor) -->
+          <!-- Selector rápido de género ejecutivo (oculto: tarjeta conductor individual usa indicador numerado RECOGIDA 1) -->
           <div id="cp-gender-bar" class="hidden flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
             <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600 shrink-0">Avatar pasajero</span>
             <div class="flex items-center gap-1.5">
@@ -922,6 +922,47 @@
 
           <!-- Únicamente la tarjeta limpia lista para WhatsApp -->
           <div id="cp-live-card" class="w-full"></div>
+
+          <!-- Editor rápido de datos de recogida (solo modo Individual, escalable a Recogida 2/3) -->
+          <div id="cp-pickup-editor" class="hidden rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-100/80 border-b border-slate-200">
+              <button id="cp-pickup-toggle" type="button" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0B192C] cursor-pointer">
+                <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">1</span>
+                <span id="cp-pickup-toggle-label">Editar datos de recogida</span>
+              </button>
+              <button id="cp-add-pickup-btn" type="button" class="inline-flex min-h-[30px] items-center rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-amber-100 cursor-pointer whitespace-nowrap">+ Agregar recogida</button>
+            </div>
+            <div id="cp-pickup-editor-body" class="p-3 space-y-2.5">
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                  <label for="cp-edit-name" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-600">Pasajero · Recogida 1</label>
+                  <input id="cp-edit-name" type="text" placeholder="Nombre del pasajero" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+                </div>
+                <div>
+                  <label for="cp-edit-phone" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-600">Teléfono pasajero</label>
+                  <input id="cp-edit-phone" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-plate font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="cp-edit-address" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-600">Dirección exacta (Recogida 1)</label>
+                  <button id="cp-hydrate-addr-btn" type="button" class="text-[10px] font-extrabold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer whitespace-nowrap">Buscar en base</button>
+                </div>
+                <input id="cp-edit-address" type="text" placeholder="Ej: Cra 33 #48-15, Cabecera" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+              </div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_132px]">
+                <div>
+                  <label for="cp-edit-dest" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-600">Destino (Arribo)</label>
+                  <input id="cp-edit-dest" type="text" list="key-points-dl" placeholder="Ej: Centro Empresarial Natura" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+                </div>
+                <div>
+                  <label for="cp-edit-time" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-600">Hora recogida</label>
+                  <input id="cp-edit-time" type="text" placeholder="Ej: 07:00" class="mt-1 block min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-plate font-extrabold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
+                </div>
+              </div>
+              <div id="cp-extra-pickups-list" class="space-y-2"></div>
+            </div>
+          </div>
         </div>
 
         <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -2771,6 +2812,18 @@
         copy.routeStops = Array.isArray(copy.routeStops)
           ? copy.routeStops.slice(0, 3).map((s, i) => normalizeRouteStop(s, i))
           : [];
+        copy.individualPickups = Array.isArray(copy.individualPickups)
+          ? copy.individualPickups.slice(0, 2).map((p, i) => {
+              const obj = p && typeof p === "object" ? p : {};
+              return {
+                id: String(obj.id || ("ip-" + (i + 2))).trim(),
+                fullName: normalizeUpperName(obj.fullName || obj.name || ""),
+                address: String(obj.address || obj.direccionExacta || obj.direccion || "").trim(),
+                phone: normalizePhoneColombia(obj.phone || obj.telefono || ""),
+                pickupTime: String(obj.pickupTime || obj.hora || "").trim(),
+              };
+            })
+          : [];
         copy.selectedStopIndex =
           Number.isInteger(copy.selectedStopIndex) && copy.selectedStopIndex >= 0
             ? Math.min(copy.selectedStopIndex, Math.max(0, copy.routeStops.length - 1))
@@ -4170,6 +4223,80 @@
       }
       window.getDailyFooterPhrase = getDailyFooterPhrase;
 
+      // Construye lista escalable de recogidas para servicio Individual (1 por defecto, hasta 3 si se agregan paradas)
+      function buildIndividualPickupStops(data, dest, origin) {
+        const d = data || {};
+        const passenger = formatPassengerDisplay(d);
+        const passengerPhoneRaw = normalizePhoneColombia(d.passengerPhone);
+        const pickup = String(d.pickupTime || "").trim() || "Ahora";
+        const rawDestCandidate = normalizeAddressForMaps(d.destination || "");
+        const stopZeroObj = d.routeStops && d.routeStops[0] ? d.routeStops[0] : null;
+        const stopZeroAddr = stopZeroObj ? getUserAddress(stopZeroObj) : "";
+        const dataDirectAddr = getUserAddress({
+          direccionExacta: d.direccionExacta || d.passengerAddress || "",
+          direccion: d.passengerAddress || d.direccion || "",
+          direccion_limpia: d.direccion_limpia || "",
+          direccionLimpia: d.direccionLimpia || "",
+          address: d.passengerAddress || "",
+          staffId: d.staffId || "",
+          cedula: d.cedula || "",
+          fullName: d.passengerName || "",
+          phone: passengerPhoneRaw,
+          barrio: d.passengerBarrio || d.barrio || "",
+          sector: d.passengerZone || d.zona || d.zone || "",
+        });
+        const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
+        const originUsable = d.origin && !/bomberos/i.test(d.origin) && !isBareMunicipalityLabel(d.origin) ? normalizeAddressForMaps(d.origin) : "";
+        const manualExact = d.passengerAddress && !isBlankOrPlaceholderAddr(d.passengerAddress) && !/bomberos/i.test(d.passengerAddress) && !isBareMunicipalityLabel(d.passengerAddress)
+          ? normalizeAddressForMaps(d.passengerAddress)
+          : "";
+        const indivPrimaryInput = manualExact
+          ? manualExact
+          : dest === "Residencia"
+          ? (!isGenericDest && !isBareMunicipalityLabel(rawDestCandidate) ? rawDestCandidate : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : (stopZeroObj || d))))
+          : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (originUsable || stopZeroAddr || stopZeroObj || d));
+        const indivStopInfo = resolveDriverStopDisplay(indivPrimaryInput, passenger, passengerPhoneRaw, d.passengerBarrio || d.passengerZone || d.zone || "", d);
+        const firstAddr = manualExact && hasExactStreetAddress(manualExact)
+          ? manualExact
+          : (manualExact && (!indivStopInfo.exactAddress || indivStopInfo.exactAddress === "Dirección por confirmar")
+            ? manualExact
+            : indivStopInfo.exactAddress);
+        const stops = [
+          {
+            number: 1,
+            name: normalizeUpperName(passenger),
+            exactAddress: firstAddr || "Dirección por confirmar",
+            phoneRaw: passengerPhoneRaw,
+            phoneText: formatPhoneDisplay(passengerPhoneRaw),
+            pickupTime: pickup,
+            sector: indivStopInfo.sector || "",
+          },
+        ];
+        const extras = Array.isArray(d.individualPickups) ? d.individualPickups.slice(0, 2) : [];
+        extras.forEach((ex, i) => {
+          if (!ex || typeof ex !== "object") return;
+          const exName = normalizeUpperName(ex.fullName || ex.name || "");
+          const exPhoneRaw = normalizePhoneColombia(ex.phone || ex.telefono || "");
+          const exManual = ex.address && !isBlankOrPlaceholderAddr(ex.address) ? normalizeAddressForMaps(ex.address) : "";
+          const exInfo = resolveDriverStopDisplay(exManual || ex, exName, exPhoneRaw, ex.barrio || ex.zona || "", ex);
+          const exAddr = exManual && hasExactStreetAddress(exManual)
+            ? exManual
+            : (exManual && (!exInfo.exactAddress || exInfo.exactAddress === "Dirección por confirmar")
+              ? exManual
+              : (getUserAddress(ex) || exInfo.exactAddress || "Dirección por confirmar"));
+          stops.push({
+            number: i + 2,
+            name: exName || "POR CONFIRMAR",
+            exactAddress: exAddr || "Dirección por confirmar",
+            phoneRaw: exPhoneRaw,
+            phoneText: formatPhoneDisplay(exPhoneRaw),
+            pickupTime: String(ex.pickupTime || ex.hora || "").trim(),
+            sector: exInfo.sector || "",
+          });
+        });
+        return stops;
+      }
+
       // Renderiza la tarjeta corporativa horizontal en HTML dinámico según modo ('user' | 'driver') y modalidad ('express' | 'colectivo')
       function renderDispatchCard(service, mode, options) {
         const data = service || {};
@@ -4196,8 +4323,11 @@
         const loadedStops = svcMode === "colectivo" ? getLoadedStops(data) : [];
         const displayStops = loadedStops.length > 0 ? loadedStops : (stopInfo ? stopInfo.stops : []);
         const groupLabel = formatExpressGroupLabel(data.passengerCount);
+        const indivPickups = svcMode !== "colectivo" ? buildIndividualPickupStops(data, dest, origin) : [];
 
-        let modeBadge = cardMode === "driver" ? "INDIVIDUAL · CONDUCTOR" : "INDIVIDUAL · USUARIO";
+        let modeBadge = cardMode === "driver"
+          ? (indivPickups.length > 1 ? "INDIVIDUAL · " + indivPickups.length + " RECOGIDAS" : "INDIVIDUAL · CONDUCTOR")
+          : "INDIVIDUAL · USUARIO";
         if (svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
             ? "COLECTIVO · " + displayStops.length + (displayStops.length === 1 ? " USUARIO" : " USUARIOS")
@@ -4299,66 +4429,68 @@
               ? ""
               : rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true));
         } else {
+          const pickupCount = indivPickups.length;
+          const isMultiPickup = pickupCount > 1;
           leftPanelHtml =
             cardMode === "driver"
-              ? '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 gap-2">' +
-                '<div class="w-28 h-28 sm:w-36 sm:h-36 shrink-0">' +
-                renderExecutiveAvatarSvg(data.passengerGender) +
+              ? '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-5 gap-2.5 text-center">' +
+                '<div class="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full bg-[#0B192C] ring-4 ring-[#F59E0B] shadow-md shrink-0">' +
+                '<span class="font-display text-4xl sm:text-5xl font-black leading-none text-[#F59E0B]">' + pickupCount + "</span>" +
                 "</div>" +
-                '<div class="text-center min-w-0 w-full">' +
-                '<p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">' + (groupLabel ? escapeHtml(groupLabel) : "Pasajero Individual") + "</p>" +
-                '<p class="font-display text-sm font-extrabold uppercase text-[#0B192C] break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</p>" +
-                (passengerRole
-                  ? '<p class="text-xs font-bold text-[#0D9488] break-words">' + escapeHtml(passengerRole) + "</p>"
-                  : "") +
-                "</div></div>"
+                '<div class="space-y-0.5">' +
+                '<p class="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] text-[#0B192C]">' + (isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA 1") + "</p>" +
+                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-[#0D9488]">' + (isMultiPickup ? "Recogidas en orden" : "Servicio individual") + "</p>" +
+                "</div>" +
+                '<span class="mt-1 inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-3 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
+                "</div>"
               : vehicleLeftHtml;
 
-          const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
-          const stopZeroObj = data.routeStops && data.routeStops[0] ? data.routeStops[0] : null;
-          const stopZeroAddr = stopZeroObj ? extractAddressFromAnyObject(stopZeroObj) : "";
-          const dataDirectAddr = extractAddressFromAnyObject({
-            direccion: data.passengerAddress || data.direccion || "",
-            direccion_limpia: data.direccion_limpia || "",
-            direccionLimpia: data.direccionLimpia || "",
-            address: data.passengerAddress || "",
-            barrio: data.passengerBarrio || data.barrio || "",
-            sector: data.passengerZone || data.zona || data.zone || "",
-          });
-          const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
-          const originUsable = data.origin && !/bomberos/i.test(data.origin) && !isBareMunicipalityLabel(data.origin) ? data.origin : "";
-          const indivPrimaryInput = dest === "Residencia"
-            ? (!isGenericDest && !isBareMunicipalityLabel(rawDestCandidate) ? rawDestCandidate : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : (stopZeroObj || data))))
-            : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (originUsable || stopZeroAddr || stopZeroObj || data));
-          const indivStopInfo = resolveDriverStopDisplay(indivPrimaryInput, passenger, passengerPhoneRaw, data.passengerBarrio || data.passengerZone || data.zone || "", data);
-          const indivDeliveryAddr = dest === "Residencia" ? indivStopInfo.exactAddress : "";
+          if (cardMode === "driver") {
+            const firstAddrNorm = String((indivPickups[0] && indivPickups[0].exactAddress) || "").trim().toLowerCase();
+            const showDeliveryExtra = dest === "Residencia" && firstAddrNorm && firstAddrNorm !== "dirección por confirmar" && !isMultiPickup;
+            const pickupsHtml = indivPickups
+              .map((pStop) => {
+                const labelText = "RECOGIDA " + pStop.number + (pStop.number === 1 && groupLabel ? " · " + groupLabel : "");
+                const showStopTimeRight = isMultiPickup && pStop.pickupTime;
+                return (
+                  '<div class="border-b border-slate-200 pb-2.5">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-1.5 min-w-0">' +
+                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">' + pStop.number + "</span>" +
+                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(labelText) + "</p>" +
+                  "</div>" +
+                  (showStopTimeRight
+                    ? '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(pStop.pickupTime) + "</span>"
+                    : "") +
+                  "</div>" +
+                  '<div class="mt-1 text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(pStop.name) + "</div>" +
+                  '<div class="mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(pStop.exactAddress) + "</div>" +
+                  '<div class="mt-0.5 text-xs">' + plainPhoneHtml(pStop.phoneRaw, pStop.phoneText) + "</div>" +
+                  "</div>"
+                );
+              })
+              .join("");
 
-          rightRowsHtml =
-            cardMode === "driver"
-              ? rowHtml(
-                  "Pasajero" + (groupLabel ? " · " + groupLabel : ""),
-                  '<span class="block uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>" +
-                    '<span class="block mt-1 text-xs font-bold text-[#0D9488] leading-snug break-words">Entrega: ' + escapeHtml(indivStopInfo.sector) + "</span>" +
-                    '<span class="block mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(indivStopInfo.exactAddress) + "</span>" +
-                    (passengerPhoneRaw
-                      ? '<span class="block mt-0.5 text-xs">' + plainPhoneHtml(passengerPhoneRaw, passengerPhoneText) + "</span>"
-                      : ""),
-                  false
-                ) +
-                rowHtml(
-                  "Destino (Arribo)",
-                  '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>" +
-                    (indivDeliveryAddr && indivDeliveryAddr !== "Dirección por confirmar"
-                      ? '<span class="block mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words"><span class="font-bold text-slate-500">Entrega: </span>' + escapeHtml(indivDeliveryAddr) + "</span>"
-                      : ""),
-                  false
-                ) +
-                rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true)
-              : rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
-                rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
-                rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>" + (groupLabel ? ' <span class="text-xs font-bold text-[#0D9488]">· ' + escapeHtml(groupLabel) + "</span>" : ""), false) +
-                rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
-                rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
+            rightRowsHtml =
+              pickupsHtml +
+              rowHtml(
+                "Destino (Arribo)",
+                '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>" +
+                  (showDeliveryExtra
+                    ? '<span class="block mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words"><span class="font-bold text-slate-500">Entrega: </span>' + escapeHtml(indivPickups[0].exactAddress) + "</span>"
+                    : ""),
+                false
+              ) +
+              rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
+          } else {
+            rightRowsHtml =
+              rowHtml("Pasajero" + (groupLabel ? " · " + groupLabel : ""), '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>", false) +
+              rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
+              rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
+              rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>", false) +
+              rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(dest) + "</span>", false) +
+              rowHtml("Hora de recogida", '<span class="font-mono-plate tabular-nums">' + escapeHtml(pickup) + "</span>", true);
+          }
         }
 
         const footerInnerHtml = escapeHtml(getDailyFooterPhrase());
@@ -4416,8 +4548,11 @@
         const stopInfo = svcMode === "colectivo" ? getSelectedStop(data, opts.stopIndex) : null;
         const loadedStops = svcMode === "colectivo" ? getLoadedStops(data) : [];
         const displayStops = loadedStops.length > 0 ? loadedStops : (stopInfo ? stopInfo.stops : []);
+        const indivPickups = svcMode !== "colectivo" ? buildIndividualPickupStops(data, dest, origin) : [];
 
-        let modeBadge = cardMode === "driver" ? "INDIVIDUAL · CONDUCTOR" : "INDIVIDUAL · USUARIO";
+        let modeBadge = cardMode === "driver"
+          ? (indivPickups.length > 1 ? "INDIVIDUAL · " + indivPickups.length + " RECOGIDAS" : "INDIVIDUAL · CONDUCTOR")
+          : "INDIVIDUAL · USUARIO";
         if (svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
             ? "COLECTIVO · " + displayStops.length + (displayStops.length === 1 ? " USUARIO" : " USUARIOS")
@@ -4468,48 +4603,36 @@
               ...(hasAnyStopTime ? [] : [{ label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false }]),
             ];
           } else if (cardMode === "driver") {
-            const rawDestCandidate = normalizeAddressForMaps(data.destination || "");
-            const stopZeroObj = data.routeStops && data.routeStops[0] ? data.routeStops[0] : null;
-            const stopZeroAddr = stopZeroObj ? extractAddressFromAnyObject(stopZeroObj) : "";
-            const dataDirectAddr = extractAddressFromAnyObject({
-              direccion: data.passengerAddress || data.direccion || "",
-              direccion_limpia: data.direccion_limpia || "",
-              direccionLimpia: data.direccionLimpia || "",
-              address: data.passengerAddress || "",
-              barrio: data.passengerBarrio || data.barrio || "",
-              sector: data.passengerZone || data.zona || data.zone || "",
-            });
-            const isGenericDest = !rawDestCandidate || isNumericOrBareId(rawDestCandidate) || /^(?:por confirmar|regreso a domicilio|domicilio|residencia|bah[íi]a\s*bomberos.*|bomberos.*)$/i.test(rawDestCandidate);
-            const originUsable = data.origin && !/bomberos/i.test(data.origin) && !isBareMunicipalityLabel(data.origin) ? data.origin : "";
-            const indivPrimaryInput = dest === "Residencia"
-              ? (!isGenericDest && !isBareMunicipalityLabel(rawDestCandidate) ? rawDestCandidate : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : (stopZeroObj || data))))
-              : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (originUsable || stopZeroAddr || stopZeroObj || data));
-            const indivInfo = resolveDriverStopDisplay(indivPrimaryInput, passenger, passengerPhoneRaw, data.passengerBarrio || data.passengerZone || data.zone || "", data);
-            const indivDeliveryAddr = dest === "Residencia" ? indivInfo.exactAddress : "";
+            const isMultiPickup = indivPickups.length > 1;
+            const firstAddrNorm = String((indivPickups[0] && indivPickups[0].exactAddress) || "").trim().toLowerCase();
+            const showDeliveryExtra = dest === "Residencia" && firstAddrNorm && firstAddrNorm !== "dirección por confirmar" && !isMultiPickup;
             rowsDraft = [
-              {
-                label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""),
-                value: normalizeUpperName(passenger),
+              ...indivPickups.map((pStop) => ({
+                label: "RECOGIDA " + pStop.number + (pStop.number === 1 && groupLabel ? " · " + groupLabel.toUpperCase() : ""),
+                badgeNum: pStop.number,
+                value: pStop.name,
                 mono: false,
                 wrap: true,
-                subSector: "Entrega: " + indivInfo.sector,
-                subAddress: indivInfo.exactAddress,
-                subPhone: passengerPhoneRaw ? passengerPhone : "",
-              },
+                rightTime: isMultiPickup && pStop.pickupTime ? pStop.pickupTime : "",
+                subAddress: pStop.exactAddress,
+                subPhone: pStop.phoneRaw ? pStop.phoneText : "Por confirmar",
+                subPhoneEmpty: !pStop.phoneRaw,
+              })),
               {
                 label: "DESTINO (ARRIBO)",
                 value: dest,
                 mono: false,
                 wrap: true,
-                subAddress: indivDeliveryAddr && indivDeliveryAddr !== "Dirección por confirmar" ? "Entrega: " + indivDeliveryAddr : "",
+                subAddress: showDeliveryExtra ? "Entrega: " + indivPickups[0].exactAddress : "",
               },
               { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
             ];
           } else {
             rowsDraft = [
+              { label: "PASAJERO" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: normalizeUpperName(passenger), mono: false, wrap: true },
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
-              { label: "RECOGER (ORIGEN)" + (groupLabel ? " · " + groupLabel.toUpperCase() : ""), value: origin, mono: false, wrap: true },
+              { label: "RECOGER (ORIGEN)", value: origin, mono: false, wrap: true },
               { label: "DESTINO (ARRIBO)", value: dest, mono: false, wrap: true },
               { label: "HORA DE RECOGIDA", value: pickup, mono: true, wrap: false },
             ];
@@ -4519,13 +4642,13 @@
           let sumH = 152;
           precomputedRows = rowsDraft.map((r) => {
             mctx.font = (r.mono ? "800 " : "700 ") + baseFontSize + 'px "' + (r.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
-            const valMaxW = r.rightTime ? Math.max(120, rw - 110) : rw;
+            const valMaxW = r.rightTime && !r.badgeNum ? Math.max(120, rw - 110) : rw;
             const valLines = r.wrap ? wrapCanvasText(mctx, r.value, valMaxW) : [String(r.value || "—")];
             mctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
             const sectorLines = r.subSector ? wrapCanvasText(mctx, r.subSector, rw) : [];
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             const subLines = r.subAddress ? wrapCanvasText(mctx, r.subAddress, rw) : [];
-            const rowH = 22 + valLines.length * lineH + (sectorLines.length ? 4 + sectorLines.length * 19 : 0) + (subLines.length ? 3 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 18;
+            const rowH = (r.badgeNum ? 24 : 18) + valLines.length * lineH + (sectorLines.length ? 4 + sectorLines.length * 19 : 0) + (subLines.length ? 3 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 20;
             sumH += rowH;
             return Object.assign({}, r, { valLines, sectorLines, subLines, fontSize: baseFontSize, lineH, rowH });
           });
@@ -4809,37 +4932,44 @@
             cy += sc.cardH + 14;
           });
         } else {
-          if (svcMode === "express" && cardMode === "driver") {
-            const skipExt = Boolean(opts.skipExternalImages);
-            const avatarSvg = renderExecutiveAvatarSvg(data.passengerGender);
-            const avImg = skipExt
-              ? null
-              : await loadCanvasImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(avatarSvg));
-            if (avImg) {
-              try {
-                ctx.drawImage(avImg, 276 - 118, 158, 236, 236);
-              } catch (_avErr) {
-                drawFallbackPassengerMonogram(ctx, passenger);
-              }
-            } else {
-              drawFallbackPassengerMonogram(ctx, passenger);
-            }
+          if (svcMode !== "colectivo" && cardMode === "driver") {
+            const pickupCount = indivPickups.length;
+            const isMultiPickup = pickupCount > 1;
+            // Indicador circular numerado RECOGIDA 1 (sin avatar casco ni nombre duplicado)
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(276, 266, 72, 0, Math.PI * 2);
+            ctx.fillStyle = "#0B192C";
+            ctx.fill();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = "#F59E0B";
+            ctx.stroke();
+            ctx.restore();
+
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = "#64748B";
-            ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
-            ctx.fillText(groupLabel ? groupLabel.toUpperCase() : "PASAJERO INDIVIDUAL", 276, 420);
+            ctx.fillStyle = "#F59E0B";
+            ctx.font = '900 74px "Outfit", system-ui, sans-serif';
+            ctx.fillText(String(pickupCount), 276, 270);
+
             ctx.fillStyle = "#0B192C";
-            ctx.font = '800 22px "Outfit", system-ui, sans-serif';
-            const avNameLines = wrapCanvasText(ctx, normalizeUpperName(passenger), 412);
-            avNameLines.slice(0, 2).forEach((ln, li) => ctx.fillText(ln, 276, 452 + li * 25));
-            const afterNameY = 452 + Math.min(2, avNameLines.length) * 25 + 6;
+            ctx.font = '900 20px "Outfit", system-ui, sans-serif';
+            ctx.fillText(isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA 1", 276, 374);
+
             ctx.fillStyle = "#0D9488";
-            ctx.font = '700 16px "Plus Jakarta Sans", system-ui, sans-serif';
-            ctx.fillText(passengerRole || "Equipo Petrosantander", 276, afterNameY);
-            ctx.fillStyle = "#475569";
-            ctx.font = '700 14px "JetBrains Mono", ui-monospace, monospace';
-            ctx.fillText(plate, 276, afterNameY + 26);
+            ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.fillText(isMultiPickup ? "RECOGIDAS EN ORDEN" : "SERVICIO INDIVIDUAL", 276, 400);
+
+            // Placa compacta debajo
+            drawRoundedRect(ctx, 192, 428, 168, 46, 8);
+            ctx.fillStyle = plateBg;
+            ctx.fill();
+            ctx.lineWidth = 3.5;
+            ctx.strokeStyle = "#0F172A";
+            ctx.stroke();
+            ctx.fillStyle = "#0F172A";
+            ctx.font = "900 22px Arial, sans-serif";
+            ctx.fillText(plate, 276, 452);
           } else {
             await drawVehicleAndPlate();
           }
@@ -4849,10 +4979,34 @@
           let y = 148;
           const rowsList = precomputedRows || [];
           rowsList.forEach((row, idx) => {
-            ctx.fillStyle = "#64748B";
-            ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
-            ctx.fillText(row.label, rx, y);
-            y += 18;
+            if (row.badgeNum) {
+              drawRoundedRect(ctx, rx, y - 2, 22, 22, 11);
+              ctx.fillStyle = "#0B192C";
+              ctx.fill();
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillStyle = "#F59E0B";
+              ctx.font = '900 12px "Outfit", system-ui, sans-serif';
+              ctx.fillText(String(row.badgeNum), rx + 11, y + 9);
+              ctx.textAlign = "left";
+              ctx.textBaseline = "top";
+              ctx.fillStyle = "#64748B";
+              ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+              ctx.fillText(row.label, rx + 29, y + 2);
+              if (row.rightTime) {
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#0D9488";
+                ctx.font = '800 14px "JetBrains Mono", ui-monospace, monospace';
+                ctx.fillText(row.rightTime, rx + rw, y + 1);
+                ctx.textAlign = "left";
+              }
+              y += 24;
+            } else {
+              ctx.fillStyle = "#64748B";
+              ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+              ctx.fillText(row.label, rx, y);
+              y += 18;
+            }
 
             ctx.fillStyle = row.isPlainPhone ? "#1D4ED8" : "#0B192C";
             ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
@@ -4861,7 +5015,7 @@
               ctx.fillText(ln, rx, y);
               y += row.lineH;
             });
-            if (row.rightTime) {
+            if (row.rightTime && !row.badgeNum) {
               ctx.textAlign = "right";
               ctx.fillStyle = "#0D9488";
               ctx.font = '800 15px "JetBrains Mono", ui-monospace, monospace';
@@ -4891,7 +5045,7 @@
 
             if (row.subPhone) {
               y += 3;
-              ctx.fillStyle = "#1D4ED8";
+              ctx.fillStyle = row.subPhoneEmpty ? "#94A3B8" : "#1D4ED8";
               ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
               ctx.fillText(row.subPhone, rx, y);
               y += 21;
@@ -6710,6 +6864,7 @@
             passengerZone: indivHydrated.zona || "",
             serviceMode: selectedServiceMode,
             routeStops: cleanStops,
+            individualPickups: Array.isArray(unit.individualPickups) ? unit.individualPickups.slice(0, 2) : [],
             selectedStopIndex: clampedIdx,
             attachCardInNormal: Boolean(elNormalAttach && elNormalAttach.checked),
             note: elNote.value.trim(),
@@ -7402,6 +7557,7 @@
                   passengerZone: payload.passengerZone,
                   serviceMode: payload.serviceMode,
                   routeStops: payload.routeStops,
+                  individualPickups: payload.individualPickups,
                   selectedStopIndex: payload.selectedStopIndex,
                   attachCardInNormal: payload.attachCardInNormal,
                   note: payload.note,
@@ -7523,6 +7679,15 @@
               elPassRole.value = person.role || "";
               elUserPhone.value = normalizePhoneLocal(person.phone || "");
               selectedGender = normalizePassengerGender(person.gender);
+              const staffAddr = getUserAddress(person);
+              if (staffAddr) {
+                unit.passengerAddress = staffAddr;
+                unit.passengerBarrio = person.barrio || "";
+                unit.passengerZone = person.zone || person.zona || "";
+                if (!elOrigin.value.trim() || isBareMunicipalityLabel(elOrigin.value)) {
+                  elOrigin.value = staffAddr;
+                }
+              }
               elStaffSearch.value = "";
               elStaffResults.classList.add("hidden");
               syncModalUI();
@@ -7810,6 +7975,11 @@
               elUserPhone.value = normalizePhoneLocal(nextUserPhone);
               selectedGender = normalizePassengerGender(nextGender);
               if (extra) {
+                if (typeof extra.passengerName === "string") elPassName.value = extra.passengerName;
+                if (typeof extra.passengerAddress === "string") unit.passengerAddress = extra.passengerAddress;
+                if (typeof extra.destination === "string") elDest.value = extra.destination;
+                if (typeof extra.pickupTime === "string") elTime.value = extra.pickupTime;
+                if (Array.isArray(extra.individualPickups)) unit.individualPickups = extra.individualPickups.slice(0, 2);
                 if (Array.isArray(extra.routeStops)) {
                   draftStops = extra.routeStops.slice(0, 3).map((s, i) => normalizeRouteStop(s, i));
                 }
@@ -8007,6 +8177,7 @@
                   passengerZone: payload.passengerZone,
                   serviceMode: payload.serviceMode,
                   routeStops: payload.routeStops,
+                  individualPickups: payload.individualPickups,
                   selectedStopIndex: payload.selectedStopIndex,
                   attachCardInNormal: payload.attachCardInNormal,
                   note: payload.note,
@@ -8054,6 +8225,15 @@
           passengerCount: normalizePassengerCount(initialDraft && initialDraft.passengerCount),
           passengerGender: normalizePassengerGender(initialDraft && initialDraft.passengerGender),
           routeStops: normalizeRouteStops(initialDraft && initialDraft.routeStops, initialDraft),
+          individualPickups: Array.isArray(initialDraft && initialDraft.individualPickups)
+            ? initialDraft.individualPickups.slice(0, 2).map((p, i) => ({
+                id: String((p && p.id) || ("ip-" + (i + 2))).trim(),
+                fullName: String((p && (p.fullName || p.name)) || "").trim(),
+                address: String((p && (p.address || p.direccionExacta || p.direccion)) || "").trim(),
+                phone: String((p && (p.phone || p.telefono)) || "").trim(),
+                pickupTime: String((p && (p.pickupTime || p.hora)) || "").trim(),
+              }))
+            : [],
           selectedStopIndex: Number.isInteger(initialDraft && initialDraft.selectedStopIndex)
             ? initialDraft.selectedStopIndex
             : 0,
@@ -8067,19 +8247,162 @@
         const elStopBar = document.getElementById("cp-stop-bar");
         const elStopChips = document.getElementById("cp-stop-chips");
         const elLiveCard = document.getElementById("cp-live-card");
+        const elPickupEditor = document.getElementById("cp-pickup-editor");
+        const elPickupToggle = document.getElementById("cp-pickup-toggle");
+        const elPickupToggleLabel = document.getElementById("cp-pickup-toggle-label");
+        const elPickupEditorBody = document.getElementById("cp-pickup-editor-body");
+        const elAddPickupBtn = document.getElementById("cp-add-pickup-btn");
+        const elEditName = document.getElementById("cp-edit-name");
+        const elEditPhone = document.getElementById("cp-edit-phone");
+        const elEditAddress = document.getElementById("cp-edit-address");
+        const elHydrateAddrBtn = document.getElementById("cp-hydrate-addr-btn");
+        const elEditDest = document.getElementById("cp-edit-dest");
+        const elEditTime = document.getElementById("cp-edit-time");
+        const elExtraPickupsList = document.getElementById("cp-extra-pickups-list");
 
         const elSendDriver = document.getElementById("cp-send-driver");
         const elSendUser = document.getElementById("cp-send-user");
 
+        const initialOrigin = normalizeAddressForMaps(draft.origin || "") || "";
+        const initialDest = resolveReadableDestination(draft.destination, initialOrigin || "Por confirmar", svcMode, draft);
+        const initialResolvedStops = svcMode !== "colectivo" ? buildIndividualPickupStops(draft, initialDest, initialOrigin) : [];
+        const firstResolvedAddr = initialResolvedStops[0] && initialResolvedStops[0].exactAddress && initialResolvedStops[0].exactAddress !== "Dirección por confirmar"
+          ? initialResolvedStops[0].exactAddress
+          : "";
+        let isPickupEditorOpen = svcMode !== "colectivo" && (
+          !String(draft.passengerName || "").trim() ||
+          !firstResolvedAddr ||
+          !String(draft.pickupTime || "").trim() ||
+          /^ahora$/i.test(String(draft.pickupTime || "").trim())
+        );
+
+        function hydrateEditorInputsFromDraft() {
+          if (!elPickupEditor || svcMode === "colectivo") return;
+          if (elEditName) elEditName.value = draft.passengerName || "";
+          if (elEditPhone) elEditPhone.value = normalizePhoneLocal(draft.passengerPhone || "");
+          if (elEditAddress) {
+            const addrNow = String(draft.passengerAddress || "").trim();
+            elEditAddress.value = addrNow || firstResolvedAddr || "";
+          }
+          if (elEditDest) elEditDest.value = draft.destination || "";
+          if (elEditTime) elEditTime.value = draft.pickupTime || "";
+        }
+
+        function renderExtraPickupsEditor() {
+          if (!elExtraPickupsList || svcMode === "colectivo") return;
+          const extras = Array.isArray(draft.individualPickups) ? draft.individualPickups : [];
+          if (elAddPickupBtn) {
+            const canAdd = extras.length < 2;
+            elAddPickupBtn.classList.toggle("hidden", !canAdd);
+            elAddPickupBtn.disabled = !canAdd;
+          }
+          if (elPickupToggleLabel) {
+            elPickupToggleLabel.textContent = isPickupEditorOpen
+              ? (extras.length > 0 ? "Ocultar recogidas (" + (extras.length + 1) + "/3)" : "Ocultar editor de recogida")
+              : (extras.length > 0 ? "Editar recogidas (" + (extras.length + 1) + "/3)" : "Editar datos de recogida");
+          }
+          elExtraPickupsList.innerHTML = extras
+            .map((ex, i) => {
+              const num = i + 2;
+              return (
+                '<div class="rounded-lg border border-amber-200 bg-white p-2.5 space-y-2">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5">' +
+                '<span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">' + num + "</span>" +
+                '<span class="text-[10px] font-extrabold uppercase tracking-wide text-[#0B192C]">Recogida ' + num + "</span>" +
+                "</div>" +
+                '<button type="button" data-cp-remove-pickup="' + i + '" class="text-[11px] font-bold text-red-600 hover:text-red-800 cursor-pointer">Quitar</button>' +
+                "</div>" +
+                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">' +
+                '<input type="text" data-cp-extra-field="fullName" data-cp-extra-idx="' + i + '" value="' + escapeHtml(ex.fullName || "") + '" placeholder="Nombre pasajero ' + num + '" class="block min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+                '<input type="tel" inputmode="tel" data-cp-extra-field="phone" data-cp-extra-idx="' + i + '" value="' + escapeHtml(normalizePhoneLocal(ex.phone || "")) + '" placeholder="Teléfono pasajero ' + num + '" class="block min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono-plate font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+                "</div>" +
+                '<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_112px]">' +
+                '<div class="flex items-center gap-1.5">' +
+                '<input type="text" data-cp-extra-field="address" data-cp-extra-idx="' + i + '" value="' + escapeHtml(ex.address || "") + '" placeholder="Dirección exacta recogida ' + num + '" class="block min-h-[36px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+                '<button type="button" data-cp-hydrate-extra="' + i + '" class="min-h-[36px] shrink-0 rounded-lg border border-teal-300 bg-teal-50 px-2 text-[10px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Base</button>' +
+                "</div>" +
+                '<input type="text" data-cp-extra-field="pickupTime" data-cp-extra-idx="' + i + '" value="' + escapeHtml(ex.pickupTime || "") + '" placeholder="Hora (ej. 07:10)" class="block min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono-plate font-bold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
+                "</div></div>"
+              );
+            })
+            .join("");
+
+          elExtraPickupsList.querySelectorAll("[data-cp-remove-pickup]").forEach((btn) => {
+            btn.onclick = () => {
+              const idx = Number(btn.getAttribute("data-cp-remove-pickup"));
+              if (Number.isInteger(idx)) {
+                draft.individualPickups.splice(idx, 1);
+                persistDraftChanges();
+                renderExtraPickupsEditor();
+                refreshCardOnly();
+              }
+            };
+          });
+          elExtraPickupsList.querySelectorAll("[data-cp-extra-field]").forEach((inp) => {
+            inp.oninput = () => {
+              const idx = Number(inp.getAttribute("data-cp-extra-idx"));
+              const field = inp.getAttribute("data-cp-extra-field");
+              if (!draft.individualPickups[idx] || !field) return;
+              draft.individualPickups[idx][field] = inp.value;
+              persistDraftChanges();
+              refreshCardOnly();
+            };
+          });
+          elExtraPickupsList.querySelectorAll("[data-cp-hydrate-extra]").forEach((btn) => {
+            btn.onclick = () => {
+              const idx = Number(btn.getAttribute("data-cp-hydrate-extra"));
+              const ex = draft.individualPickups[idx];
+              if (!ex) return;
+              const hydrated = hydrateUserAddressFromDB(ex, ex.fullName, ex.phone);
+              if (hydrated.direccion) {
+                ex.address = hydrated.direccion;
+                if (!ex.phone && hydrated.phone) ex.phone = hydrated.phone;
+                persistDraftChanges();
+                renderExtraPickupsEditor();
+                refreshCardOnly();
+                showToast("Dirección cargada desde base para Recogida " + (idx + 2));
+              } else {
+                showToast("No se encontró dirección en base para ese pasajero");
+              }
+            };
+          });
+        }
+
+        function refreshCardOnly() {
+          elLiveCard.innerHTML = renderDispatchCard(draft, previewMode, {
+            stopIndex: draft.selectedStopIndex,
+          });
+          elLiveCard.querySelectorAll("img.vl-img").forEach((img) => {
+            const src = img.getAttribute("src") || "";
+            const t = src.includes("camioneta") ? "camioneta" : "taxi";
+            if (img.complete && img.naturalWidth === 0) handleVehicleImgError(img, t);
+          });
+        }
+
         function persistDraftChanges() {
+          const cleanExtras = Array.isArray(draft.individualPickups)
+            ? draft.individualPickups.slice(0, 2).map((p, i) => ({
+                id: String((p && p.id) || ("ip-" + (i + 2))).trim(),
+                fullName: normalizeUpperName((p && p.fullName) || ""),
+                address: String((p && p.address) || "").trim(),
+                phone: normalizePhoneColombia((p && p.phone) || ""),
+                pickupTime: String((p && p.pickupTime) || "").trim(),
+              }))
+            : [];
           state.units = state.units.map((u) =>
             u.id === unitId
               ? Object.assign({}, u, {
                   driverPhone: draft.driverPhone,
+                  passengerName: draft.passengerName,
                   passengerPhone: draft.passengerPhone,
+                  passengerAddress: draft.passengerAddress,
+                  destination: draft.destination,
+                  pickupTime: draft.pickupTime,
                   passengerCount: draft.passengerCount,
                   passengerGender: draft.passengerGender,
                   routeStops: draft.routeStops,
+                  individualPickups: cleanExtras,
                   selectedStopIndex: draft.selectedStopIndex,
                   attachCardInNormal: draft.attachCardInNormal,
                 })
@@ -8088,6 +8411,11 @@
           saveState();
           if (hooks && typeof hooks.onSync === "function") {
             hooks.onSync(draft.driverPhone, draft.passengerPhone, draft.passengerGender, {
+              passengerName: draft.passengerName,
+              passengerAddress: draft.passengerAddress,
+              destination: draft.destination,
+              pickupTime: draft.pickupTime,
+              individualPickups: cleanExtras,
               routeStops: draft.routeStops,
               selectedStopIndex: draft.selectedStopIndex,
               attachCardInNormal: draft.attachCardInNormal,
@@ -8104,17 +8432,9 @@
             "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
             (isDriverMode ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
 
-          // Avatar género solo aplica en Express + Conductor
+          // Avatar género oculto: tarjeta conductor Individual ahora usa indicador numerado RECOGIDA 1
           if (elGenderBar) {
-            elGenderBar.classList.toggle("hidden", !(svcMode === "express" && isDriverMode));
-            elGenderBar.querySelectorAll(".cp-gender-chip").forEach((b) => {
-              const active = b.getAttribute("data-cp-gender") === draft.passengerGender;
-              b.className =
-                "cp-gender-chip min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap " +
-                (active
-                  ? "border-[#0D9488] bg-[#0D9488] text-white"
-                  : "border-slate-300 bg-white text-slate-700 hover:border-[#0D9488]");
-            });
+            elGenderBar.classList.add("hidden");
           }
 
           // Selector de parada solo aplica en Colectivo + Usuario
@@ -8141,17 +8461,102 @@
             });
           }
 
-          // Render únicamente la tarjeta corporativa limpia en pantalla
-          elLiveCard.innerHTML = renderDispatchCard(draft, previewMode, {
-            stopIndex: draft.selectedStopIndex,
-          });
-          elLiveCard.querySelectorAll("img.vl-img").forEach((img) => {
-            const src = img.getAttribute("src") || "";
-            const t = src.includes("camioneta") ? "camioneta" : "taxi";
-            if (img.complete && img.naturalWidth === 0) handleVehicleImgError(img, t);
-          });
+          // Editor editable de datos de recogida visible en modo Individual
+          if (elPickupEditor) {
+            const showEditor = svcMode !== "colectivo";
+            elPickupEditor.classList.toggle("hidden", !showEditor);
+            if (showEditor && elPickupEditorBody) {
+              elPickupEditorBody.classList.toggle("hidden", !isPickupEditorOpen);
+              renderExtraPickupsEditor();
+            }
+          }
+
+          refreshCardOnly();
 
           elSendUser.textContent = svcMode === "colectivo" ? "Enviar a Parada " + (draft.selectedStopIndex + 1) : "Enviar a Usuario";
+        }
+
+        if (elPickupToggle) {
+          elPickupToggle.onclick = () => {
+            isPickupEditorOpen = !isPickupEditorOpen;
+            syncPreviewUI();
+          };
+        }
+        if (elAddPickupBtn) {
+          elAddPickupBtn.onclick = () => {
+            if (draft.individualPickups.length >= 2) return;
+            draft.individualPickups.push({
+              id: "ip-" + Date.now() + "-" + (draft.individualPickups.length + 2),
+              fullName: "",
+              address: "",
+              phone: "",
+              pickupTime: "",
+            });
+            isPickupEditorOpen = true;
+            persistDraftChanges();
+            syncPreviewUI();
+          };
+        }
+        if (elEditName) {
+          elEditName.oninput = () => {
+            draft.passengerName = elEditName.value;
+            persistDraftChanges();
+            refreshCardOnly();
+          };
+        }
+        if (elEditPhone) {
+          elEditPhone.oninput = () => {
+            draft.passengerPhone = normalizePhoneColombia(elEditPhone.value);
+            persistDraftChanges();
+            refreshCardOnly();
+          };
+        }
+        if (elEditAddress) {
+          elEditAddress.oninput = () => {
+            draft.passengerAddress = elEditAddress.value;
+            persistDraftChanges();
+            refreshCardOnly();
+          };
+        }
+        if (elHydrateAddrBtn) {
+          elHydrateAddrBtn.onclick = () => {
+            const hydrated = hydrateUserAddressFromDB(
+              {
+                direccion: "",
+                staffId: draft.staffId || "",
+                cedula: draft.cedula || "",
+              },
+              draft.passengerName,
+              draft.passengerPhone
+            );
+            if (hydrated.direccion) {
+              draft.passengerAddress = hydrated.direccion;
+              if (elEditAddress) elEditAddress.value = hydrated.direccion;
+              if (!draft.passengerPhone && hydrated.phone) {
+                draft.passengerPhone = hydrated.phone;
+                if (elEditPhone) elEditPhone.value = normalizePhoneLocal(hydrated.phone);
+              }
+              persistDraftChanges();
+              refreshCardOnly();
+              showToast("Dirección hidratada desde staffDB");
+            } else {
+              showToast("No se encontró dirección en base para este pasajero");
+            }
+          };
+        }
+        if (elEditDest) {
+          elEditDest.oninput = () => {
+            draft.destination = elEditDest.value;
+            persistDraftChanges();
+            refreshCardOnly();
+          };
+        }
+        if (elEditTime) {
+          elEditTime.oninput = () => {
+            draft.pickupTime = elEditTime.value;
+            persistDraftChanges();
+            refreshCardOnly();
+          };
         }
 
         elTabUser.onclick = () => {
@@ -8163,17 +8568,8 @@
           syncPreviewUI();
         };
 
-        if (elGenderBar) {
-          elGenderBar.querySelectorAll(".cp-gender-chip").forEach((btn) => {
-            btn.onclick = () => {
-              draft.passengerGender = normalizePassengerGender(btn.getAttribute("data-cp-gender"));
-              persistDraftChanges();
-              syncPreviewUI();
-            };
-          });
-        }
-
         elSendDriver.onclick = async () => {
+          persistDraftChanges();
           elSendDriver.disabled = true;
           elSendDriver.textContent = "Generando…";
           try {
@@ -8187,6 +8583,7 @@
         };
 
         elSendUser.onclick = async () => {
+          persistDraftChanges();
           elSendUser.disabled = true;
           const prevLabel = elSendUser.textContent;
           elSendUser.textContent = "Generando…";
@@ -8200,6 +8597,7 @@
           }
         };
 
+        hydrateEditorInputsFromDraft();
         syncPreviewUI();
         openModal("card-preview-modal");
       }
