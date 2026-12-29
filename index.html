@@ -1952,6 +1952,15 @@
         return hh + ":" + mm;
       }
 
+      function formatMilitaryTime(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        if (/^ahora$/i.test(s)) return "Ahora";
+        const mins = parseTimeToMinutes(s);
+        if (mins !== null) return formatMinutesHHMM(mins);
+        return s;
+      }
+
       function computeColectivoStopDefaultTime(baseTime, idx) {
         const baseStr = String(baseTime || "").trim();
         if (!baseStr) return "";
@@ -4401,14 +4410,29 @@
             : "COLECTIVO · PARADAS";
         }
 
-        function rowHtml(label, valueHtml, isLast) {
+        function rowHtml(label, valueHtml, isLast, headerExtraHtml) {
           return (
             '<div class="' + (isLast ? "" : "border-b border-slate-200 pb-2") + '">' +
+            '<div class="flex items-center flex-wrap gap-1.5">' +
             '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(label) + "</p>" +
+            (headerExtraHtml || "") +
+            "</div>" +
             '<div class="mt-0.5 text-sm font-extrabold text-[#0B192C] leading-snug break-words">' + valueHtml + "</div>" +
             "</div>"
           );
         }
+
+        const inlineTimeHtml = (rawTime) => {
+          const t = formatMilitaryTime(rawTime);
+          return t
+            ? '<span class="font-mono-plate text-[11px] font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">· ' + escapeHtml(t) + "</span>"
+            : "";
+        };
+
+        const miniPlateChipHtml = (plateText) =>
+          '<span class="inline-flex items-center rounded border-[1.5px] border-[#0F172A] bg-white px-1.5 py-px font-mono-plate text-[10px] font-black leading-none text-[#0F172A] whitespace-nowrap shrink-0">' +
+          escapeHtml(plateText) +
+          "</span>";
 
         const plainPhoneHtml = (raw, labelText) =>
           raw
@@ -4426,6 +4450,7 @@
           "</span>" +
           "</div>";
 
+        const pickupMil = formatMilitaryTime(pickup) || "Ahora";
         let leftPanelHtml;
         let rightRowsHtml;
 
@@ -4443,7 +4468,7 @@
             '<p class="text-xs font-semibold text-[#0B192C] leading-snug break-words">' + escapeHtml(origin) + "</p>" +
             '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 pt-1">Destino (Arribo)</p>' +
             '<p class="text-xs font-semibold text-[#0B192C] leading-snug break-words">' + escapeHtml(dest) + "</p>" +
-            '<p class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums pt-0.5">Hora: ' + escapeHtml(pickup) + "</p>" +
+            '<p class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums pt-0.5">Hora: ' + escapeHtml(pickupMil) + "</p>" +
             "</div>" +
             '<span class="inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
             "</div>";
@@ -4454,13 +4479,16 @@
             displayStops
               .map((st, i) => {
                 const stopName = formatStopDisplay(st);
-                const stopTime = resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime);
+                const stopTime = formatMilitaryTime(resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime) || pickup);
                 return (
-                  '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 flex items-center gap-2.5">' +
+                  '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-center gap-2.5">' +
                   '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
-                  '<div class="min-w-0 flex-1 flex items-center justify-between gap-2">' +
-                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words">' + escapeHtml(stopName) + "</p>" +
-                  '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(stopTime) + "</span>" +
+                  '<div class="min-w-0 flex-1">' +
+                  '<div class="flex items-center flex-wrap gap-1">' +
+                  '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA ' + (i + 1) + "</span>" +
+                  inlineTimeHtml(stopTime) +
+                  "</div>" +
+                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(stopName) + "</p>" +
                   "</div></div>"
                 );
               })
@@ -4469,27 +4497,28 @@
           leftPanelHtml = vehicleLeftHtml;
           const userSingleTime = resolveDefaultSingleTimeForAll(data);
           const stopTimes = displayStops.map((st, idx) =>
-            String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim() || pickup
+            formatMilitaryTime(String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim() || pickup)
           );
           const stopsSummaryHtml = displayStops
             .map((st, idx) => {
-              const sTime = stopTimes[idx] || pickup;
+              const sTime = stopTimes[idx] || pickupMil;
               return (
-                '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between gap-2">' +
-                '<span class="min-w-0 text-xs font-extrabold uppercase text-[#0B192C] break-words">' +
-                "PARADA " + (idx + 1) + ": " + escapeHtml(formatStopDisplay(st)) +
-                "</span>" +
-                '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(sTime) + "</span>" +
+                '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">' +
+                '<div class="flex items-center flex-wrap gap-1">' +
+                '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">PARADA ' + (idx + 1) + "</span>" +
+                inlineTimeHtml(sTime) +
+                "</div>" +
+                '<p class="text-xs font-extrabold uppercase text-[#0B192C] break-words mt-0.5">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
                 "</div>"
               );
             })
             .join("");
           const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
           rightRowsHtml =
-            rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
+            rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false, miniPlateChipHtml(plate)) +
             rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
-            rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", false) +
-            rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeColDest) + "</span>", true);
+            rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeColDest) + "</span>", false) +
+            rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", true);
         } else {
           const pickupCount = indivPickups.length;
           const isMultiPickup = pickupCount > 1;
@@ -4519,29 +4548,27 @@
             const pickupsHtml = indivPickups
               .map((pStop) => {
                 const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
-                const labelText = "RECOGIDA " + pStop.number + (pStop.number === 1 && groupLabel ? " · " + groupLabel : "");
-                const rowTime = String(pStop.pickupTime || pickup || "Ahora").trim();
+                const rowTime = formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora";
+                const groupSuffix = pStop.number === 1 && groupLabel
+                  ? '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 whitespace-nowrap">· ' + escapeHtml(groupLabel.toUpperCase()) + "</span>"
+                  : "";
                 const namesHtml = pNames.length > 1
                   ? '<div class="mt-1.5 space-y-1">' +
                     pNames.map((nm, gi) =>
-                      '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center justify-between gap-2">' +
-                      '<div class="flex items-center gap-2 min-w-0">' +
+                      '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center gap-2 min-w-0">' +
                       '<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[9px] font-black text-[#F59E0B]">' + (gi + 1) + "</span>" +
                       '<span class="text-xs font-extrabold uppercase text-[#0B192C] break-words">' + escapeHtml(nm) + "</span>" +
-                      "</div>" +
-                      '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(rowTime) + "</span>" +
                       "</div>"
                     ).join("") +
                     "</div>"
-                  : '<div class="mt-1 flex items-center justify-between gap-2">' +
-                    '<span class="min-w-0 text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(pStop.name) + "</span>" +
-                    '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(rowTime) + "</span>" +
-                    "</div>";
+                  : '<div class="mt-1 text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(pStop.name) + "</div>";
                 return (
                   '<div class="border-b border-slate-200 pb-2.5">' +
-                  '<div class="flex items-center gap-1.5 min-w-0">' +
+                  '<div class="flex items-center flex-wrap gap-1.5 min-w-0">' +
                   '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">' + pStop.number + "</span>" +
-                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(labelText) + "</p>" +
+                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA ' + pStop.number + "</p>" +
+                  inlineTimeHtml(rowTime) +
+                  groupSuffix +
                   "</div>" +
                   namesHtml +
                   '<div class="mt-1 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(pStop.exactAddress) + "</div>" +
@@ -4563,31 +4590,56 @@
               );
           } else {
             // Regla estricta de privacidad: la tarjeta de USUARIO nunca muestra dirección residencial ni teléfono de pasajeros
+            // Orden: primero conductor + celular + placa + destino, después pasajeros en orden con "RECOGIDA N · HH:MM"
             const privateAddrRef = (indivPickups[0] && indivPickups[0].exactAddress) || data.passengerAddress || "";
             const showPublicOrigin = isSafePublicPlaceForUserCard(origin, privateAddrRef);
             const safeUserDest = isSafePublicPlaceForUserCard(dest, privateAddrRef) ? dest : (hasExactStreetAddress(dest) ? "Residencia" : dest);
-            const userNamesHtml = hasGroupList
-              ? '<div class="space-y-1 mt-1">' +
-                firstGroupNames.map((nm, gi) =>
-                  '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center justify-between gap-2">' +
-                  '<div class="flex items-center gap-2 min-w-0">' +
-                  '<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[9px] font-black text-[#F59E0B]">' + (gi + 1) + "</span>" +
-                  '<span class="text-xs font-extrabold uppercase text-[#0B192C] break-words">' + escapeHtml(nm) + "</span>" +
+
+            const userPickupItems = isMultiPickup
+              ? indivPickups.map((pStop) => ({
+                  num: pStop.number,
+                  time: formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora",
+                  names: Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name],
+                }))
+              : hasGroupList
+                ? firstGroupNames.map((nm, gi) => ({
+                    num: gi + 1,
+                    time: pickupMil,
+                    names: [nm],
+                  }))
+                : [{
+                    num: 1,
+                    time: pickupMil,
+                    names: [normalizeUpperName(passenger)],
+                  }];
+
+            const userPickupsHtml = userPickupItems
+              .map((it, idx) => {
+                const isLastPax = idx === userPickupItems.length - 1;
+                const valHtml = it.names.length > 1
+                  ? '<div class="space-y-0.5">' +
+                    it.names.map((nm) => '<div class="text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(nm) + "</div>").join("") +
+                    "</div>"
+                  : '<div class="text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(it.names[0]) + "</div>";
+                return (
+                  '<div class="' + (isLastPax ? "" : "border-b border-slate-200 pb-2") + '">' +
+                  '<div class="flex items-center flex-wrap gap-1.5 min-w-0">' +
+                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">' + it.num + "</span>" +
+                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA ' + it.num + "</p>" +
+                  inlineTimeHtml(it.time) +
                   "</div>" +
-                  '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(pickup) + "</span>" +
+                  '<div class="mt-0.5">' + valHtml + "</div>" +
                   "</div>"
-                ).join("") +
-                "</div>"
-              : '<div class="flex items-center justify-between gap-2">' +
-                '<span class="min-w-0 uppercase break-words">' + escapeHtml(normalizeUpperName(passenger)) + "</span>" +
-                '<span class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">' + escapeHtml(pickup) + "</span>" +
-                "</div>";
+                );
+              })
+              .join("");
+
             rightRowsHtml =
-              rowHtml((hasGroupList ? "Pasajeros" : "Pasajero") + (groupLabel ? " · " + groupLabel : ""), userNamesHtml, false) +
-              rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
+              rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false, miniPlateChipHtml(plate)) +
               rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
               (showPublicOrigin ? rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>", false) : "") +
-              rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeUserDest) + "</span>", true);
+              rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeUserDest) + "</span>", false) +
+              userPickupsHtml;
           }
         }
 
@@ -4665,16 +4717,17 @@
         const mctx = measureCanvas.getContext("2d");
         let precomputedStopCards = null;
         let precomputedRows = null;
+        const pickupMil = formatMilitaryTime(pickup) || "Ahora";
         if (svcMode === "colectivo" && cardMode === "driver") {
           const driverSingleTime = resolveDefaultSingleTimeForAll(data);
           let totalH = 182;
           precomputedStopCards = displayStops.map((st, i) => {
             const nameText = formatStopDisplay(st);
-            const timeText = resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime);
+            const timeText = formatMilitaryTime(resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime) || pickup);
             mctx.font = '800 17px "Outfit", system-ui, sans-serif';
-            const nameLines = wrapCanvasText(mctx, nameText, rw - 175);
-            const cardH = Math.max(82, 22 + nameLines.length * 22 + 22);
-            const item = { nameLines, timeText, cardH };
+            const nameLines = wrapCanvasText(mctx, nameText, rw - 88);
+            const cardH = Math.max(82, 22 + 20 + nameLines.length * 22 + 16);
+            const item = { num: i + 1, nameLines, timeText, cardH };
             totalH += cardH + 14;
             return item;
           });
@@ -4684,20 +4737,20 @@
           if (svcMode === "colectivo" && cardMode === "user") {
             const userSingleTime = resolveDefaultSingleTimeForAll(data);
             const stopTimes = displayStops.map((st, idx) =>
-              String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim() || pickup
+              formatMilitaryTime(String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim() || pickup)
             );
             const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
             rowsDraft = [
-              { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
+              { label: "CONDUCTOR", labelChip: plate, value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
+              { label: "DESTINO (ARRIBO)", value: safeColDest, mono: false, wrap: true },
               ...displayStops.map((st, idx) => ({
                 label: "PARADA " + (idx + 1),
+                inlineTime: stopTimes[idx] || pickupMil,
                 value: formatStopDisplay(st),
                 mono: false,
                 wrap: true,
-                rightTime: stopTimes[idx] || pickup,
               })),
-              { label: "DESTINO (ARRIBO)", value: safeColDest, mono: false, wrap: true },
             ];
           } else if (cardMode === "driver") {
             const isMultiPickup = indivPickups.length > 1;
@@ -4706,16 +4759,17 @@
             rowsDraft = [
               ...indivPickups.map((pStop) => {
                 const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
-                const rowTime = String(pStop.pickupTime || pickup || "Ahora").trim();
-                const numberedItems = pNames.length > 1 ? pNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm, time: rowTime })) : null;
+                const rowTime = formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora";
+                const numberedItems = pNames.length > 1 ? pNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm })) : null;
                 return {
-                  label: "RECOGIDA " + pStop.number + (pStop.number === 1 && groupLabel ? " · " + groupLabel.toUpperCase() : ""),
+                  label: "RECOGIDA " + pStop.number,
+                  inlineTime: rowTime,
+                  inlineSuffix: pStop.number === 1 && groupLabel ? " · " + groupLabel.toUpperCase() : "",
                   badgeNum: pStop.number,
                   value: pNames.length > 1 ? numberedItems.map((it) => it.text).join("\n") : pStop.name,
                   multiValueItems: numberedItems,
                   mono: false,
                   wrap: true,
-                  rightTime: pNames.length === 1 ? rowTime : "",
                   subAddress: pStop.exactAddress,
                   subPhone: pStop.phoneRaw ? pStop.phoneText : "Por confirmar",
                   subPhoneEmpty: !pStop.phoneRaw,
@@ -4730,25 +4784,52 @@
               },
             ];
           } else {
+            // Regla estricta de privacidad: usuario nunca ve dirección residencial ni teléfono de pasajeros
+            // Orden: primero conductor + celular + placa + destino, después pasajeros en orden con "RECOGIDA N · HH:MM"
             const privateAddrRef = (indivPickups[0] && indivPickups[0].exactAddress) || data.passengerAddress || "";
             const showPublicOrigin = isSafePublicPlaceForUserCard(origin, privateAddrRef);
             const safeUserDest = isSafePublicPlaceForUserCard(dest, privateAddrRef) ? dest : (hasExactStreetAddress(dest) ? "Residencia" : dest);
+            const isMultiPickup = indivPickups.length > 1;
             const firstGroupNames = (indivPickups[0] && Array.isArray(indivPickups[0].groupNames)) ? indivPickups[0].groupNames : [normalizeUpperName(passenger)];
             const hasGroupList = firstGroupNames.length > 1;
-            const numberedUserItems = hasGroupList ? firstGroupNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm, time: pickup })) : null;
+
+            const userPickupRows = isMultiPickup
+              ? indivPickups.map((pStop) => {
+                  const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
+                  return {
+                    badgeNum: pStop.number,
+                    label: "RECOGIDA " + pStop.number,
+                    inlineTime: formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora",
+                    value: pNames.length > 1 ? pNames.map((nm) => nm).join("\n") : pNames[0],
+                    multiValueItems: pNames.length > 1 ? pNames.map((nm) => ({ text: nm })) : null,
+                    mono: false,
+                    wrap: true,
+                  };
+                })
+              : hasGroupList
+                ? firstGroupNames.map((nm, gi) => ({
+                    badgeNum: gi + 1,
+                    label: "RECOGIDA " + (gi + 1),
+                    inlineTime: pickupMil,
+                    value: nm,
+                    mono: false,
+                    wrap: true,
+                  }))
+                : [{
+                    badgeNum: 1,
+                    label: "RECOGIDA 1",
+                    inlineTime: pickupMil,
+                    value: normalizeUpperName(passenger),
+                    mono: false,
+                    wrap: true,
+                  }];
+
             rowsDraft = [
-              {
-                label: (hasGroupList ? "PASAJEROS" : "PASAJERO") + (groupLabel ? " · " + groupLabel.toUpperCase() : ""),
-                value: hasGroupList ? numberedUserItems.map((it) => it.text).join("\n") : normalizeUpperName(passenger),
-                multiValueItems: numberedUserItems,
-                rightTime: hasGroupList ? "" : pickup,
-                mono: false,
-                wrap: true,
-              },
-              { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
+              { label: "CONDUCTOR", labelChip: plate, value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
               ...(showPublicOrigin ? [{ label: "RECOGER (ORIGEN)", value: origin, mono: false, wrap: true }] : []),
               { label: "DESTINO (ARRIBO)", value: safeUserDest, mono: false, wrap: true },
+              ...userPickupRows,
             ];
           }
           const baseFontSize = rowsDraft.length >= 7 ? 17 : rowsDraft.length >= 6 ? 19 : 21;
@@ -4756,20 +4837,19 @@
           let sumH = 152;
           precomputedRows = rowsDraft.map((r) => {
             mctx.font = (r.mono ? "800 " : "700 ") + baseFontSize + 'px "' + (r.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
-            const hasInlineTime = Boolean(r.rightTime || (Array.isArray(r.multiValueItems) && r.multiValueItems.length > 0));
-            const valMaxW = hasInlineTime ? Math.max(120, rw - 110) : rw;
+            const valMaxW = rw;
             let valEntries = [];
             if (Array.isArray(r.multiValueItems) && r.multiValueItems.length > 0) {
               r.multiValueItems.forEach((it) => {
                 const wrapped = wrapCanvasText(mctx, it.text, valMaxW);
-                wrapped.forEach((wLine, wi) => {
-                  valEntries.push({ text: wLine, time: wi === 0 ? (it.time || "") : "" });
+                wrapped.forEach((wLine) => {
+                  valEntries.push({ text: wLine });
                 });
               });
             } else {
               const lines = r.wrap ? wrapCanvasText(mctx, r.value, valMaxW) : [String(r.value || "—")];
-              lines.forEach((wLine, wi) => {
-                valEntries.push({ text: wLine, time: wi === 0 ? (r.rightTime || "") : "" });
+              lines.forEach((wLine) => {
+                valEntries.push({ text: wLine });
               });
             }
             const valLines = valEntries.map((e) => e.text);
@@ -4777,9 +4857,10 @@
             const sectorLines = r.subSector ? wrapCanvasText(mctx, r.subSector, rw) : [];
             mctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
             const subLines = r.subAddress ? wrapCanvasText(mctx, r.subAddress, rw) : [];
-            const rowH = (r.badgeNum ? 24 : 18) + valEntries.length * lineH + (sectorLines.length ? 4 + sectorLines.length * 19 : 0) + (subLines.length ? 3 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 20;
+            const headerH = r.badgeNum ? 25 : (r.labelChip ? 22 : 19);
+            const rowH = headerH + valEntries.length * lineH + (sectorLines.length ? 4 + sectorLines.length * 19 : 0) + (subLines.length ? 3 + subLines.length * 20 : 0) + (r.subPhone ? 24 : 0) + 20;
             sumH += rowH;
-            return Object.assign({}, r, { valLines, valEntries, sectorLines, subLines, fontSize: baseFontSize, lineH, rowH });
+            return Object.assign({}, r, { valLines, valEntries, sectorLines, subLines, fontSize: baseFontSize, lineH, headerH, rowH });
           });
           H = Math.max(628, sumH + 104);
         }
@@ -4998,7 +5079,7 @@
           leftY += 10;
           ctx.fillStyle = "#0D9488";
           ctx.font = '800 17px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillText("HORA: " + pickup, 276, leftY);
+          ctx.fillText("HORA: " + pickupMil, 276, leftY);
           leftY += 22;
 
           // Placa compacta abajo del resumen (horizontal, Arial bold, sin ciudad)
@@ -5012,7 +5093,7 @@
           ctx.font = "900 22px Arial, sans-serif";
           ctx.fillText(plate, 276, leftY + 23);
 
-          // Panel derecho: paradas (SOLO NOMBRE en MAYÚSCULAS, dirección completa debajo sin truncar, teléfono usuario sin subrayado)
+          // Panel derecho: paradas con hora militar junto a "RECOGIDA N · HH:MM" y nombre en MAYÚSCULAS debajo
           ctx.textAlign = "left";
           ctx.fillStyle = "#64748B";
           ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -5036,27 +5117,32 @@
             ctx.textBaseline = "middle";
             ctx.fillStyle = "#F59E0B";
             ctx.font = '900 20px "Outfit", system-ui, sans-serif';
-            ctx.fillText(String(i + 1), rx + 35, midY + 1);
+            ctx.fillText(String(sc.num || (i + 1)), rx + 35, midY + 1);
 
-            // Solo nombre en MAYÚSCULAS + hora de recogida (sin direcciones, referencias ni texto extra)
+            const contentH = 20 + sc.nameLines.length * 22;
+            let ty = midY - contentH / 2;
+            const labelMidY = ty + 8;
+            const stopLbl = "RECOGIDA " + (sc.num || (i + 1));
             ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#64748B";
+            ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.fillText(stopLbl, rx + 70, labelMidY);
+            if (sc.timeText) {
+              const lblW = ctx.measureText(stopLbl).width;
+              ctx.fillStyle = "#0D9488";
+              ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
+              ctx.fillText(" · " + sc.timeText, rx + 70 + lblW, labelMidY);
+            }
+
+            ty += 20;
             ctx.textBaseline = "top";
-            const textBlockH = sc.nameLines.length * 22;
-            let ty = midY - textBlockH / 2;
             ctx.fillStyle = "#0B192C";
             ctx.font = '800 17px "Outfit", system-ui, sans-serif';
             sc.nameLines.forEach((ln) => {
               ctx.fillText(ln, rx + 70, ty);
               ty += 22;
             });
-
-            if (sc.timeText) {
-              ctx.textAlign = "right";
-              ctx.textBaseline = "middle";
-              ctx.fillStyle = "#0D9488";
-              ctx.font = '800 15px "JetBrains Mono", ui-monospace, monospace';
-              ctx.fillText(sc.timeText, rx + rw - 18, midY + 1);
-            }
 
             cy += sc.cardH + 14;
           });
@@ -5113,6 +5199,7 @@
           const rowsList = precomputedRows || [];
           rowsList.forEach((row, idx) => {
             if (row.badgeNum) {
+              const badgeMidY = y + 9;
               drawRoundedRect(ctx, rx, y - 2, 22, 22, 11);
               ctx.fillStyle = "#0B192C";
               ctx.fill();
@@ -5120,35 +5207,71 @@
               ctx.textBaseline = "middle";
               ctx.fillStyle = "#F59E0B";
               ctx.font = '900 12px "Outfit", system-ui, sans-serif';
-              ctx.fillText(String(row.badgeNum), rx + 11, y + 9);
+              ctx.fillText(String(row.badgeNum), rx + 11, badgeMidY);
               ctx.textAlign = "left";
+              let hx = rx + 29;
+              ctx.fillStyle = "#64748B";
+              ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+              ctx.fillText(row.label, hx, badgeMidY);
+              hx += ctx.measureText(row.label).width;
+              if (row.inlineTime) {
+                const timeTok = " · " + row.inlineTime;
+                ctx.fillStyle = "#0D9488";
+                ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
+                ctx.fillText(timeTok, hx, badgeMidY);
+                hx += ctx.measureText(timeTok).width;
+              }
+              if (row.inlineSuffix) {
+                ctx.fillStyle = "#64748B";
+                ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
+                ctx.fillText(row.inlineSuffix, hx, badgeMidY);
+              }
               ctx.textBaseline = "top";
-              ctx.fillStyle = "#64748B";
-              ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
-              ctx.fillText(row.label, rx + 29, y + 2);
-              y += 24;
+              y += row.headerH || 25;
             } else {
+              const lblMidY = y + 7;
+              ctx.textAlign = "left";
+              ctx.textBaseline = "middle";
+              let hx = rx;
               ctx.fillStyle = "#64748B";
               ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
-              ctx.fillText(row.label, rx, y);
-              y += 18;
+              ctx.fillText(row.label, hx, lblMidY);
+              hx += ctx.measureText(row.label).width;
+              if (row.inlineTime) {
+                const timeTok = " · " + row.inlineTime;
+                ctx.fillStyle = "#0D9488";
+                ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
+                ctx.fillText(timeTok, hx, lblMidY);
+                hx += ctx.measureText(timeTok).width;
+              }
+              if (row.labelChip) {
+                ctx.font = '900 10.5px "JetBrains Mono", ui-monospace, monospace';
+                const chipW = Math.max(58, ctx.measureText(row.labelChip).width + 14);
+                const chipX = hx + 8;
+                const chipY = lblMidY - 8.5;
+                drawRoundedRect(ctx, chipX, chipY, chipW, 17, 4);
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fill();
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = "#0F172A";
+                ctx.stroke();
+                ctx.fillStyle = "#0F172A";
+                ctx.textAlign = "center";
+                ctx.fillText(row.labelChip, chipX + chipW / 2, lblMidY + 0.5);
+                ctx.textAlign = "left";
+              }
+              ctx.textBaseline = "top";
+              y += row.headerH || 19;
             }
 
             const entries = Array.isArray(row.valEntries) && row.valEntries.length > 0
               ? row.valEntries
-              : row.valLines.map((ln, li) => ({ text: ln, time: li === 0 ? (row.rightTime || "") : "" }));
+              : row.valLines.map((ln) => ({ text: ln }));
             entries.forEach((entry) => {
               ctx.textAlign = "left";
               ctx.fillStyle = row.isPlainPhone ? "#1D4ED8" : "#0B192C";
               ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
               ctx.fillText(entry.text, rx, y);
-              if (entry.time) {
-                ctx.textAlign = "right";
-                ctx.fillStyle = "#0D9488";
-                ctx.font = '800 15px "JetBrains Mono", ui-monospace, monospace';
-                ctx.fillText(entry.time, rx + rw, y + Math.max(0, Math.round((row.lineH - 16) / 2)));
-                ctx.textAlign = "left";
-              }
               y += row.lineH;
             });
 
