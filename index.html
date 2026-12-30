@@ -1305,6 +1305,7 @@
               <span id="db-count-label" class="text-xs font-bold text-slate-500 tabular-nums"></span>
               <div class="flex flex-wrap items-center gap-2">
                 <div id="db-staff-tools" class="hidden flex flex-wrap items-center gap-2">
+                  <button id="db-clean-addr-staff-btn" type="button" class="min-h-[32px] rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1 text-[11px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Ordenar direcciones</button>
                   <button id="db-dedup-staff-btn" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Eliminar duplicados</button>
                 </div>
                 <button id="db-manage-toggle-btn" type="button" aria-expanded="false" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Gestionar / Eliminar</button>
@@ -1330,6 +1331,13 @@
               <div class="flex items-center gap-1.5 shrink-0">
                 <button id="db-dedup-confirm-yes" type="button" class="min-h-[32px] rounded-lg bg-amber-600 px-3 text-[11px] font-extrabold text-white hover:bg-amber-700 cursor-pointer whitespace-nowrap">Confirmar</button>
                 <button id="db-dedup-confirm-no" type="button" class="min-h-[32px] rounded-lg border border-amber-300 bg-white px-3 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap">Cancelar</button>
+              </div>
+            </div>
+            <div id="db-clean-addr-confirm-bar" class="hidden rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="db-clean-addr-confirm-text" class="font-bold text-teal-950"></span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="db-clean-addr-confirm-yes" type="button" class="min-h-[32px] rounded-lg bg-teal-700 px-3 text-[11px] font-extrabold text-white hover:bg-teal-800 cursor-pointer whitespace-nowrap">Confirmar</button>
+                <button id="db-clean-addr-confirm-no" type="button" class="min-h-[32px] rounded-lg border border-teal-300 bg-white px-3 text-[11px] font-bold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Cancelar</button>
               </div>
             </div>
             <div id="db-records-list" class="space-y-2"></div>
@@ -4596,6 +4604,8 @@
             phoneText: formatPhoneDisplay(passengerPhoneRaw),
             pickupTime: pickup,
             sector: indivStopInfo.sector || "",
+            place: String(d.passengerPlace || d.place || d.barrio || "").trim(),
+            referencePoint: String(d.passengerRef || d.referencePoint || d.referencia || "").trim(),
           },
         ];
         const extras = Array.isArray(d.individualPickups) ? d.individualPickups.slice(0, 2) : [];
@@ -4618,12 +4628,14 @@
             phoneText: formatPhoneDisplay(exPhoneRaw),
             pickupTime: String(ex.pickupTime || ex.hora || "").trim(),
             sector: exInfo.sector || "",
+            place: String(ex.place || ex.barrio || ex.conjunto || "").trim(),
+            referencePoint: String(ex.referencePoint || ex.puntoReferencia || ex.referencia || "").trim(),
           });
         });
         return stops;
       }
 
-      function formatDriverStopThreeLines(rawAddr, rawZone, rawPhoneRaw, rawPhoneText) {
+      function formatDriverStopThreeLines(rawAddr, rawZone, rawPhoneRaw, rawPhoneText, rawPlace, rawRef) {
         const stripJunk = (str) =>
           String(str || "")
             .replace(/\(?\s*barrio\s+pendiente\s*\)?/gi, " ")
@@ -4634,6 +4646,8 @@
             .trim();
 
         const cleanRaw = stripJunk(rawAddr);
+        const cleanPlaceRaw = stripJunk(rawPlace);
+        const cleanRefRaw = stripJunk(rawRef);
         const isPlaceholder = !cleanRaw || /^direcci[oó]n\s*(?:por\s+confirmar)?$/i.test(cleanRaw);
         const normKey = (v) =>
           String(v || "")
@@ -4687,17 +4701,24 @@
           zoneLabel = matchedCanon || cleanZoneRaw;
         }
         if (!zoneLabel) {
-          const detected = typeof detectMetroZone === "function" ? detectMetroZone(cleanRaw + " " + cleanZoneRaw) : "Otra";
+          const detected = typeof detectMetroZone === "function" ? detectMetroZone(cleanRaw + " " + cleanPlaceRaw + " " + cleanZoneRaw) : "Otra";
           if (detected && detected !== "Otra") zoneLabel = detected;
         }
 
-        // Limpiar y clasificar tokens restantes para reordenar: Conjunto -> Torre/Bloque -> Apto/Casa -> Referencia
-        const rawTokens = remainder
-          .split(/\s*(?:,|·|\||;|\s-\s|\(|\)|\[|\])\s*/g)
-          .map((t) => t.replace(/^[,.\-–—()\s]+|[,.\-–—()\s]+$/g, "").trim())
-          .filter(Boolean);
+        // Limpiar y clasificar tokens restantes para ordenar: Conjunto/Barrio -> T/Bloque -> Apto/Casa -> Referencia -> Municipio/Zona AL FINAL
+        const tokenSources = [];
+        const splitTokens = (src, fromPlace) => {
+          String(src || "")
+            .split(/\s*(?:,|·|\||;|\s-\s|\(|\)|\[|\])\s*/g)
+            .map((t) => t.replace(/^[,.\-–—()\s]+|[,.\-–—()\s]+$/g, "").trim())
+            .filter(Boolean)
+            .forEach((t) => tokenSources.push({ text: t, fromPlace: fromPlace }));
+        };
+        splitTokens(cleanPlaceRaw, true);
+        splitTokens(remainder, false);
 
         const conjuntoParts = [];
+        const barrioParts = [];
         const torreParts = [];
         const unitParts = [];
         const refParts = [];
@@ -4707,7 +4728,7 @@
         const isNoiseToken = (tok) => {
           const nk = normKey(tok);
           if (!nk) return true;
-          if (/^(santander|colombia|area metropolitana|bga|b manga|municipio|pendiente|barrio|barrio pendiente|por confirmar|sin datos?|sin confirmar|n a|en|de)$/.test(nk)) return true;
+          if (/^(santander|colombia|area metropolitana|bga|b manga|municipio|pendiente|barrio|barrio pendiente|por confirmar|sin datos?|sin confirmar|sin referencia|ningun[oa]|n a|en|de|zona por confirmar)$/.test(nk)) return true;
           if (zoneKey && (nk === zoneKey || nk === "barrio " + zoneKey)) return true;
           if (zoneKey === "canaveral" && (nk === "floridablanca" || nk === "barrio floridablanca")) return true;
           if (/^(?:barrio\s+)?(bucaramanga|floridablanca|piedecuesta|giron|canaveral)$/.test(nk) && zoneLabel) return true;
@@ -4728,8 +4749,6 @@
               pushZonePat("floridablanca");
             } else if (zoneKey === "giron") {
               pushZonePat("gir[oó]n");
-            } else if (zoneKey === "piedecuesta" || zoneKey === "floridablanca" || zoneKey === "bucaramanga") {
-              pushZonePat(zoneLabel);
             } else {
               pushZonePat(zoneLabel);
             }
@@ -4747,7 +4766,10 @@
             .trim();
         };
 
-        rawTokens.forEach((tok) => {
+        const isAccessNote = (txt) =>
+          /^(?:frente|porter[ií]a|junto\s+(?:a|al)\b|esquina|esq\.?|cerca|timbre|acceso|entrada|detr[aá]s|al\s+lado|diagonal|atravesando|pasando|sobre|bah[ií]a|entre|despu[eé]s|antes|bajando|subiendo|v[ií]a\b|km\b|parque|iglesia|colegio|hospital|universidad|centro\s+comercial|c\.?\s*c\.?\b|estaci[oó]n|bomberos|cl[ií]nica|supermercado|droguer[ií]a|tienda|banco|sal[oó]n|garaje|parqueadero|recepci[oó]n|vigilancia|puerta|referencia|ref\.?\b|nota\b|indicaci[oó]n|llamar|avisar|tocar|pitar|esperar)/i.test(String(txt || "").trim());
+
+        tokenSources.forEach(({ text: tok, fromPlace }) => {
           // Separar "con"/"con." cuando actúa como typo de "conj." sin partir frases como "esquina con..." o "frente con el..."
           const preConSplit = tok.replace(/(\S+)\s+(con\.?)\s+([a-záéíóúñ]+)/gi, (full, prev, conTok, next) => {
             const prevN = normKey(prev);
@@ -4758,59 +4780,104 @@
             if (!skipPrev && !skipNext) return prev + "||" + conTok + " " + next;
             return full;
           });
-          // Separar si vienen pegados tipo "Torre a Apt 209" o "Junto San Juan de la Cuesta"
+          // Separar si vienen pegados tipo "Torre a Apt 209" o "T A Apto 209" o "Junto San Juan de la Cuesta"
           const subSplit = preConSplit
-            .replace(/\s+(?=(?:(?:torre|bloque|blq\.?|interior|int\.?|etapa|apto\.?|apartamento|apt\.?|ap\.?|casa|cs\.?|local|oficina|of\.?|piso|manzana|mz\.?|conjunto(?:\s+(?:residencial|cerrado))?|conj\.?(?:\s*(?:res\.?|residencial|cerrado))?|edificio|edif\.?|ed\.?|urbanizaci[oó]n|urb\.?)\b|c\.\s*r\.?(?=\s|$)|junto(?!\s+(?:a|al)\b)\b))/gi, "||")
+            .replace(/\s+(?=(?:(?:torre|bloque|blq\.?|interior|int\.?|etapa|apto\.?|apartamento|apt\.?|ap\.?|casa|cs\.?|local|oficina|of\.?|piso|manzana|mz\.?|conjunto(?:\s+(?:residencial|cerrado))?|conj\.?(?:\s*(?:res\.?|residencial|cerrado))?|edificio|edif\.?|ed\.?|urbanizaci[oó]n|urb\.?)\b|c\.\s*r\.?(?=\s|$)|t[-.\s]?(?:\d+[a-z]?|[a-z])(?=\s|$)|junto(?!\s+(?:a|al)\b)\b))/gi, "||")
             .split("||")
             .map((p) => p.replace(/^[,.\-–—()\s]+|[,.\-–—()\s]+$/g, "").trim())
             .filter(Boolean);
 
           subSplit.forEach((part) => {
             if (isNoiseToken(part)) return;
-            const isExplicitBarrio = /^barrio\s+/i.test(part);
+            const isExplicitBarrio = /^barrio\s+/i.test(part) || /^b\.?\s+/i.test(part);
             const normalizedComplex = part
               .replace(/^(?:conjunto\s+(?:residencial|cerrado)|conj\.?\s*(?:residencial|cerrado|res\.?)|conjunto|conj\.?|c\.\s*r\.?|junto(?!\s+(?:a|al)\b))\s+/i, "C. R. ")
               .replace(/^con\.\s+/i, "C. R. ")
               .replace(/^con\s+(?!(?:el|la|los|las|un|una|unos|unas|su|mi|este|esta|ese|esa|eso|todo|toda|todos|todas|parque|esquina|frente|timbre|acceso|entrada|porter[ií]a|vigilancia|parqueadero|cancha|iglesia|colegio|hospital|banco|supermercado|tienda|droguer[ií]a|estaci[oó]n|calle|carrera|cra\.?|cll\.?|av\.?|avenida|transversal|diagonal|a|al|de|del|en|por|para|sin|[a-záéíóúñ0-9](?:\s|$))\b)/i, "C. R. ");
             const cleanedPart = stripEmbeddedZone(
               normalizedComplex
+                .replace(/^(?:barrio|b\.)\s+/i, "Barrio ")
                 .replace(/^edif\.?\s+|^ed\.?\s+/i, "Edificio ")
                 .replace(/^urb\.?\s+/i, "Urbanización ")
                 .replace(/^(?:apartamento|apto\.?|apt\.?|ap\.?)\s*/i, "Apto ")
                 .replace(/^cs\.?\s+/i, "Casa ")
+                .replace(/^of\.?\s+/i, "Oficina ")
                 .replace(/^blq\.?\s+/i, "Bloque ")
                 .replace(/^int\.?\s+/i, "Interior ")
                 .replace(/^mz\.?\s+/i, "Manzana ")
-                .replace(/^t[-.\s]?(\d+|[a-z])$/i, "Torre $1")
-                .replace(/^torre\s*[-.]?\s*([a-z0-9]+)$/i, (_, id) => "Torre " + (id.length <= 2 ? id.toUpperCase() : id))
+                .replace(/^t[-.\s]?(\d+[a-z]?|[a-z])$/i, (_, id) => "T " + id.toUpperCase())
+                .replace(/^torre\s*[-.]?\s*([a-z0-9]+)$/i, (_, id) =>
+                  id.length <= 2 || /^\d+[a-z]?$/i.test(id) ? "T " + id.toUpperCase() : "Torre " + id
+                )
             );
             const pk = normKey(cleanedPart);
             if (!pk || seen.has(pk) || isNoiseToken(cleanedPart)) return;
-            seen.add(pk);
 
             if (/^(?:c\.\s*r\.(?=\s|$)|(?:conjunto|edificio|urbanizaci[oó]n|residencia|condominio|ciudadela|unidades?|etapa\s+\d+|parque\s+residencial)\b)/i.test(cleanedPart)) {
+              seen.add(pk);
               conjuntoParts.push(cleanedPart);
-            } else if (/^(torre|bloque|interior|manzana|piso)\b/i.test(cleanedPart)) {
+            } else if (/^(?:t\s+(?:\d+[a-z]?|[a-z])(?=\s|$)|(?:torre|bloque|interior|manzana|piso)\b)/i.test(cleanedPart)) {
+              seen.add(pk);
               torreParts.push(cleanedPart);
             } else if (/^(apto|casa|local|oficina)\b/i.test(cleanedPart)) {
+              seen.add(pk);
               unitParts.push(cleanedPart);
-            } else if (!isExplicitBarrio) {
+            } else if (isExplicitBarrio || /^barrio\s+/i.test(cleanedPart)) {
+              const barrioName = cleanedPart.replace(/^barrio\s+/i, "").trim();
+              const bnKey = normKey(barrioName);
+              if (!bnKey || isNoiseToken(barrioName)) return;
+              const finalBarrio = "Barrio " + barrioName;
+              const fbKey = normKey(finalBarrio);
+              if (seen.has(fbKey) || seen.has(bnKey)) return;
+              seen.add(fbKey);
+              seen.add(bnKey);
+              barrioParts.push(finalBarrio);
+            } else if (
+              !isAccessNote(cleanedPart) &&
+              (fromPlace || (conjuntoParts.length === 0 && barrioParts.length === 0 && cleanedPart.split(/\s+/).length <= 3))
+            ) {
+              if (cleanedPart.split(/\s+/).length <= 3 && !/\d/.test(cleanedPart)) {
+                const finalBarrio = "Barrio " + cleanedPart;
+                const fbKey = normKey(finalBarrio);
+                if (seen.has(fbKey) || seen.has(pk)) return;
+                seen.add(fbKey);
+                seen.add(pk);
+                barrioParts.push(finalBarrio);
+              } else {
+                seen.add(pk);
+                conjuntoParts.push(cleanedPart);
+              }
+            } else {
+              seen.add(pk);
               refParts.push(cleanedPart);
             }
           });
         });
 
-        const detailOrdered = []
-          .concat(conjuntoParts, torreParts, unitParts, refParts)
-          .filter(Boolean);
+        // Incorporar punto de referencia / indicaciones de acceso (antes del municipio/zona) sin duplicar
+        if (cleanRefRaw && !/^(por confirmar|n\/a|-|sin referencia|ningun[oa])$/i.test(cleanRefRaw)) {
+          const refKey = normKey(cleanRefRaw);
+          const l1Key = normKey(line1);
+          const alreadyHasRef =
+            refKey &&
+            (l1Key.includes(refKey) ||
+              Array.from(seen).some((k) => k === refKey || k.includes(refKey)));
+          if (refKey && !alreadyHasRef) {
+            seen.add(refKey);
+            refParts.push(cleanRefRaw);
+          }
+        }
 
-        const zoneHead = zoneLabel || "Zona por confirmar";
-        const line2Parts = [zoneHead];
-        detailOrdered.forEach((p) => {
+        const coreDetails = [].concat(conjuntoParts, barrioParts, torreParts, unitParts).filter(Boolean);
+        const placeLine = coreDetails.join(" · ");
+        const beforeZone = coreDetails.concat(refParts).filter(Boolean);
+        const line2Parts = [];
+        beforeZone.forEach((p) => {
           const pk = normKey(p);
-          if (pk && pk !== normKey(zoneHead)) line2Parts.push(p);
+          if (pk && (!zoneKey || pk !== zoneKey)) line2Parts.push(p);
         });
-        const line2 = line2Parts.join(" · ");
+        if (zoneLabel) line2Parts.push(zoneLabel);
+        const line2 = line2Parts.length > 0 ? line2Parts.join(" · ") : "Zona por confirmar";
 
         // 3. Línea de contacto independiente
         const hasPhone = Boolean(rawPhoneRaw);
@@ -4821,6 +4888,9 @@
           line2: line2,
           line3: line3,
           hasPhone: hasPhone,
+          zone: zoneLabel,
+          placeLine: placeLine,
+          refLine: refParts.join(" · "),
         };
       }
 
@@ -4850,41 +4920,31 @@
             ? info.exactAddress
             : (rawManual || "Dirección por confirmar"));
         const effectiveZone = rawZone || (info && info.sector && !/^(por confirmar|[aá]rea metropolitana)$/i.test(info.sector) ? info.sector : "");
-        const threeLines = formatDriverStopThreeLines(stopAddr, effectiveZone, stopPhoneRaw, stopPhoneText);
 
-        // Incorporar punto de referencia / indicaciones de acceso (portería, frente a, timbre) sin duplicar
+        let stopPlace = String(s.place || s.conjunto || "").trim();
         let refNote = String(s.referencePoint || s.puntoReferencia || s.referencia || "").trim();
-        if (!refNote && typeof lookupUserRecordsForDriverStop === "function") {
+        if ((!stopPlace || !refNote) && typeof lookupUserRecordsForDriverStop === "function") {
           const dbMatches = lookupUserRecordsForDriverStop(rawName, stopPhoneRaw);
           for (let i = 0; i < dbMatches.length; i += 1) {
-            const mRef = String((dbMatches[i] && (dbMatches[i].referencePoint || dbMatches[i].puntoReferencia || dbMatches[i].referencia)) || "").trim();
-            if (mRef) {
-              refNote = mRef;
-              break;
+            if (!stopPlace) {
+              const mPlace = String((dbMatches[i] && (dbMatches[i].place || dbMatches[i].barrio || dbMatches[i].conjunto)) || "").trim();
+              if (mPlace) stopPlace = mPlace;
             }
+            if (!refNote) {
+              const mRef = String((dbMatches[i] && (dbMatches[i].referencePoint || dbMatches[i].puntoReferencia || dbMatches[i].referencia)) || "").trim();
+              if (mRef) refNote = mRef;
+            }
+            if (stopPlace && refNote) break;
           }
         }
-        refNote = refNote
-          .replace(/\(?\s*barrio\s+pendiente\s*\)?/gi, " ")
-          .replace(/\bpendiente(?:[\s_]+revisi[oó]n)?\s*\)?/gi, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-        let line2Final = threeLines.line2;
-        if (refNote && !/^(por confirmar|n\/a|-|sin referencia|ningun[oa])$/i.test(refNote)) {
-          const normCheck = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-          const refKey = normCheck(refNote);
-          const l1Key = normCheck(threeLines.line1);
-          const l2Key = normCheck(line2Final);
-          if (refKey && !l1Key.includes(refKey) && !l2Key.includes(refKey)) {
-            line2Final = line2Final ? (line2Final + " · " + refNote) : refNote;
-          }
-        }
+
+        const threeLines = formatDriverStopThreeLines(stopAddr, effectiveZone, stopPhoneRaw, stopPhoneText, stopPlace, refNote);
 
         return {
           name: stopName,
           address: stopAddr,
           line1: threeLines.line1,
-          line2: line2Final,
+          line2: threeLines.line2,
           line3: threeLines.line3,
           phoneRaw: stopPhoneRaw,
           phoneText: stopPhoneText,
@@ -5105,7 +5165,7 @@
                   "</div>" +
                   namesHtml +
                   (() => {
-                    const tl = formatDriverStopThreeLines(pStop.exactAddress, pStop.sector || "", pStop.phoneRaw, pStop.phoneText);
+                    const tl = formatDriverStopThreeLines(pStop.exactAddress, pStop.sector || "", pStop.phoneRaw, pStop.phoneText, pStop.place || "", pStop.referencePoint || "");
                     return (
                       '<div class="mt-1 text-xs font-bold text-[#0B192C] leading-snug break-words">' + escapeHtml(tl.line1) + "</div>" +
                       '<div class="mt-0.5 text-[11px] font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(tl.line2) + "</div>" +
@@ -5308,7 +5368,7 @@
                 const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
                 const rowTime = formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora";
                 const numberedItems = pNames.length > 1 ? pNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm })) : null;
-                const tl = formatDriverStopThreeLines(pStop.exactAddress, pStop.sector || "", pStop.phoneRaw, pStop.phoneText);
+                const tl = formatDriverStopThreeLines(pStop.exactAddress, pStop.sector || "", pStop.phoneRaw, pStop.phoneText, pStop.place || "", pStop.referencePoint || "");
                 return {
                   label: "RECOGIDA",
                   inlineTime: rowTime,
@@ -6204,7 +6264,7 @@
         if (/(piedecuesta|barrolanco|san carlos|refugio|guatiguara|la feria|argelia|cabanas|paseo del puente|junin|san telmo|el hato)/.test(norm)) return "Piedecuesta";
         if (/(giron|bahia bomberos|bomberos|rio de oro|rincon de giron|nuevo giron|palenque|chimita|arenales|puerto madero|poblado|san jorge)/.test(norm)) return "Girón";
         if (/(floridablanca|florida|lagos|bucarica|zapamanga|la cumbre|cumbre|molinos|santa ana|el reposo|el dorado|ciudad valencia|ruitoque|villabel|caldas|niza|castellana)/.test(norm)) return "Floridablanca";
-        if (/(bucaramanga|bga|cabecera|sotomayor|provenza|real de minas|alvarez|bolivar|diamante|mutis|concordia|mejoras publicas|prado|san alonso|san francisco|san pio|bolarqui|la terraza|asturias|morrorico|cafe madrid|la victoria|aurora|antonia santos|chapinero|garcia rovira|uis|cacique|centro)/.test(norm)) return "Bucaramanga";
+        if (/(bucaramanga|bga|cabecera|sotomayor|provenza|real de minas|alvarez|bolivar|diamante|mutis|concordia|mejoras publicas|prado|san alonso|san francisco|san pio|bolarqui|la terraza|asturias|morrorico|cafe madrid|la victoria|aurora|antonia santos|chapinero|garcia rovira|comuneros|uis|cacique|centro)/.test(norm)) return "Bucaramanga";
         return "Otra";
       }
 
@@ -6232,6 +6292,7 @@
           frequentRoutes: freqRoutes,
           zone: String(s.zone || s.zona || s.zona_inferida || "").trim(),
           address: resolvedAddr,
+          place: String(s.place || s.barrio || s.conjunto || s.neighborhood || "").trim(),
           referencePoint: String(s.referencePoint || s.puntoReferencia || s.referencia || "").trim(),
           tripCount: Math.max(0, Number(s.tripCount) || 0),
         };
@@ -10249,6 +10310,8 @@
         if (elStaffTools) elStaffTools.classList.toggle("hidden", !isStaff);
         const elDedupConfirm = document.getElementById("db-dedup-confirm-bar");
         if (elDedupConfirm && !isStaff) elDedupConfirm.classList.add("hidden");
+        const elCleanAddrConfirm = document.getElementById("db-clean-addr-confirm-bar");
+        if (elCleanAddrConfirm && !isStaff) elCleanAddrConfirm.classList.add("hidden");
         const elLoadMoreWrap = document.getElementById("db-load-more-wrap");
         if (elLoadMoreWrap && !isStaff) elLoadMoreWrap.classList.add("hidden");
         const elImportCsvBtn = document.getElementById("db-import-csv-btn");
@@ -10384,14 +10447,35 @@
             PASSENGER_GENDERS.map((g) => '<option value="' + g.key + '"' + (rec && rec.gender === g.key ? " selected" : !rec && g.key === "neutro" ? " selected" : "") + ">" + escapeHtml(g.label) + "</option>").join("") +
             "</select></div>" +
             "</div>" +
-            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3 items-end">' +
-            '<div><label for="dbf-zone" class="block text-[11px] font-bold uppercase text-slate-600">Zona / barrio (opcional)</label>' +
-            '<select id="dbf-zone" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
-            '<option value="">Sin zona definida</option>' +
-            METRO_ZONE_OPTIONS.map((z) => '<option value="' + escapeHtml(z) + '"' + (rec && rec.zone === z ? " selected" : "") + ">" + escapeHtml(z) + "</option>").join("") +
-            "</select></div>" +
-            '<div class="sm:col-span-2"><label for="dbf-address" class="block text-[11px] font-bold uppercase text-slate-600">Dirección / punto habitual</label>' +
-            '<input id="dbf-address" type="text" value="' + escapeHtml(rec ? (rec.address || "") : "") + '" placeholder="Ej: Calle 31 # 29-18, C. R. Portanova, Torre A, Apto 209" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">' +
+            (() => {
+              const editParsed = rec
+                ? formatDriverStopThreeLines(rec.address || "", rec.zone || "", rec.phone || "", "", rec.place || "", rec.referencePoint || "")
+                : null;
+              const prefillAddr = rec
+                ? (editParsed && editParsed.line1 !== "Dirección vial pendiente"
+                    ? editParsed.line1
+                    : (!editParsed || !editParsed.placeLine ? (rec.address || "") : ""))
+                : "";
+              const prefillPlace = rec
+                ? (editParsed ? editParsed.placeLine : (rec.place || ""))
+                : "";
+              const prefillZone = rec
+                ? (rec.zone || (editParsed ? editParsed.zone : ""))
+                : "";
+              const orderedZones = ["Bucaramanga", "Cañaveral", "Floridablanca", "Piedecuesta", "Girón", "Otra"];
+              return (
+                '<div class="sm:col-span-2"><label for="dbf-address" class="block text-[11px] font-bold uppercase text-slate-600">Dirección vial</label>' +
+                '<input id="dbf-address" type="text" value="' + escapeHtml(prefillAddr) + '" placeholder="Ej: Transversal 13 # 12-41" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
+                '<div><label for="dbf-place" class="block text-[11px] font-bold uppercase text-slate-600">Barrio o conjunto</label>' +
+                '<input id="dbf-place" type="text" value="' + escapeHtml(prefillPlace) + '" placeholder="Ej: C. R. Portanova · T A · Apto 209 o Barrio Comuneros" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
+                '<div><label for="dbf-zone" class="block text-[11px] font-bold uppercase text-slate-600">Municipio / zona</label>' +
+                '<select id="dbf-zone" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
+                '<option value="">Zona por confirmar</option>' +
+                orderedZones.map((z) => '<option value="' + escapeHtml(z) + '"' + (prefillZone === z ? " selected" : "") + ">" + escapeHtml(z) + "</option>").join("") +
+                "</select></div>"
+              );
+            })() +
             "</div>" +
             '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto] items-end">' +
             '<div><label for="dbf-ref" class="block text-[11px] font-bold uppercase text-slate-600">Punto de referencia</label>' +
@@ -10410,6 +10494,7 @@
               s.phone.includes(query) ||
               s.email.toLowerCase().includes(query) ||
               (s.zone || "").toLowerCase().includes(query) ||
+              (s.place || "").toLowerCase().includes(query) ||
               (s.address || "").toLowerCase().includes(query) ||
               (s.referencePoint || "").toLowerCase().includes(query)
             );
@@ -10436,33 +10521,19 @@
                 const phoneDisplay = s.phone ? formatPhoneDisplay(s.phone) : "Sin teléfono";
                 const isConfirm = dbConfirmDeleteId === s.id;
                 const isSelected = dbSelectedIds.has(s.id);
-                const dirLines = s.address
-                  ? formatDriverStopThreeLines(s.address, s.zone || "", s.phone || "", s.phone ? formatPhoneDisplay(s.phone) : "")
+                const dirLines = (s.address || s.place || s.zone)
+                  ? formatDriverStopThreeLines(s.address || "", s.zone || "", s.phone || "", s.phone ? formatPhoneDisplay(s.phone) : "", s.place || "", "")
                   : null;
-                let dirLine2 = dirLines && dirLines.line2 ? dirLines.line2 : "";
-                if (dirLine2 && s.zone) {
-                  const zoneCleanNorm = String(s.zone || "")
-                    .replace(/^barrio\s+/i, "")
-                    .toLowerCase()
-                    .normalize("NFD")
-                    .replace(/[\u0300-\u036f]/g, "")
-                    .replace(/[^a-z0-9]+/g, " ")
-                    .trim();
-                  const dirSegs = dirLine2.split(/\s*·\s*/).filter(Boolean);
-                  const headNorm = dirSegs[0]
-                    ? dirSegs[0]
-                        .toLowerCase()
-                        .normalize("NFD")
-                        .replace(/[\u0300-\u036f]/g, "")
-                        .replace(/[^a-z0-9]+/g, " ")
-                        .trim()
-                    : "";
-                  if (zoneCleanNorm && headNorm === zoneCleanNorm) {
-                    dirLine2 = dirSegs.slice(1).join(" · ");
-                  }
-                }
                 const dirLine1 = dirLines ? dirLines.line1 : "";
-                const showDirLine1 = Boolean(dirLine1 && (dirLine1 !== "Dirección vial pendiente" || !dirLine2));
+                const dirLine2 = dirLines ? dirLines.line2 : "Zona por confirmar";
+                const showDirLine1 = Boolean(dirLine1 && (dirLine1 !== "Dirección vial pendiente" || !dirLines || !dirLines.placeLine));
+                const showRefNote = (() => {
+                  const r = String(s.referencePoint || "").trim();
+                  if (!r) return false;
+                  const rn = r.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+                  const l2n = String(dirLine2 || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+                  return Boolean(rn && !l2n.includes(rn));
+                })();
                 return (
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border sm:flex-row sm:items-start sm:justify-between ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
@@ -10477,11 +10548,10 @@
                   '<div class="flex flex-wrap items-center gap-1.5">' +
                   '<p class="font-bold uppercase text-slate-900 text-sm break-words">' + escapeHtml(display) + "</p>" +
                   (s.isFrequent ? '<span class="rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap shrink-0">Frecuente</span>' : "") +
-                  (s.zone ? '<span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 whitespace-nowrap shrink-0">' + escapeHtml(s.zone) + "</span>" : "") +
                   "</div>" +
                   (showDirLine1 ? '<p class="text-xs font-bold text-[#0B192C] break-words">' + escapeHtml(dirLine1) + "</p>" : "") +
                   (dirLine2 ? '<p class="text-xs font-semibold text-slate-600 break-words">' + escapeHtml(dirLine2) + "</p>" : "") +
-                  (s.referencePoint ? '<p class="text-[11px] font-medium text-slate-500 break-words">Ref: ' + escapeHtml(s.referencePoint) + "</p>" : "") +
+                  (showRefNote ? '<p class="text-[11px] font-medium text-slate-500 break-words">Ref: ' + escapeHtml(s.referencePoint) + "</p>" : "") +
                   (s.role ? '<p class="text-xs font-semibold text-teal-700 break-words">' + escapeHtml(s.role) + "</p>" : "") +
                   '<div class="flex items-center gap-2 whitespace-nowrap font-mono text-xs">' +
                   (s.phone
@@ -11342,6 +11412,62 @@
           showToast(msg);
         });
       }
+      const elCleanAddrBtn = document.getElementById("db-clean-addr-staff-btn");
+      const elCleanAddrBar = document.getElementById("db-clean-addr-confirm-bar");
+      const elCleanAddrText = document.getElementById("db-clean-addr-confirm-text");
+      const elCleanAddrYes = document.getElementById("db-clean-addr-confirm-yes");
+      const elCleanAddrNo = document.getElementById("db-clean-addr-confirm-no");
+      function computeStaffAddressCleanupPreview() {
+        let changed = 0;
+        const nextStaff = staffDB.map((s) => {
+          const parsed = formatDriverStopThreeLines(s.address || "", s.zone || "", s.phone || "", "", s.place || "", "");
+          const nextAddr = parsed.line1 !== "Dirección vial pendiente" ? parsed.line1 : (parsed.placeLine ? "" : (s.address || ""));
+          const nextPlace = parsed.placeLine || "";
+          const nextZone = parsed.zone || (s.zone || "");
+          if (nextAddr !== (s.address || "") || nextPlace !== (s.place || "") || nextZone !== (s.zone || "")) {
+            changed += 1;
+            return Object.assign({}, s, { address: nextAddr, place: nextPlace, zone: nextZone });
+          }
+          return s;
+        });
+        return { changed, nextStaff };
+      }
+      if (elCleanAddrBtn && elCleanAddrBar && elCleanAddrText) {
+        elCleanAddrBtn.addEventListener("click", () => {
+          if (elDedupBar) elDedupBar.classList.add("hidden");
+          const preview = computeStaffAddressCleanupPreview();
+          if (preview.changed === 0) {
+            elCleanAddrBar.classList.add("hidden");
+            showToast("Las direcciones de usuarios ya están ordenadas");
+            return;
+          }
+          elCleanAddrText.textContent =
+            "Se separarán y abreviarán las direcciones de " +
+            preview.changed +
+            (preview.changed === 1 ? " usuario" : " usuarios") +
+            " (vía, barrio/C. R., T y municipio al final). No afecta a los conductores. ¿Confirmar?";
+          elCleanAddrBar.classList.remove("hidden");
+        });
+      }
+      if (elCleanAddrNo && elCleanAddrBar) {
+        elCleanAddrNo.addEventListener("click", () => elCleanAddrBar.classList.add("hidden"));
+      }
+      if (elCleanAddrYes && elCleanAddrBar) {
+        elCleanAddrYes.addEventListener("click", () => {
+          const preview = computeStaffAddressCleanupPreview();
+          staffDB = preview.nextStaff;
+          saveStaffDB();
+          elCleanAddrBar.classList.add("hidden");
+          const msg =
+            preview.changed === 1
+              ? "Se ordenó la dirección de 1 usuario."
+              : "Se ordenaron las direcciones de " + preview.changed + " usuarios.";
+          showCsvImportSummary(msg, "ok");
+          renderDatabasesModal();
+          renderApp();
+          showToast(msg);
+        });
+      }
       document.getElementById("db-search").addEventListener("input", () => {
         dbStaffRenderLimit = 150;
         renderDatabasesModal();
@@ -11415,19 +11541,34 @@
           const prevStaff = dbEditingId ? staffDB.find((x) => x.id === dbEditingId) : null;
           const zoneEl = document.getElementById("dbf-zone");
           const addrEl = document.getElementById("dbf-address");
+          const placeEl = document.getElementById("dbf-place");
           const refEl = document.getElementById("dbf-ref");
           const freqEl = document.getElementById("dbf-frequent");
+          const rawPhoneIn = document.getElementById("dbf-phone").value.trim();
+          const rawZoneIn = zoneEl ? zoneEl.value.trim() : (prevStaff ? prevStaff.zone : "");
+          const rawAddrIn = addrEl ? addrEl.value.trim() : (prevStaff ? prevStaff.address : "");
+          const rawPlaceIn = placeEl ? placeEl.value.trim() : (prevStaff ? (prevStaff.place || "") : "");
+          const rawRefIn = refEl ? refEl.value.trim() : (prevStaff ? (prevStaff.referencePoint || "") : "");
+          const saveParsed = (rawAddrIn || rawPlaceIn || rawZoneIn)
+            ? formatDriverStopThreeLines(rawAddrIn, rawZoneIn, rawPhoneIn, "", rawPlaceIn, "")
+            : null;
+          const cleanSaveAddr = saveParsed && saveParsed.line1 !== "Dirección vial pendiente"
+            ? saveParsed.line1
+            : (saveParsed && saveParsed.placeLine ? "" : rawAddrIn);
+          const cleanSavePlace = saveParsed ? saveParsed.placeLine : rawPlaceIn;
+          const cleanSaveZone = rawZoneIn || (saveParsed ? saveParsed.zone : "");
           const rec = normalizeStaffRecord({
             id: dbEditingId || ("stf-" + Date.now()),
             title: document.getElementById("dbf-title").value,
             fullName: fullName,
             role: document.getElementById("dbf-role").value.trim(),
-            phone: document.getElementById("dbf-phone").value.trim(),
+            phone: rawPhoneIn,
             email: document.getElementById("dbf-email").value.trim(),
             gender: document.getElementById("dbf-gender").value,
-            zone: zoneEl ? zoneEl.value.trim() : (prevStaff ? prevStaff.zone : ""),
-            address: addrEl ? addrEl.value.trim() : (prevStaff ? prevStaff.address : ""),
-            referencePoint: refEl ? refEl.value.trim() : (prevStaff ? (prevStaff.referencePoint || "") : ""),
+            zone: cleanSaveZone,
+            address: cleanSaveAddr,
+            place: cleanSavePlace,
+            referencePoint: rawRefIn,
             isFrequent: freqEl ? Boolean(freqEl.checked) : (prevStaff ? prevStaff.isFrequent : false),
             frequentRoutes: prevStaff ? prevStaff.frequentRoutes : [],
             tripCount: prevStaff ? prevStaff.tripCount : 0,
