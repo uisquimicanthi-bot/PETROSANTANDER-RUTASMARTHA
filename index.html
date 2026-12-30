@@ -424,6 +424,91 @@
       .splash-bar-anim {
         animation: splashProgress 1.1s ease-in-out infinite;
       }
+
+      /* =====================================================================
+         BLACK CARD VIP — Piel ejecutiva oscura con filetes dorados (solo CSS)
+         ===================================================================== */
+      .vip-black-card {
+        position: relative;
+        background: linear-gradient(155deg, #161c26 0%, #0f131a 52%, #181d27 100%);
+        border: 1.5px solid #c5a059;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(241, 217, 156, 0.25);
+        color: #f8fafc;
+      }
+      .vip-black-card .vip-corner-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .vip-black-card > .vip-layer {
+        position: relative;
+        z-index: 1;
+      }
+      .vip-gold-header {
+        background: linear-gradient(180deg, rgba(24, 31, 42, 0.96) 0%, rgba(16, 21, 29, 0.96) 100%);
+        border: 1px solid rgba(197, 160, 89, 0.55);
+        border-radius: 12px;
+        box-shadow: inset 0 1px 0 rgba(241, 217, 156, 0.22);
+      }
+      .vip-gold-rule {
+        height: 2px;
+        background: linear-gradient(90deg, #8b6a2e 0%, #e7ca88 35%, #f5e2b3 50%, #c5a059 75%, #8b6a2e 100%);
+      }
+      .vip-gold-badge {
+        background: linear-gradient(135deg, #a8823a 0%, #f1d99c 48%, #b89146 100%);
+        color: #12151a;
+        border: 1px solid rgba(255, 244, 214, 0.65);
+        box-shadow: 0 2px 10px rgba(197, 160, 89, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      }
+      .vip-gold-badge-glow {
+        background: linear-gradient(135deg, #9d7833 0%, #f3dea7 50%, #b38a3e 100%);
+        color: #12151a;
+        border: 1px solid rgba(255, 246, 222, 0.8);
+        box-shadow: 0 0 16px rgba(223, 194, 133, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      }
+      .vip-panel-dark {
+        background: linear-gradient(180deg, rgba(22, 27, 36, 0.92) 0%, rgba(15, 19, 25, 0.96) 100%);
+        border: 1px solid rgba(197, 160, 89, 0.48);
+        box-shadow: inset 0 1px 0 rgba(241, 217, 156, 0.14);
+      }
+      .vip-stop-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(197, 160, 89, 0.42);
+      }
+      .vip-divider {
+        border-color: rgba(197, 160, 89, 0.38);
+      }
+      .vip-gold-label {
+        color: #c9ae74;
+      }
+      .vip-gold-accent {
+        color: #e5c887;
+      }
+      .vip-gold-circle {
+        background: linear-gradient(145deg, #f3dea7 0%, #c5a059 55%, #8f6d2e 100%);
+        color: #12151a;
+        border: 1px solid rgba(255, 246, 222, 0.6);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      }
+      .vip-priority-pill {
+        background: rgba(197, 160, 89, 0.14);
+        border: 1px solid rgba(229, 200, 135, 0.65);
+        color: #f1d99c;
+      }
+      .vip-plate-frame {
+        background: #ffffff;
+        color: #0f172a;
+        border: 2px solid #0f172a;
+        box-shadow: 0 0 0 2px #c5a059, 0 4px 12px rgba(0, 0, 0, 0.45);
+      }
+      .vip-footer-bar {
+        background: linear-gradient(180deg, #161d28 0%, #10141c 100%);
+        border: 1px solid rgba(197, 160, 89, 0.5);
+        color: #e5c887;
+      }
     </style>
   </head>
   <body class="min-h-screen flex flex-col bg-[#F1F5F9] text-[#0B192C] antialiased">
@@ -1031,6 +1116,14 @@
           <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1">
             <button id="cp-tab-user" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Usuario</button>
             <button id="cp-tab-driver" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>
+          </div>
+          <!-- Selector manual de estilo: Estándar / VIP Black Card (sincronizado Usuario + Conductor) -->
+          <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600 shrink-0">Diseño de tarjeta</span>
+            <div class="inline-flex rounded-lg bg-white p-0.5 gap-0.5 border border-slate-200">
+              <button id="cp-skin-std" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">Estándar</button>
+              <button id="cp-skin-vip" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">★ VIP Black</button>
+            </div>
           </div>
 
           <!-- Selector rápido de género ejecutivo (oculto: tarjeta conductor individual usa indicador numerado RECOGIDA 1) -->
@@ -2843,6 +2936,8 @@
           pickupTimeManual: Boolean(s.manualTimeOverride || s.pickupTimeManual),
           manualTimeOverride: Boolean(s.manualTimeOverride || s.pickupTimeManual),
           gender: normalizePassengerGender(s.gender || matchObj.gender),
+          esVip: Boolean(s.esVip || s.isVip || String(s.tier || "").toUpperCase() === "VIP" || (matchObj && (matchObj.esVip || matchObj.isVip || String(matchObj.tier || "").toUpperCase() === "VIP"))),
+          tier: (s.esVip || s.isVip || String(s.tier || "").toUpperCase() === "VIP" || (matchObj && (matchObj.esVip || matchObj.isVip || String(matchObj.tier || "").toUpperCase() === "VIP"))) ? "VIP" : "STANDARD",
         };
       }
 
@@ -4952,6 +5047,108 @@
         };
       }
 
+      function isStaffRecordVip(rec) {
+        if (!rec || typeof rec !== "object") return false;
+        return Boolean(rec.esVip || rec.isVip || String(rec.tier || "").trim().toUpperCase() === "VIP");
+      }
+
+      function resolveServiceVipState(service, options) {
+        const d = service && typeof service === "object" ? service : {};
+        const opts = options && typeof options === "object" ? options : {};
+        const svcMode = normalizeServiceMode(d.serviceMode);
+        let autoVip = false;
+
+        const checkStaffMatch = (staffId, rawName, rawPhone) => {
+          if (typeof staffDB === "undefined" || !Array.isArray(staffDB)) return false;
+          const sid = String(staffId || "").trim();
+          const pNorm = rawPhone ? normalizePhoneColombia(rawPhone) : "";
+          const nNorm = rawName ? normalizeUpperName(rawName) : "";
+          return staffDB.some((s) => {
+            if (!isStaffRecordVip(s)) return false;
+            if (sid && s.id === sid) return true;
+            if (pNorm && s.phone && normalizePhoneColombia(s.phone) === pNorm) return true;
+            if (nNorm && s.fullName && normalizeUpperName(s.fullName) === nNorm) return true;
+            return false;
+          });
+        };
+
+        if (isStaffRecordVip(d)) autoVip = true;
+        if (!autoVip && checkStaffMatch(d.staffId, d.passengerName, d.passengerPhone)) autoVip = true;
+        if (!autoVip && Array.isArray(d.groupPassengers)) {
+          autoVip = d.groupPassengers.some((gp) => isStaffRecordVip(gp) || (gp && checkStaffMatch(gp.staffId, gp.fullName || gp.name, gp.phone || gp.telefono)));
+        }
+        if (!autoVip && Array.isArray(d.individualPickups)) {
+          autoVip = d.individualPickups.some((ip) => isStaffRecordVip(ip) || (ip && checkStaffMatch(ip.staffId, ip.fullName || ip.name, ip.phone || ip.telefono)));
+        }
+        if (!autoVip && Array.isArray(d.routeStops)) {
+          autoVip = d.routeStops.some((st) => isStaffRecordVip(st) || (st && checkStaffMatch(st.staffId, st.fullName || st.name || st.nombre, st.phone || st.telefono || st.celular)));
+        }
+
+        let isVip = autoVip;
+        let isManual = false;
+        if (typeof opts.vipOverride === "boolean") {
+          isVip = opts.vipOverride;
+          isManual = true;
+        } else if (d.cardSkin === "vip") {
+          isVip = true;
+          isManual = true;
+        } else if (d.cardSkin === "standard") {
+          isVip = false;
+          isManual = true;
+        }
+
+        const badgeText = svcMode === "colectivo" ? "VIP · DIRECTIVA" : "VIP · INDIVIDUAL";
+        return { isVip, autoVip, isManual, badgeText };
+      }
+
+      function drawBrushedGoldGrad(ctx, x1, y1, x2, y2) {
+        const g = ctx.createLinearGradient(x1, y1, x2, y2);
+        g.addColorStop(0, "#9E7B36");
+        g.addColorStop(0.32, "#E8CA87");
+        g.addColorStop(0.55, "#F6E4B6");
+        g.addColorStop(0.78, "#C5A059");
+        g.addColorStop(1, "#8A682B");
+        return g;
+      }
+
+      function drawGoldCornerLines(ctx, W, H) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(197, 160, 89, 0.34)";
+        ctx.lineWidth = 1.5;
+        const inset = 22;
+        const cLen = 68;
+        const drawCorner = (cx, cy, sx, sy) => {
+          ctx.beginPath();
+          ctx.moveTo(cx + sx * cLen, cy);
+          ctx.lineTo(cx, cy + sy * cLen);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx + sx * (cLen * 0.65), cy);
+          ctx.lineTo(cx, cy + sy * (cLen * 0.65));
+          ctx.strokeStyle = "rgba(229, 200, 135, 0.22)";
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(197, 160, 89, 0.34)";
+        };
+        drawCorner(inset, inset, 1, 1);
+        drawCorner(W - inset, inset, -1, 1);
+        drawCorner(inset, H - inset, 1, -1);
+        drawCorner(W - inset, H - inset, -1, -1);
+        ctx.restore();
+      }
+
+      function drawGoldShieldPath(ctx, cx, topY, w, h) {
+        const hw = w / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY);
+        ctx.quadraticCurveTo(cx + hw * 0.72, topY + h * 0.14, cx + hw, topY + h * 0.11);
+        ctx.lineTo(cx + hw * 0.94, topY + h * 0.58);
+        ctx.quadraticCurveTo(cx + hw * 0.72, topY + h * 0.86, cx, topY + h);
+        ctx.quadraticCurveTo(cx - hw * 0.72, topY + h * 0.86, cx - hw * 0.94, topY + h * 0.58);
+        ctx.lineTo(cx - hw, topY + h * 0.11);
+        ctx.quadraticCurveTo(cx - hw * 0.72, topY + h * 0.14, cx, topY);
+        ctx.closePath();
+      }
+
       // Renderiza la tarjeta corporativa horizontal en HTML dinámico según modo ('user' | 'driver') y modalidad ('express' | 'colectivo')
       function renderDispatchCard(service, mode, options) {
         const data = service || {};
@@ -4959,7 +5156,9 @@
         const svcMode = normalizeServiceMode(data.serviceMode);
         const cardMode = mode === "driver" ? "driver" : "user";
         const isTaxi = data.type !== "camioneta";
-        const accentBg = isTaxi ? "bg-[#F59E0B] text-[#0B192C]" : "bg-[#0D9488] text-white";
+        const vipState = resolveServiceVipState(data, opts);
+        const isVip = vipState.isVip;
+        const accentBg = isVip ? "vip-gold-badge-glow" : (isTaxi ? "bg-[#F59E0B] text-[#0B192C]" : "bg-[#0D9488] text-white");
         const stripeBg = isTaxi ? "bg-[#F59E0B]" : "bg-[#0D9488]";
         const plate = resolveDoorPlate(data.plate);
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
@@ -4980,10 +5179,12 @@
         const groupLabel = formatExpressGroupLabel(data.passengerCount);
         const indivPickups = svcMode !== "colectivo" ? buildIndividualPickupStops(data, dest, origin) : [];
 
-        let modeBadge = cardMode === "driver"
-          ? (indivPickups.length > 1 ? "INDIVIDUAL · " + indivPickups.length + " RECOGIDAS" : "INDIVIDUAL · CONDUCTOR")
-          : "INDIVIDUAL · USUARIO";
-        if (svcMode === "colectivo") {
+        let modeBadge = isVip
+          ? vipState.badgeText
+          : cardMode === "driver"
+            ? (indivPickups.length > 1 ? "INDIVIDUAL · " + indivPickups.length + " RECOGIDAS" : "INDIVIDUAL · CONDUCTOR")
+            : "INDIVIDUAL · USUARIO";
+        if (!isVip && svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
             ? "COLECTIVO · " + displayStops.length + (displayStops.length === 1 ? " USUARIO" : " USUARIOS")
             : "COLECTIVO · PARADAS";
@@ -4991,12 +5192,12 @@
 
         function rowHtml(label, valueHtml, isLast, headerExtraHtml) {
           return (
-            '<div class="' + (isLast ? "" : "border-b border-slate-200 pb-2") + '">' +
+            '<div class="' + (isLast ? "" : (isVip ? "border-b vip-divider pb-2" : "border-b border-slate-200 pb-2")) + '">' +
             '<div class="flex items-center flex-wrap gap-1.5">' +
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">' + escapeHtml(label) + "</p>" +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">' + escapeHtml(label) + "</p>" +
             (headerExtraHtml || "") +
             "</div>" +
-            '<div class="mt-0.5 text-sm font-extrabold text-[#0B192C] leading-snug break-words">' + valueHtml + "</div>" +
+            '<div class="mt-0.5 text-sm font-extrabold ' + (isVip ? "text-slate-50" : "text-[#0B192C]") + ' leading-snug break-words">' + valueHtml + "</div>" +
             "</div>"
           );
         }
@@ -5004,38 +5205,37 @@
         const inlineTimeHtml = (rawTime) => {
           const t = formatMilitaryTime(rawTime);
           return t
-            ? '<span class="font-mono-plate text-[11px] font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">· ' + escapeHtml(t) + "</span>"
+            ? '<span class="font-mono-plate text-[11px] font-black ' + (isVip ? "vip-gold-accent" : "text-[#0D9488]") + ' tabular-nums whitespace-nowrap shrink-0">· ' + escapeHtml(t) + "</span>"
             : "";
         };
 
         const inlineColonTimeHtml = (rawTime) => {
           const t = formatMilitaryTime(rawTime);
           return t
-            ? '<span class="font-mono-plate text-[11px] font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">: ' + escapeHtml(t) + "</span>"
+            ? '<span class="font-mono-plate text-[11px] font-black ' + (isVip ? "vip-gold-accent" : "text-[#0D9488]") + ' tabular-nums whitespace-nowrap shrink-0">: ' + escapeHtml(t) + "</span>"
             : "";
         };
 
-        const miniPlateChipHtml = (plateText) =>
-          '<span class="inline-flex items-center rounded border-[1.5px] border-[#0F172A] bg-white px-1.5 py-px font-mono-plate text-[10px] font-black leading-none text-[#0F172A] whitespace-nowrap shrink-0">' +
-          escapeHtml(plateText) +
-          "</span>";
-
-        const plainPhoneHtml = (raw, labelText) =>
+        const plainPhoneHtml = (raw, labelText, forceLight) =>
           raw
-            ? '<span class="font-mono-plate font-bold text-[#1D4ED8] tabular-nums no-underline" style="text-decoration:none">' + escapeHtml(labelText) + "</span>"
-            : '<span class="font-mono-plate text-slate-400">Por confirmar</span>';
+            ? '<span class="font-mono-plate font-bold ' + (isVip ? (forceLight ? "text-slate-100" : "vip-gold-accent") : "text-[#1D4ED8]") + ' tabular-nums no-underline" style="text-decoration:none">' + escapeHtml(labelText) + "</span>"
+            : '<span class="font-mono-plate ' + (isVip ? "text-slate-500" : "text-slate-400") + '">Por confirmar</span>';
 
         const vehicleLeftHtml =
-          '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-3 gap-2">' +
+          '<div class="flex flex-col items-center justify-center rounded-xl ' + (isVip ? "vip-panel-dark" : "border border-slate-200 bg-slate-50") + ' px-2.5 py-3 gap-2">' +
           '<div class="w-full ' + (isTaxi ? "vl-crop-box vl-crop-box-taxi" : "vl-crop-box vl-crop-box-camioneta") + '">' +
           '<img src="' + escapeHtml(VEHICLE_ASSETS[isTaxi ? "taxi" : "camioneta"]) + '" alt="' + (isTaxi ? "Taxi amarillo" : "Camioneta blanca") + '" data-plate="' + escapeHtml(plate) + '" class="' + (isTaxi ? "vl-img vl-crop-img vl-crop-img-taxi" : "vl-img vl-crop-img vl-crop-img-camioneta") + '" onerror="handleVehicleImgError(this, \'' + (isTaxi ? "taxi" : "camioneta") + '\')" />' +
           renderDoorPlateOverlay(isTaxi ? "taxi" : "camioneta", plate) +
           VehicleArriveSafeEmblem(isTaxi ? "taxi" : "camioneta") +
           "</div>" +
-          '<span class="vl-plate-block ' + (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") + ' whitespace-nowrap shrink-0">' +
+          '<span class="vl-plate-block ' + (isTaxi ? "vl-plate-block-taxi" : "vl-plate-block-camioneta") + (isVip ? " vip-plate-frame" : "") + ' whitespace-nowrap shrink-0">' +
           '<span class="vl-plate-text' + longPlateClass + ' whitespace-nowrap shrink-0 font-black tracking-wider leading-none text-center">' + escapeHtml(plate) + "</span>" +
           "</span>" +
           "</div>";
+
+        const vipDriverPriorityHtml = isVip && cardMode === "driver"
+          ? '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider vip-priority-pill whitespace-nowrap shrink-0">★ Prioridad VIP</span>'
+          : "";
 
         const pickupMil = formatMilitaryTime(pickup) || "Ahora";
         let leftPanelHtml;
@@ -5046,40 +5246,47 @@
           const driverSingleTime = resolveDefaultSingleTimeForAll(data);
           const leftPanelHora = resolveFirstStopMilitaryTime(displayStops, pickup, driverSingleTime);
           leftPanelHtml =
-            '<div class="flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 gap-2.5 text-center">' +
+            '<div class="flex flex-col items-center justify-between rounded-xl ' + (isVip ? "vip-panel-dark" : "border border-slate-200 bg-slate-50") + ' px-3 py-4 gap-2.5 text-center">' +
             '<div class="flex flex-col items-center gap-1">' +
-            '<span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0B192C] font-display text-3xl font-black text-[#F59E0B] shadow-sm">' + paxCount + "</span>" +
-            '<span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0B192C]">' + paxCount + (paxCount === 1 ? " usuario" : " usuarios") + "</span>" +
-            '<span class="text-[10px] font-bold text-[#0D9488] uppercase tracking-wider">Colectivo</span>' +
+            (isVip
+              ? '<div class="relative flex h-16 w-14 items-center justify-center">' +
+                '<svg viewBox="0 0 64 72" class="absolute inset-0 h-full w-full" aria-hidden="true"><defs><linearGradient id="vipShieldG" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#9E7B36"/><stop offset="45%" stop-color="#F6E4B6"/><stop offset="100%" stop-color="#8A682B"/></linearGradient></defs><path d="M32 2 C46 10 56 10 60 10 L57 42 C54 57 44 65 32 70 C20 65 10 57 7 42 L4 10 C8 10 18 10 32 2 Z" fill="url(#vipShieldG)" stroke="#FFF3CF" stroke-width="1.5"/></svg>' +
+                '<span class="relative font-display text-3xl font-black text-[#12151A] leading-none pt-0.5">' + paxCount + "</span></div>"
+              : '<span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0B192C] font-display text-3xl font-black text-[#F59E0B] shadow-sm">' + paxCount + "</span>") +
+            '<span class="text-[11px] font-extrabold uppercase tracking-[0.14em] ' + (isVip ? "vip-gold-accent" : "text-[#0B192C]") + '">' + paxCount + (paxCount === 1 ? " usuario" : " usuarios") + "</span>" +
+            '<span class="text-[10px] font-bold ' + (isVip ? "vip-gold-label" : "text-[#0D9488]") + ' uppercase tracking-wider">Colectivo</span>' +
             "</div>" +
-            '<div class="w-full space-y-1.5 border-t border-slate-200 pt-2">' +
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Recoger (Origen)</p>' +
-            '<p class="text-xs font-semibold text-[#0B192C] leading-snug break-words">' + escapeHtml(origin) + "</p>" +
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 pt-1">Destino (Arribo)</p>' +
-            '<p class="text-xs font-semibold text-[#0B192C] leading-snug break-words">' + escapeHtml(dest) + "</p>" +
-            '<p class="font-mono-plate text-xs font-black text-[#0D9488] tabular-nums pt-0.5">Hora: ' + escapeHtml(leftPanelHora) + "</p>" +
+            '<div class="w-full space-y-1.5 border-t ' + (isVip ? "vip-divider" : "border-slate-200") + ' pt-2">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">Recoger (Origen)</p>' +
+            '<p class="text-xs font-semibold ' + (isVip ? "text-slate-100" : "text-[#0B192C]") + ' leading-snug break-words">' + escapeHtml(origin) + "</p>" +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + ' pt-1">Destino (Arribo)</p>' +
+            '<p class="text-xs font-semibold ' + (isVip ? "text-slate-100" : "text-[#0B192C]") + ' leading-snug break-words">' + escapeHtml(dest) + "</p>" +
+            '<p class="font-mono-plate text-xs font-black ' + (isVip ? "vip-gold-accent" : "text-[#0D9488]") + ' tabular-nums pt-0.5">Hora: ' + escapeHtml(leftPanelHora) + "</p>" +
             "</div>" +
-            '<span class="inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
+            '<span class="inline-flex items-center rounded-lg px-2.5 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0 ' + (isVip ? "vip-plate-frame" : "border-2 border-[#0F172A] bg-white text-[#0F172A]") + '">' + escapeHtml(plate) + "</span>" +
             "</div>";
 
           rightRowsHtml =
-            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">Paradas / Usuarios en orden</p>' +
+            '<div class="flex items-center justify-between gap-2 flex-wrap mb-0.5">' +
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">Paradas / Usuarios en orden</p>' +
+            vipDriverPriorityHtml +
+            "</div>" +
             displayStops
               .map((st, i) => {
                 const details = resolveColectivoDriverStopDetails(st);
                 const stopTime = formatMilitaryTime(resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime) || pickup);
                 return (
-                  '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-center gap-2.5">' +
-                  '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
+                  '<div class="rounded-xl px-3 py-2 flex items-center gap-2.5 ' + (isVip ? "vip-stop-card" : "border border-slate-200 bg-slate-50/70") + '">' +
+                  '<span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ' + (isVip ? "vip-gold-circle" : "bg-[#0B192C] text-[#F59E0B]") + '">' + (i + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
                   '<div class="flex items-center flex-wrap gap-0.5">' +
-                  '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA</span>' +
+                  '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">RECOGIDA</span>' +
                   inlineColonTimeHtml(stopTime) +
                   "</div>" +
-                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(details.name) + "</p>" +
-                  '<p class="text-xs font-bold text-[#0B192C] leading-snug break-words mt-0.5">' + escapeHtml(details.line1) + "</p>" +
-                  '<p class="text-[11px] font-semibold text-slate-600 leading-snug break-words mt-0.5">' + escapeHtml(details.line2) + "</p>" +
-                  '<p class="text-xs mt-0.5">' + plainPhoneHtml(details.phoneRaw, details.line3) + "</p>" +
+                  '<p class="text-xs sm:text-sm font-extrabold uppercase ' + (isVip ? "text-white" : "text-[#0B192C]") + ' leading-tight break-words mt-0.5">' + escapeHtml(details.name) + "</p>" +
+                  '<p class="text-xs font-bold ' + (isVip ? "text-slate-100" : "text-[#0B192C]") + ' leading-snug break-words mt-0.5">' + escapeHtml(details.line1) + "</p>" +
+                  '<p class="text-[11px] font-semibold ' + (isVip ? "text-slate-300" : "text-slate-600") + ' leading-snug break-words mt-0.5">' + escapeHtml(details.line2) + "</p>" +
+                  '<p class="text-xs mt-0.5">' + plainPhoneHtml(details.phoneRaw, details.line3, true) + "</p>" +
                   "</div></div>"
                 );
               })
@@ -5094,14 +5301,14 @@
             .map((st, idx) => {
               const sTime = stopTimes[idx] || pickupMil;
               return (
-                '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center gap-2.5">' +
-                '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
+                '<div class="rounded-lg px-2.5 py-1.5 flex items-center gap-2.5 ' + (isVip ? "vip-stop-card" : "border border-slate-200 bg-slate-50") + '">' +
+                '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ' + (isVip ? "vip-gold-circle" : "bg-[#0B192C] text-[#F59E0B]") + '">' + (idx + 1) + "</span>" +
                 '<div class="min-w-0 flex-1">' +
                 '<div class="flex items-center flex-wrap gap-0.5">' +
-                '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">PARADA</span>' +
+                '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">PARADA</span>' +
                 inlineColonTimeHtml(sTime) +
                 "</div>" +
-                '<p class="text-xs font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
+                '<p class="text-xs font-extrabold uppercase ' + (isVip ? "text-white" : "text-[#0B192C]") + ' leading-tight break-words mt-0.5">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
                 "</div></div>"
               );
             })
@@ -5123,15 +5330,15 @@
 
           leftPanelHtml =
             cardMode === "driver"
-              ? '<div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-5 gap-2.5 text-center">' +
-                '<div class="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full bg-[#0B192C] ring-4 ring-[#F59E0B] shadow-md shrink-0">' +
-                '<span class="font-display text-4xl sm:text-5xl font-black leading-none text-[#F59E0B]">' + pickupCount + "</span>" +
+              ? '<div class="flex flex-col items-center justify-center rounded-xl ' + (isVip ? "vip-panel-dark" : "border border-slate-200 bg-slate-50") + ' px-3 py-5 gap-2.5 text-center">' +
+                '<div class="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full shrink-0 ' + (isVip ? "vip-gold-circle" : "bg-[#0B192C] ring-4 ring-[#F59E0B] shadow-md") + '">' +
+                '<span class="font-display text-4xl sm:text-5xl font-black leading-none ' + (isVip ? "text-[#12151A]" : "text-[#F59E0B]") + '">' + pickupCount + "</span>" +
                 "</div>" +
                 '<div class="space-y-0.5">' +
-                '<p class="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] text-[#0B192C]">' + (isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA") + "</p>" +
-                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-[#0D9488]">' + escapeHtml(isMultiPickup ? "Recogidas en orden" : groupBadgeSub) + "</p>" +
+                '<p class="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] ' + (isVip ? "vip-gold-accent" : "text-[#0B192C]") + '">' + (isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA") + "</p>" +
+                '<p class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-[#0D9488]") + '">' + escapeHtml(isMultiPickup ? "Recogidas en orden" : groupBadgeSub) + "</p>" +
                 "</div>" +
-                '<span class="mt-1 inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-3 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
+                '<span class="mt-1 inline-flex items-center rounded-lg px-3 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0 ' + (isVip ? "vip-plate-frame" : "border-2 border-[#0F172A] bg-white text-[#0F172A]") + '">' + escapeHtml(plate) + "</span>" +
                 "</div>"
               : vehicleLeftHtml;
 
@@ -5143,23 +5350,23 @@
                 const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
                 const rowTime = formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora";
                 const groupSuffix = pStop.number === 1 && groupLabel
-                  ? '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 whitespace-nowrap">· ' + escapeHtml(groupLabel.toUpperCase()) + "</span>"
+                  ? '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + ' whitespace-nowrap">· ' + escapeHtml(groupLabel.toUpperCase()) + "</span>"
                   : "";
                 const namesHtml = pNames.length > 1
                   ? '<div class="mt-1.5 space-y-1">' +
                     pNames.map((nm, gi) =>
-                      '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 flex items-center gap-2 min-w-0">' +
-                      '<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[9px] font-black text-[#F59E0B]">' + (gi + 1) + "</span>" +
-                      '<span class="text-xs font-extrabold uppercase text-[#0B192C] break-words">' + escapeHtml(nm) + "</span>" +
+                      '<div class="rounded-lg px-2.5 py-1 flex items-center gap-2 min-w-0 ' + (isVip ? "vip-stop-card" : "border border-slate-200 bg-slate-50") + '">' +
+                      '<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-black ' + (isVip ? "vip-gold-circle" : "bg-[#0B192C] text-[#F59E0B]") + '">' + (gi + 1) + "</span>" +
+                      '<span class="text-xs font-extrabold uppercase ' + (isVip ? "text-white" : "text-[#0B192C]") + ' break-words">' + escapeHtml(nm) + "</span>" +
                       "</div>"
                     ).join("") +
                     "</div>"
-                  : '<div class="mt-1 text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(pStop.name) + "</div>";
+                  : '<div class="mt-1 text-sm font-extrabold uppercase ' + (isVip ? "text-white" : "text-[#0B192C]") + ' leading-snug break-words">' + escapeHtml(pStop.name) + "</div>";
                 return (
-                  '<div class="border-b border-slate-200 pb-2.5">' +
+                  '<div class="border-b ' + (isVip ? "vip-divider" : "border-slate-200") + ' pb-2.5">' +
                   '<div class="flex items-center flex-wrap gap-1 min-w-0">' +
-                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B] mr-0.5">' + pStop.number + "</span>" +
-                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA</p>' +
+                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black mr-0.5 ' + (isVip ? "vip-gold-circle" : "bg-[#0B192C] text-[#F59E0B]") + '">' + pStop.number + "</span>" +
+                  '<p class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">RECOGIDA</p>' +
                   inlineColonTimeHtml(rowTime) +
                   groupSuffix +
                   "</div>" +
@@ -5167,9 +5374,9 @@
                   (() => {
                     const tl = formatDriverStopThreeLines(pStop.exactAddress, pStop.sector || "", pStop.phoneRaw, pStop.phoneText, pStop.place || "", pStop.referencePoint || "");
                     return (
-                      '<div class="mt-1 text-xs font-bold text-[#0B192C] leading-snug break-words">' + escapeHtml(tl.line1) + "</div>" +
-                      '<div class="mt-0.5 text-[11px] font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(tl.line2) + "</div>" +
-                      '<div class="mt-0.5 text-xs">' + plainPhoneHtml(pStop.phoneRaw, tl.line3) + "</div>"
+                      '<div class="mt-1 text-xs font-bold ' + (isVip ? "text-slate-100" : "text-[#0B192C]") + ' leading-snug break-words">' + escapeHtml(tl.line1) + "</div>" +
+                      '<div class="mt-0.5 text-[11px] font-semibold ' + (isVip ? "text-slate-300" : "text-slate-600") + ' leading-snug break-words">' + escapeHtml(tl.line2) + "</div>" +
+                      '<div class="mt-0.5 text-xs">' + plainPhoneHtml(pStop.phoneRaw, tl.line3, true) + "</div>"
                     );
                   })() +
                   "</div>"
@@ -5178,18 +5385,18 @@
               .join("");
 
             rightRowsHtml =
+              (vipDriverPriorityHtml ? '<div class="flex justify-end mb-0.5">' + vipDriverPriorityHtml + "</div>" : "") +
               pickupsHtml +
               rowHtml(
                 "Destino (Arribo)",
                 '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>" +
                   (showDeliveryExtra
-                    ? '<span class="block mt-0.5 text-xs font-semibold text-slate-700 leading-snug break-words"><span class="font-bold text-slate-500">Entrega: </span>' + escapeHtml(indivPickups[0].exactAddress) + "</span>"
+                    ? '<span class="block mt-0.5 text-xs font-semibold ' + (isVip ? "text-slate-200" : "text-slate-700") + ' leading-snug break-words"><span class="font-bold ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">Entrega: </span>' + escapeHtml(indivPickups[0].exactAddress) + "</span>"
                     : ""),
                 true
               );
           } else {
             // Regla estricta de privacidad: la tarjeta de USUARIO nunca muestra dirección residencial ni teléfono de pasajeros
-            // Orden: primero conductor + celular + placa + destino, después pasajeros en orden con "RECOGIDA N · HH:MM"
             const privateAddrRef = (indivPickups[0] && indivPickups[0].exactAddress) || data.passengerAddress || "";
             const showPublicOrigin = isSafePublicPlaceForUserCard(origin, privateAddrRef);
             const safeUserDest = isSafePublicPlaceForUserCard(dest, privateAddrRef) ? dest : (hasExactStreetAddress(dest) ? "Residencia" : dest);
@@ -5217,14 +5424,14 @@
                 const isLastPax = idx === userPickupItems.length - 1;
                 const valHtml = it.names.length > 1
                   ? '<div class="space-y-0.5">' +
-                    it.names.map((nm) => '<div class="text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(nm) + "</div>").join("") +
+                    it.names.map((nm) => '<div class="text-sm font-extrabold uppercase ' + (isVip ? "text-white" : "text-[#0B192C]") + ' leading-snug break-words">' + escapeHtml(nm) + "</div>").join("") +
                     "</div>"
-                  : '<div class="text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(it.names[0]) + "</div>";
+                  : '<div class="text-sm font-extrabold uppercase ' + (isVip ? "text-white" : "text-[#0B192C]") + ' leading-snug break-words">' + escapeHtml(it.names[0]) + "</div>";
                 return (
-                  '<div class="' + (isLastPax ? "" : "border-b border-slate-200 pb-2") + '">' +
+                  '<div class="' + (isLastPax ? "" : (isVip ? "border-b vip-divider pb-2" : "border-b border-slate-200 pb-2")) + '">' +
                   '<div class="flex items-center flex-wrap gap-1 min-w-0">' +
-                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B] mr-0.5">' + it.num + "</span>" +
-                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA</p>' +
+                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black mr-0.5 ' + (isVip ? "vip-gold-circle" : "bg-[#0B192C] text-[#F59E0B]") + '">' + it.num + "</span>" +
+                  '<p class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">RECOGIDA</p>' +
                   inlineColonTimeHtml(it.time) +
                   "</div>" +
                   '<div class="mt-0.5">' + valHtml + "</div>" +
@@ -5242,7 +5449,36 @@
           }
         }
 
-        const footerInnerHtml = escapeHtml(getDailyFooterPhrase());
+        const footerInnerHtml = isVip && cardMode === "user"
+          ? "SERVICIO EJECUTIVO VIP · PRIVACIDAD PROTEGIDA"
+          : escapeHtml(getDailyFooterPhrase());
+
+        if (isVip) {
+          return (
+            '<article class="vip-black-card overflow-hidden rounded-2xl p-3 space-y-3">' +
+            '<svg class="vip-corner-svg" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true">' +
+            '<line x1="0" y1="42" x2="42" y2="0" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
+            '<line x1="598" y1="0" x2="640" y2="42" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
+            '<line x1="0" y1="318" x2="42" y2="360" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
+            '<line x1="598" y1="360" x2="640" y2="318" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
+            "</svg>" +
+            '<div class="vip-layer vip-gold-header grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3.5 py-2">' +
+            '<span class="inline-block rounded px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] vip-gold-badge shrink-0">PETROSANTANDER</span>' +
+            '<span class="font-display text-[11px] sm:text-sm font-extrabold uppercase tracking-[0.08em] text-center leading-tight vip-gold-accent">CONTROL DE FLOTA &amp; RUTAS</span>' +
+            '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
+            "</div>" +
+            '<div class="vip-layer vip-gold-rule rounded-full"></div>' +
+            '<div class="vip-layer grid grid-cols-1 gap-3 sm:grid-cols-[42%_1fr] sm:items-stretch">' +
+            leftPanelHtml +
+            '<div class="' + (cardMode === "driver" && svcMode === "colectivo" ? "vip-panel-dark rounded-xl p-3 " : "") + 'flex flex-col justify-center gap-2 min-w-0">' + rightRowsHtml + "</div>" +
+            "</div>" +
+            '<div class="vip-layer vip-footer-bar rounded-xl px-4 py-2 text-center">' +
+            '<p class="text-[11px] sm:text-xs font-black uppercase tracking-[0.1em]">' + footerInnerHtml + "</p>" +
+            (cardMode === "driver" ? '<p class="text-[9px] font-bold uppercase tracking-[0.22em] text-[#C9AE74]/80 mt-0.5">ARRIVE SAFE</p>' : "") +
+            "</div>" +
+            "</article>"
+          );
+        }
 
         return (
           '<article class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">' +
@@ -5280,7 +5516,9 @@
         const svcMode = normalizeServiceMode(data.serviceMode);
         const cardMode = mode === "driver" ? "driver" : "user";
         const isTaxi = data.type !== "camioneta";
-        const accent = isTaxi ? "#F59E0B" : "#0D9488";
+        const vipState = resolveServiceVipState(data, opts);
+        const isVip = vipState.isVip;
+        const accent = isVip ? "#C5A059" : (isTaxi ? "#F59E0B" : "#0D9488");
         const plateBg = "#FFFFFF";
         const plate = resolveDoorPlate(data.plate);
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
@@ -5299,10 +5537,12 @@
         const displayStops = loadedStops.length > 0 ? loadedStops : (stopInfo ? stopInfo.stops : []);
         const indivPickups = svcMode !== "colectivo" ? buildIndividualPickupStops(data, dest, origin) : [];
 
-        let modeBadge = cardMode === "driver"
-          ? (indivPickups.length > 1 ? "INDIVIDUAL · " + indivPickups.length + " RECOGIDAS" : "INDIVIDUAL · CONDUCTOR")
-          : "INDIVIDUAL · USUARIO";
-        if (svcMode === "colectivo") {
+        let modeBadge = isVip
+          ? vipState.badgeText
+          : cardMode === "driver"
+            ? (indivPickups.length > 1 ? "INDIVIDUAL · " + indivPickups.length + " RECOGIDAS" : "INDIVIDUAL · CONDUCTOR")
+            : "INDIVIDUAL · USUARIO";
+        if (!isVip && svcMode === "colectivo") {
           modeBadge = cardMode === "driver"
             ? "COLECTIVO · " + displayStops.length + (displayStops.length === 1 ? " USUARIO" : " USUARIOS")
             : "COLECTIVO · PARADAS";
@@ -5478,63 +5718,113 @@
         canvas.height = H;
         const ctx = canvas.getContext("2d");
 
-        // Fondo limpio corporativo
-        ctx.fillStyle = "#F1F5F9";
-        ctx.fillRect(0, 0, W, H);
+        // Fondo limpio corporativo o BLACK CARD VIP
+        if (isVip) {
+          const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+          bgGrad.addColorStop(0, "#0D1117");
+          bgGrad.addColorStop(0.5, "#0B0E13");
+          bgGrad.addColorStop(1, "#12161E");
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, W, H);
 
-        // Tarjeta interior blanca
-        drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 24);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#CBD5E1";
-        ctx.stroke();
+          drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 24);
+          const cardGrad = ctx.createLinearGradient(20, 20, W - 20, H - 20);
+          cardGrad.addColorStop(0, "#171D27");
+          cardGrad.addColorStop(0.52, "#10141B");
+          cardGrad.addColorStop(1, "#191E28");
+          ctx.fillStyle = cardGrad;
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = "#C5A059";
+          ctx.stroke();
 
-        // Banda superior azul petróleo Petrosantander
-        ctx.save();
-        drawRoundedRect(ctx, 20, 20, W - 40, 96, 24);
-        ctx.clip();
-        ctx.fillStyle = "#0B192C";
-        ctx.fillRect(20, 20, W - 40, 96);
-        ctx.fillRect(20, 70, W - 40, 46);
-        ctx.restore();
+          drawGoldCornerLines(ctx, W, H);
+
+          // Cabecera enmarcada con filete dorado
+          drawRoundedRect(ctx, 44, 38, W - 88, 72, 14);
+          ctx.fillStyle = "#161D28";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(197, 160, 89, 0.58)";
+          ctx.stroke();
+
+          // Línea dorada metálica divisoria
+          ctx.fillStyle = drawBrushedGoldGrad(ctx, 44, 122, W - 44, 122);
+          ctx.fillRect(44, 122, W - 88, 2.5);
+        } else {
+          ctx.fillStyle = "#F1F5F9";
+          ctx.fillRect(0, 0, W, H);
+
+          // Tarjeta interior blanca
+          drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 24);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#CBD5E1";
+          ctx.stroke();
+
+          // Banda superior azul petróleo Petrosantander
+          ctx.save();
+          drawRoundedRect(ctx, 20, 20, W - 40, 96, 24);
+          ctx.clip();
+          ctx.fillStyle = "#0B192C";
+          ctx.fillRect(20, 20, W - 40, 96);
+          ctx.fillRect(20, 70, W - 40, 46);
+          ctx.restore();
+        }
 
         // Badge PETROSANTANDER
-        drawRoundedRect(ctx, 50, 44, 180, 28, 6);
-        ctx.fillStyle = "#F59E0B";
+        const petX = isVip ? 62 : 50;
+        const petY = isVip ? 58 : 44;
+        drawRoundedRect(ctx, petX, petY, 180, 30, 7);
+        ctx.fillStyle = isVip ? drawBrushedGoldGrad(ctx, petX, petY, petX + 180, petY + 30) : "#F59E0B";
         ctx.fill();
-        ctx.fillStyle = "#0B192C";
+        ctx.fillStyle = isVip ? "#12151A" : "#0B192C";
         ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
-        ctx.fillText("PETROSANTANDER", 62, 58);
+        ctx.fillText("PETROSANTANDER", petX + 12, petY + 15);
 
         // Badge modo arriba derecha (primero para calcular espacio del título centrado)
         ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
-        const stW = Math.max(150, ctx.measureText(modeBadge).width + 34);
+        const stW = Math.max(166, ctx.measureText(modeBadge).width + 38);
 
         // Título centrado en MAYÚSCULAS entre PETROSANTANDER y el badge derecho
-        const titleLeft = 240;
-        const titleRight = W - 60 - stW;
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = '800 21px "Outfit", system-ui, sans-serif';
+        const titleLeft = petX + 190;
+        const titleRight = W - (isVip ? 68 : 60) - stW;
+        ctx.fillStyle = isVip ? "#E5C887" : "#FFFFFF";
+        ctx.font = '800 22px "Outfit", system-ui, sans-serif';
         ctx.textAlign = "center";
-        ctx.fillText("CONTROL DE FLOTA & RUTAS", (titleLeft + titleRight) / 2, 59);
+        ctx.fillText("CONTROL DE FLOTA & RUTAS", (titleLeft + titleRight) / 2, isVip ? 74 : 59);
 
-        drawRoundedRect(ctx, W - 50 - stW, 44, stW, 38, 10);
-        ctx.fillStyle = accent;
+        const rbX = W - (isVip ? 62 : 50) - stW;
+        const rbY = isVip ? 55 : 44;
+        ctx.save();
+        if (isVip) {
+          ctx.shadowColor = "rgba(229, 200, 135, 0.45)";
+          ctx.shadowBlur = 14;
+        }
+        drawRoundedRect(ctx, rbX, rbY, stW, 38, 10);
+        ctx.fillStyle = isVip ? drawBrushedGoldGrad(ctx, rbX, rbY, rbX + stW, rbY + 38) : accent;
         ctx.fill();
-        ctx.fillStyle = isTaxi ? "#0B192C" : "#FFFFFF";
+        ctx.restore();
+        if (isVip) {
+          drawRoundedRect(ctx, rbX, rbY, stW, 38, 10);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = "rgba(255, 246, 222, 0.78)";
+          ctx.stroke();
+        }
+        ctx.fillStyle = isVip ? "#12151A" : (isTaxi ? "#0B192C" : "#FFFFFF");
         ctx.textAlign = "center";
         ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.fillText(modeBadge, W - 50 - stW / 2, 64);
+        ctx.fillText(modeBadge, rbX + stW / 2, rbY + 19);
 
         // Panel izquierdo dinámico
         drawRoundedRect(ctx, 48, 140, 456, 392, 18);
-        ctx.fillStyle = "#F8FAFC";
+        ctx.fillStyle = isVip ? "#151A23" : "#F8FAFC";
         ctx.fill();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = "#E2E8F0";
+        ctx.strokeStyle = isVip ? "rgba(197, 160, 89, 0.52)" : "#E2E8F0";
         ctx.stroke();
 
         const drawVehicleAndPlate = async () => {
@@ -5654,6 +5944,12 @@
           const ph = 72;
           const px = 276 - pw / 2;
           const py = 392;
+          if (isVip) {
+            drawRoundedRect(ctx, px - 5, py - 5, pw + 10, ph + 10, 13);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#C5A059";
+            ctx.stroke();
+          }
           drawRoundedRect(ctx, px, py, pw, ph, 10);
           ctx.fillStyle = plateBg;
           ctx.fill();
@@ -5679,29 +5975,40 @@
         if (svcMode === "colectivo" && cardMode === "driver") {
           const paxCount = displayStops.length;
           // Resumen numérico izquierdo de colectivo
-          drawRoundedRect(ctx, 218, 154, 116, 102, 20);
-          ctx.fillStyle = "#0B192C";
-          ctx.fill();
+          if (isVip) {
+            ctx.save();
+            drawGoldShieldPath(ctx, 276, 154, 106, 108);
+            ctx.fillStyle = drawBrushedGoldGrad(ctx, 223, 154, 329, 262);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "rgba(255, 246, 222, 0.72)";
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            drawRoundedRect(ctx, 218, 154, 116, 102, 20);
+            ctx.fillStyle = "#0B192C";
+            ctx.fill();
+          }
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillStyle = "#F59E0B";
+          ctx.fillStyle = isVip ? "#12151A" : "#F59E0B";
           ctx.font = '900 58px "Outfit", system-ui, sans-serif';
-          ctx.fillText(String(paxCount), 276, 206);
+          ctx.fillText(String(paxCount), 276, isVip ? 209 : 206);
 
-          ctx.fillStyle = "#0B192C";
+          ctx.fillStyle = isVip ? "#E5C887" : "#0B192C";
           ctx.font = '800 17px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText(paxCount + (paxCount === 1 ? " USUARIO" : " USUARIOS"), 276, 278);
-          ctx.fillStyle = "#0D9488";
+          ctx.fillText(paxCount + (paxCount === 1 ? " USUARIO" : " USUARIOS"), 276, 280);
+          ctx.fillStyle = isVip ? "#C9AE74" : "#0D9488";
           ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText("COLECTIVO", 276, 298);
+          ctx.fillText("COLECTIVO", 276, 299);
 
-          ctx.fillStyle = "#E2E8F0";
-          ctx.fillRect(88, 314, 376, 1.5);
+          ctx.fillStyle = isVip ? "rgba(197, 160, 89, 0.42)" : "#E2E8F0";
+          ctx.fillRect(88, 315, 376, 1.5);
 
-          ctx.fillStyle = "#64748B";
+          ctx.fillStyle = isVip ? "#C9AE74" : "#64748B";
           ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.fillText("RECOGER (ORIGEN)", 276, 334);
-          ctx.fillStyle = "#0B192C";
+          ctx.fillStyle = isVip ? "#F8FAFC" : "#0B192C";
           ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
           const origLinesLeft = wrapCanvasText(ctx, origin, 410);
           let leftY = 352;
@@ -5711,11 +6018,11 @@
           });
 
           leftY += 8;
-          ctx.fillStyle = "#64748B";
+          ctx.fillStyle = isVip ? "#C9AE74" : "#64748B";
           ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.fillText("DESTINO (ARRIBO)", 276, leftY);
           leftY += 18;
-          ctx.fillStyle = "#0B192C";
+          ctx.fillStyle = isVip ? "#F8FAFC" : "#0B192C";
           ctx.font = '700 15px "Outfit", system-ui, sans-serif';
           const destLinesLeft = wrapCanvasText(ctx, dest, 410);
           destLinesLeft.forEach((ln) => {
@@ -5724,13 +6031,19 @@
           });
 
           leftY += 10;
-          ctx.fillStyle = "#0D9488";
+          ctx.fillStyle = isVip ? "#E5C887" : "#0D9488";
           ctx.font = '800 17px "JetBrains Mono", ui-monospace, monospace';
           const pngLeftHora = resolveFirstStopMilitaryTime(displayStops, pickup, resolveDefaultSingleTimeForAll(data));
           ctx.fillText("HORA: " + pngLeftHora, 276, leftY);
           leftY += 22;
 
           // Placa compacta abajo del resumen (horizontal, Arial bold, sin ciudad)
+          if (isVip) {
+            drawRoundedRect(ctx, 192, leftY - 4, 168, 52, 10);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#C5A059";
+            ctx.stroke();
+          }
           drawRoundedRect(ctx, 196, leftY, 160, 44, 8);
           ctx.fillStyle = plateBg;
           ctx.fill();
@@ -5741,29 +6054,51 @@
           ctx.font = "900 22px Arial, sans-serif";
           ctx.fillText(plate, 276, leftY + 23);
 
-          // Panel derecho: paradas con hora militar junto a "RECOGIDA N · HH:MM" y nombre en MAYÚSCULAS debajo
+          // Panel derecho: paradas con hora militar junto a "RECOGIDA" y nombre en MAYÚSCULAS debajo
           ctx.textAlign = "left";
-          ctx.fillStyle = "#64748B";
+          ctx.fillStyle = isVip ? "#C9AE74" : "#64748B";
           ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.fillText("PARADAS / USUARIOS EN ORDEN", rx, 158);
+          if (isVip) {
+            const pLbl = "★ PRIORIDAD VIP";
+            ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+            const pwVip = ctx.measureText(pLbl).width + 20;
+            const pxVip = rx + rw - pwVip;
+            drawRoundedRect(ctx, pxVip, 145, pwVip, 24, 12);
+            ctx.fillStyle = "rgba(197, 160, 89, 0.16)";
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(229, 200, 135, 0.7)";
+            ctx.stroke();
+            ctx.fillStyle = "#F1D99C";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(pLbl, pxVip + pwVip / 2, 157);
+            ctx.textAlign = "left";
+          }
 
           let cy = 180;
           (precomputedStopCards || []).forEach((sc, i) => {
             drawRoundedRect(ctx, rx, cy, rw, sc.cardH, 14);
-            ctx.fillStyle = "#F8FAFC";
+            ctx.fillStyle = isVip ? "rgba(255, 255, 255, 0.035)" : "#F8FAFC";
             ctx.fill();
             ctx.lineWidth = 1.5;
-            ctx.strokeStyle = "#CBD5E1";
+            ctx.strokeStyle = isVip ? "rgba(197, 160, 89, 0.45)" : "#CBD5E1";
             ctx.stroke();
 
             // Número de parada circular centrado verticalmente
             const midY = cy + sc.cardH / 2;
             drawRoundedRect(ctx, rx + 14, midY - 21, 42, 42, 21);
-            ctx.fillStyle = "#0B192C";
+            ctx.fillStyle = isVip ? drawBrushedGoldGrad(ctx, rx + 14, midY - 21, rx + 56, midY + 21) : "#0B192C";
             ctx.fill();
+            if (isVip) {
+              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = "rgba(255, 246, 222, 0.65)";
+              ctx.stroke();
+            }
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = "#F59E0B";
+            ctx.fillStyle = isVip ? "#12151A" : "#F59E0B";
             ctx.font = '900 20px "Outfit", system-ui, sans-serif';
             ctx.fillText(String(sc.num || (i + 1)), rx + 35, midY + 1);
 
@@ -5773,19 +6108,19 @@
             const stopLbl = "RECOGIDA";
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = "#64748B";
+            ctx.fillStyle = isVip ? "#C9AE74" : "#64748B";
             ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
             ctx.fillText(stopLbl, rx + 70, labelMidY);
             if (sc.timeText) {
               const lblW = ctx.measureText(stopLbl).width;
-              ctx.fillStyle = "#0D9488";
+              ctx.fillStyle = isVip ? "#E5C887" : "#0D9488";
               ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
               ctx.fillText(": " + sc.timeText, rx + 70 + lblW, labelMidY);
             }
 
             ty += 20;
             ctx.textBaseline = "top";
-            ctx.fillStyle = "#0B192C";
+            ctx.fillStyle = isVip ? "#FFFFFF" : "#0B192C";
             ctx.font = '800 17px "Outfit", system-ui, sans-serif';
             sc.nameLines.forEach((ln) => {
               ctx.fillText(ln, rx + 70, ty);
@@ -5794,7 +6129,7 @@
 
             if (sc.line1Lines && sc.line1Lines.length) {
               ty += 4;
-              ctx.fillStyle = "#0B192C";
+              ctx.fillStyle = isVip ? "#F1F5F9" : "#0B192C";
               ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
               sc.line1Lines.forEach((ln) => {
                 ctx.fillText(ln, rx + 70, ty);
@@ -5804,7 +6139,7 @@
 
             if (sc.line2Lines && sc.line2Lines.length) {
               ty += 3;
-              ctx.fillStyle = "#475569";
+              ctx.fillStyle = isVip ? "#CBD5E1" : "#475569";
               ctx.font = '600 13px "Plus Jakarta Sans", system-ui, sans-serif';
               sc.line2Lines.forEach((ln) => {
                 ctx.fillText(ln, rx + 70, ty);
@@ -5814,7 +6149,7 @@
 
             if (sc.phoneText) {
               ty += 4;
-              ctx.fillStyle = sc.phoneEmpty ? "#94A3B8" : "#1D4ED8";
+              ctx.fillStyle = sc.phoneEmpty ? (isVip ? "#64748B" : "#94A3B8") : (isVip ? "#F8FAFC" : "#1D4ED8");
               ctx.font = '800 14px "JetBrains Mono", ui-monospace, monospace';
               ctx.fillText(sc.phoneText, rx + 70, ty);
             }
@@ -5825,24 +6160,23 @@
           if (svcMode !== "colectivo" && cardMode === "driver") {
             const pickupCount = indivPickups.length;
             const isMultiPickup = pickupCount > 1;
-            // Indicador circular numerado RECOGIDA 1 (sin avatar casco ni nombre duplicado)
             ctx.save();
             ctx.beginPath();
             ctx.arc(276, 266, 72, 0, Math.PI * 2);
-            ctx.fillStyle = "#0B192C";
+            ctx.fillStyle = isVip ? drawBrushedGoldGrad(ctx, 204, 194, 348, 338) : "#0B192C";
             ctx.fill();
-            ctx.lineWidth = 6;
-            ctx.strokeStyle = "#F59E0B";
+            ctx.lineWidth = isVip ? 3 : 6;
+            ctx.strokeStyle = isVip ? "rgba(255, 246, 222, 0.72)" : "#F59E0B";
             ctx.stroke();
             ctx.restore();
 
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = "#F59E0B";
+            ctx.fillStyle = isVip ? "#12151A" : "#F59E0B";
             ctx.font = '900 74px "Outfit", system-ui, sans-serif';
             ctx.fillText(String(pickupCount), 276, 270);
 
-            ctx.fillStyle = "#0B192C";
+            ctx.fillStyle = isVip ? "#E5C887" : "#0B192C";
             ctx.font = '900 20px "Outfit", system-ui, sans-serif';
             ctx.fillText(isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA", 276, 374);
 
@@ -5850,11 +6184,16 @@
             const groupBadgeSub = firstGroupNames.length > 1
               ? "GRUPO · " + firstGroupNames.length + " PASAJEROS"
               : (groupLabel ? groupLabel.toUpperCase() : "SERVICIO INDIVIDUAL");
-            ctx.fillStyle = "#0D9488";
+            ctx.fillStyle = isVip ? "#C9AE74" : "#0D9488";
             ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
             ctx.fillText(isMultiPickup ? "RECOGIDAS EN ORDEN" : groupBadgeSub, 276, 400);
 
-            // Placa compacta debajo
+            if (isVip) {
+              drawRoundedRect(ctx, 188, 424, 176, 54, 10);
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = "#C5A059";
+              ctx.stroke();
+            }
             drawRoundedRect(ctx, 192, 428, 168, 46, 8);
             ctx.fillStyle = plateBg;
             ctx.fill();
@@ -5868,36 +6207,55 @@
             await drawVehicleAndPlate();
           }
 
+          let y = 148;
+          if (isVip && cardMode === "driver") {
+            const pLbl = "★ PRIORIDAD VIP";
+            ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+            const pwVip = ctx.measureText(pLbl).width + 22;
+            const pxVip = rx + rw - pwVip;
+            drawRoundedRect(ctx, pxVip, y - 6, pwVip, 24, 12);
+            ctx.fillStyle = "rgba(197, 160, 89, 0.16)";
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(229, 200, 135, 0.7)";
+            ctx.stroke();
+            ctx.fillStyle = "#F1D99C";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(pLbl, pxVip + pwVip / 2, y + 6);
+            ctx.textAlign = "left";
+            y += 24;
+          }
+
           ctx.textAlign = "left";
           ctx.textBaseline = "top";
-          let y = 148;
           const rowsList = precomputedRows || [];
           rowsList.forEach((row, idx) => {
             if (row.badgeNum) {
               const badgeMidY = y + 9;
               drawRoundedRect(ctx, rx, y - 2, 22, 22, 11);
-              ctx.fillStyle = "#0B192C";
+              ctx.fillStyle = isVip ? drawBrushedGoldGrad(ctx, rx, y - 2, rx + 22, y + 20) : "#0B192C";
               ctx.fill();
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
-              ctx.fillStyle = "#F59E0B";
+              ctx.fillStyle = isVip ? "#12151A" : "#F59E0B";
               ctx.font = '900 12px "Outfit", system-ui, sans-serif';
               ctx.fillText(String(row.badgeNum), rx + 11, badgeMidY);
               ctx.textAlign = "left";
               let hx = rx + 29;
-              ctx.fillStyle = "#64748B";
+              ctx.fillStyle = isVip ? "#C9AE74" : "#64748B";
               ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
               ctx.fillText(row.label, hx, badgeMidY);
               hx += ctx.measureText(row.label).width;
               if (row.inlineTime) {
                 const timeTok = ": " + row.inlineTime;
-                ctx.fillStyle = "#0D9488";
+                ctx.fillStyle = isVip ? "#E5C887" : "#0D9488";
                 ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
                 ctx.fillText(timeTok, hx, badgeMidY);
                 hx += ctx.measureText(timeTok).width;
               }
               if (row.inlineSuffix) {
-                ctx.fillStyle = "#64748B";
+                ctx.fillStyle = isVip ? "#C9AE74" : "#64748B";
                 ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
                 ctx.fillText(row.inlineSuffix, hx, badgeMidY);
               }
@@ -5908,13 +6266,13 @@
               ctx.textAlign = "left";
               ctx.textBaseline = "middle";
               let hx = rx;
-              ctx.fillStyle = "#64748B";
+              ctx.fillStyle = isVip ? "#C9AE74" : "#64748B";
               ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
               ctx.fillText(row.label, hx, lblMidY);
               hx += ctx.measureText(row.label).width;
               if (row.inlineTime) {
                 const timeTok = " · " + row.inlineTime;
-                ctx.fillStyle = "#0D9488";
+                ctx.fillStyle = isVip ? "#E5C887" : "#0D9488";
                 ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
                 ctx.fillText(timeTok, hx, lblMidY);
                 hx += ctx.measureText(timeTok).width;
@@ -5944,7 +6302,9 @@
               : row.valLines.map((ln) => ({ text: ln }));
             entries.forEach((entry) => {
               ctx.textAlign = "left";
-              ctx.fillStyle = row.isPlainPhone ? "#1D4ED8" : "#0B192C";
+              ctx.fillStyle = isVip
+                ? (row.isPlainPhone ? "#E5C887" : "#FFFFFF")
+                : (row.isPlainPhone ? "#1D4ED8" : "#0B192C");
               ctx.font = (row.mono ? "800 " : "700 ") + row.fontSize + 'px "' + (row.mono ? 'JetBrains Mono", ui-monospace, monospace' : 'Outfit", system-ui, sans-serif');
               ctx.fillText(entry.text, rx, y);
               y += row.lineH;
@@ -5952,7 +6312,7 @@
 
             if (row.subLines && row.subLines.length) {
               y += 2;
-              ctx.fillStyle = "#0B192C";
+              ctx.fillStyle = isVip ? "#F1F5F9" : "#0B192C";
               ctx.font = '700 15px "Plus Jakarta Sans", system-ui, sans-serif';
               row.subLines.forEach((ln) => {
                 ctx.fillText(ln, rx, y);
@@ -5962,7 +6322,7 @@
 
             if (row.sectorLines && row.sectorLines.length) {
               y += 2;
-              ctx.fillStyle = "#475569";
+              ctx.fillStyle = isVip ? "#CBD5E1" : "#475569";
               ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
               row.sectorLines.forEach((ln) => {
                 ctx.fillText(ln, rx, y);
@@ -5972,7 +6332,7 @@
 
             if (row.subPhone) {
               y += 3;
-              ctx.fillStyle = row.subPhoneEmpty ? "#94A3B8" : "#1D4ED8";
+              ctx.fillStyle = row.subPhoneEmpty ? (isVip ? "#64748B" : "#94A3B8") : (isVip ? "#F8FAFC" : "#1D4ED8");
               ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
               ctx.fillText(row.subPhone, rx, y);
               y += 21;
@@ -5980,39 +6340,71 @@
 
             if (idx < rowsList.length - 1) {
               y += 8;
-              ctx.fillStyle = "#E2E8F0";
+              ctx.fillStyle = isVip ? "rgba(197, 160, 89, 0.4)" : "#E2E8F0";
               ctx.fillRect(rx, y, rw, 1.5);
               y += 12;
             }
           });
         }
 
-        // Pie rotativo diario en MAYÚSCULAS (sin teléfonos ni truncado)
-        ctx.fillStyle = "#F8FAFC";
-        ctx.fillRect(21, H - 84, W - 42, 48);
-        ctx.fillStyle = "#CBD5E1";
-        ctx.fillRect(21, H - 84, W - 42, 1.5);
-        ctx.textBaseline = "middle";
-        const fMidY = H - 59;
-        const dailyPhrase = getDailyFooterPhrase();
-        let pfSize = 20;
-        while (pfSize > 12) {
-          ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-          if (ctx.measureText(dailyPhrase).width <= W - 76) break;
-          pfSize -= 1;
-        }
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#0B192C";
-        ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.fillText(dailyPhrase, W / 2, fMidY);
+        // Pie rotativo diario en MAYÚSCULAS o leyenda ejecutiva VIP
+        const footerPhrase = isVip && cardMode === "user"
+          ? "SERVICIO EJECUTIVO VIP · PRIVACIDAD PROTEGIDA"
+          : getDailyFooterPhrase();
+        if (isVip) {
+          drawRoundedRect(ctx, 44, H - 82, W - 88, 48, 12);
+          ctx.fillStyle = "#151B25";
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = "rgba(197, 160, 89, 0.55)";
+          ctx.stroke();
 
-        // Franja inferior corporativa
-        ctx.save();
-        drawRoundedRect(ctx, 20, H - 36, W - 40, 16, 12);
-        ctx.clip();
-        ctx.fillStyle = accent;
-        ctx.fillRect(20, H - 36, W - 40, 16);
-        ctx.restore();
+          ctx.textBaseline = "middle";
+          let pfSize = 18;
+          while (pfSize > 11) {
+            ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+            if (ctx.measureText(footerPhrase).width <= W - 124) break;
+            pfSize -= 1;
+          }
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#E5C887";
+          ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(footerPhrase, W / 2, cardMode === "driver" ? H - 64 : H - 58);
+
+          if (cardMode === "driver") {
+            ctx.fillStyle = "rgba(201, 174, 116, 0.78)";
+            ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.fillText("ARRIVE SAFE", W / 2, H - 44);
+          }
+
+          ctx.fillStyle = drawBrushedGoldGrad(ctx, 44, H - 26, W - 44, H - 26);
+          ctx.fillRect(44, H - 26, W - 88, 2.5);
+        } else {
+          ctx.fillStyle = "#F8FAFC";
+          ctx.fillRect(21, H - 84, W - 42, 48);
+          ctx.fillStyle = "#CBD5E1";
+          ctx.fillRect(21, H - 84, W - 42, 1.5);
+          ctx.textBaseline = "middle";
+          const fMidY = H - 59;
+          let pfSize = 20;
+          while (pfSize > 12) {
+            ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+            if (ctx.measureText(footerPhrase).width <= W - 76) break;
+            pfSize -= 1;
+          }
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#0B192C";
+          ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(footerPhrase, W / 2, fMidY);
+
+          // Franja inferior corporativa
+          ctx.save();
+          drawRoundedRect(ctx, 20, H - 36, W - 40, 16, 12);
+          ctx.clip();
+          ctx.fillStyle = accent;
+          ctx.fillRect(20, H - 36, W - 40, 16);
+          ctx.restore();
+        }
 
         const dataUrlToBlob = (url) => {
           const parts = String(url || "").split(",");
@@ -6289,6 +6681,8 @@
           email: String(s.email || "").trim(),
           gender: normalizePassengerGender(s.gender),
           isFrequent: Boolean(s.isFrequent),
+          esVip: isStaffRecordVip(s),
+          tier: isStaffRecordVip(s) ? "VIP" : "STANDARD",
           frequentRoutes: freqRoutes,
           zone: String(s.zone || s.zona || s.zona_inferida || "").trim(),
           address: resolvedAddr,
@@ -7663,6 +8057,13 @@
           '<button id="d-card-tab-user" type="button" class="flex-1 min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Usuario</button>' +
           '<button id="d-card-tab-driver" type="button" class="flex-1 min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>' +
           "</div>" +
+          // Selector visual sincronizado: Estándar / VIP Black (aplica a Usuario, Conductor y PNG)
+          '<div class="flex items-center justify-between gap-2">' +
+          '<span id="d-skin-hint" class="text-[11px] font-bold text-slate-600 truncate">Estilo de tarjeta</span>' +
+          '<div class="inline-flex rounded-lg bg-white p-0.5 gap-1 border border-slate-200 shrink-0">' +
+          '<button id="d-skin-std" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">Estándar</button>' +
+          '<button id="d-skin-vip" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">★ VIP Black</button>' +
+          "</div></div>" +
           // Selector rápido de parada cuando es Colectivo + Tarjeta Usuario
           '<div id="d-inline-stop-bar" class="hidden flex flex-wrap items-center gap-1.5">' +
           '<span class="text-[11px] font-bold text-slate-600">Parada:</span>' +
@@ -7882,6 +8283,9 @@
         const elSavedStatusPill = document.getElementById("d-saved-status-pill");
         const elCardTabUser = document.getElementById("d-card-tab-user");
         const elCardTabDriver = document.getElementById("d-card-tab-driver");
+        const elSkinStd = document.getElementById("d-skin-std");
+        const elSkinVip = document.getElementById("d-skin-vip");
+        const elSkinHint = document.getElementById("d-skin-hint");
         const elInlineStopBar = document.getElementById("d-inline-stop-bar");
         const elInlineStopChips = document.getElementById("d-inline-stop-chips");
         const elInlineCardPreview = document.getElementById("d-inline-card-preview");
@@ -7954,6 +8358,8 @@
               fullName: String((p && (p.fullName || p.name)) || "").trim(),
               address: String((p && (p.address || p.direccionExacta || p.direccion)) || "").trim(),
               phone: String((p && (p.phone || p.telefono)) || "").trim(),
+              esVip: isStaffRecordVip(p),
+              tier: isStaffRecordVip(p) ? "VIP" : "STANDARD",
             }))
           : [];
         let singleTimeForAll = resolveDefaultSingleTimeForAll(unit);
@@ -7961,6 +8367,7 @@
         let selectedStopIdx = Math.max(0, Math.min(draftStops.length - 1, Number.isInteger(unit.selectedStopIndex) ? unit.selectedStopIndex : 0));
         let hasSavedDispatch = isActiveServiceStatus(unit.status) || unit.status === "finalizado";
         let inlineCardMode = "user";
+        let draftCardSkin = unit.cardSkin === "vip" || unit.cardSkin === "standard" ? unit.cardSkin : "";
         if (elSingleTimeToggle) elSingleTimeToggle.checked = singleTimeForAll;
         if (elSharedTime) elSharedTime.value = unit.pickupTime || "Ahora";
 
@@ -8047,9 +8454,11 @@
               .map((s) => {
                 const display = normalizeUpperName(s.fullName || s.name || "");
                 const sub = s.cedula ? "CC " + s.cedula : (s.phone ? formatPhoneDisplay(s.phone) : "");
+                const isVipPerson = isStaffRecordVip(s);
                 return (
                   '<button type="button" data-gp-pick-staff="' + escapeHtml(s.id) + '" data-gp-pick-idx="' + idx + '" class="w-full px-2.5 py-1.5 text-left hover:bg-teal-50 cursor-pointer flex items-center justify-between gap-2">' +
-                  '<span class="text-[11px] font-extrabold text-[#0B192C] truncate">' + escapeHtml(display) + "</span>" +
+                  '<span class="flex items-center gap-1.5 min-w-0"><span class="text-[11px] font-extrabold text-[#0B192C] truncate">' + escapeHtml(display) + "</span>" +
+                  (isVipPerson ? '<span class="rounded border border-amber-500/70 bg-[#141416] px-1 py-0.2 text-[9px] font-extrabold text-[#E8CA87] shrink-0">VIP</span>' : "") + "</span>" +
                   '<span class="font-mono-plate text-[10px] font-bold text-[#0D9488] shrink-0">' + escapeHtml(sub || "—") + "</span>" +
                   "</button>"
                 );
@@ -8060,14 +8469,22 @@
                 const targetIdx = Number(row.getAttribute("data-gp-pick-idx"));
                 const person = staffDB.find((x) => x.id === row.getAttribute("data-gp-pick-staff"));
                 if (!person || !draftGroupPassengers[targetIdx]) return;
+                const isVipPerson = isStaffRecordVip(person);
                 draftGroupPassengers[targetIdx].staffId = person.id || "";
                 draftGroupPassengers[targetIdx].cedula = person.cedula || "";
                 draftGroupPassengers[targetIdx].fullName = person.fullName || "";
                 draftGroupPassengers[targetIdx].phone = normalizePhoneColombia(person.phone || "");
                 draftGroupPassengers[targetIdx].address = getUserAddress(person) || "";
+                draftGroupPassengers[targetIdx].esVip = isVipPerson;
+                draftGroupPassengers[targetIdx].tier = isVipPerson ? "VIP" : "STANDARD";
+                if (isVipPerson) draftCardSkin = "";
                 renderGroupPassengersEditor();
                 syncModalUI();
-                showToast("Pasajero " + (targetIdx + 2) + " cargado: " + person.fullName);
+                showToast(
+                  isVipPerson
+                    ? "Pasajero VIP " + (targetIdx + 2) + " cargado: " + person.fullName + " · Black Card activada"
+                    : "Pasajero " + (targetIdx + 2) + " cargado: " + person.fullName
+                );
               };
             });
           };
@@ -8139,8 +8556,10 @@
                 fullName: normalizeUpperName((gp && gp.fullName) || ""),
                 address: String((gp && gp.address) || "").trim(),
                 phone: normalizePhoneColombia((gp && gp.phone) || ""),
+                esVip: isStaffRecordVip(gp),
+                tier: isStaffRecordVip(gp) ? "VIP" : "STANDARD",
               }));
-          return {
+          const payloadBase = {
             id: unit.id,
             updatedAt: unit.updatedAt || new Date().toISOString(),
             type: selectedVehicleType,
@@ -8153,6 +8572,8 @@
             destination: draftStatus === "libre" ? "" : elDest.value.trim(),
             pickupTime: (selectedServiceMode === "colectivo" && singleTimeForAll && elSharedTime ? elSharedTime.value.trim() : elTime.value.trim()) || (draftStops[0] && draftStops[0].pickupTime) || "Ahora",
             singleTimeForAll: Boolean(singleTimeForAll),
+            staffId: unit.staffId || "",
+            cedula: unit.cedula || "",
             passengerTitle: selectedTitle,
             passengerName: indivName,
             passengerRole: elPassRole ? elPassRole.value.trim() : "",
@@ -8172,7 +8593,12 @@
             delayReason: elDelayReason ? elDelayReason.value.trim() : (unit.delayReason || ""),
             delayReportedAt: elDelayReason && elDelayReason.value.trim() ? (unit.delayReportedAt || Date.now()) : 0,
             status: draftStatus,
+            cardSkin: draftCardSkin,
           };
+          const autoVipState = resolveServiceVipState(Object.assign({}, payloadBase, { esVip: false, isVip: false, tier: "STANDARD", cardSkin: "" }));
+          payloadBase.esVip = Boolean(autoVipState.autoVip);
+          payloadBase.tier = autoVipState.autoVip ? "VIP" : "STANDARD";
+          return payloadBase;
         }
 
         function getActiveBaseTime() {
@@ -8508,10 +8934,12 @@
               resBox.innerHTML = matches
                 .map((m, mi) => {
                   const title = m.rec.title && m.rec.title !== "Ninguno" ? m.rec.title + " " : "";
+                  const isVipStopPerson = isStaffRecordVip(m.rec);
                   return (
                     '<button type="button" data-pick-stop-pool="' + mi + '" class="w-full px-3 py-1.5 text-left hover:bg-teal-50 cursor-pointer">' +
                     '<div class="flex items-center justify-between gap-2">' +
-                    '<span class="text-xs font-extrabold uppercase text-[#0B192C] truncate">' + escapeHtml(title + m.nm) + "</span>" +
+                    '<span class="flex items-center gap-1.5 min-w-0"><span class="text-xs font-extrabold uppercase text-[#0B192C] truncate">' + escapeHtml(title + m.nm) + "</span>" +
+                    (isVipStopPerson ? '<span class="rounded border border-amber-500/70 bg-[#141416] px-1 py-0.2 text-[9px] font-extrabold text-[#E8CA87] shrink-0">VIP</span>' : "") + "</span>" +
                     '<span class="font-mono-plate text-[10px] font-bold text-[#1D4ED8] shrink-0">' + escapeHtml(m.ph ? formatPhoneDisplay(m.ph) : "—") + "</span>" +
                     "</div>" +
                     '<p class="text-[10px] font-semibold ' + (m.addr ? "text-slate-600" : "text-amber-700") + ' leading-snug break-words">' +
@@ -8525,7 +8953,9 @@
                   const picked = matches[Number(row.getAttribute("data-pick-stop-pool"))];
                   if (!picked || !draftStops[idx]) return;
                   const person = picked.rec;
+                  const isVipStopPerson = isStaffRecordVip(person);
                   const hydrated = hydrateUserAddressFromDB(person, picked.nm, picked.ph);
+                  draftStops[idx].staffId = person.id || "";
                   draftStops[idx].title = person.title && person.title !== "Ninguno" ? person.title : "";
                   draftStops[idx].fullName = picked.nm;
                   draftStops[idx].role = picked.role || "";
@@ -8537,12 +8967,16 @@
                   draftStops[idx].phone = hydrated.phone;
                   draftStops[idx].telefono = hydrated.telefono;
                   draftStops[idx].gender = normalizePassengerGender(person.gender);
+                  draftStops[idx].esVip = isVipStopPerson;
+                  draftStops[idx].tier = isVipStopPerson ? "VIP" : "STANDARD";
+                  if (isVipStopPerson) draftCardSkin = "";
                   renderRouteStopsEditor();
                   syncModalUI();
                   showToast(
-                    hydrated.direccion
-                      ? "Parada " + (idx + 1) + ": " + picked.nm + " · dirección cargada"
-                      : "Parada " + (idx + 1) + ": " + picked.nm + " (sin dirección en base, escríbela)"
+                    (isVipStopPerson ? "Parada " + (idx + 1) + " ★ VIP: " : "Parada " + (idx + 1) + ": ") +
+                    picked.nm +
+                    (hydrated.direccion ? " · dirección cargada" : " (sin dirección en base, escríbela)") +
+                    (isVipStopPerson ? " · Black Card activada" : "")
                   );
                 };
               });
@@ -8764,6 +9198,27 @@
                 "flex-1 min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
                 (isDrvCard ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
             }
+            if (elSkinStd && elSkinVip) {
+              const vipStateNow = resolveServiceVipState(draft);
+              const isVipNow = Boolean(vipStateNow.isVip);
+              elSkinStd.className =
+                "min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+                (!isVipNow ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+              elSkinVip.className =
+                "min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+                (isVipNow
+                  ? "bg-gradient-to-r from-[#C5A059] via-[#E8CA87] to-[#B08A40] text-[#141416] shadow-xs"
+                  : "text-amber-900 hover:bg-amber-50");
+              if (elSkinHint) {
+                elSkinHint.textContent = vipStateNow.autoVip && !vipStateNow.isManual
+                  ? "★ VIP automático detectado"
+                  : isVipNow
+                  ? "★ Piel VIP Black activa"
+                  : "Estilo de tarjeta";
+                elSkinHint.className =
+                  "text-[11px] font-bold truncate " + (isVipNow ? "text-amber-900" : "text-slate-600");
+              }
+            }
             const elPaxTwoStepMount = document.getElementById("d-pax-two-step-mount");
             if (elPaxTwoStepMount) {
               const mountStopIdx = isColectivo ? selectedStopIdx : 0;
@@ -8863,6 +9318,11 @@
                   groupPassengers: payload.groupPassengers,
                   selectedStopIndex: payload.selectedStopIndex,
                   attachCardInNormal: payload.attachCardInNormal,
+                  staffId: payload.staffId,
+                  cedula: payload.cedula,
+                  cardSkin: payload.cardSkin,
+                  esVip: payload.esVip,
+                  tier: payload.tier,
                   note: payload.note,
                   delayReason: payload.delayReason,
                   delayReportedAt: payload.delayReportedAt,
@@ -8978,10 +9438,12 @@
               const display = normalizeUpperName(s.fullName || s.name || "");
               const addrPreview = getUserAddress(s);
               const metaBits = [s.cedula ? "CC " + s.cedula : "", addrPreview].filter(Boolean).join(" · ");
+              const isVipPerson = isStaffRecordVip(s);
               return (
                 '<button type="button" data-pick-staff-db="' + escapeHtml(s.id) + '" class="w-full px-3 py-2 text-left hover:bg-teal-50 transition-colors cursor-pointer flex items-center justify-between gap-2">' +
                 '<div class="min-w-0">' +
-                '<p class="text-xs font-extrabold text-[#0B192C] break-words">' + escapeHtml(display) + "</p>" +
+                '<p class="flex items-center gap-1.5 text-xs font-extrabold text-[#0B192C] break-words"><span>' + escapeHtml(display) + "</span>" +
+                (isVipPerson ? '<span class="rounded border border-amber-500/70 bg-[#141416] px-1.5 py-0.5 text-[9px] font-extrabold text-[#E8CA87] shrink-0">VIP</span>' : "") + "</p>" +
                 (metaBits ? '<p class="text-[11px] font-semibold text-slate-500 truncate">' + escapeHtml(metaBits) + "</p>" : "") +
                 "</div>" +
                 '<span class="font-mono-plate text-[11px] font-bold text-[#0D9488] shrink-0">' + escapeHtml(s.phone ? formatPhoneDisplay(s.phone) : "—") + "</span>" +
@@ -8993,6 +9455,7 @@
             row.onclick = () => {
               const person = staffDB.find((x) => x.id === row.getAttribute("data-pick-staff-db"));
               if (!person) return;
+              const isVipPerson = isStaffRecordVip(person);
               selectedTitle = "";
               elPassName.value = person.fullName || "";
               if (elPassRole) elPassRole.value = "";
@@ -9000,6 +9463,9 @@
               selectedGender = normalizePassengerGender(person.gender);
               unit.staffId = person.id || "";
               unit.cedula = person.cedula || "";
+              unit.esVip = isVipPerson;
+              unit.tier = isVipPerson ? "VIP" : "STANDARD";
+              if (isVipPerson) draftCardSkin = "";
               const staffAddr = getUserAddress(person);
               if (staffAddr) {
                 unit.passengerAddress = staffAddr;
@@ -9016,7 +9482,11 @@
               elStaffSearch.value = "";
               elStaffResults.classList.add("hidden");
               syncModalUI();
-              showToast("Pasajero cargado: " + (person.fullName || ""));
+              showToast(
+                isVipPerson
+                  ? "Pasajero VIP cargado: " + (person.fullName || "") + " · Black Card activada"
+                  : "Pasajero cargado: " + (person.fullName || "")
+              );
             };
           });
         }
@@ -9324,6 +9794,14 @@
                 if (typeof extra.selectedStopIndex === "number") {
                   selectedStopIdx = Math.max(0, Math.min(draftStops.length - 1, extra.selectedStopIndex));
                 }
+                if (typeof extra.cardSkin === "string") {
+                  draftCardSkin = extra.cardSkin === "vip" || extra.cardSkin === "standard" ? extra.cardSkin : "";
+                  unit.cardSkin = draftCardSkin;
+                }
+                if (typeof extra.esVip === "boolean") {
+                  unit.esVip = extra.esVip;
+                  unit.tier = extra.esVip ? "VIP" : "STANDARD";
+                }
                 if (selectedServiceMode === "colectivo") renderRouteStopsEditor();
               }
               syncModalUI();
@@ -9474,6 +9952,22 @@
             syncModalUI();
           };
         }
+        if (elSkinStd) {
+          elSkinStd.onclick = () => {
+            draftCardSkin = "standard";
+            unit.cardSkin = "standard";
+            persistDraftSilently();
+            syncModalUI();
+          };
+        }
+        if (elSkinVip) {
+          elSkinVip.onclick = () => {
+            draftCardSkin = "vip";
+            unit.cardSkin = "vip";
+            persistDraftSilently();
+            syncModalUI();
+          };
+        }
 
         document.getElementById("dispatch-form").onsubmit = (e) => {
           e.preventDefault();
@@ -9522,6 +10016,11 @@
               groupPassengers: payload.groupPassengers,
               selectedStopIndex: payload.selectedStopIndex,
               attachCardInNormal: payload.attachCardInNormal,
+              staffId: payload.staffId,
+              cedula: payload.cedula,
+              cardSkin: payload.cardSkin,
+              esVip: payload.esVip,
+              tier: payload.tier,
               note: payload.note,
               delayReason: payload.delayReason,
               delayReportedAt: payload.delayReportedAt,
@@ -9594,11 +10093,18 @@
             ? initialDraft.selectedStopIndex
             : 0,
           attachCardInNormal: Boolean(initialDraft && initialDraft.attachCardInNormal),
+          staffId: String((initialDraft && initialDraft.staffId) || "").trim(),
+          cedula: String((initialDraft && initialDraft.cedula) || "").trim(),
+          cardSkin: initialDraft && (initialDraft.cardSkin === "vip" || initialDraft.cardSkin === "standard") ? initialDraft.cardSkin : "",
+          esVip: isStaffRecordVip(initialDraft),
+          tier: isStaffRecordVip(initialDraft) ? "VIP" : "STANDARD",
         });
         draft.selectedStopIndex = Math.max(0, Math.min(draft.routeStops.length - 1, draft.selectedStopIndex));
 
         const elTabUser = document.getElementById("cp-tab-user");
         const elTabDriver = document.getElementById("cp-tab-driver");
+        const elSkinStd = document.getElementById("cp-skin-std");
+        const elSkinVip = document.getElementById("cp-skin-vip");
         const elGenderBar = document.getElementById("cp-gender-bar");
         const elStopBar = document.getElementById("cp-stop-bar");
         const elStopChips = document.getElementById("cp-stop-chips");
@@ -9746,6 +10252,9 @@
                 pickupTime: String((p && p.pickupTime) || "").trim(),
               }))
             : [];
+          const autoVipState = resolveServiceVipState(Object.assign({}, draft, { esVip: false, isVip: false, tier: "STANDARD", cardSkin: "" }));
+          draft.esVip = Boolean(autoVipState.autoVip);
+          draft.tier = autoVipState.autoVip ? "VIP" : "STANDARD";
           state.units = state.units.map((u) =>
             u.id === unitId
               ? Object.assign({}, u, {
@@ -9761,6 +10270,9 @@
                   individualPickups: cleanExtras,
                   selectedStopIndex: draft.selectedStopIndex,
                   attachCardInNormal: draft.attachCardInNormal,
+                  cardSkin: draft.cardSkin,
+                  esVip: draft.esVip,
+                  tier: draft.tier,
                 })
               : u
           );
@@ -9775,6 +10287,9 @@
               routeStops: draft.routeStops,
               selectedStopIndex: draft.selectedStopIndex,
               attachCardInNormal: draft.attachCardInNormal,
+              cardSkin: draft.cardSkin,
+              esVip: draft.esVip,
+              tier: draft.tier,
             });
           }
         }
@@ -9787,6 +10302,18 @@
           elTabDriver.className =
             "flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
             (isDriverMode ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+          if (elSkinStd && elSkinVip) {
+            const vipStateNow = resolveServiceVipState(draft);
+            const isVipNow = Boolean(vipStateNow.isVip);
+            elSkinStd.className =
+              "min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+              (!isVipNow ? "bg-[#0B192C] text-white shadow-xs" : "text-slate-600 hover:text-[#0B192C]");
+            elSkinVip.className =
+              "min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+              (isVipNow
+                ? "bg-gradient-to-r from-[#C5A059] via-[#E8CA87] to-[#B08A40] text-[#141416] shadow-xs"
+                : "text-amber-900 hover:bg-amber-50");
+          }
 
           // Avatar género oculto: tarjeta conductor Individual ahora usa indicador numerado RECOGIDA 1
           if (elGenderBar) {
@@ -9923,6 +10450,20 @@
           previewMode = "driver";
           syncPreviewUI();
         };
+        if (elSkinStd) {
+          elSkinStd.onclick = () => {
+            draft.cardSkin = "standard";
+            persistDraftChanges();
+            syncPreviewUI();
+          };
+        }
+        if (elSkinVip) {
+          elSkinVip.onclick = () => {
+            draft.cardSkin = "vip";
+            persistDraftChanges();
+            syncPreviewUI();
+          };
+        }
 
         elSendDriver.onclick = async () => {
           persistDraftChanges();
@@ -10477,12 +11018,15 @@
               );
             })() +
             "</div>" +
-            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto] items-end">' +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto_auto] items-end">' +
             '<div><label for="dbf-ref" class="block text-[11px] font-bold uppercase text-slate-600">Punto de referencia</label>' +
             '<input id="dbf-ref" type="text" value="' + escapeHtml(rec ? (rec.referencePoint || "") : "") + '" placeholder="Ej: Portería norte, frente al parque, timbre..." class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B192C]" /></div>' +
             '<label class="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 text-xs font-extrabold text-amber-950 cursor-pointer select-none">' +
             '<input id="dbf-frequent" type="checkbox" class="h-4 w-4 rounded border-amber-400 accent-amber-600"' + (rec && rec.isFrequent ? " checked" : "") + " />" +
             "<span>Cliente frecuente</span></label>" +
+            '<label class="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#C5A059] bg-[#141416] px-3 text-xs font-extrabold text-[#E8CA87] cursor-pointer select-none">' +
+            '<input id="dbf-vip" type="checkbox" class="h-4 w-4 rounded border-[#C5A059] accent-[#C5A059]"' + (rec && isStaffRecordVip(rec) ? " checked" : "") + " />" +
+            "<span>★ Usuario VIP</span></label>" +
             "</div>";
 
           const filtered = staffDB.filter((s) => {
@@ -10496,7 +11040,8 @@
               (s.zone || "").toLowerCase().includes(query) ||
               (s.place || "").toLowerCase().includes(query) ||
               (s.address || "").toLowerCase().includes(query) ||
-              (s.referencePoint || "").toLowerCase().includes(query)
+              (s.referencePoint || "").toLowerCase().includes(query) ||
+              (query === "vip" && isStaffRecordVip(s))
             );
           });
           elCount.textContent = filtered.length + " de " + staffDB.length + " usuarios";
@@ -10547,6 +11092,7 @@
                   '<div class="min-w-0 flex-1 space-y-0.5">' +
                   '<div class="flex flex-wrap items-center gap-1.5">' +
                   '<p class="font-bold uppercase text-slate-900 text-sm break-words">' + escapeHtml(display) + "</p>" +
+                  (isStaffRecordVip(s) ? '<span class="rounded border border-[#C5A059] bg-[#141416] px-1.5 py-0.5 text-[10px] font-extrabold text-[#E8CA87] whitespace-nowrap shrink-0">★ VIP</span>' : "") +
                   (s.isFrequent ? '<span class="rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap shrink-0">Frecuente</span>' : "") +
                   "</div>" +
                   (showDirLine1 ? '<p class="text-xs font-bold text-[#0B192C] break-words">' + escapeHtml(dirLine1) + "</p>" : "") +
@@ -10565,7 +11111,10 @@
                   (isConfirm
                     ? '<button type="button" data-db-del-yes="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white cursor-pointer whitespace-nowrap">Confirmar</button>' +
                       '<button type="button" data-db-del-no="1" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap">No</button>'
-                    : '<button type="button" data-staff-toggle-freq="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border px-2.5 text-xs font-extrabold cursor-pointer whitespace-nowrap ' +
+                    : '<button type="button" data-staff-toggle-vip="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border px-2.5 text-xs font-extrabold cursor-pointer whitespace-nowrap ' +
+                      (isStaffRecordVip(s) ? "border-[#C5A059] bg-[#141416] text-[#E8CA87] hover:bg-[#222226]" : "border-slate-300 bg-white text-slate-700 hover:bg-amber-50") + '">' +
+                      (isStaffRecordVip(s) ? "★ VIP" : "☆ VIP") + "</button>" +
+                      '<button type="button" data-staff-toggle-freq="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border px-2.5 text-xs font-extrabold cursor-pointer whitespace-nowrap ' +
                       (s.isFrequent ? "border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200" : "border-slate-300 bg-white text-slate-700 hover:bg-amber-50") + '">' +
                       (s.isFrequent ? "★ Frecuente" : "☆ Frecuente") + "</button>" +
                       '<button type="button" data-db-edit="' + escapeHtml(s.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar</button>' +
@@ -10575,6 +11124,20 @@
                   "</div></div>"
                 );
               }).join("");
+          elList.querySelectorAll("[data-staff-toggle-vip]").forEach((btn) => {
+            btn.onclick = () => {
+              const sid = btn.getAttribute("data-staff-toggle-vip");
+              staffDB = staffDB.map((x) => {
+                if (x.id !== sid) return x;
+                const nextVip = !isStaffRecordVip(x);
+                return Object.assign({}, x, { esVip: nextVip, tier: nextVip ? "VIP" : "STANDARD" });
+              });
+              saveStaffDB();
+              renderDatabasesModal();
+              const updated = staffDB.find((x) => x.id === sid);
+              showToast(updated && isStaffRecordVip(updated) ? "★ Marcado como Usuario VIP (Black Card)" : "Quitado de Usuarios VIP");
+            };
+          });
           elList.querySelectorAll("[data-staff-toggle-freq]").forEach((btn) => {
             btn.onclick = () => {
               const sid = btn.getAttribute("data-staff-toggle-freq");
@@ -11544,6 +12107,7 @@
           const placeEl = document.getElementById("dbf-place");
           const refEl = document.getElementById("dbf-ref");
           const freqEl = document.getElementById("dbf-frequent");
+          const vipEl = document.getElementById("dbf-vip");
           const rawPhoneIn = document.getElementById("dbf-phone").value.trim();
           const rawZoneIn = zoneEl ? zoneEl.value.trim() : (prevStaff ? prevStaff.zone : "");
           const rawAddrIn = addrEl ? addrEl.value.trim() : (prevStaff ? prevStaff.address : "");
@@ -11557,6 +12121,7 @@
             : (saveParsed && saveParsed.placeLine ? "" : rawAddrIn);
           const cleanSavePlace = saveParsed ? saveParsed.placeLine : rawPlaceIn;
           const cleanSaveZone = rawZoneIn || (saveParsed ? saveParsed.zone : "");
+          const nextIsVip = vipEl ? Boolean(vipEl.checked) : (prevStaff ? isStaffRecordVip(prevStaff) : false);
           const rec = normalizeStaffRecord({
             id: dbEditingId || ("stf-" + Date.now()),
             title: document.getElementById("dbf-title").value,
@@ -11570,6 +12135,8 @@
             place: cleanSavePlace,
             referencePoint: rawRefIn,
             isFrequent: freqEl ? Boolean(freqEl.checked) : (prevStaff ? prevStaff.isFrequent : false),
+            esVip: nextIsVip,
+            tier: nextIsVip ? "VIP" : "STANDARD",
             frequentRoutes: prevStaff ? prevStaff.frequentRoutes : [],
             tripCount: prevStaff ? prevStaff.tripCount : 0,
           });
