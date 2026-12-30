@@ -769,11 +769,11 @@
             <div id="home-img-wrap-camioneta" class="w-full bg-gradient-to-b from-white via-white to-slate-50 px-3 py-2.5 sm:px-5 sm:py-4 transition-transform duration-300 group-hover:scale-[1.015]">
               <div class="vl-pair vl-pair-hero">
                 <div class="vl-crop-box vl-crop-box-camioneta">
-                  <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" data-plate="TTX-381" class="vl-img vl-crop-img vl-crop-img-camioneta" onerror="handleVehicleImgError(this, 'camioneta')" />
+                  <img src="./camioneta-lado.png" alt="Camioneta blanca vista de costado" data-plate="LLQ-067" class="vl-img vl-crop-img vl-crop-img-camioneta" onerror="handleVehicleImgError(this, 'camioneta')" />
                   <svg class="vl-door-plate-svg vl-door-plate-camioneta" viewBox="0 0 100 54" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                     <rect x="2" y="2" width="96" height="50" rx="8" fill="#FFFFFF" stroke="#0B192C" stroke-width="5" />
                     <rect x="6.5" y="6.5" width="87" height="41" rx="5" fill="none" stroke="#0B192C" stroke-opacity="0.18" stroke-width="1.6" />
-                    <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0B192C">TTX-381</text>
+                    <text x="50" y="28.5" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="900" font-size="19.5" fill="#0B192C">LLQ-067</text>
                   </svg>
                   <span class="vl-arrive-safe vl-arrive-safe-camioneta" aria-hidden="true">
                     <svg class="vl-arrive-safe-svg" viewBox="0 0 500 220" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -4662,6 +4662,13 @@
             : "";
         };
 
+        const inlineColonTimeHtml = (rawTime) => {
+          const t = formatMilitaryTime(rawTime);
+          return t
+            ? '<span class="font-mono-plate text-[11px] font-black text-[#0D9488] tabular-nums whitespace-nowrap shrink-0">: ' + escapeHtml(t) + "</span>"
+            : "";
+        };
+
         const miniPlateChipHtml = (plateText) =>
           '<span class="inline-flex items-center rounded border-[1.5px] border-[#0F172A] bg-white px-1.5 py-px font-mono-plate text-[10px] font-black leading-none text-[#0F172A] whitespace-nowrap shrink-0">' +
           escapeHtml(plateText) +
@@ -4718,9 +4725,9 @@
                   '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-center gap-2.5">' +
                   '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (i + 1) + "</span>" +
                   '<div class="min-w-0 flex-1">' +
-                  '<div class="flex items-center flex-wrap gap-1">' +
-                  '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA ' + (i + 1) + "</span>" +
-                  inlineTimeHtml(stopTime) +
+                  '<div class="flex items-center flex-wrap gap-0.5">' +
+                  '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA</span>' +
+                  inlineColonTimeHtml(stopTime) +
                   "</div>" +
                   '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(stopName) + "</p>" +
                   "</div></div>"
@@ -4749,7 +4756,7 @@
             .join("");
           const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
           rightRowsHtml =
-            rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false, miniPlateChipHtml(plate)) +
+            rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
             rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
             rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeColDest) + "</span>", false) +
             rowHtml("Paradas del colectivo", '<div class="space-y-1.5 mt-1">' + stopsSummaryHtml + "</div>", true);
@@ -4769,7 +4776,7 @@
                 '<span class="font-display text-4xl sm:text-5xl font-black leading-none text-[#F59E0B]">' + pickupCount + "</span>" +
                 "</div>" +
                 '<div class="space-y-0.5">' +
-                '<p class="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] text-[#0B192C]">' + (isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA 1") + "</p>" +
+                '<p class="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] text-[#0B192C]">' + (isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA") + "</p>" +
                 '<p class="text-[10px] font-extrabold uppercase tracking-wider text-[#0D9488]">' + escapeHtml(isMultiPickup ? "Recogidas en orden" : groupBadgeSub) + "</p>" +
                 "</div>" +
                 '<span class="mt-1 inline-flex items-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] px-3 py-0.5 font-mono-plate text-xs font-black whitespace-nowrap shrink-0">' + escapeHtml(plate) + "</span>" +
@@ -4798,10 +4805,10 @@
                   : '<div class="mt-1 text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(pStop.name) + "</div>";
                 return (
                   '<div class="border-b border-slate-200 pb-2.5">' +
-                  '<div class="flex items-center flex-wrap gap-1.5 min-w-0">' +
-                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">' + pStop.number + "</span>" +
-                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA ' + pStop.number + "</p>" +
-                  inlineTimeHtml(rowTime) +
+                  '<div class="flex items-center flex-wrap gap-1 min-w-0">' +
+                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B] mr-0.5">' + pStop.number + "</span>" +
+                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA</p>' +
+                  inlineColonTimeHtml(rowTime) +
                   groupSuffix +
                   "</div>" +
                   namesHtml +
@@ -4857,10 +4864,10 @@
                   : '<div class="text-sm font-extrabold uppercase text-[#0B192C] leading-snug break-words">' + escapeHtml(it.names[0]) + "</div>";
                 return (
                   '<div class="' + (isLastPax ? "" : "border-b border-slate-200 pb-2") + '">' +
-                  '<div class="flex items-center flex-wrap gap-1.5 min-w-0">' +
-                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B]">' + it.num + "</span>" +
-                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA ' + it.num + "</p>" +
-                  inlineTimeHtml(it.time) +
+                  '<div class="flex items-center flex-wrap gap-1 min-w-0">' +
+                  '<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[10px] font-black text-[#F59E0B] mr-0.5">' + it.num + "</span>" +
+                  '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA</p>' +
+                  inlineColonTimeHtml(it.time) +
                   "</div>" +
                   '<div class="mt-0.5">' + valHtml + "</div>" +
                   "</div>"
@@ -4869,7 +4876,7 @@
               .join("");
 
             rightRowsHtml =
-              rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false, miniPlateChipHtml(plate)) +
+              rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
               rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
               (showPublicOrigin ? rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>", false) : "") +
               rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeUserDest) + "</span>", false) +
@@ -4975,7 +4982,7 @@
             );
             const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
             rowsDraft = [
-              { label: "CONDUCTOR", labelChip: plate, value: normalizeUpperName(driver), mono: false, wrap: true },
+              { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
               { label: "DESTINO (ARRIBO)", value: safeColDest, mono: false, wrap: true },
               ...displayStops.map((st, idx) => ({
@@ -4996,7 +5003,7 @@
                 const rowTime = formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora";
                 const numberedItems = pNames.length > 1 ? pNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm })) : null;
                 return {
-                  label: "RECOGIDA " + pStop.number,
+                  label: "RECOGIDA",
                   inlineTime: rowTime,
                   inlineSuffix: pStop.number === 1 && groupLabel ? " · " + groupLabel.toUpperCase() : "",
                   badgeNum: pStop.number,
@@ -5032,7 +5039,7 @@
                   const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
                   return {
                     badgeNum: pStop.number,
-                    label: "RECOGIDA " + pStop.number,
+                    label: "RECOGIDA",
                     inlineTime: formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora",
                     value: pNames.length > 1 ? pNames.map((nm) => nm).join("\n") : pNames[0],
                     multiValueItems: pNames.length > 1 ? pNames.map((nm) => ({ text: nm })) : null,
@@ -5043,7 +5050,7 @@
               : hasGroupList
                 ? firstGroupNames.map((nm, gi) => ({
                     badgeNum: gi + 1,
-                    label: "RECOGIDA " + (gi + 1),
+                    label: "RECOGIDA",
                     inlineTime: pickupMil,
                     value: nm,
                     mono: false,
@@ -5051,7 +5058,7 @@
                   }))
                 : [{
                     badgeNum: 1,
-                    label: "RECOGIDA 1",
+                    label: "RECOGIDA",
                     inlineTime: pickupMil,
                     value: normalizeUpperName(passenger),
                     mono: false,
@@ -5059,7 +5066,7 @@
                   }];
 
             rowsDraft = [
-              { label: "CONDUCTOR", labelChip: plate, value: normalizeUpperName(driver), mono: false, wrap: true },
+              { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
               ...(showPublicOrigin ? [{ label: "RECOGER (ORIGEN)", value: origin, mono: false, wrap: true }] : []),
               { label: "DESTINO (ARRIBO)", value: safeUserDest, mono: false, wrap: true },
@@ -5387,7 +5394,7 @@
             const contentH = 20 + sc.nameLines.length * 22;
             let ty = midY - contentH / 2;
             const labelMidY = ty + 8;
-            const stopLbl = "RECOGIDA " + (sc.num || (i + 1));
+            const stopLbl = "RECOGIDA";
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
             ctx.fillStyle = "#64748B";
@@ -5397,7 +5404,7 @@
               const lblW = ctx.measureText(stopLbl).width;
               ctx.fillStyle = "#0D9488";
               ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
-              ctx.fillText(" · " + sc.timeText, rx + 70 + lblW, labelMidY);
+              ctx.fillText(": " + sc.timeText, rx + 70 + lblW, labelMidY);
             }
 
             ty += 20;
@@ -5434,7 +5441,7 @@
 
             ctx.fillStyle = "#0B192C";
             ctx.font = '900 20px "Outfit", system-ui, sans-serif';
-            ctx.fillText(isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA 1", 276, 374);
+            ctx.fillText(isMultiPickup ? pickupCount + " RECOGIDAS" : "RECOGIDA", 276, 374);
 
             const firstGroupNames = (indivPickups[0] && Array.isArray(indivPickups[0].groupNames)) ? indivPickups[0].groupNames : [];
             const groupBadgeSub = firstGroupNames.length > 1
@@ -5480,7 +5487,7 @@
               ctx.fillText(row.label, hx, badgeMidY);
               hx += ctx.measureText(row.label).width;
               if (row.inlineTime) {
-                const timeTok = " · " + row.inlineTime;
+                const timeTok = ": " + row.inlineTime;
                 ctx.fillStyle = "#0D9488";
                 ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
                 ctx.fillText(timeTok, hx, badgeMidY);
