@@ -201,11 +201,21 @@
         width: 13.55%;
         height: 17.26%;
       }
+      :root {
+        /* Única fuente de verdad CSS para la placa dinámica de la camioneta blanca (sincronizada con VEHICLE_DOOR_BOXES.camioneta) */
+        --van-door-plate-cx: 58.69%;
+        --van-door-plate-top: 50.69%;
+        --van-door-plate-w: 10.01%;
+        --van-door-plate-h: 12.77%;
+      }
       .vl-door-plate-camioneta {
-        left: 53.50%;
-        top: 49.87%;
-        width: 11.28%;
-        height: 13.72%;
+        left: var(--van-door-plate-cx) !important;
+        top: var(--van-door-plate-top) !important;
+        width: var(--van-door-plate-w) !important;
+        max-width: var(--van-door-plate-w) !important;
+        height: var(--van-door-plate-h) !important;
+        transform: translate(-50%, 0) rotate(0deg) !important;
+        transform-origin: center center;
       }
       .vl-arrive-safe {
         position: absolute;
@@ -1621,8 +1631,17 @@
       // Coordenadas exactas (fracción del recorte visible) del panel lateral de la puerta en cada imagen
       const VEHICLE_DOOR_BOXES = {
         taxi: { x: 0.3253, y: 0.4839, w: 0.1354, h: 0.1724 },
-        camioneta: { x: 0.5350, y: 0.4988, w: 0.1129, h: 0.1373 },
+        camioneta: { x: 0.5368, y: 0.5069, w: 0.1001, h: 0.1277 },
       };
+      (function syncCamionetaPlateCssVars() {
+        const db = VEHICLE_DOOR_BOXES.camioneta;
+        if (!db || typeof document === "undefined" || !document.documentElement) return;
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty("--van-door-plate-cx", ((db.x + db.w / 2) * 100).toFixed(2) + "%");
+        rootStyle.setProperty("--van-door-plate-top", (db.y * 100).toFixed(2) + "%");
+        rootStyle.setProperty("--van-door-plate-w", (db.w * 100).toFixed(2) + "%");
+        rootStyle.setProperty("--van-door-plate-h", (db.h * 100).toFixed(2) + "%");
+      })();
       // Emblema "arrive safe" inline SVG (transparente, compacto y centrado en la puerta opuesta a la placa)
       const VEHICLE_EMBLEM_BOXES = {
         taxi: { x: 0.513, y: 0.498, w: 0.148, h: 0.145, skewX: -0.06, opacity: 0.92 },
