@@ -4624,14 +4624,17 @@
       }
 
       function formatDriverStopThreeLines(rawAddr, rawZone, rawPhoneRaw, rawPhoneText) {
-        const cleanRaw = String(rawAddr || "")
-          .replace(/\(barrio pendiente\)/gi, "")
-          .replace(/\bbarrio\s+pendiente\b/gi, "")
-          .replace(/\bpendiente_revision\b/gi, "")
-          .replace(/\s+/g, " ")
-          .trim();
+        const stripJunk = (str) =>
+          String(str || "")
+            .replace(/\(?\s*barrio\s+pendiente\s*\)?/gi, " ")
+            .replace(/\bpendiente(?:[\s_]+revisi[oó]n)?\s*\)?/gi, " ")
+            .replace(/\(?\s*sin\s+(?:barrio|zona|datos?|confirmar)\s*\)?/gi, " ")
+            .replace(/\b(?:por\s+confirmar|n\/a)\b/gi, " ")
+            .replace(/\s+/g, " ")
+            .trim();
 
-        const isPlaceholder = !cleanRaw || /^direcci[oó]n\s+por\s+confirmar$/i.test(cleanRaw) || /^por\s+confirmar$/i.test(cleanRaw);
+        const cleanRaw = stripJunk(rawAddr);
+        const isPlaceholder = !cleanRaw || /^direcci[oó]n\s*(?:por\s+confirmar)?$/i.test(cleanRaw);
         const normKey = (v) =>
           String(v || "")
             .toLowerCase()
@@ -4640,20 +4643,22 @@
             .replace(/[^a-z0-9]+/g, " ")
             .trim();
 
-        // 1. Extraer y estandarizar vía principal colombiana (ej. "Carrera 24 # 17-29")
+        // 1. Extraer y estandarizar vía principal colombiana (con o sin "#", ej. "Carrera 24 17-29" -> "Carrera 24 # 17-29")
         let streetLine = "";
         let remainder = isPlaceholder ? "" : cleanRaw;
         if (remainder) {
-          const streetRe = /\b(carrera|cra\.?|kr\.?|cr\.?|calle|cll\.?|cl\.?|avenida|av\.?|diagonal|dg\.?|diag\.?|transversal|tv\.?|transv\.?|autopista|auto\.?|circunvalar)\s*(\d+[a-z]?(?:\s+bis)?(?:\s+(?:norte|sur|este|oeste))?)\s*(?:#|no\.?|nro\.?|n[°º]|num\.?)\s*(\d+[a-z]?(?:\s+bis)?)\s*[-–—]\s*(\d+[a-z]?)(?:\s+(norte|sur|este|oeste))?\b/i;
+          const streetRe = /\b(avenida\s+carrera|av\.?\s+cra\.?|avenida\s+calle|av\.?\s+cll?\.?|carrera|cra\.?|kra\.?|kr\.?|cr\.?|calle|cll\.?|cl\.?|avenida|avda\.?|av\.?|diagonal|diag\.?|dg\.?|transversal|transv\.?|trv\.?|tv\.?|autopista|auto\.?|circunvalar)\s*(\d+[a-z]?(?:\s+bis)?(?:\s+(?:norte|sur|este|oeste))?)(?:\s*(?:#|no\.?|nro\.?|n[°º]\.?|num\.?)\s*|\s+)(\d+[a-z]?(?:\s+bis)?)\s*[-–—]\s*(\d+[a-z]?)(?:\s+(norte|sur|este|oeste))?\b/i;
           const m = remainder.match(streetRe);
           if (m) {
-            const typeRaw = m[1].toLowerCase().replace(/\./g, "");
+            const typeRaw = m[1].toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim();
             const typeMap = {
-              carrera: "Carrera", cra: "Carrera", kr: "Carrera", cr: "Carrera",
+              "avenida carrera": "Avenida Carrera", "av cra": "Avenida Carrera",
+              "avenida calle": "Avenida Calle", "av cll": "Avenida Calle", "av cl": "Avenida Calle",
+              carrera: "Carrera", cra: "Carrera", kra: "Carrera", kr: "Carrera", cr: "Carrera",
               calle: "Calle", cll: "Calle", cl: "Calle",
-              avenida: "Avenida", av: "Avenida",
-              diagonal: "Diagonal", dg: "Diagonal", diag: "Diagonal",
-              transversal: "Transversal", tv: "Transversal", transv: "Transversal",
+              avenida: "Avenida", avda: "Avenida", av: "Avenida",
+              diagonal: "Diagonal", diag: "Diagonal", dg: "Diagonal",
+              transversal: "Transversal", transv: "Transversal", trv: "Transversal", tv: "Transversal",
               autopista: "Autopista", auto: "Autopista",
               circunvalar: "Circunvalar",
             };
@@ -4669,15 +4674,14 @@
         const line1 = streetLine || "Dirección vial pendiente";
 
         // 2. Determinar zona operativa (Cañaveral aparte de Floridablanca) respetando dato ya cargado
-        const cleanZoneRaw = String(rawZone || "")
-          .replace(/\(barrio pendiente\)/gi, "")
-          .replace(/\bpendiente_revision\b/gi, "")
+        const cleanZoneRaw = stripJunk(rawZone)
           .replace(/^barrio\s+/i, "")
+          .replace(/[()[\]]/g, " ")
           .replace(/\s+/g, " ")
           .trim();
         const canonicalZones = ["Cañaveral", "Bucaramanga", "Floridablanca", "Piedecuesta", "Girón"];
         let zoneLabel = "";
-        if (cleanZoneRaw && !/^(otra|por confirmar|area metropolitana|[aá]rea metropolitana|sin zona|n\/a|-)$/i.test(cleanZoneRaw) && !hasExactStreetAddress(cleanZoneRaw)) {
+        if (cleanZoneRaw && !/^(otra|por confirmar|area metropolitana|[aá]rea metropolitana|sin zona|n\/a|-|pendiente)$/i.test(cleanZoneRaw) && !hasExactStreetAddress(cleanZoneRaw)) {
           const zKey = normKey(cleanZoneRaw);
           const matchedCanon = canonicalZones.find((cz) => normKey(cz) === zKey);
           zoneLabel = matchedCanon || cleanZoneRaw;
@@ -4686,10 +4690,11 @@
           const detected = typeof detectMetroZone === "function" ? detectMetroZone(cleanRaw + " " + cleanZoneRaw) : "Otra";
           if (detected && detected !== "Otra") zoneLabel = detected;
         }
+
         // Limpiar y clasificar tokens restantes para reordenar: Conjunto -> Torre/Bloque -> Apto/Casa -> Referencia
         const rawTokens = remainder
-          .split(/\s*(?:,|·|\||;|\s-\s|\(|\))\s*/g)
-          .map((t) => t.replace(/^[,.\-–—\s]+|[,.\-–—\s]+$/g, "").trim())
+          .split(/\s*(?:,|·|\||;|\s-\s|\(|\)|\[|\])\s*/g)
+          .map((t) => t.replace(/^[,.\-–—()\s]+|[,.\-–—()\s]+$/g, "").trim())
           .filter(Boolean);
 
         const conjuntoParts = [];
@@ -4702,39 +4707,69 @@
         const isNoiseToken = (tok) => {
           const nk = normKey(tok);
           if (!nk) return true;
-          if (/^(santander|colombia|area metropolitana|bga|b\/manga|municipio)$/.test(nk)) return true;
+          if (/^(santander|colombia|area metropolitana|bga|b manga|municipio|pendiente|barrio|barrio pendiente|por confirmar|sin datos?|sin confirmar|n a|en|de)$/.test(nk)) return true;
           if (zoneKey && nk === zoneKey) return true;
-          // Evitar repetir municipio padre si la zona es Cañaveral o viceversa
           if (zoneKey === "canaveral" && nk === "floridablanca") return true;
           if (/^(bucaramanga|floridablanca|piedecuesta|giron|canaveral)$/.test(nk) && zoneLabel) return true;
           return false;
         };
 
+        const stripEmbeddedZone = (txt) => {
+          let out = String(txt || "");
+          if (zoneLabel) {
+            const zPatterns = [];
+            const pushZonePat = (z) => {
+              if (!z) return;
+              const esc = z.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              zPatterns.push(esc);
+            };
+            if (zoneKey === "canaveral") {
+              pushZonePat("ca[ñn]averal");
+              pushZonePat("floridablanca");
+            } else if (zoneKey === "giron") {
+              pushZonePat("gir[oó]n");
+            } else if (zoneKey === "piedecuesta" || zoneKey === "floridablanca" || zoneKey === "bucaramanga") {
+              pushZonePat(zoneLabel);
+            } else {
+              pushZonePat(zoneLabel);
+            }
+            zPatterns.forEach((pat) => {
+              out = out.replace(new RegExp("(?:\\s*,?\\s*\\ben\\s+)?\\b" + pat + "\\b", "gi"), " ");
+            });
+          }
+          return out
+            .replace(/\b(?:santander|colombia|pendiente(?:[\s_]+revisi[oó]n)?)\b/gi, " ")
+            .replace(/[()[\]]/g, " ")
+            .replace(/^[,.\-–—\s]+|[,.\-–—\s]+$/g, "")
+            .replace(/\s+(?:en|de|del)$/i, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        };
+
         rawTokens.forEach((tok) => {
-          // Separar si vienen pegados tipo "Torre A Apto 209" o "Torre 2 Apartamento 501"
+          // Separar si vienen pegados tipo "Torre a Apt 209" o "Torre 2 Apartamento 501"
           const subSplit = tok
-            .replace(/\s+(?=(?:torre|bloque|blq\.?|interior|int\.?|etapa|apto\.?|apartamento|ap\.?|casa|cs\.?|local|oficina|of\.?|piso|manzana|mz\.?|conjunto|conj\.?|edificio|edif\.?|ed\.?|urbanizaci[oó]n|urb\.?)\b)/gi, "||")
+            .replace(/\s+(?=(?:torre|bloque|blq\.?|interior|int\.?|etapa|apto\.?|apartamento|apt\.?|ap\.?|casa|cs\.?|local|oficina|of\.?|piso|manzana|mz\.?|conjunto|conj\.?|edificio|edif\.?|ed\.?|urbanizaci[oó]n|urb\.?)\b)/gi, "||")
             .split("||")
-            .map((p) => p.replace(/^[,.\-–—\s]+|[,.\-–—\s]+$/g, "").trim())
+            .map((p) => p.replace(/^[,.\-–—()\s]+|[,.\-–—()\s]+$/g, "").trim())
             .filter(Boolean);
 
           subSplit.forEach((part) => {
             if (isNoiseToken(part)) return;
-            // Si es solo "Barrio X" y ya tenemos zona o referencias, no recalcar el barrio
             const isExplicitBarrio = /^barrio\s+/i.test(part);
-            const cleanedPart = part
-              .replace(/^conj\.?\s+/i, "Conjunto ")
-              .replace(/^edif\.?\s+|^ed\.?\s+/i, "Edificio ")
-              .replace(/^urb\.?\s+/i, "Urbanización ")
-              .replace(/^ap\.?\s+|^apartamento\s+|^apto\.?\s+/i, "Apto ")
-              .replace(/^cs\.?\s+/i, "Casa ")
-              .replace(/^blq\.?\s+/i, "Bloque ")
-              .replace(/^int\.?\s+/i, "Interior ")
-              .replace(/^mz\.?\s+/i, "Manzana ")
-              .replace(/^t[-.\s]?(\d+|[a-z])$/i, "Torre $1")
-              .replace(/^torre\s*[-.]?\s*([a-z0-9]+)$/i, (_, id) => "Torre " + (id.length <= 2 ? id.toUpperCase() : id))
-              .replace(/\s+/g, " ")
-              .trim();
+            const cleanedPart = stripEmbeddedZone(
+              part
+                .replace(/^conj\.?\s+/i, "Conjunto ")
+                .replace(/^edif\.?\s+|^ed\.?\s+/i, "Edificio ")
+                .replace(/^urb\.?\s+/i, "Urbanización ")
+                .replace(/^(?:apartamento|apto\.?|apt\.?|ap\.?)\s*/i, "Apto ")
+                .replace(/^cs\.?\s+/i, "Casa ")
+                .replace(/^blq\.?\s+/i, "Bloque ")
+                .replace(/^int\.?\s+/i, "Interior ")
+                .replace(/^mz\.?\s+/i, "Manzana ")
+                .replace(/^t[-.\s]?(\d+|[a-z])$/i, "Torre $1")
+                .replace(/^torre\s*[-.]?\s*([a-z0-9]+)$/i, (_, id) => "Torre " + (id.length <= 2 ? id.toUpperCase() : id))
+            );
             const pk = normKey(cleanedPart);
             if (!pk || seen.has(pk) || isNoiseToken(cleanedPart)) return;
             seen.add(pk);
@@ -4755,7 +4790,6 @@
           .concat(conjuntoParts, torreParts, unitParts, refParts)
           .filter(Boolean);
 
-        // Si rawZone traía un sector/barrio personalizado no incluido aún en detailOrdered, conservarlo sin duplicar etiquetas
         const zoneHead = zoneLabel || "Zona por confirmar";
         const line2Parts = [zoneHead];
         detailOrdered.forEach((p) => {
