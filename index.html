@@ -4761,13 +4761,15 @@
             .map((st, idx) => {
               const sTime = stopTimes[idx] || pickupMil;
               return (
-                '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">' +
-                '<div class="flex items-center flex-wrap gap-1">' +
-                '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">PARADA ' + (idx + 1) + "</span>" +
-                inlineTimeHtml(sTime) +
+                '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center gap-2.5">' +
+                '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-black text-[#F59E0B]">' + (idx + 1) + "</span>" +
+                '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center flex-wrap gap-0.5">' +
+                '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">PARADA</span>' +
+                inlineColonTimeHtml(sTime) +
                 "</div>" +
-                '<p class="text-xs font-extrabold uppercase text-[#0B192C] break-words mt-0.5">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
-                "</div>"
+                '<p class="text-xs font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(formatStopDisplay(st)) + "</p>" +
+                "</div></div>"
               );
             })
             .join("");
@@ -5003,7 +5005,8 @@
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
               { label: "DESTINO (ARRIBO)", value: safeColDest, mono: false, wrap: true },
               ...displayStops.map((st, idx) => ({
-                label: "PARADA " + (idx + 1),
+                badgeNum: idx + 1,
+                label: "PARADA",
                 inlineTime: stopTimes[idx] || pickupMil,
                 value: formatStopDisplay(st),
                 mono: false,
