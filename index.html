@@ -4708,9 +4708,9 @@
           const nk = normKey(tok);
           if (!nk) return true;
           if (/^(santander|colombia|area metropolitana|bga|b manga|municipio|pendiente|barrio|barrio pendiente|por confirmar|sin datos?|sin confirmar|n a|en|de)$/.test(nk)) return true;
-          if (zoneKey && nk === zoneKey) return true;
-          if (zoneKey === "canaveral" && nk === "floridablanca") return true;
-          if (/^(bucaramanga|floridablanca|piedecuesta|giron|canaveral)$/.test(nk) && zoneLabel) return true;
+          if (zoneKey && (nk === zoneKey || nk === "barrio " + zoneKey)) return true;
+          if (zoneKey === "canaveral" && (nk === "floridablanca" || nk === "barrio floridablanca")) return true;
+          if (/^(?:barrio\s+)?(bucaramanga|floridablanca|piedecuesta|giron|canaveral)$/.test(nk) && zoneLabel) return true;
           return false;
         };
 
@@ -4734,8 +4734,9 @@
               pushZonePat(zoneLabel);
             }
             zPatterns.forEach((pat) => {
-              out = out.replace(new RegExp("(?:\\s*,?\\s*\\ben\\s+)?\\b" + pat + "\\b", "gi"), " ");
+              out = out.replace(new RegExp("(?:\\s*,?\\s*(?:\\ben\\b|\\bbarrio\\b)\\s+)?\\b" + pat + "\\b", "gi"), " ");
             });
+            out = out.replace(/\bbarrio\s+(?:piedecuesta|floridablanca|bucaramanga|gir[oó]n|ca[ñn]averal)\b/gi, " ");
           }
           return out
             .replace(/\b(?:santander|colombia|pendiente(?:[\s_]+revisi[oó]n)?)\b/gi, " ")
@@ -4747,9 +4748,19 @@
         };
 
         rawTokens.forEach((tok) => {
-          // Separar si vienen pegados tipo "Torre a Apt 209" o "Torre 2 Apartamento 501"
-          const subSplit = tok
-            .replace(/\s+(?=(?:torre|bloque|blq\.?|interior|int\.?|etapa|apto\.?|apartamento|apt\.?|ap\.?|casa|cs\.?|local|oficina|of\.?|piso|manzana|mz\.?|conjunto|conj\.?|edificio|edif\.?|ed\.?|urbanizaci[oó]n|urb\.?)\b)/gi, "||")
+          // Separar "con"/"con." cuando actúa como typo de "conj." sin partir frases como "esquina con..." o "frente con el..."
+          const preConSplit = tok.replace(/(\S+)\s+(con\.?)\s+([a-záéíóúñ]+)/gi, (full, prev, conTok, next) => {
+            const prevN = normKey(prev);
+            const nextN = normKey(next);
+            const skipPrev = /^(frente|esquina|esq|cruce|cerca|colinda|limita|diagonal|lindando|via|calle|carrera|cra|cll|av|avenida|al|a|y|o|de|en|entre)$/.test(prevN);
+            const skipNext = /^(el|la|los|las|un|una|unos|unas|su|mi|este|esta|ese|esa|eso|todo|toda|todos|todas|parque|esquina|frente|timbre|acceso|entrada|porteria|vigilancia|parqueadero|cancha|iglesia|colegio|hospital|banco|supermercado|tienda|drogueria|estacion|calle|carrera|cra|cll|av|avenida|transversal|diagonal|a|al|de|del|en|por|para|sin)$/.test(nextN) || nextN.length <= 1;
+            if (conTok.endsWith(".") && !skipPrev) return prev + "||" + conTok + " " + next;
+            if (!skipPrev && !skipNext) return prev + "||" + conTok + " " + next;
+            return full;
+          });
+          // Separar si vienen pegados tipo "Torre a Apt 209" o "Junto San Juan de la Cuesta"
+          const subSplit = preConSplit
+            .replace(/\s+(?=(?:(?:torre|bloque|blq\.?|interior|int\.?|etapa|apto\.?|apartamento|apt\.?|ap\.?|casa|cs\.?|local|oficina|of\.?|piso|manzana|mz\.?|conjunto(?:\s+(?:residencial|cerrado))?|conj\.?(?:\s*(?:res\.?|residencial|cerrado))?|edificio|edif\.?|ed\.?|urbanizaci[oó]n|urb\.?)\b|c\.\s*r\.?(?=\s|$)|junto(?!\s+(?:a|al)\b)\b))/gi, "||")
             .split("||")
             .map((p) => p.replace(/^[,.\-–—()\s]+|[,.\-–—()\s]+$/g, "").trim())
             .filter(Boolean);
@@ -4757,9 +4768,12 @@
           subSplit.forEach((part) => {
             if (isNoiseToken(part)) return;
             const isExplicitBarrio = /^barrio\s+/i.test(part);
+            const normalizedComplex = part
+              .replace(/^(?:conjunto\s+(?:residencial|cerrado)|conj\.?\s*(?:residencial|cerrado|res\.?)|conjunto|conj\.?|c\.\s*r\.?|junto(?!\s+(?:a|al)\b))\s+/i, "C. R. ")
+              .replace(/^con\.\s+/i, "C. R. ")
+              .replace(/^con\s+(?!(?:el|la|los|las|un|una|unos|unas|su|mi|este|esta|ese|esa|eso|todo|toda|todos|todas|parque|esquina|frente|timbre|acceso|entrada|porter[ií]a|vigilancia|parqueadero|cancha|iglesia|colegio|hospital|banco|supermercado|tienda|droguer[ií]a|estaci[oó]n|calle|carrera|cra\.?|cll\.?|av\.?|avenida|transversal|diagonal|a|al|de|del|en|por|para|sin|[a-záéíóúñ0-9](?:\s|$))\b)/i, "C. R. ");
             const cleanedPart = stripEmbeddedZone(
-              part
-                .replace(/^(?:conjunto\s+(?:residencial|cerrado)|conj\.?\s+(?:residencial|cerrado)|conjunto|conj\.?|c\.\s*r\.?)\s+/i, "C. R. ")
+              normalizedComplex
                 .replace(/^edif\.?\s+|^ed\.?\s+/i, "Edificio ")
                 .replace(/^urb\.?\s+/i, "Urbanización ")
                 .replace(/^(?:apartamento|apto\.?|apt\.?|ap\.?)\s*/i, "Apto ")
@@ -10422,6 +10436,33 @@
                 const phoneDisplay = s.phone ? formatPhoneDisplay(s.phone) : "Sin teléfono";
                 const isConfirm = dbConfirmDeleteId === s.id;
                 const isSelected = dbSelectedIds.has(s.id);
+                const dirLines = s.address
+                  ? formatDriverStopThreeLines(s.address, s.zone || "", s.phone || "", s.phone ? formatPhoneDisplay(s.phone) : "")
+                  : null;
+                let dirLine2 = dirLines && dirLines.line2 ? dirLines.line2 : "";
+                if (dirLine2 && s.zone) {
+                  const zoneCleanNorm = String(s.zone || "")
+                    .replace(/^barrio\s+/i, "")
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[^a-z0-9]+/g, " ")
+                    .trim();
+                  const dirSegs = dirLine2.split(/\s*·\s*/).filter(Boolean);
+                  const headNorm = dirSegs[0]
+                    ? dirSegs[0]
+                        .toLowerCase()
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "")
+                        .replace(/[^a-z0-9]+/g, " ")
+                        .trim()
+                    : "";
+                  if (zoneCleanNorm && headNorm === zoneCleanNorm) {
+                    dirLine2 = dirSegs.slice(1).join(" · ");
+                  }
+                }
+                const dirLine1 = dirLines ? dirLines.line1 : "";
+                const showDirLine1 = Boolean(dirLine1 && (dirLine1 !== "Dirección vial pendiente" || !dirLine2));
                 return (
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border sm:flex-row sm:items-start sm:justify-between ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
@@ -10438,7 +10479,8 @@
                   (s.isFrequent ? '<span class="rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap shrink-0">Frecuente</span>' : "") +
                   (s.zone ? '<span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 whitespace-nowrap shrink-0">' + escapeHtml(s.zone) + "</span>" : "") +
                   "</div>" +
-                  (s.address ? '<p class="text-xs font-semibold text-slate-700 break-words">' + escapeHtml(s.address) + "</p>" : "") +
+                  (showDirLine1 ? '<p class="text-xs font-bold text-[#0B192C] break-words">' + escapeHtml(dirLine1) + "</p>" : "") +
+                  (dirLine2 ? '<p class="text-xs font-semibold text-slate-600 break-words">' + escapeHtml(dirLine2) + "</p>" : "") +
                   (s.referencePoint ? '<p class="text-[11px] font-medium text-slate-500 break-words">Ref: ' + escapeHtml(s.referencePoint) + "</p>" : "") +
                   (s.role ? '<p class="text-xs font-semibold text-teal-700 break-words">' + escapeHtml(s.role) + "</p>" : "") +
                   '<div class="flex items-center gap-2 whitespace-nowrap font-mono text-xs">' +
