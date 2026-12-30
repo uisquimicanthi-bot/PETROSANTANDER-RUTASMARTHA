@@ -4637,6 +4637,96 @@
         return true;
       }
 
+      function stripPrivateAddressDetails(raw) {
+        let s = String(raw || "").trim();
+        if (!s) return "";
+        // Quitar nomenclatura vial colombiana (con o sin "#")
+        const streetRe = /\b(?:avenida\s+carrera|av\.?\s+cra\.?|avenida\s+calle|av\.?\s+cll?\.?|carrera|cra\.?|kra\.?|kr\.?|cr\.?|calle|cll\.?|cl\.?|avenida|avda\.?|av\.?|diagonal|diag\.?|dg\.?|transversal|transv\.?|trv\.?|tv\.?|autopista|auto\.?|circunvalar)\s*\d+[a-z]?(?:\s+bis)?(?:\s+(?:norte|sur|este|oeste))?(?:\s*(?:#|no\.?|nro\.?|n[°º]\.?|num\.?)\s*|\s+)\d+[a-z]?(?:\s+bis)?\s*[-–—]\s*\d+[a-z]?(?:\s+(?:norte|sur|este|oeste))?\b/gi;
+        s = s.replace(streetRe, " ");
+        // Quitar referencias numéricas con "#" sueltas (ej. "# 29-18", "No. 14-20")
+        s = s.replace(/(?:#|no\.?|nro\.?|n[°º]\.?|num\.?)\s*\d+[a-z]?(?:\s*[-–—]\s*\d+[a-z]?)?/gi, " ");
+        // Quitar unidades privadas: torre corta (T A / Torre 2 — preserva nombres públicos como "Torre Espinosa"), bloque, interior, apto, casa, piso, local, manzana
+        s = s.replace(/\b(?:apto\.?|apartamento|apt\.?|ap\.?|casa|cs\.?|oficina|of\.?|local|piso|manzana|mz\.?|bloque|blq\.?|interior|int\.?|etapa)\s*[-.:#]?\s*[a-z0-9]+(?:\s*[-–—]\s*[a-z0-9]+)?\b/gi, " ");
+        s = s.replace(/\btorre\s*[-.:#]?\s*(?:[a-z]\b|\d+[a-z]?\b|[a-z]\d+\b)/gi, " ");
+        s = s.replace(/\bt[-.\s]+(?:[a-z]\b|\d+[a-z]?\b)(?=\s|,|·|\||;|$)/gi, " ");
+        // Quitar ruido de paréntesis vacíos o tokens basura
+        s = s.replace(/\(?\s*barrio\s+pendiente\s*\)?/gi, " ");
+        s = s.replace(/\bpendiente(?:[\s_]+revisi[oó]n)?\b/gi, " ");
+        s = s.replace(/\(\s*\)|\[\s*\]/g, " ");
+        // Limpiar y normalizar separadores
+        const parts = s
+          .split(/\s*(?:,|·|\||;|\s-\s)\s*/g)
+          .map((p) => p.replace(/^[,.\-–—#()\s]+|[,.\-–—#()\s]+$/g, "").replace(/\s+/g, " ").trim())
+          .filter((p) => p && !/^(?:por confirmar|sin confirmar|n\/a|santander|colombia|pendiente|barrio)$/i.test(p));
+        return parts.join(" · ").trim();
+      }
+
+      function extractBarrioOrConjuntoOnly(rawAddr, rawPlace, rawZone) {
+        if (typeof formatDriverStopThreeLines !== "function") return "";
+        const parsed = formatDriverStopThreeLines(rawAddr || "", rawZone || "", "", "", rawPlace || "", "");
+        const candidate = String(parsed.placeLine || "").trim();
+        if (!candidate) return "";
+        const parts = candidate
+          .split(/\s*·\s*/g)
+          .map((p) => p.trim())
+          .filter(Boolean);
+        // Priorizar únicamente el nombre del conjunto (C. R. / Edificio / Urbanización / Condominio) o Barrio, sin torre/apto/casa/piso
+        const safeParts = parts.filter((p) => {
+          if (/^(?:t\s+(?:\d+[a-z]?|[a-z])|torre\s+(?:[a-z]|\d+[a-z]?)|apto|apartamento|apt|casa|oficina|local|piso|bloque|interior|manzana)\b/i.test(p)) return false;
+          if (/#/.test(p)) return false;
+          return /^(?:c\.\s*r\.\s+|barrio\s+|conjunto\s+|edificio\s+|urbanizaci[oó]n\s+|condominio\s+|ciudadela\s+|parque\s+residencial\s+)/i.test(p);
+        });
+        if (safeParts.length > 0) return safeParts[0];
+        const fallbackClean = stripPrivateAddressDetails(candidate);
+        if (!fallbackClean) return "";
+        const firstTok = fallbackClean.split(/\s*·\s*/g)[0].trim();
+        if (!firstTok || /^(?:bucaramanga|floridablanca|piedecuesta|gir[oó]n|ca[ñn]averal|otra)$/i.test(firstTok)) return "";
+        return firstTok;
+      }
+
+      function resolveUserCardSafeAnchor(rawOrigin, rawAddr, rawPlace, rawZone) {
+        const cleanOrigin = String(rawOrigin || "").trim();
+        const isGenericPlaceholder = (v) =>
+          !v ||
+          /^(?:por confirmar|sin confirmar|residencia|domicilio|direcci[oó]n\s+por\s+confirmar|n\/a|-)$/i.test(v) ||
+          /^(?:regreso a domicilio)$/i.test(v);
+
+        const hasPrivateStreetOrUnit = (v) =>
+          /#|\b(?:avenida\s+carrera|av\.?\s+cra\.?|avenida\s+calle|av\.?\s+cll?\.?|carrera|cra\.?|kra\.?|kr\.?|cr\.?|calle|cll\.?|cl\.?|avenida|avda\.?|av\.?|diagonal|diag\.?|dg\.?|transversal|transv\.?|trv\.?|tv\.?|autopista|auto\.?|circunvalar)\s*\d|\b(?:apto\.?|apartamento|apt\.?|ap\.?|casa|cs\.?|oficina|of\.?|local|piso|manzana|mz\.?|bloque|blq\.?|interior|int\.?)\s*[-.:#]?\s*[a-z0-9]|\btorre\s*[-.:#]?\s*(?:[a-z]\b|\d+[a-z]?\b|[a-z]\d+\b)|\bt[-.\s]+(?:[a-z]\b|\d+[a-z]?\b)(?=\s|,|·|\||;|$)/i.test(String(v || ""));
+
+        // Prioridad 1: punto / origen manual si no es genérico ni calle/apto privado (sanitizado sin #, calle, torre ni apto)
+        if (!isGenericPlaceholder(cleanOrigin)) {
+          const sanitizedOrigin = stripPrivateAddressDetails(cleanOrigin);
+          if (
+            sanitizedOrigin &&
+            sanitizedOrigin.length >= 3 &&
+            !/^(?:residencia|domicilio|por confirmar|sin confirmar)$/i.test(sanitizedOrigin) &&
+            !hasPrivateStreetOrUnit(sanitizedOrigin)
+          ) {
+            // Si el origen tenía una dirección completa pegada con conjunto/barrio explícito, devolver solo el conjunto/barrio limpio
+            const originLooksLikeComplex = /\b(?:c\.\s*r\.?|conjunto|conj\.?|barrio|edificio|edif\.?|urbanizaci[oó]n|urb\.?|condominio|ciudadela)\b/i.test(cleanOrigin);
+            if (hasPrivateStreetOrUnit(cleanOrigin) && originLooksLikeComplex) {
+              const fromOriginComplex = extractBarrioOrConjuntoOnly(cleanOrigin, "", rawZone);
+              if (fromOriginComplex) return fromOriginComplex;
+            }
+            // Si el origen es solo un municipio genérico pero hay conjunto/barrio disponible, preferir Prioridad 2
+            const isBareZone = /^(?:bucaramanga|floridablanca|piedecuesta|gir[oó]n|ca[ñn]averal|otra)$/i.test(sanitizedOrigin);
+            if (!isBareZone) {
+              return sanitizedOrigin;
+            }
+          }
+        }
+
+        // Prioridad 2: solo barrio o conjunto residencial (ej. "Barrio Comuneros" o "C. R. Portanova"), sin #, calle, torre ni apto
+        const anchorOnly = extractBarrioOrConjuntoOnly(rawAddr, rawPlace, rawZone);
+        if (anchorOnly && !hasPrivateStreetOrUnit(anchorOnly)) {
+          return anchorOnly;
+        }
+
+        // Prioridad 3: "Residencia" si no hay dato de barrio/conjunto ni override manual
+        return "Residencia";
+      }
+
       function getIndividualGroupPassengerNames(data) {
         const d = data || {};
         const primary = normalizeUpperName(formatPassengerDisplay(d));
@@ -5319,7 +5409,7 @@
               );
             })
             .join("");
-          const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
+          const safeColDest = resolveUserCardSafeAnchor(dest, "", "", "");
           rightRowsHtml =
             rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
             rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
@@ -5415,10 +5505,14 @@
                 true
               );
           } else {
-            // Regla estricta de privacidad: la tarjeta de USUARIO nunca muestra dirección residencial ni teléfono de pasajeros
-            const privateAddrRef = (indivPickups[0] && indivPickups[0].exactAddress) || data.passengerAddress || "";
-            const showPublicOrigin = isSafePublicPlaceForUserCard(origin, privateAddrRef);
-            const safeUserDest = isSafePublicPlaceForUserCard(dest, privateAddrRef) ? dest : (hasExactStreetAddress(dest) ? "Residencia" : dest);
+            // Regla estricta de privacidad: usuario nunca ve calle exacta, "#", torre/apto ni teléfono de pasajeros
+            // Prioridad 1: punto/origen manual sanitizado · Prioridad 2: solo barrio o C. R. · Prioridad 3: "Residencia"
+            const primaryStop = indivPickups[0] || {};
+            const privateAddrRef = primaryStop.exactAddress || data.passengerAddress || "";
+            const primaryPlaceRef = primaryStop.place || data.passengerPlace || data.passengerBarrio || "";
+            const primaryZoneRef = primaryStop.sector || data.passengerZone || data.zona || data.zone || "";
+            const safeUserOrigin = resolveUserCardSafeAnchor(origin, privateAddrRef, primaryPlaceRef, primaryZoneRef);
+            const safeUserDest = resolveUserCardSafeAnchor(dest, dest === "Residencia" ? privateAddrRef : "", dest === "Residencia" ? primaryPlaceRef : "", dest === "Residencia" ? primaryZoneRef : "");
 
             const userPickupItems = isMultiPickup
               ? indivPickups.map((pStop) => ({
@@ -5462,7 +5556,7 @@
             rightRowsHtml =
               rowHtml("Conductor", '<span class="uppercase break-words">' + escapeHtml(normalizeUpperName(driver)) + "</span>", false) +
               rowHtml("Celular del conductor", plainPhoneHtml(driverPhoneRaw, driverPhoneText), false) +
-              (showPublicOrigin ? rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(origin) + "</span>", false) : "") +
+              rowHtml("Recoger (Origen)", '<span class="font-semibold break-words">' + escapeHtml(safeUserOrigin) + "</span>", false) +
               rowHtml("Destino (Arribo)", '<span class="font-semibold break-words">' + escapeHtml(safeUserDest) + "</span>", false) +
               userPickupsHtml;
           }
@@ -5604,7 +5698,7 @@
             const stopTimes = displayStops.map((st, idx) =>
               formatMilitaryTime(String(resolveColectivoStopPickupTime(st, idx, pickup, userSingleTime) || "").trim() || pickup)
             );
-            const safeColDest = hasExactStreetAddress(dest) ? "Residencia" : dest;
+            const safeColDest = resolveUserCardSafeAnchor(dest, "", "", "");
             rowsDraft = [
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
@@ -5667,11 +5761,14 @@
               })(),
             ];
           } else {
-            // Regla estricta de privacidad: usuario nunca ve dirección residencial ni teléfono de pasajeros
-            // Orden: primero conductor + celular + placa + destino, después pasajeros en orden con "RECOGIDA N · HH:MM"
-            const privateAddrRef = (indivPickups[0] && indivPickups[0].exactAddress) || data.passengerAddress || "";
-            const showPublicOrigin = isSafePublicPlaceForUserCard(origin, privateAddrRef);
-            const safeUserDest = isSafePublicPlaceForUserCard(dest, privateAddrRef) ? dest : (hasExactStreetAddress(dest) ? "Residencia" : dest);
+            // Regla estricta de privacidad: usuario nunca ve calle exacta, "#", torre/apto ni teléfono de pasajeros
+            // Prioridad 1: punto/origen manual sanitizado · Prioridad 2: solo barrio o C. R. · Prioridad 3: "Residencia"
+            const primaryStop = indivPickups[0] || {};
+            const privateAddrRef = primaryStop.exactAddress || data.passengerAddress || "";
+            const primaryPlaceRef = primaryStop.place || data.passengerPlace || data.passengerBarrio || "";
+            const primaryZoneRef = primaryStop.sector || data.passengerZone || data.zona || data.zone || "";
+            const safeUserOrigin = resolveUserCardSafeAnchor(origin, privateAddrRef, primaryPlaceRef, primaryZoneRef);
+            const safeUserDest = resolveUserCardSafeAnchor(dest, dest === "Residencia" ? privateAddrRef : "", dest === "Residencia" ? primaryPlaceRef : "", dest === "Residencia" ? primaryZoneRef : "");
             const isMultiPickup = indivPickups.length > 1;
             const firstGroupNames = (indivPickups[0] && Array.isArray(indivPickups[0].groupNames)) ? indivPickups[0].groupNames : [normalizeUpperName(passenger)];
             const hasGroupList = firstGroupNames.length > 1;
@@ -5710,7 +5807,7 @@
             rowsDraft = [
               { label: "CONDUCTOR", value: normalizeUpperName(driver), mono: false, wrap: true },
               { label: "CELULAR DEL CONDUCTOR", value: driverPhoneRaw ? driverPhone : "Por confirmar", mono: true, wrap: false, isPlainPhone: true },
-              ...(showPublicOrigin ? [{ label: "RECOGER (ORIGEN)", value: origin, mono: false, wrap: true }] : []),
+              { label: "RECOGER (ORIGEN)", value: safeUserOrigin, mono: false, wrap: true },
               { label: "DESTINO (ARRIBO)", value: safeUserDest, mono: false, wrap: true },
               ...userPickupRows,
             ];
