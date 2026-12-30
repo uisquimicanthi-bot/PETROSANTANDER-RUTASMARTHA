@@ -4759,7 +4759,7 @@
             const isExplicitBarrio = /^barrio\s+/i.test(part);
             const cleanedPart = stripEmbeddedZone(
               part
-                .replace(/^conj\.?\s+/i, "Conjunto ")
+                .replace(/^(?:conjunto\s+(?:residencial|cerrado)|conj\.?\s+(?:residencial|cerrado)|conjunto|conj\.?|c\.\s*r\.?)\s+/i, "C. R. ")
                 .replace(/^edif\.?\s+|^ed\.?\s+/i, "Edificio ")
                 .replace(/^urb\.?\s+/i, "Urbanización ")
                 .replace(/^(?:apartamento|apto\.?|apt\.?|ap\.?)\s*/i, "Apto ")
@@ -4774,7 +4774,7 @@
             if (!pk || seen.has(pk) || isNoiseToken(cleanedPart)) return;
             seen.add(pk);
 
-            if (/^(conjunto|edificio|urbanizaci[oó]n|residencia|condominio|ciudadela|unidades?|etapa\s+\d+|parque\s+residencial)\b/i.test(cleanedPart)) {
+            if (/^(?:c\.\s*r\.(?=\s|$)|(?:conjunto|edificio|urbanizaci[oó]n|residencia|condominio|ciudadela|unidades?|etapa\s+\d+|parque\s+residencial)\b)/i.test(cleanedPart)) {
               conjuntoParts.push(cleanedPart);
             } else if (/^(torre|bloque|interior|manzana|piso)\b/i.test(cleanedPart)) {
               torreParts.push(cleanedPart);
