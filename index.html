@@ -4623,6 +4623,29 @@
         return stops;
       }
 
+      function resolveColectivoDriverStopDetails(st) {
+        const s = st && typeof st === "object" ? st : {};
+        const stopName = formatStopDisplay(s);
+        const stopPhoneRaw = normalizePhoneColombia(s.phone || s.telefono || s.celular || "");
+        const stopPhoneText = formatPhoneDisplay(stopPhoneRaw);
+        const rawName = String(s.fullName || s.name || s.nombre || "").trim();
+        const rawManual = s.address && !isBlankOrPlaceholderAddr(s.address)
+          ? normalizeAddressForMaps(s.address)
+          : (s.pickup && !isBlankOrPlaceholderAddr(s.pickup) ? normalizeAddressForMaps(s.pickup) : "");
+        const info = resolveDriverStopDisplay(rawManual || s, rawName, stopPhoneRaw, s.barrio || s.zone || s.zona || "", null);
+        const stopAddr = (rawManual && hasExactStreetAddress(rawManual))
+          ? rawManual
+          : (info && info.exactAddress && info.exactAddress !== "Dirección por confirmar"
+            ? info.exactAddress
+            : (rawManual || "Dirección por confirmar"));
+        return {
+          name: stopName,
+          address: stopAddr,
+          phoneRaw: stopPhoneRaw,
+          phoneText: stopPhoneText,
+        };
+      }
+
       // Renderiza la tarjeta corporativa horizontal en HTML dinámico según modo ('user' | 'driver') y modalidad ('express' | 'colectivo')
       function renderDispatchCard(service, mode, options) {
         const data = service || {};
@@ -4736,7 +4759,7 @@
             '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-0.5">Paradas / Usuarios en orden</p>' +
             displayStops
               .map((st, i) => {
-                const stopName = formatStopDisplay(st);
+                const details = resolveColectivoDriverStopDetails(st);
                 const stopTime = formatMilitaryTime(resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime) || pickup);
                 return (
                   '<div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-center gap-2.5">' +
@@ -4746,7 +4769,9 @@
                   '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">RECOGIDA</span>' +
                   inlineColonTimeHtml(stopTime) +
                   "</div>" +
-                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(stopName) + "</p>" +
+                  '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(details.name) + "</p>" +
+                  '<p class="text-xs font-semibold text-slate-700 leading-snug break-words mt-0.5">' + escapeHtml(details.address) + "</p>" +
+                  '<p class="text-xs mt-0.5">' + plainPhoneHtml(details.phoneRaw, details.phoneText) + "</p>" +
                   "</div></div>"
                 );
               })
@@ -4982,12 +5007,17 @@
           const driverSingleTime = resolveDefaultSingleTimeForAll(data);
           let totalH = 182;
           precomputedStopCards = displayStops.map((st, i) => {
-            const nameText = formatStopDisplay(st);
+            const details = resolveColectivoDriverStopDetails(st);
             const timeText = formatMilitaryTime(resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime) || pickup);
             mctx.font = '800 17px "Outfit", system-ui, sans-serif';
-            const nameLines = wrapCanvasText(mctx, nameText, rw - 88);
-            const cardH = Math.max(82, 22 + 20 + nameLines.length * 22 + 16);
-            const item = { num: i + 1, nameLines, timeText, cardH };
+            const nameLines = wrapCanvasText(mctx, details.name, rw - 88);
+            mctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+            const addrLines = wrapCanvasText(mctx, details.address, rw - 88);
+            const phoneText = details.phoneRaw ? details.phoneText : "Por confirmar";
+            const phoneEmpty = !details.phoneRaw;
+            const contentH = 20 + nameLines.length * 22 + 4 + addrLines.length * 18 + 4 + 20;
+            const cardH = Math.max(106, contentH + 26);
+            const item = { num: i + 1, nameLines, addrLines, phoneText, phoneEmpty, timeText, contentH, cardH };
             totalH += cardH + 14;
             return item;
           });
@@ -5418,7 +5448,7 @@
             ctx.font = '900 20px "Outfit", system-ui, sans-serif';
             ctx.fillText(String(sc.num || (i + 1)), rx + 35, midY + 1);
 
-            const contentH = 20 + sc.nameLines.length * 22;
+            const contentH = sc.contentH || (20 + sc.nameLines.length * 22 + 4 + (sc.addrLines ? sc.addrLines.length * 18 : 0) + 24);
             let ty = midY - contentH / 2;
             const labelMidY = ty + 8;
             const stopLbl = "RECOGIDA";
@@ -5442,6 +5472,23 @@
               ctx.fillText(ln, rx + 70, ty);
               ty += 22;
             });
+
+            if (sc.addrLines && sc.addrLines.length) {
+              ty += 4;
+              ctx.fillStyle = "#334155";
+              ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+              sc.addrLines.forEach((ln) => {
+                ctx.fillText(ln, rx + 70, ty);
+                ty += 18;
+              });
+            }
+
+            if (sc.phoneText) {
+              ty += 4;
+              ctx.fillStyle = sc.phoneEmpty ? "#94A3B8" : "#1D4ED8";
+              ctx.font = '800 14px "JetBrains Mono", ui-monospace, monospace';
+              ctx.fillText(sc.phoneText, rx + 70, ty);
+            }
 
             cy += sc.cardH + 14;
           });
