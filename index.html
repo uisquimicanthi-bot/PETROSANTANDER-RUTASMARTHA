@@ -4623,26 +4623,186 @@
         return stops;
       }
 
+      function formatDriverStopThreeLines(rawAddr, rawZone, rawPhoneRaw, rawPhoneText) {
+        const cleanRaw = String(rawAddr || "")
+          .replace(/\(barrio pendiente\)/gi, "")
+          .replace(/\bbarrio\s+pendiente\b/gi, "")
+          .replace(/\bpendiente_revision\b/gi, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        const isPlaceholder = !cleanRaw || /^direcci[oó]n\s+por\s+confirmar$/i.test(cleanRaw) || /^por\s+confirmar$/i.test(cleanRaw);
+        const normKey = (v) =>
+          String(v || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+
+        // 1. Extraer y estandarizar vía principal colombiana (ej. "Carrera 24 # 17-29")
+        let streetLine = "";
+        let remainder = isPlaceholder ? "" : cleanRaw;
+        if (remainder) {
+          const streetRe = /\b(carrera|cra\.?|kr\.?|cr\.?|calle|cll\.?|cl\.?|avenida|av\.?|diagonal|dg\.?|diag\.?|transversal|tv\.?|transv\.?|autopista|auto\.?|circunvalar)\s*(\d+[a-z]?(?:\s+bis)?(?:\s+(?:norte|sur|este|oeste))?)\s*(?:#|no\.?|nro\.?|n[°º]|num\.?)\s*(\d+[a-z]?(?:\s+bis)?)\s*[-–—]\s*(\d+[a-z]?)(?:\s+(norte|sur|este|oeste))?\b/i;
+          const m = remainder.match(streetRe);
+          if (m) {
+            const typeRaw = m[1].toLowerCase().replace(/\./g, "");
+            const typeMap = {
+              carrera: "Carrera", cra: "Carrera", kr: "Carrera", cr: "Carrera",
+              calle: "Calle", cll: "Calle", cl: "Calle",
+              avenida: "Avenida", av: "Avenida",
+              diagonal: "Diagonal", dg: "Diagonal", diag: "Diagonal",
+              transversal: "Transversal", tv: "Transversal", transv: "Transversal",
+              autopista: "Autopista", auto: "Autopista",
+              circunvalar: "Circunvalar",
+            };
+            const vType = typeMap[typeRaw] || "Calle";
+            const vMain = m[2].replace(/\s+/g, " ").trim().replace(/\bbis\b/i, "Bis").replace(/\b(norte|sur|este|oeste)\b/i, (d) => d[0].toUpperCase() + d.slice(1).toLowerCase());
+            const vCross = m[3].replace(/\s+/g, " ").trim().replace(/\bbis\b/i, "Bis");
+            const vNum = m[4].trim();
+            const vDir = m[5] ? " " + m[5][0].toUpperCase() + m[5].slice(1).toLowerCase() : "";
+            streetLine = vType + " " + vMain + " # " + vCross + "-" + vNum + vDir;
+            remainder = (remainder.slice(0, m.index) + " , " + remainder.slice(m.index + m[0].length)).trim();
+          }
+        }
+        const line1 = streetLine || "Dirección vial pendiente";
+
+        // 2. Determinar zona operativa (Cañaveral aparte de Floridablanca) respetando dato ya cargado
+        const cleanZoneRaw = String(rawZone || "")
+          .replace(/\(barrio pendiente\)/gi, "")
+          .replace(/\bpendiente_revision\b/gi, "")
+          .replace(/^barrio\s+/i, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const canonicalZones = ["Cañaveral", "Bucaramanga", "Floridablanca", "Piedecuesta", "Girón"];
+        let zoneLabel = "";
+        if (cleanZoneRaw && !/^(otra|por confirmar|area metropolitana|[aá]rea metropolitana|sin zona|n\/a|-)$/i.test(cleanZoneRaw) && !hasExactStreetAddress(cleanZoneRaw)) {
+          const zKey = normKey(cleanZoneRaw);
+          const matchedCanon = canonicalZones.find((cz) => normKey(cz) === zKey);
+          zoneLabel = matchedCanon || cleanZoneRaw;
+        }
+        if (!zoneLabel) {
+          const detected = typeof detectMetroZone === "function" ? detectMetroZone(cleanRaw + " " + cleanZoneRaw) : "Otra";
+          if (detected && detected !== "Otra") zoneLabel = detected;
+        }
+        // Limpiar y clasificar tokens restantes para reordenar: Conjunto -> Torre/Bloque -> Apto/Casa -> Referencia
+        const rawTokens = remainder
+          .split(/\s*(?:,|·|\||;|\s-\s|\(|\))\s*/g)
+          .map((t) => t.replace(/^[,.\-–—\s]+|[,.\-–—\s]+$/g, "").trim())
+          .filter(Boolean);
+
+        const conjuntoParts = [];
+        const torreParts = [];
+        const unitParts = [];
+        const refParts = [];
+        const seen = new Set();
+        const zoneKey = normKey(zoneLabel);
+
+        const isNoiseToken = (tok) => {
+          const nk = normKey(tok);
+          if (!nk) return true;
+          if (/^(santander|colombia|area metropolitana|bga|b\/manga|municipio)$/.test(nk)) return true;
+          if (zoneKey && nk === zoneKey) return true;
+          // Evitar repetir municipio padre si la zona es Cañaveral o viceversa
+          if (zoneKey === "canaveral" && nk === "floridablanca") return true;
+          if (/^(bucaramanga|floridablanca|piedecuesta|giron|canaveral)$/.test(nk) && zoneLabel) return true;
+          return false;
+        };
+
+        rawTokens.forEach((tok) => {
+          // Separar si vienen pegados tipo "Torre A Apto 209" o "Torre 2 Apartamento 501"
+          const subSplit = tok
+            .replace(/\s+(?=(?:torre|bloque|blq\.?|interior|int\.?|etapa|apto\.?|apartamento|ap\.?|casa|cs\.?|local|oficina|of\.?|piso|manzana|mz\.?|conjunto|conj\.?|edificio|edif\.?|ed\.?|urbanizaci[oó]n|urb\.?)\b)/gi, "||")
+            .split("||")
+            .map((p) => p.replace(/^[,.\-–—\s]+|[,.\-–—\s]+$/g, "").trim())
+            .filter(Boolean);
+
+          subSplit.forEach((part) => {
+            if (isNoiseToken(part)) return;
+            // Si es solo "Barrio X" y ya tenemos zona o referencias, no recalcar el barrio
+            const isExplicitBarrio = /^barrio\s+/i.test(part);
+            const cleanedPart = part
+              .replace(/^conj\.?\s+/i, "Conjunto ")
+              .replace(/^edif\.?\s+|^ed\.?\s+/i, "Edificio ")
+              .replace(/^urb\.?\s+/i, "Urbanización ")
+              .replace(/^ap\.?\s+|^apartamento\s+|^apto\.?\s+/i, "Apto ")
+              .replace(/^cs\.?\s+/i, "Casa ")
+              .replace(/^blq\.?\s+/i, "Bloque ")
+              .replace(/^int\.?\s+/i, "Interior ")
+              .replace(/^mz\.?\s+/i, "Manzana ")
+              .replace(/^t[-.\s]?(\d+|[a-z])$/i, "Torre $1")
+              .replace(/^torre\s*[-.]?\s*([a-z0-9]+)$/i, (_, id) => "Torre " + (id.length <= 2 ? id.toUpperCase() : id))
+              .replace(/\s+/g, " ")
+              .trim();
+            const pk = normKey(cleanedPart);
+            if (!pk || seen.has(pk) || isNoiseToken(cleanedPart)) return;
+            seen.add(pk);
+
+            if (/^(conjunto|edificio|urbanizaci[oó]n|residencia|condominio|ciudadela|unidades?|etapa\s+\d+|parque\s+residencial)\b/i.test(cleanedPart)) {
+              conjuntoParts.push(cleanedPart);
+            } else if (/^(torre|bloque|interior|manzana|piso)\b/i.test(cleanedPart)) {
+              torreParts.push(cleanedPart);
+            } else if (/^(apto|casa|local|oficina)\b/i.test(cleanedPart)) {
+              unitParts.push(cleanedPart);
+            } else if (!isExplicitBarrio) {
+              refParts.push(cleanedPart);
+            }
+          });
+        });
+
+        const detailOrdered = []
+          .concat(conjuntoParts, torreParts, unitParts, refParts)
+          .filter(Boolean);
+
+        // Si rawZone traía un sector/barrio personalizado no incluido aún en detailOrdered, conservarlo sin duplicar etiquetas
+        const zoneHead = zoneLabel || "Zona por confirmar";
+        const line2Parts = [zoneHead];
+        detailOrdered.forEach((p) => {
+          const pk = normKey(p);
+          if (pk && pk !== normKey(zoneHead)) line2Parts.push(p);
+        });
+        const line2 = line2Parts.join(" · ");
+
+        // 3. Línea de contacto independiente
+        const hasPhone = Boolean(rawPhoneRaw);
+        const line3 = hasPhone ? (rawPhoneText || rawPhoneRaw) : "Teléfono por confirmar";
+
+        return {
+          line1: line1,
+          line2: line2,
+          line3: line3,
+          hasPhone: hasPhone,
+        };
+      }
+
       function resolveColectivoDriverStopDetails(st) {
         const s = st && typeof st === "object" ? st : {};
         const stopName = formatStopDisplay(s);
         const stopPhoneRaw = normalizePhoneColombia(s.phone || s.telefono || s.celular || "");
         const stopPhoneText = formatPhoneDisplay(stopPhoneRaw);
         const rawName = String(s.fullName || s.name || s.nombre || "").trim();
+        const rawZone = String(s.sector || s.zone || s.zona || s.barrio || "").trim();
         const rawManual = s.address && !isBlankOrPlaceholderAddr(s.address)
           ? normalizeAddressForMaps(s.address)
           : (s.pickup && !isBlankOrPlaceholderAddr(s.pickup) ? normalizeAddressForMaps(s.pickup) : "");
-        const info = resolveDriverStopDisplay(rawManual || s, rawName, stopPhoneRaw, s.barrio || s.zone || s.zona || "", null);
+        const info = resolveDriverStopDisplay(rawManual || s, rawName, stopPhoneRaw, rawZone, null);
         const stopAddr = (rawManual && hasExactStreetAddress(rawManual))
           ? rawManual
           : (info && info.exactAddress && info.exactAddress !== "Dirección por confirmar"
             ? info.exactAddress
             : (rawManual || "Dirección por confirmar"));
+        const effectiveZone = rawZone || (info && info.sector && !/^(por confirmar|[aá]rea metropolitana)$/i.test(info.sector) ? info.sector : "");
+        const threeLines = formatDriverStopThreeLines(stopAddr, effectiveZone, stopPhoneRaw, stopPhoneText);
         return {
           name: stopName,
           address: stopAddr,
+          line1: threeLines.line1,
+          line2: threeLines.line2,
+          line3: threeLines.line3,
           phoneRaw: stopPhoneRaw,
           phoneText: stopPhoneText,
+          hasPhone: threeLines.hasPhone,
         };
       }
 
@@ -4770,8 +4930,9 @@
                   inlineColonTimeHtml(stopTime) +
                   "</div>" +
                   '<p class="text-xs sm:text-sm font-extrabold uppercase text-[#0B192C] leading-tight break-words mt-0.5">' + escapeHtml(details.name) + "</p>" +
-                  '<p class="text-xs font-semibold text-slate-700 leading-snug break-words mt-0.5">' + escapeHtml(details.address) + "</p>" +
-                  '<p class="text-xs mt-0.5">' + plainPhoneHtml(details.phoneRaw, details.phoneText) + "</p>" +
+                  '<p class="text-xs font-bold text-[#0B192C] leading-snug break-words mt-0.5">' + escapeHtml(details.line1) + "</p>" +
+                  '<p class="text-[11px] font-semibold text-slate-600 leading-snug break-words mt-0.5">' + escapeHtml(details.line2) + "</p>" +
+                  '<p class="text-xs mt-0.5">' + plainPhoneHtml(details.phoneRaw, details.line3) + "</p>" +
                   "</div></div>"
                 );
               })
@@ -4856,8 +5017,14 @@
                   groupSuffix +
                   "</div>" +
                   namesHtml +
-                  '<div class="mt-1 text-xs font-semibold text-slate-700 leading-snug break-words">' + escapeHtml(pStop.exactAddress) + "</div>" +
-                  '<div class="mt-0.5 text-xs">' + plainPhoneHtml(pStop.phoneRaw, pStop.phoneText) + "</div>" +
+                  (() => {
+                    const tl = formatDriverStopThreeLines(pStop.exactAddress, pStop.sector || "", pStop.phoneRaw, pStop.phoneText);
+                    return (
+                      '<div class="mt-1 text-xs font-bold text-[#0B192C] leading-snug break-words">' + escapeHtml(tl.line1) + "</div>" +
+                      '<div class="mt-0.5 text-[11px] font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(tl.line2) + "</div>" +
+                      '<div class="mt-0.5 text-xs">' + plainPhoneHtml(pStop.phoneRaw, tl.line3) + "</div>"
+                    );
+                  })() +
                   "</div>"
                 );
               })
@@ -5011,13 +5178,15 @@
             const timeText = formatMilitaryTime(resolveColectivoStopPickupTime(st, i, pickup, driverSingleTime) || pickup);
             mctx.font = '800 17px "Outfit", system-ui, sans-serif';
             const nameLines = wrapCanvasText(mctx, details.name, rw - 88);
-            mctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
-            const addrLines = wrapCanvasText(mctx, details.address, rw - 88);
-            const phoneText = details.phoneRaw ? details.phoneText : "Por confirmar";
-            const phoneEmpty = !details.phoneRaw;
-            const contentH = 20 + nameLines.length * 22 + 4 + addrLines.length * 18 + 4 + 20;
-            const cardH = Math.max(106, contentH + 26);
-            const item = { num: i + 1, nameLines, addrLines, phoneText, phoneEmpty, timeText, contentH, cardH };
+            mctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+            const line1Lines = wrapCanvasText(mctx, details.line1, rw - 88);
+            mctx.font = '600 13px "Plus Jakarta Sans", system-ui, sans-serif';
+            const line2Lines = wrapCanvasText(mctx, details.line2, rw - 88);
+            const phoneText = details.line3;
+            const phoneEmpty = !details.hasPhone;
+            const contentH = 20 + nameLines.length * 22 + 4 + line1Lines.length * 18 + 3 + line2Lines.length * 17 + 4 + 20;
+            const cardH = Math.max(122, contentH + 26);
+            const item = { num: i + 1, nameLines, line1Lines, line2Lines, phoneText, phoneEmpty, timeText, contentH, cardH };
             totalH += cardH + 14;
             return item;
           });
@@ -5052,6 +5221,7 @@
                 const pNames = Array.isArray(pStop.groupNames) && pStop.groupNames.length > 0 ? pStop.groupNames : [pStop.name];
                 const rowTime = formatMilitaryTime(pStop.pickupTime || pickup || "Ahora") || "Ahora";
                 const numberedItems = pNames.length > 1 ? pNames.map((nm, gi) => ({ text: (gi + 1) + ". " + nm })) : null;
+                const tl = formatDriverStopThreeLines(pStop.exactAddress, pStop.sector || "", pStop.phoneRaw, pStop.phoneText);
                 return {
                   label: "RECOGIDA",
                   inlineTime: rowTime,
@@ -5061,9 +5231,10 @@
                   multiValueItems: numberedItems,
                   mono: false,
                   wrap: true,
-                  subAddress: pStop.exactAddress,
-                  subPhone: pStop.phoneRaw ? pStop.phoneText : "Por confirmar",
-                  subPhoneEmpty: !pStop.phoneRaw,
+                  subAddress: tl.line1,
+                  subSector: tl.line2,
+                  subPhone: tl.line3,
+                  subPhoneEmpty: !tl.hasPhone,
                 };
               }),
               {
@@ -5448,7 +5619,7 @@
             ctx.font = '900 20px "Outfit", system-ui, sans-serif';
             ctx.fillText(String(sc.num || (i + 1)), rx + 35, midY + 1);
 
-            const contentH = sc.contentH || (20 + sc.nameLines.length * 22 + 4 + (sc.addrLines ? sc.addrLines.length * 18 : 0) + 24);
+            const contentH = sc.contentH || (20 + sc.nameLines.length * 22 + 4 + (sc.line1Lines ? sc.line1Lines.length * 18 : 0) + 3 + (sc.line2Lines ? sc.line2Lines.length * 17 : 0) + 24);
             let ty = midY - contentH / 2;
             const labelMidY = ty + 8;
             const stopLbl = "RECOGIDA";
@@ -5473,13 +5644,23 @@
               ty += 22;
             });
 
-            if (sc.addrLines && sc.addrLines.length) {
+            if (sc.line1Lines && sc.line1Lines.length) {
               ty += 4;
-              ctx.fillStyle = "#334155";
-              ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
-              sc.addrLines.forEach((ln) => {
+              ctx.fillStyle = "#0B192C";
+              ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+              sc.line1Lines.forEach((ln) => {
                 ctx.fillText(ln, rx + 70, ty);
                 ty += 18;
+              });
+            }
+
+            if (sc.line2Lines && sc.line2Lines.length) {
+              ty += 3;
+              ctx.fillStyle = "#475569";
+              ctx.font = '600 13px "Plus Jakarta Sans", system-ui, sans-serif';
+              sc.line2Lines.forEach((ln) => {
+                ctx.fillText(ln, rx + 70, ty);
+                ty += 17;
               });
             }
 
@@ -5621,23 +5802,23 @@
               y += row.lineH;
             });
 
-            if (row.sectorLines && row.sectorLines.length) {
-              y += 3;
-              ctx.fillStyle = "#0D9488";
-              ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
-              row.sectorLines.forEach((ln) => {
-                ctx.fillText(ln, rx, y);
-                y += 19;
-              });
-            }
-
             if (row.subLines && row.subLines.length) {
               y += 2;
-              ctx.fillStyle = "#334155";
-              ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+              ctx.fillStyle = "#0B192C";
+              ctx.font = '700 15px "Plus Jakarta Sans", system-ui, sans-serif';
               row.subLines.forEach((ln) => {
                 ctx.fillText(ln, rx, y);
                 y += 20;
+              });
+            }
+
+            if (row.sectorLines && row.sectorLines.length) {
+              y += 2;
+              ctx.fillStyle = "#475569";
+              ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+              row.sectorLines.forEach((ln) => {
+                ctx.fillText(ln, rx, y);
+                y += 19;
               });
             }
 
