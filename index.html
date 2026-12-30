@@ -4683,12 +4683,18 @@
           : dest === "Residencia"
           ? (!isGenericDest && !isBareMunicipalityLabel(rawDestCandidate) ? rawDestCandidate : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (stopZeroAddr && !/bomberos/i.test(stopZeroAddr) ? stopZeroAddr : (stopZeroObj || d))))
           : (dataDirectAddr && !/bomberos/i.test(dataDirectAddr) ? dataDirectAddr : (originUsable || stopZeroAddr || stopZeroObj || d));
-        const indivStopInfo = resolveDriverStopDisplay(indivPrimaryInput, passenger, passengerPhoneRaw, d.passengerBarrio || d.passengerZone || d.zone || "", d);
+        const indivStopInfo = resolveDriverStopDisplay(indivPrimaryInput, passenger, passengerPhoneRaw, d.passengerZone || d.zona || d.zone || d.passengerBarrio || "", d);
         const firstAddr = manualExact && hasExactStreetAddress(manualExact)
           ? manualExact
           : (manualExact && (!indivStopInfo.exactAddress || indivStopInfo.exactAddress === "Dirección por confirmar")
             ? manualExact
             : indivStopInfo.exactAddress);
+        const explicitZone = String(d.passengerZone || d.zona || d.zone || "").trim();
+        const resolvedSector = explicitZone && !/^(otra|por confirmar|sin zona|n\/a|-)$/i.test(explicitZone)
+          ? explicitZone
+          : (indivStopInfo.sector || explicitZone || "");
+        const resolvedPlace = String(d.passengerPlace || d.place || d.passengerBarrio || d.barrio || "").trim();
+        const resolvedRef = String(d.passengerRef || d.referencePoint || d.referencia || "").trim();
         const stops = [
           {
             number: 1,
@@ -4698,9 +4704,9 @@
             phoneRaw: passengerPhoneRaw,
             phoneText: formatPhoneDisplay(passengerPhoneRaw),
             pickupTime: pickup,
-            sector: indivStopInfo.sector || "",
-            place: String(d.passengerPlace || d.place || d.barrio || "").trim(),
-            referencePoint: String(d.passengerRef || d.referencePoint || d.referencia || "").trim(),
+            sector: resolvedSector,
+            place: resolvedPlace,
+            referencePoint: resolvedRef,
           },
         ];
         const extras = Array.isArray(d.individualPickups) ? d.individualPickups.slice(0, 2) : [];
@@ -4840,10 +4846,10 @@
               zPatterns.push(esc);
             };
             if (zoneKey === "canaveral") {
-              pushZonePat("ca[ñn]averal");
-              pushZonePat("floridablanca");
+              zPatterns.push("ca[ñn]averal");
+              zPatterns.push("floridablanca");
             } else if (zoneKey === "giron") {
-              pushZonePat("gir[oó]n");
+              zPatterns.push("gir[oó]n");
             } else {
               pushZonePat(zoneLabel);
             }
@@ -5384,6 +5390,19 @@
               })
               .join("");
 
+            const deliveryTl = showDeliveryExtra
+              ? formatDriverStopThreeLines(
+                  indivPickups[0].exactAddress,
+                  indivPickups[0].sector || "",
+                  indivPickups[0].phoneRaw,
+                  indivPickups[0].phoneText,
+                  indivPickups[0].place || "",
+                  indivPickups[0].referencePoint || ""
+                )
+              : null;
+            const deliverySummary = deliveryTl
+              ? [deliveryTl.line1 !== "Dirección vial pendiente" ? deliveryTl.line1 : "", deliveryTl.line2 !== "Zona por confirmar" ? deliveryTl.line2 : ""].filter(Boolean).join(" · ") || indivPickups[0].exactAddress
+              : "";
             rightRowsHtml =
               (vipDriverPriorityHtml ? '<div class="flex justify-end mb-0.5">' + vipDriverPriorityHtml + "</div>" : "") +
               pickupsHtml +
@@ -5391,7 +5410,7 @@
                 "Destino (Arribo)",
                 '<span class="block font-semibold break-words">' + escapeHtml(dest) + "</span>" +
                   (showDeliveryExtra
-                    ? '<span class="block mt-0.5 text-xs font-semibold ' + (isVip ? "text-slate-200" : "text-slate-700") + ' leading-snug break-words"><span class="font-bold ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">Entrega: </span>' + escapeHtml(indivPickups[0].exactAddress) + "</span>"
+                    ? '<span class="block mt-0.5 text-xs font-semibold ' + (isVip ? "text-slate-200" : "text-slate-700") + ' leading-snug break-words"><span class="font-bold ' + (isVip ? "vip-gold-label" : "text-slate-500") + '">Entrega: </span>' + escapeHtml(deliverySummary) + "</span>"
                     : ""),
                 true
               );
@@ -5624,13 +5643,28 @@
                   subPhoneEmpty: !tl.hasPhone,
                 };
               }),
-              {
-                label: "DESTINO (ARRIBO)",
-                value: dest,
-                mono: false,
-                wrap: true,
-                subAddress: showDeliveryExtra ? "Entrega: " + indivPickups[0].exactAddress : "",
-              },
+              (() => {
+                const deliveryTl = showDeliveryExtra
+                  ? formatDriverStopThreeLines(
+                      indivPickups[0].exactAddress,
+                      indivPickups[0].sector || "",
+                      indivPickups[0].phoneRaw,
+                      indivPickups[0].phoneText,
+                      indivPickups[0].place || "",
+                      indivPickups[0].referencePoint || ""
+                    )
+                  : null;
+                const deliverySummary = deliveryTl
+                  ? [deliveryTl.line1 !== "Dirección vial pendiente" ? deliveryTl.line1 : "", deliveryTl.line2 !== "Zona por confirmar" ? deliveryTl.line2 : ""].filter(Boolean).join(" · ") || indivPickups[0].exactAddress
+                  : "";
+                return {
+                  label: "DESTINO (ARRIBO)",
+                  value: dest,
+                  mono: false,
+                  wrap: true,
+                  subAddress: showDeliveryExtra ? "Entrega: " + deliverySummary : "",
+                };
+              })(),
             ];
           } else {
             // Regla estricta de privacidad: usuario nunca ve dirección residencial ni teléfono de pasajeros
@@ -8203,11 +8237,53 @@
           '<div id="d-gender-chips"></div>' +
           '<input id="d-passenger-role" type="hidden" value="' + escapeHtml(unit.passengerRole || "") + '" />' +
           "</div>" +
-          '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
+          '<div class="space-y-2.5">' +
           '<div><label id="d-passenger-name-label" for="d-passenger-name" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del pasajero</label>' +
           '<input id="d-passenger-name" type="text" value="' + escapeHtml(unit.passengerName || "") + '" placeholder="Ej: Alejandro Torres" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
-          '<div><label for="d-passenger-address" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Dirección exacta (staffDB)</label>' +
-          '<input id="d-passenger-address" type="text" value="' + escapeHtml(unit.passengerAddress || "") + '" placeholder="Se hidrata al elegir o escribe manual" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+          (() => {
+            const dZones = ["Cañaveral", "Bucaramanga", "Floridablanca", "Piedecuesta", "Girón", "Otra"];
+            const rawAddrInit = String(unit.passengerAddress || unit.direccion || "").trim();
+            const addrFallbackInit = rawAddrInit || (
+              unit.origin && !/^(?:bah[íi]a\s*bomberos|aeropuerto|por confirmar|residencia|domicilio)/i.test(unit.origin.trim())
+                ? unit.origin.trim()
+                : ""
+            );
+            const rawPlaceInit = String(unit.passengerPlace || unit.place || unit.passengerBarrio || unit.barrio || "").trim();
+            const rawZoneInit = String(unit.passengerZone || unit.zona || unit.zone || "").trim();
+            const rawRefInit = String(unit.passengerRef || unit.referencePoint || unit.referencia || "").trim();
+            const parsedInit = (addrFallbackInit || rawPlaceInit || rawZoneInit || rawRefInit)
+              ? formatDriverStopThreeLines(addrFallbackInit, rawZoneInit, unit.passengerPhone || "", "", rawPlaceInit, rawRefInit)
+              : null;
+            const streetInit = parsedInit && parsedInit.line1 !== "Dirección vial pendiente"
+              ? parsedInit.line1
+              : (parsedInit && parsedInit.placeLine ? "" : addrFallbackInit);
+            const placeInit = parsedInit ? parsedInit.placeLine : rawPlaceInit;
+            const normZoneKey = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+            const zoneCandidate = rawZoneInit || (parsedInit ? parsedInit.zone : "");
+            const zoneInit = dZones.find((z) => normZoneKey(z) === normZoneKey(zoneCandidate)) || "";
+            const refInit = rawRefInit || (parsedInit ? parsedInit.refLine : "");
+            return (
+              '<div class="rounded-xl border border-amber-200/90 bg-white/90 p-3 space-y-2.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-[11px] font-extrabold uppercase tracking-wide text-[#0B192C]">Dirección desglosada (Individual / VIP)</span>' +
+              '<button id="btn-split-indiv-addr" type="button" class="min-h-[28px] rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-0.5 text-[10px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Desglosar dirección</button>' +
+              "</div>" +
+              '<div><label for="d-passenger-address" class="block text-[11px] font-bold uppercase text-slate-600">Dirección vial</label>' +
+              '<input id="d-passenger-address" type="text" value="' + escapeHtml(streetInit) + '" placeholder="Ej: Carrera 24 # 17-29 (puedes pegar dirección completa)" class="mt-1 block min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+              '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">' +
+              '<div><label for="d-passenger-place" class="block text-[11px] font-bold uppercase text-slate-600">Conjunto / edificio / barrio</label>' +
+              '<input id="d-passenger-place" type="text" value="' + escapeHtml(placeInit) + '" placeholder="Ej: C. R. Portanova · T A · Apto 209 o Barrio Comuneros" class="mt-1 block min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
+              '<div><label for="d-passenger-zone" class="block text-[11px] font-bold uppercase text-slate-600">Zona / municipio</label>' +
+              '<select id="d-passenger-zone" class="mt-1 block min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' +
+              '<option value="">Zona por confirmar</option>' +
+              dZones.map((z) => '<option value="' + escapeHtml(z) + '"' + (zoneInit === z ? " selected" : "") + ">" + escapeHtml(z) + "</option>").join("") +
+              "</select></div></div>" +
+              '<div><label for="d-passenger-ref" class="block text-[11px] font-bold uppercase text-slate-600">Punto de referencia (opcional)</label>' +
+              '<input id="d-passenger-ref" type="text" value="' + escapeHtml(refInit) + '" placeholder="Ej: Portería norte, frente al parque, timbre…" class="mt-1 block min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" /></div>' +
+              '<div id="d-indiv-addr-preview" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 space-y-0.5 text-xs"></div>' +
+              "</div>"
+            );
+          })() +
           "</div>" +
           // Bloques dinámicos para pasajeros 2, 3, 4+ en mismo punto y hora (Individual grupo)
           '<div id="d-group-passengers-wrap" class="hidden space-y-2.5 border-t border-amber-200 pt-3">' +
@@ -8311,6 +8387,11 @@
         const elPassName = document.getElementById("d-passenger-name");
         const elPassNameLabel = document.getElementById("d-passenger-name-label");
         const elPassAddress = document.getElementById("d-passenger-address");
+        const elPassPlace = document.getElementById("d-passenger-place");
+        const elPassZone = document.getElementById("d-passenger-zone");
+        const elPassRef = document.getElementById("d-passenger-ref");
+        const elBtnSplitIndivAddr = document.getElementById("btn-split-indiv-addr");
+        const elIndivAddrPreview = document.getElementById("d-indiv-addr-preview");
         const elPassRole = document.getElementById("d-passenger-role");
         const elGroupWrap = document.getElementById("d-group-passengers-wrap");
         const elGroupHeading = document.getElementById("d-group-heading");
@@ -8530,11 +8611,14 @@
           const indivName = elPassName.value.trim();
           const indivPhone = normalizePhoneColombia(elUserPhone.value.trim());
           const manualAddrInput = elPassAddress ? elPassAddress.value.trim() : "";
+          const manualPlaceInput = elPassPlace ? elPassPlace.value.trim() : "";
+          const manualZoneInput = elPassZone ? elPassZone.value.trim() : "";
+          const manualRefInput = elPassRef ? elPassRef.value.trim() : "";
           const indivHydrated = hydrateUserAddressFromDB(
             {
               direccion: manualAddrInput || unit.passengerAddress || unit.direccion || "",
-              barrio: unit.passengerBarrio || unit.barrio || "",
-              zona: unit.passengerZone || unit.zona || "",
+              barrio: manualPlaceInput || unit.passengerPlace || unit.passengerBarrio || unit.barrio || "",
+              zona: manualZoneInput || unit.passengerZone || unit.zona || "",
             },
             indivName,
             indivPhone
@@ -8542,10 +8626,14 @@
           const originVal = draftStatus === "libre" ? "" : elOrigin.value.trim();
           const finalPaxAddr = manualAddrInput
             ? manualAddrInput
-            : pickBestUserAddress([
+            : (manualPlaceInput ? "" : pickBestUserAddress([
                 indivHydrated.direccion,
                 originVal && !/bomberos/i.test(originVal) ? originVal : "",
-              ]);
+              ]));
+          const finalPaxPlace = manualPlaceInput || unit.passengerPlace || "";
+          const finalPaxZone = manualZoneInput || indivHydrated.zona || "";
+          const finalPaxBarrio = manualPlaceInput || indivHydrated.barrio || "";
+          const finalPaxRef = manualRefInput;
           const activeGroupCount = getRequiredExtraGroupCount(selectedPassengerCount);
           const cleanGroupPassengers = selectedPassengerCount === "1"
             ? []
@@ -8581,8 +8669,10 @@
             passengerCount: selectedPassengerCount,
             passengerPhone: indivPhone,
             passengerAddress: finalPaxAddr,
-            passengerBarrio: indivHydrated.barrio || "",
-            passengerZone: indivHydrated.zona || "",
+            passengerPlace: finalPaxPlace,
+            passengerBarrio: finalPaxBarrio,
+            passengerZone: finalPaxZone,
+            passengerRef: finalPaxRef,
             serviceMode: selectedServiceMode,
             routeStops: cleanStops,
             individualPickups: Array.isArray(unit.individualPickups) ? unit.individualPickups.slice(0, 2) : [],
@@ -9219,6 +9309,20 @@
                   "text-[11px] font-bold truncate " + (isVipNow ? "text-amber-900" : "text-slate-600");
               }
             }
+            if (elIndivAddrPreview && selectedServiceMode !== "colectivo") {
+              const pAddr = elPassAddress ? elPassAddress.value.trim() : "";
+              const pPlace = elPassPlace ? elPassPlace.value.trim() : "";
+              const pZone = elPassZone ? elPassZone.value.trim() : "";
+              const pRef = elPassRef ? elPassRef.value.trim() : "";
+              const pPhoneRaw = normalizePhoneColombia(elUserPhone ? elUserPhone.value.trim() : "");
+              const pPhoneDisp = pPhoneRaw ? formatPhoneDisplay(pPhoneRaw) : "";
+              const previewTl = formatDriverStopThreeLines(pAddr, pZone, pPhoneRaw, pPhoneDisp, pPlace, pRef);
+              elIndivAddrPreview.innerHTML =
+                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Vista rápida en tarjeta Conductor (Estándar y VIP)</p>' +
+                '<p class="font-bold text-[#0B192C] leading-snug break-words">' + escapeHtml(previewTl.line1) + "</p>" +
+                '<p class="font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(previewTl.line2) + "</p>" +
+                '<p class="font-mono-plate font-bold ' + (previewTl.hasPhone ? "text-[#1D4ED8]" : "text-slate-400") + ' leading-snug">' + escapeHtml(previewTl.line3) + "</p>";
+            }
             const elPaxTwoStepMount = document.getElementById("d-pax-two-step-mount");
             if (elPaxTwoStepMount) {
               const mountStopIdx = isColectivo ? selectedStopIdx : 0;
@@ -9310,8 +9414,10 @@
                   passengerCount: payload.passengerCount,
                   passengerPhone: payload.passengerPhone,
                   passengerAddress: payload.passengerAddress,
+                  passengerPlace: payload.passengerPlace,
                   passengerBarrio: payload.passengerBarrio,
                   passengerZone: payload.passengerZone,
+                  passengerRef: payload.passengerRef,
                   serviceMode: payload.serviceMode,
                   routeStops: payload.routeStops,
                   individualPickups: payload.individualPickups,
@@ -9366,12 +9472,118 @@
             syncModalUI();
           };
         }
+        const DISPATCH_ZONES = ["Cañaveral", "Bucaramanga", "Floridablanca", "Piedecuesta", "Girón", "Otra"];
+        const canonicalizeDispatchZone = (raw) => {
+          const txt = String(raw || "").trim();
+          if (!txt) return "";
+          const normZ = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+          const k = normZ(txt);
+          return DISPATCH_ZONES.find((z) => normZ(z) === k) || "";
+        };
+        const applyIndivAddressDecomposition = (rawAddr, rawPlace, rawZone, rawRef, phoneForParse, syncOrigin) => {
+          const parsed = formatDriverStopThreeLines(rawAddr || "", rawZone || "", phoneForParse || "", "", rawPlace || "", rawRef || "");
+          const nextStreet = parsed.line1 !== "Dirección vial pendiente"
+            ? parsed.line1
+            : (parsed.placeLine ? "" : String(rawAddr || "").trim());
+          const nextPlace = parsed.placeLine || String(rawPlace || "").trim();
+          const nextZone = canonicalizeDispatchZone(rawZone || parsed.zone);
+          const nextRef = parsed.refLine || String(rawRef || "").trim();
+          if (elPassAddress) elPassAddress.value = nextStreet;
+          if (elPassPlace) elPassPlace.value = nextPlace;
+          if (elPassZone) elPassZone.value = nextZone;
+          if (elPassRef) elPassRef.value = nextRef;
+          unit.passengerAddress = nextStreet;
+          unit.passengerPlace = nextPlace;
+          unit.passengerBarrio = nextPlace;
+          unit.passengerZone = nextZone;
+          unit.passengerRef = nextRef;
+          if (syncOrigin && elOrigin && !/^(?:bah[íi]a\s*bomberos|aeropuerto)/i.test(elOrigin.value.trim())) {
+            const originDisplay = [nextStreet, nextPlace].filter(Boolean).join(" · ") || nextZone;
+            if (originDisplay) elOrigin.value = originDisplay;
+          }
+          return { street: nextStreet, place: nextPlace, zone: nextZone, ref: nextRef, parsed };
+        };
+        const updateIndivAddrPreviewNow = () => {
+          if (!elIndivAddrPreview || selectedServiceMode === "colectivo") return;
+          const pAddr = elPassAddress ? elPassAddress.value.trim() : "";
+          const pPlace = elPassPlace ? elPassPlace.value.trim() : "";
+          const pZone = elPassZone ? elPassZone.value.trim() : "";
+          const pRef = elPassRef ? elPassRef.value.trim() : "";
+          const pPhoneRaw = normalizePhoneColombia(elUserPhone ? elUserPhone.value.trim() : "");
+          const pPhoneDisp = pPhoneRaw ? formatPhoneDisplay(pPhoneRaw) : "";
+          const previewTl = formatDriverStopThreeLines(pAddr, pZone, pPhoneRaw, pPhoneDisp, pPlace, pRef);
+          elIndivAddrPreview.innerHTML =
+            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Vista rápida en tarjeta Conductor (Estándar y VIP)</p>' +
+            '<p class="font-bold text-[#0B192C] leading-snug break-words">' + escapeHtml(previewTl.line1) + "</p>" +
+            '<p class="font-semibold text-slate-600 leading-snug break-words">' + escapeHtml(previewTl.line2) + "</p>" +
+            '<p class="font-mono-plate font-bold ' + (previewTl.hasPhone ? "text-[#1D4ED8]" : "text-slate-400") + ' leading-snug">' + escapeHtml(previewTl.line3) + "</p>";
+        };
+        const syncIndivFieldToUnitAndUI = () => {
+          unit.passengerAddress = elPassAddress ? elPassAddress.value.trim() : "";
+          unit.passengerPlace = elPassPlace ? elPassPlace.value.trim() : "";
+          unit.passengerBarrio = unit.passengerPlace;
+          unit.passengerZone = elPassZone ? elPassZone.value.trim() : "";
+          unit.passengerRef = elPassRef ? elPassRef.value.trim() : "";
+          updateIndivAddrPreviewNow();
+          syncModalUI();
+        };
         if (elPassAddress) {
-          elPassAddress.oninput = () => {
-            unit.passengerAddress = elPassAddress.value;
-            syncModalUI();
+          elPassAddress.oninput = syncIndivFieldToUnitAndUI;
+          elPassAddress.onpaste = () => {
+            setTimeout(() => {
+              const rawVal = elPassAddress.value.trim();
+              if (!rawVal) return;
+              applyIndivAddressDecomposition(
+                rawVal,
+                elPassPlace ? elPassPlace.value.trim() : "",
+                elPassZone ? elPassZone.value.trim() : "",
+                elPassRef ? elPassRef.value.trim() : "",
+                elUserPhone ? elUserPhone.value.trim() : "",
+                true
+              );
+              updateIndivAddrPreviewNow();
+              syncModalUI();
+            }, 10);
+          };
+          elPassAddress.onblur = () => {
+            const rawVal = elPassAddress.value.trim();
+            if (!rawVal) return;
+            const check = formatDriverStopThreeLines(rawVal, "", "", "", "", "");
+            if (check.line1 !== "Dirección vial pendiente" && (check.placeLine || check.zone || check.refLine)) {
+              applyIndivAddressDecomposition(
+                rawVal,
+                elPassPlace ? elPassPlace.value.trim() : "",
+                elPassZone ? elPassZone.value.trim() : "",
+                elPassRef ? elPassRef.value.trim() : "",
+                elUserPhone ? elUserPhone.value.trim() : "",
+                false
+              );
+              updateIndivAddrPreviewNow();
+              syncModalUI();
+            }
           };
         }
+        if (elPassPlace) elPassPlace.oninput = syncIndivFieldToUnitAndUI;
+        if (elPassZone) elPassZone.onchange = syncIndivFieldToUnitAndUI;
+        if (elPassRef) elPassRef.oninput = syncIndivFieldToUnitAndUI;
+        if (elBtnSplitIndivAddr) {
+          elBtnSplitIndivAddr.onclick = () => {
+            const rawAddr = elPassAddress ? elPassAddress.value.trim() : "";
+            const rawPlace = elPassPlace ? elPassPlace.value.trim() : "";
+            const rawZone = elPassZone ? elPassZone.value.trim() : "";
+            const rawRef = elPassRef ? elPassRef.value.trim() : "";
+            if (!rawAddr && !rawPlace && !rawZone && !rawRef) {
+              showToast("Escribe o pega una dirección primero");
+              if (elPassAddress) elPassAddress.focus();
+              return;
+            }
+            applyIndivAddressDecomposition(rawAddr, rawPlace, rawZone, rawRef, elUserPhone ? elUserPhone.value.trim() : "", true);
+            updateIndivAddrPreviewNow();
+            syncModalUI();
+            showToast("Dirección desglosada en vía, conjunto/barrio y zona");
+          };
+        }
+        updateIndivAddrPreviewNow();
         renderGroupPassengersEditor();
         modalBody.querySelectorAll("[data-pick-origin]").forEach((btn) => {
           btn.onclick = () => {
@@ -9466,19 +9678,24 @@
               unit.esVip = isVipPerson;
               unit.tier = isVipPerson ? "VIP" : "STANDARD";
               if (isVipPerson) draftCardSkin = "";
-              const staffAddr = getUserAddress(person);
-              if (staffAddr) {
-                unit.passengerAddress = staffAddr;
-                unit.passengerBarrio = person.barrio || "";
-                unit.passengerZone = person.zone || person.zona || "";
-                if (elPassAddress) elPassAddress.value = staffAddr;
-                // Enviar siempre la dirección exacta a RECOGER (ORIGEN), respetando hubs fijos si ya fueron elegidos
-                if (!/^(?:bah[íi]a\s*bomberos|aeropuerto)/i.test(elOrigin.value.trim())) {
-                  elOrigin.value = staffAddr;
-                }
-              } else if (elPassAddress && !elPassAddress.value.trim()) {
-                elPassAddress.value = "";
+              const staffAddrRaw = String(person.address || getUserAddress(person) || "").trim();
+              const staffPlaceRaw = String(person.place || person.barrio || "").trim();
+              const staffZoneRaw = String(person.zone || person.zona || "").trim();
+              const staffRefRaw = String(person.referencePoint || person.puntoReferencia || person.referencia || "").trim();
+              if (staffAddrRaw || staffPlaceRaw || staffZoneRaw || staffRefRaw) {
+                applyIndivAddressDecomposition(staffAddrRaw, staffPlaceRaw, staffZoneRaw, staffRefRaw, person.phone || "", true);
+              } else {
+                if (elPassAddress) elPassAddress.value = "";
+                if (elPassPlace) elPassPlace.value = "";
+                if (elPassZone) elPassZone.value = "";
+                if (elPassRef) elPassRef.value = "";
+                unit.passengerAddress = "";
+                unit.passengerPlace = "";
+                unit.passengerBarrio = "";
+                unit.passengerZone = "";
+                unit.passengerRef = "";
               }
+              updateIndivAddrPreviewNow();
               elStaffSearch.value = "";
               elStaffResults.classList.add("hidden");
               syncModalUI();
@@ -9781,6 +9998,19 @@
                   unit.passengerAddress = extra.passengerAddress;
                   if (elPassAddress) elPassAddress.value = extra.passengerAddress;
                 }
+                if (typeof extra.passengerPlace === "string") {
+                  unit.passengerPlace = extra.passengerPlace;
+                  unit.passengerBarrio = extra.passengerPlace;
+                  if (elPassPlace) elPassPlace.value = extra.passengerPlace;
+                }
+                if (typeof extra.passengerZone === "string") {
+                  unit.passengerZone = extra.passengerZone;
+                  if (elPassZone) elPassZone.value = canonicalizeDispatchZone(extra.passengerZone);
+                }
+                if (typeof extra.passengerRef === "string") {
+                  unit.passengerRef = extra.passengerRef;
+                  if (elPassRef) elPassRef.value = extra.passengerRef;
+                }
                 if (typeof extra.destination === "string") elDest.value = extra.destination;
                 if (typeof extra.pickupTime === "string") elTime.value = extra.pickupTime;
                 if (Array.isArray(extra.individualPickups)) unit.individualPickups = extra.individualPickups.slice(0, 2);
@@ -9837,14 +10067,16 @@
             elPassRole.value = norm.passengerRole || "";
             elUserPhone.value = normalizePhoneLocal(norm.passengerPhone || "");
             selectedGender = normalizePassengerGender(norm.passengerGender);
-            unit.passengerAddress = norm.passengerAddress || "";
-            unit.passengerBarrio = norm.passengerBarrio || "";
-            unit.passengerZone = norm.passengerZone || "";
-            if (elPassAddress) elPassAddress.value = norm.passengerAddress || "";
+            applyIndivAddressDecomposition(
+              norm.passengerAddress || "",
+              norm.passengerPlace || norm.passengerBarrio || "",
+              norm.passengerZone || "",
+              norm.passengerRef || "",
+              norm.passengerPhone || "",
+              isBareMunicipalityLabel(elOrigin.value)
+            );
+            updateIndivAddrPreviewNow();
             renderGroupPassengersEditor();
-            if (norm.passengerAddress && isBareMunicipalityLabel(elOrigin.value)) {
-              elOrigin.value = norm.passengerAddress;
-            }
           }
           if (draftStatus === "libre") draftStatus = "en_ruta";
           syncPresetSelectionFromInputs();
@@ -10008,8 +10240,10 @@
               passengerCount: payload.passengerCount,
               passengerPhone: payload.passengerPhone,
               passengerAddress: payload.passengerAddress,
+              passengerPlace: payload.passengerPlace,
               passengerBarrio: payload.passengerBarrio,
               passengerZone: payload.passengerZone,
+              passengerRef: payload.passengerRef,
               serviceMode: payload.serviceMode,
               routeStops: payload.routeStops,
               individualPickups: payload.individualPickups,
@@ -10262,6 +10496,10 @@
                   passengerName: draft.passengerName,
                   passengerPhone: draft.passengerPhone,
                   passengerAddress: draft.passengerAddress,
+                  passengerPlace: draft.passengerPlace || "",
+                  passengerBarrio: draft.passengerBarrio || "",
+                  passengerZone: draft.passengerZone || "",
+                  passengerRef: draft.passengerRef || "",
                   destination: draft.destination,
                   pickupTime: draft.pickupTime,
                   passengerCount: draft.passengerCount,
@@ -10281,6 +10519,9 @@
             hooks.onSync(draft.driverPhone, draft.passengerPhone, draft.passengerGender, {
               passengerName: draft.passengerName,
               passengerAddress: draft.passengerAddress,
+              passengerPlace: draft.passengerPlace || "",
+              passengerZone: draft.passengerZone || "",
+              passengerRef: draft.passengerRef || "",
               destination: draft.destination,
               pickupTime: draft.pickupTime,
               individualPickups: cleanExtras,
@@ -10412,16 +10653,32 @@
               draft.passengerName,
               draft.passengerPhone
             );
-            if (hydrated.direccion) {
-              draft.passengerAddress = hydrated.direccion;
-              if (elEditAddress) elEditAddress.value = hydrated.direccion;
+            if (hydrated.direccion || hydrated.matchedDb) {
+              const mDb = hydrated.matchedDb || {};
+              const parsedH = formatDriverStopThreeLines(
+                mDb.address || hydrated.direccion || "",
+                mDb.zone || mDb.zona || hydrated.zona || "",
+                hydrated.phone || draft.passengerPhone || "",
+                "",
+                mDb.place || mDb.barrio || hydrated.barrio || "",
+                mDb.referencePoint || mDb.referencia || ""
+              );
+              const nextStreetH = parsedH.line1 !== "Dirección vial pendiente"
+                ? parsedH.line1
+                : (parsedH.placeLine ? "" : (hydrated.direccion || ""));
+              draft.passengerAddress = nextStreetH;
+              draft.passengerPlace = parsedH.placeLine || "";
+              draft.passengerBarrio = draft.passengerPlace;
+              draft.passengerZone = parsedH.zone || hydrated.zona || "";
+              draft.passengerRef = parsedH.refLine || mDb.referencePoint || "";
+              if (elEditAddress) elEditAddress.value = nextStreetH || hydrated.direccion || "";
               if (!draft.passengerPhone && hydrated.phone) {
                 draft.passengerPhone = hydrated.phone;
                 if (elEditPhone) elEditPhone.value = normalizePhoneLocal(hydrated.phone);
               }
               persistDraftChanges();
               refreshCardOnly();
-              showToast("Dirección hidratada desde staffDB");
+              showToast("Dirección hidratada y desglosada desde staffDB");
             } else {
               showToast("No se encontró dirección en base para este pasajero");
             }
