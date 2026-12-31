@@ -986,6 +986,19 @@
               <span>Excel Hermes</span>
             </button>
             <button
+              id="btn-clean-day-dispatch"
+              type="button"
+              title="Cerrar y limpiar solo los servicios operativos del día ya exportado"
+              class="hidden inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            >
+              <svg class="h-4 w-4 shrink-0 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18"></path>
+                <path d="M8 6V4h8v2"></path>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              </svg>
+              <span>Limpiar día</span>
+            </button>
+            <button
               id="btn-open-add-plate"
               type="button"
               class="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
@@ -1518,6 +1531,46 @@
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" data-close-modal="service-delete-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
           <button id="service-delete-confirm-btn" type="button" class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white hover:bg-red-700 cursor-pointer whitespace-nowrap">Confirmar y eliminar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE CIERRE Y LIMPIEZA SEGURA DEL DESPACHO DEL DÍA -->
+    <div id="clean-day-modal" class="hidden fixed inset-0 z-[72] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="clean-day-modal-title">
+      <div data-close-modal="clean-day-modal" class="absolute inset-0 bg-[#0B192C]/80 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="clean-day-modal-title" class="font-display text-base sm:text-lg font-extrabold text-[#0B192C]">Limpiar despacho del día</h3>
+            <p class="mt-0.5 text-xs font-medium text-slate-600">Limpia únicamente las tarjetas operativas del día cerrado. Las <strong>Rutas fijas</strong> y el historial exportado de Hermes quedan intactos.</p>
+          </div>
+          <button type="button" data-close-modal="clean-day-modal" aria-label="Cerrar" class="h-8 w-8 shrink-0 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer font-bold">✕</button>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="clean-day-date" class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">Fecha a cerrar</label>
+            <input id="clean-day-date" type="date" class="min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-[#0B192C]" />
+          </div>
+          <p id="clean-day-summary" class="text-xs font-bold text-[#0B192C]"></p>
+          <div id="clean-day-hermes-status" class="rounded-lg px-3 py-2 text-xs font-bold leading-snug"></div>
+        </div>
+        <div id="clean-day-unexported-warn" class="hidden rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-2.5 space-y-2">
+          <p id="clean-day-warn-text" class="text-xs font-extrabold text-amber-900 leading-snug"></p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button id="clean-day-export-first-btn" type="button" class="min-h-[34px] rounded-lg bg-[#0B192C] px-3 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Descargar Excel Hermes primero</button>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer select-none">
+              <input id="clean-day-force-check" type="checkbox" class="h-4 w-4 rounded accent-amber-600" />
+              <span>Entiendo, limpiar sin respaldo</span>
+            </label>
+          </div>
+        </div>
+        <label class="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+          <input id="clean-day-auto-toggle" type="checkbox" class="mt-0.5 h-4 w-4 rounded accent-[#0D9488]" />
+          <span><strong>Limpieza automática al día siguiente</strong> — al abrir la app en una fecha posterior, archivar automáticamente solo los días pasados que ya tengan Excel de Hermes respaldado.</span>
+        </label>
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="clean-day-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
+          <button id="clean-day-confirm-btn" type="button" class="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white hover:bg-red-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">Limpiar despacho del día</button>
         </div>
       </div>
     </div>
@@ -7540,7 +7593,7 @@
           name = name.replace(/viernes\s*[·\-–]\s*ca[ñn]averal/i, "Lunes · Cañaveral");
         }
         const category = normalizeRouteCategoryKey(r.routeCategory, name + " " + origin + " " + destination);
-        const serviceDay = inferServiceDay(r.serviceDay, category, name);
+        let serviceDay = inferServiceDay(r.serviceDay, category, name);
         const rawTitle = String(r.passengerTitle || "").trim();
         const paxHydrated = hydrateUserAddressFromDB(
           {
@@ -7564,11 +7617,21 @@
               passengerGender: r.passengerGender,
             })
           : [];
+        const serviceDateRaw = String(r.serviceDate || "").trim();
+        const parsedSvcDate = parseServiceDateParts(serviceDateRaw);
+        const serviceDate = parsedSvcDate ? partsToIsoDate(parsedSvcDate) : "";
+        if (!serviceDay && parsedSvcDate) {
+          const dtTmp = new Date(Date.UTC(parsedSvcDate.y, parsedSvcDate.m - 1, parsedSvcDate.d));
+          const dow = dtTmp.getUTCDay();
+          if (dow === 1) serviceDay = "LUNES";
+          else if (dow === 5) serviceDay = "VIERNES";
+        }
         return {
           id: String(r.id || ("fr-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
           name: name,
           routeCategory: category,
           serviceDay: serviceDay,
+          serviceDate: serviceDate,
           serviceMode: svcMode,
           origin: origin,
           destination: destination,
@@ -7858,6 +7921,152 @@
       let driversDB = loadDriversDB();
       let staffDB = loadStaffDB();
       let fixedRoutesDB = loadFixedRoutesDB();
+      let dbRouteTargetDate = getNextBusinessDayIso();
+      let dbRouteExactDateOnly = false;
+
+      const HERMES_EXPORT_LOG_KEY = "petrosantander_hermes_export_log_v1";
+
+      function loadHermesExportLog() {
+        try {
+          const raw = window.localStorage.getItem(HERMES_EXPORT_LOG_KEY);
+          if (!raw) return { exportedByDate: {}, autoCleanNextDay: false, lastAutoCleanCheckDate: "" };
+          const parsed = JSON.parse(raw);
+          return {
+            exportedByDate: parsed && parsed.exportedByDate && typeof parsed.exportedByDate === "object" ? parsed.exportedByDate : {},
+            autoCleanNextDay: Boolean(parsed && parsed.autoCleanNextDay),
+            lastAutoCleanCheckDate: String((parsed && parsed.lastAutoCleanCheckDate) || ""),
+          };
+        } catch (_err) {
+          return { exportedByDate: {}, autoCleanNextDay: false, lastAutoCleanCheckDate: "" };
+        }
+      }
+
+      function saveHermesExportLog(logObj) {
+        try {
+          window.localStorage.setItem(HERMES_EXPORT_LOG_KEY, JSON.stringify(logObj || { exportedByDate: {}, autoCleanNextDay: false }));
+        } catch (_err) {
+          // noop
+        }
+      }
+
+      function recordHermesExportSuccess(unitsOrRows) {
+        const sheets = typeof buildHermesDaySheets === "function" ? buildHermesDaySheets(unitsOrRows) : [];
+        const log = loadHermesExportLog();
+        const nowIso = new Date().toISOString();
+        sheets.forEach((sh) => {
+          log.exportedByDate[sh.dateIso] = {
+            exportedAt: nowIso,
+            sheetName: sh.sheetName,
+            totalServices: sh.totalServices,
+            totalVehicles: sh.totalVehicles,
+            totalPassengers: sh.totalPassengers,
+          };
+        });
+        saveHermesExportLog(log);
+        return log;
+      }
+
+      function getTodayLocalIso() {
+        const d = new Date();
+        return partsToIsoDate({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
+      }
+
+      function cloneFixedRouteToDailyDispatch(tpl, targetDateIso) {
+        if (!tpl) return null;
+        const norm = normalizeFixedRouteRecord(tpl);
+        const dateIso = normalizeServiceDateIso(targetDateIso || norm.serviceDate || dbRouteTargetDate || "");
+        const clonedStops = norm.serviceMode === "colectivo"
+          ? norm.routeStops.map((st, idx) => Object.assign({}, normalizeRouteStop(st, idx)))
+          : [];
+        const firstStop = clonedStops[0] || null;
+        const preferredType = norm.serviceMode === "colectivo" ? "camioneta" : "taxi";
+        const newUnit = {
+          id: "day-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          type: preferredType,
+          plate: "SIN-PLACA",
+          mobileNumber: "",
+          driver: "Por asignar",
+          driverName: "Por asignar",
+          driverPhone: "",
+          origin: norm.origin || "Residencia",
+          destination: norm.destination || "Centro Comercial Cañaveral",
+          serviceDate: dateIso,
+          pickupTime: norm.pickupTime || "Ahora",
+          singleTimeForAll: Boolean(norm.singleTimeForAll),
+          serviceMode: norm.serviceMode,
+          status: "programado",
+          passengerCount: norm.passengerCount || "1",
+          passengerTitle: norm.passengerTitle || "",
+          passengerName: norm.passengerName || (firstStop ? (firstStop.fullName || firstStop.name || "") : ""),
+          passengerRole: norm.passengerRole || "",
+          passengerGender: norm.passengerGender || "neutro",
+          passengerPhone: norm.passengerPhone || (firstStop ? (firstStop.phone || firstStop.telefono || "") : ""),
+          passengerAddress: norm.passengerAddress || (firstStop ? (firstStop.direccion || firstStop.address || "") : ""),
+          passengerBarrio: norm.passengerBarrio || (firstStop ? (firstStop.barrio || "") : ""),
+          passengerZone: norm.passengerZone || (firstStop ? (firstStop.zona || firstStop.zone || "") : ""),
+          routeStops: clonedStops,
+          groupPassengers: [],
+          selectedStopIndex: 0,
+          sourceTemplateId: norm.id,
+          note: norm.note || ("Clonada desde ruta fija: " + norm.name),
+          updatedAt: new Date().toISOString(),
+        };
+        state.units.unshift(newUnit);
+        saveState();
+        return newUnit;
+      }
+
+      function clearDailyDispatchSafe(dateIso, opts) {
+        const o = opts && typeof opts === "object" ? opts : {};
+        const targetIso = normalizeServiceDateIso(dateIso || "");
+        const log = loadHermesExportLog();
+        const hasExportBackup = Boolean(log.exportedByDate && log.exportedByDate[targetIso]);
+        const matching = (state.units || []).filter((u) => {
+          if (!u || u.hiddenFromMain) return false;
+          return normalizeServiceDateIso(u.serviceDate || "") === targetIso;
+        });
+        const programadoCount = matching.filter((u) => u.status === "programado").length;
+        if (programadoCount > 0 && !hasExportBackup && !o.forceWithoutBackup) {
+          return { ok: false, reason: "missing_hermes_backup", count: matching.length, programadoCount };
+        }
+        if (!matching.length) return { ok: true, cleared: 0, hasExportBackup };
+        const removeIds = new Set(matching.map((u) => u.id));
+        state.units = state.units.map((u) =>
+          removeIds.has(u.id)
+            ? Object.assign({}, u, { hiddenFromMain: true, archived: true, closedDateIso: targetIso, updatedAt: new Date().toISOString() })
+            : u
+        );
+        saveState();
+        return { ok: true, cleared: matching.length, hasExportBackup };
+      }
+
+      function runAutoCleanNextDayIfEnabled() {
+        const log = loadHermesExportLog();
+        if (!log.autoCleanNextDay) return 0;
+        const todayIso = getTodayLocalIso();
+        let totalCleared = 0;
+        const datesSeen = new Set();
+        (state.units || []).forEach((u) => {
+          if (!u || u.hiddenFromMain || !u.serviceDate) return;
+          const iso = normalizeServiceDateIso(u.serviceDate);
+          if (iso < todayIso && log.exportedByDate && log.exportedByDate[iso]) {
+            datesSeen.add(iso);
+          }
+        });
+        datesSeen.forEach((iso) => {
+          const res = clearDailyDispatchSafe(iso, { forceWithoutBackup: false });
+          if (res.ok) totalCleared += res.cleared;
+        });
+        log.lastAutoCleanCheckDate = todayIso;
+        saveHermesExportLog(log);
+        return totalCleared;
+      }
+
+      window.cloneFixedRouteToDailyDispatch = cloneFixedRouteToDailyDispatch;
+      window.clearDailyDispatchSafe = clearDailyDispatchSafe;
+      window.loadHermesExportLog = loadHermesExportLog;
+      window.recordHermesExportSuccess = recordHermesExportSuccess;
+      window.runAutoCleanNextDayIfEnabled = runAutoCleanNextDayIfEnabled;
 
       // =======================================================================
       // 3. ESTADO EN MEMORIA Y REFERENCIAS DOM
@@ -8479,6 +8688,11 @@
           const btnHermesList = document.getElementById("btn-export-hermes-list");
           if (btnHermesList) {
             btnHermesList.classList.toggle("hidden", !isOperator());
+          }
+
+          const btnCleanDay = document.getElementById("btn-clean-day-dispatch");
+          if (btnCleanDay) {
+            btnCleanDay.classList.toggle("hidden", !isOperator());
           }
 
           const btnClean = document.getElementById("btn-clean-finished");
@@ -10901,6 +11115,10 @@
           selectedServiceMode = norm.serviceMode;
           elOrigin.value = norm.origin;
           elDest.value = norm.destination;
+          if (norm.serviceDate && elServiceDate) {
+            elServiceDate.value = norm.serviceDate;
+            if (elServiceDateLabel) elServiceDateLabel.textContent = formatServiceDateLong(norm.serviceDate);
+          }
           elTime.value = norm.pickupTime || "Ahora";
           if (elSharedTime) elSharedTime.value = norm.pickupTime || "Ahora";
           elNote.value = norm.note || "";
@@ -11001,6 +11219,7 @@
             const rec = normalizeFixedRouteRecord({
               id: "fr-" + Date.now(),
               name: elSaveRouteName.value.trim() || (cleanOrigin + " → " + cleanDest),
+              serviceDate: payload.serviceDate || "",
               serviceMode: payload.serviceMode,
               origin: cleanOrigin,
               destination: cleanDest,
@@ -11012,6 +11231,9 @@
               passengerRole: payload.passengerRole,
               passengerGender: payload.passengerGender,
               passengerPhone: payload.passengerPhone,
+              passengerAddress: payload.passengerAddress || "",
+              passengerBarrio: payload.passengerBarrio || "",
+              passengerZone: payload.passengerZone || "",
               routeStops: payload.serviceMode === "colectivo" ? payload.routeStops : [],
               note: payload.note,
             });
@@ -11842,6 +12064,108 @@
         elBtnCleanFinished.addEventListener("click", clearFinishedServices);
       }
 
+      const elBtnCleanDayDispatch = document.getElementById("btn-clean-day-dispatch");
+      const elCleanDayDate = document.getElementById("clean-day-date");
+      const elCleanDaySummary = document.getElementById("clean-day-summary");
+      const elCleanDayHermesStatus = document.getElementById("clean-day-hermes-status");
+      const elCleanDayWarnBox = document.getElementById("clean-day-unexported-warn");
+      const elCleanDayWarnText = document.getElementById("clean-day-warn-text");
+      const elCleanDayForceCheck = document.getElementById("clean-day-force-check");
+      const elCleanDayAutoToggle = document.getElementById("clean-day-auto-toggle");
+      const elCleanDayConfirmBtn = document.getElementById("clean-day-confirm-btn");
+      const elCleanDayExportFirstBtn = document.getElementById("clean-day-export-first-btn");
+
+      function syncCleanDayModalUI() {
+        if (!elCleanDayDate) return;
+        const dateIso = normalizeServiceDateIso(elCleanDayDate.value || "");
+        if (elCleanDayDate.value !== dateIso) elCleanDayDate.value = dateIso;
+        const matching = (state.units || []).filter((u) => !u.hiddenFromMain && normalizeServiceDateIso(u.serviceDate || "") === dateIso);
+        const progCount = matching.filter((u) => u.status === "programado").length;
+        const log = loadHermesExportLog();
+        const backup = log.exportedByDate && log.exportedByDate[dateIso];
+
+        if (elCleanDaySummary) {
+          elCleanDaySummary.textContent = formatServiceDateLong(dateIso) + " · " + matching.length + (matching.length === 1 ? " tarjeta operativa" : " tarjetas operativas") + " (" + progCount + " Programado)";
+        }
+        if (elCleanDayAutoToggle) elCleanDayAutoToggle.checked = Boolean(log.autoCleanNextDay);
+
+        if (elCleanDayHermesStatus) {
+          if (backup) {
+            const stamp = new Date(backup.exportedAt);
+            const hm = !isNaN(stamp.getTime()) ? String(stamp.getHours()).padStart(2, "0") + ":" + String(stamp.getMinutes()).padStart(2, "0") : "";
+            elCleanDayHermesStatus.className = "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900";
+            elCleanDayHermesStatus.textContent = "✓ Excel de Hermes respaldado (" + (backup.sheetName || formatServiceDateShort(dateIso)) + (hm ? " · " + hm : "") + "). Seguro para limpiar.";
+          } else {
+            elCleanDayHermesStatus.className = "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900";
+            elCleanDayHermesStatus.textContent = "Sin exportación registrada de Excel Hermes para esta fecha.";
+          }
+        }
+
+        const needsWarning = progCount > 0 && !backup;
+        if (elCleanDayWarnBox) elCleanDayWarnBox.classList.toggle("hidden", !needsWarning);
+        if (needsWarning && elCleanDayWarnText) {
+          elCleanDayWarnText.textContent = "⚠ Atención: hay " + progCount + (progCount === 1 ? " servicio Programado" : " servicios Programados") + " sin haber generado el Excel de Hermes.";
+        }
+        if (elCleanDayConfirmBtn) {
+          const canConfirm = matching.length > 0 && (!needsWarning || Boolean(elCleanDayForceCheck && elCleanDayForceCheck.checked));
+          elCleanDayConfirmBtn.disabled = !canConfirm;
+        }
+      }
+
+      if (elBtnCleanDayDispatch) {
+        elBtnCleanDayDispatch.addEventListener("click", () => {
+          const activeDates = (state.units || [])
+            .filter((u) => !u.hiddenFromMain && u.serviceDate)
+            .map((u) => normalizeServiceDateIso(u.serviceDate))
+            .sort();
+          if (elCleanDayDate) elCleanDayDate.value = activeDates[0] || getNextBusinessDayIso();
+          if (elCleanDayForceCheck) elCleanDayForceCheck.checked = false;
+          syncCleanDayModalUI();
+          openModal("clean-day-modal");
+        });
+      }
+      if (elCleanDayDate) elCleanDayDate.addEventListener("change", () => {
+        if (elCleanDayForceCheck) elCleanDayForceCheck.checked = false;
+        syncCleanDayModalUI();
+      });
+      if (elCleanDayForceCheck) elCleanDayForceCheck.addEventListener("change", syncCleanDayModalUI);
+      if (elCleanDayAutoToggle) elCleanDayAutoToggle.addEventListener("change", () => {
+        const log = loadHermesExportLog();
+        log.autoCleanNextDay = Boolean(elCleanDayAutoToggle.checked);
+        saveHermesExportLog(log);
+        showToast(log.autoCleanNextDay ? "Limpieza automática al día siguiente activada" : "Limpieza automática desactivada");
+      });
+      if (elCleanDayExportFirstBtn) {
+        elCleanDayExportFirstBtn.addEventListener("click", () => {
+          const dateIso = normalizeServiceDateIso(elCleanDayDate ? elCleanDayDate.value : "");
+          const dayUnits = (state.units || []).filter((u) => !u.hiddenFromMain && normalizeServiceDateIso(u.serviceDate || "") === dateIso);
+          if (!dayUnits.length) {
+            showToast("No hay servicios en esta fecha para exportar");
+            return;
+          }
+          const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
+          if (ok) {
+            showToast("Excel Hermes descargado y respaldado");
+            syncCleanDayModalUI();
+          }
+        });
+      }
+      if (elCleanDayConfirmBtn) {
+        elCleanDayConfirmBtn.addEventListener("click", () => {
+          const dateIso = normalizeServiceDateIso(elCleanDayDate ? elCleanDayDate.value : "");
+          const force = Boolean(elCleanDayForceCheck && elCleanDayForceCheck.checked);
+          const res = clearDailyDispatchSafe(dateIso, { forceWithoutBackup: force });
+          if (!res.ok) {
+            syncCleanDayModalUI();
+            showToast("Descarga primero el Excel de Hermes antes de limpiar");
+            return;
+          }
+          closeModal("clean-day-modal");
+          renderApp();
+          showToast(res.cleared === 0 ? "No había tarjetas en esa fecha" : res.cleared + (res.cleared === 1 ? " tarjeta archivada (Rutas fijas intactas)" : " tarjetas archivadas (Rutas fijas intactas)"));
+        });
+      }
+
       const elBtnClearDemoUnits = document.getElementById("btn-clear-demo-units");
       if (elBtnClearDemoUnits) {
         elBtnClearDemoUnits.addEventListener("click", clearLegacyDemoUnits);
@@ -12437,7 +12761,7 @@
             '<div><label for="dfr-time" class="block text-[11px] font-bold uppercase text-slate-600">Hora sugerida</label>' +
             '<input id="dfr-time" type="text" value="' + escapeHtml(rec ? rec.pickupTime : "Ahora") + '" placeholder="Ej: 06:00 o Ahora" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono-plate text-[#0B192C]" /></div>' +
             "</div>" +
-            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">' +
+            '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">' +
             '<div><label for="dfr-category" class="block text-[11px] font-bold uppercase text-slate-600">Tipo de ruta / filtro</label>' +
             '<select id="dfr-category" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0B192C]">' +
             ROUTE_CATEGORY_OPTIONS.map((opt) => '<option value="' + escapeHtml(opt.key) + '"' + ((rec ? rec.routeCategory : "otra") === opt.key ? " selected" : "") + ">" + escapeHtml(opt.label) + "</option>").join("") +
@@ -12448,6 +12772,8 @@
             '<option value="LUNES"' + (rec && rec.serviceDay === "LUNES" ? " selected" : "") + ">LUNES (Cañaveral / enlace)</option>" +
             '<option value="VIERNES"' + (rec && rec.serviceDay === "VIERNES" ? " selected" : "") + ">VIERNES (Bahía Bomberos / regreso)</option>" +
             "</select></div>" +
+            '<div><label for="dfr-service-date" class="block text-[11px] font-bold uppercase text-slate-600">Fecha base (opcional)</label>' +
+            '<input id="dfr-service-date" type="date" value="' + escapeHtml(rec && rec.serviceDate ? rec.serviceDate : "") + '" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-semibold text-[#0B192C]" /></div>' +
             "</div>" +
             '<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">' +
             '<div><label for="dfr-origin" class="block text-[11px] font-bold uppercase text-slate-600">Recoger (Origen) *</label>' +
@@ -12588,7 +12914,7 @@
           // Render Clientes frecuentes + Agrupación automática por zona dentro de Rutas fijas
           renderRoutesExtraPanels();
 
-          // Filtros rápidos para las plantillas de rutas fijas
+          // Selector de fecha base (plantilla mensual reutilizable) + filtros rápidos para Rutas fijas
           if (elRoutesFilterBar) {
             const routeFilters = [
               { key: "all", label: "Todas" },
@@ -12597,7 +12923,38 @@
               { key: "lunes_canaveral", label: "Lunes · Cañaveral" },
               { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos" },
             ];
-            elRoutesFilterBar.innerHTML = routeFilters
+            const baseParts = parseServiceDateParts(dbRouteTargetDate) || parseServiceDateParts(getNextBusinessDayIso());
+            const quickDates = [];
+            const cursor = new Date(Date.UTC(baseParts.y, baseParts.m - 1, 1));
+            const targetMonth = cursor.getUTCMonth();
+            while (cursor.getUTCMonth() === targetMonth && quickDates.length < 10) {
+              const dow = cursor.getUTCDay();
+              if (dow === 1 || dow === 5) {
+                const iso = partsToIsoDate({ y: cursor.getUTCFullYear(), m: cursor.getUTCMonth() + 1, d: cursor.getUTCDate() });
+                quickDates.push({ iso, label: formatServiceDateShort(iso).replace(/\s+\d{4}$/, "") });
+              }
+              cursor.setUTCDate(cursor.getUTCDate() + 1);
+            }
+            const dateBarHtml =
+              '<div class="w-full rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 flex flex-col gap-2">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+              '<label for="db-routes-date-input" class="text-[11px] font-extrabold uppercase tracking-wide text-teal-950 whitespace-nowrap">Fecha de plantilla</label>' +
+              '<input id="db-routes-date-input" type="date" value="' + escapeHtml(dbRouteTargetDate) + '" class="min-h-[32px] rounded-lg border border-teal-300 bg-white px-2 text-xs font-bold text-[#0B192C]" />' +
+              '<span class="text-xs font-extrabold text-teal-900">' + escapeHtml(formatServiceDateLong(dbRouteTargetDate)) + "</span>" +
+              "</div>" +
+              '<label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-900 cursor-pointer select-none">' +
+              '<input id="db-routes-exact-date-toggle" type="checkbox" class="h-3.5 w-3.5 accent-[#0D9488]"' + (dbRouteExactDateOnly ? " checked" : "") + " />" +
+              "<span>Solo fecha exacta</span></label>" +
+              "</div>" +
+              '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' +
+              quickDates.map((qd) =>
+                '<button type="button" data-route-quick-date="' + qd.iso + '" class="min-h-[26px] rounded-md border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ' +
+                (dbRouteTargetDate === qd.iso ? "border-[#0D9488] bg-[#0D9488] text-white" : "border-teal-200 bg-white text-teal-900 hover:bg-teal-100") + '">' +
+                escapeHtml(qd.label) + "</button>"
+              ).join("") +
+              "</div></div>";
+            const filterChipsHtml = routeFilters
               .map(
                 (f) =>
                   '<button type="button" data-route-filter="' + f.key + '" class="min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-extrabold cursor-pointer whitespace-nowrap transition-colors ' +
@@ -12609,6 +12966,27 @@
                   "</button>"
               )
               .join("");
+            elRoutesFilterBar.innerHTML = dateBarHtml + '<div class="flex flex-wrap items-center gap-1.5 pt-1">' + filterChipsHtml + "</div>";
+            const elDateInp = document.getElementById("db-routes-date-input");
+            if (elDateInp) {
+              elDateInp.onchange = () => {
+                dbRouteTargetDate = normalizeServiceDateIso(elDateInp.value || "");
+                renderDatabasesModal();
+              };
+            }
+            const elExactToggle = document.getElementById("db-routes-exact-date-toggle");
+            if (elExactToggle) {
+              elExactToggle.onchange = () => {
+                dbRouteExactDateOnly = Boolean(elExactToggle.checked);
+                renderDatabasesModal();
+              };
+            }
+            elRoutesFilterBar.querySelectorAll("[data-route-quick-date]").forEach((btn) => {
+              btn.onclick = () => {
+                dbRouteTargetDate = normalizeServiceDateIso(btn.getAttribute("data-route-quick-date") || "");
+                renderDatabasesModal();
+              };
+            });
             elRoutesFilterBar.querySelectorAll("[data-route-filter]").forEach((btn) => {
               btn.onclick = () => {
                 dbRouteFilter = btn.getAttribute("data-route-filter") || "all";
@@ -12617,7 +12995,15 @@
             });
           }
 
+          const targetParts = parseServiceDateParts(dbRouteTargetDate);
+          const targetDow = targetParts ? new Date(Date.UTC(targetParts.y, targetParts.m - 1, targetParts.d)).getUTCDay() : 1;
+          const targetDayLabel = targetDow === 1 ? "LUNES" : targetDow === 5 ? "VIERNES" : "";
+
           const filtered = fixedRoutesDB.filter((r) => {
+            if (dbRouteExactDateOnly && r.serviceDate !== dbRouteTargetDate) return false;
+            if (!dbRouteExactDateOnly && r.serviceDate && r.serviceDate !== dbRouteTargetDate) {
+              if (!targetDayLabel || r.serviceDay !== targetDayLabel) return false;
+            }
             if (dbRouteFilter !== "all" && r.routeCategory !== dbRouteFilter) return false;
             if (!query) return true;
             return (
@@ -12625,7 +13011,8 @@
               r.origin.toLowerCase().includes(query) ||
               r.destination.toLowerCase().includes(query) ||
               r.serviceMode.toLowerCase().includes(query) ||
-              (r.serviceDay || "").toLowerCase().includes(query)
+              (r.serviceDay || "").toLowerCase().includes(query) ||
+              (r.serviceDate || "").toLowerCase().includes(query)
             );
           });
           elCount.textContent = filtered.length + " de " + fixedRoutesDB.length + " rutas fijas";
@@ -12640,6 +13027,9 @@
                   ? "bg-teal-100 text-teal-900 border border-teal-300"
                   : "bg-amber-100 text-amber-900 border border-amber-300";
                 const dayBadge = renderRouteDayBadgeHtml(r.serviceDay);
+                const dateBadge = r.serviceDate
+                  ? '<span class="rounded border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-[10px] font-extrabold text-violet-900 whitespace-nowrap shrink-0">' + escapeHtml(formatServiceDateShort(r.serviceDate)) + "</span>"
+                  : '<span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 whitespace-nowrap shrink-0">Reutilizable</span>';
                 return (
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border overflow-hidden ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
@@ -12651,6 +13041,7 @@
                   '<div class="flex flex-wrap items-center gap-2">' +
                   '<p class="text-sm font-extrabold text-[#0B192C] leading-tight">' + escapeHtml(r.name) + "</p>" +
                   dayBadge +
+                  dateBadge +
                   '<span class="rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase whitespace-nowrap shrink-0 ' + badgeCls + '">' + (isCol ? "Colectivo (" + r.routeStops.length + ")" : "Individual") + "</span>" +
                   '<span class="font-mono-plate text-[11px] font-bold text-slate-500 whitespace-nowrap shrink-0">Hora: ' + escapeHtml(r.pickupTime || "Ahora") + "</span>" +
                   "</div>" +
@@ -12673,7 +13064,8 @@
                     : "") +
                   "</div></div>" +
                   '<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">' +
-                  '<button type="button" data-fr-load="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg bg-[#0D9488] px-3 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Cargar en despacho</button>' +
+                  '<button type="button" data-fr-clone-day="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg bg-[#0D9488] px-3 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Cargar al despacho del día</button>' +
+                  '<button type="button" data-fr-load="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg border border-teal-300 bg-teal-50 px-3 text-xs font-bold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Abrir en modal</button>' +
                   '<button type="button" data-db-edit="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar</button>' +
                   '<button type="button" data-fr-dup="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Duplicar</button>' +
                   (isConfirm
@@ -12685,11 +13077,21 @@
               }).join("");
         }
 
+        elList.querySelectorAll("[data-fr-clone-day]").forEach((btn) => {
+          btn.onclick = () => {
+            const tpl = fixedRoutesDB.find((x) => x.id === btn.getAttribute("data-fr-clone-day"));
+            if (!tpl) return;
+            const cloned = cloneFixedRouteToDailyDispatch(tpl, dbRouteTargetDate);
+            if (!cloned) return;
+            renderApp();
+            showToast("Plantilla clonada al " + formatServiceDateShort(cloned.serviceDate) + " (ruta fija intacta)");
+          };
+        });
         elList.querySelectorAll("[data-fr-load]").forEach((btn) => {
           btn.onclick = () => {
             const tpl = fixedRoutesDB.find((x) => x.id === btn.getAttribute("data-fr-load"));
             if (!tpl) return;
-            openTemplateInDispatchModal(tpl);
+            openTemplateInDispatchModal(Object.assign({}, tpl, { serviceDate: dbRouteTargetDate }));
           };
         });
         elList.querySelectorAll("[data-fr-dup]").forEach((btn) => {
@@ -13354,6 +13756,7 @@
           const rMode = document.getElementById("dfr-mode").value === "colectivo" ? "colectivo" : "express";
           const rCatEl = document.getElementById("dfr-category");
           const rDayEl = document.getElementById("dfr-day");
+          const rServiceDateEl = document.getElementById("dfr-service-date");
           if (!rName || !rOrigin || !rDest) {
             errEl.textContent = "Completa nombre de plantilla, Recoger (Origen) y Destino (Arribo).";
             errEl.classList.remove("hidden");
@@ -13365,6 +13768,7 @@
             name: rName,
             routeCategory: rCatEl ? rCatEl.value : (prevRec ? prevRec.routeCategory : "otra"),
             serviceDay: rDayEl ? rDayEl.value : (prevRec ? prevRec.serviceDay : ""),
+            serviceDate: rServiceDateEl ? rServiceDateEl.value.trim() : (prevRec ? (prevRec.serviceDate || "") : ""),
             serviceMode: rMode,
             origin: rOrigin,
             destination: rDest,
@@ -19503,7 +19907,7 @@
             showToast("No hay pasajeros para exportar a Hermes");
             return;
           }
-          const ok = exportHermesEnlaceXlsx(hRows);
+          const ok = exportHermesEnlaceXlsxWithLog(hRows);
           if (ok) {
             showToast("Generado: " + HERMES_ENLACE_FILENAME + " (" + daySheets.length + (daySheets.length === 1 ? " día)" : " días)"));
           } else {
@@ -20888,9 +21292,20 @@
       window.buildHermesEnlaceXlsxBytes = buildHermesEnlaceXlsxBytes;
       window.exportHermesEnlaceXlsx = exportHermesEnlaceXlsx;
 
+      function exportHermesEnlaceXlsxWithLog(unitsOrRows, metaOpts) {
+        const ok = exportHermesEnlaceXlsx(unitsOrRows, metaOpts);
+        if (ok) recordHermesExportSuccess(unitsOrRows);
+        return ok;
+      }
+
       const elRbServiceDateInit = document.getElementById("rb-service-date");
       if (elRbServiceDateInit && !elRbServiceDateInit.value) {
         elRbServiceDateInit.value = getNextBusinessDayIso();
+      }
+
+      const autoClearedOnBoot = runAutoCleanNextDayIfEnabled();
+      if (autoClearedOnBoot > 0) {
+        setTimeout(() => showToast("Limpieza automática: " + autoClearedOnBoot + " tarjeta(s) de días anteriores archivadas"), 600);
       }
 
       const elBtnExportHermesList = document.getElementById("btn-export-hermes-list");
@@ -20902,9 +21317,9 @@
             showToast("No hay pasajeros cargados para exportar a Hermes");
             return;
           }
-          const ok = exportHermesEnlaceXlsx(units);
+          const ok = exportHermesEnlaceXlsxWithLog(units);
           if (ok) {
-            showToast("Excel Hermes listo (" + sheets.length + (sheets.length === 1 ? " pestaña)" : " pestañas)"));
+            showToast("Excel Hermes respaldado (" + sheets.length + (sheets.length === 1 ? " pestaña)" : " pestañas)"));
           } else {
             showToast("No se pudo generar el Excel Hermes");
           }
