@@ -1368,10 +1368,14 @@
               <label for="rb-in" class="block text-xs font-extrabold uppercase tracking-wide text-[#0B192C] pt-1">Listado de pasajeros (uno por línea)</label>
               <textarea id="rb-in" rows="6" placeholder="Pegue los nombres, uno por línea" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20"></textarea>
 
-              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <div>
-                  <label for="rb-datetime" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Fecha y hora</label>
-                  <input id="rb-datetime" type="text" placeholder="Fecha y hora (ej. 4 dic, 2:40 p. m.)" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+                  <label for="rb-service-date" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Fecha operativa</label>
+                  <input id="rb-service-date" type="date" aria-label="Fecha operativa de la ruta" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+                </div>
+                <div>
+                  <label for="rb-datetime" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Hora / referencia</label>
+                  <input id="rb-datetime" type="text" placeholder="Ej. 04:10 o 2:40 p. m." class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
                 </div>
                 <div>
                   <label for="rb-mode" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Modalidad de recogida</label>
@@ -4205,12 +4209,109 @@
         };
       }
 
+      const SERVICE_DAYS_LONG = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+      const SERVICE_DAYS_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      const SERVICE_MONTHS_LONG = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      const SERVICE_MONTHS_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+      function parseServiceDateParts(raw) {
+        if (!raw) return null;
+        if (raw instanceof Date && !isNaN(raw.getTime())) {
+          return { y: raw.getFullYear(), m: raw.getMonth() + 1, d: raw.getDate() };
+        }
+        const s = String(raw).trim();
+        let match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (match) {
+          const y = Number(match[1]);
+          const m = Number(match[2]);
+          const d = Number(match[3]);
+          if (y >= 2020 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return { y, m, d };
+        }
+        match = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (match) {
+          const d = Number(match[1]);
+          const m = Number(match[2]);
+          const y = Number(match[3]);
+          if (y >= 2020 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return { y, m, d };
+        }
+        return null;
+      }
+
+      function partsToIsoDate(parts) {
+        return (
+          String(parts.y).padStart(4, "0") +
+          "-" +
+          String(parts.m).padStart(2, "0") +
+          "-" +
+          String(parts.d).padStart(2, "0")
+        );
+      }
+
+      function getNextBusinessDayIso(refDate) {
+        const baseParts = parseServiceDateParts(refDate) || parseServiceDateParts(new Date());
+        const dt = new Date(Date.UTC(baseParts.y, baseParts.m - 1, baseParts.d));
+        dt.setUTCDate(dt.getUTCDate() + 1);
+        for (let i = 0; i < 10; i++) {
+          const dow = dt.getUTCDay();
+          const m = dt.getUTCMonth() + 1;
+          const d = dt.getUTCDate();
+          const isWeekend = dow === 0 || dow === 6;
+          const isNewYear = m === 1 && d === 1;
+          if (!isWeekend && !isNewYear) break;
+          dt.setUTCDate(dt.getUTCDate() + 1);
+        }
+        return partsToIsoDate({ y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() });
+      }
+
+      function normalizeServiceDateIso(raw) {
+        const parts = parseServiceDateParts(raw);
+        if (parts) return partsToIsoDate(parts);
+        return getNextBusinessDayIso();
+      }
+
+      function formatServiceDateLong(raw) {
+        const iso = normalizeServiceDateIso(raw);
+        const parts = parseServiceDateParts(iso);
+        const dt = new Date(Date.UTC(parts.y, parts.m - 1, parts.d));
+        return SERVICE_DAYS_LONG[dt.getUTCDay()] + " " + parts.d + " de " + SERVICE_MONTHS_LONG[parts.m - 1] + " de " + parts.y;
+      }
+
+      function formatServiceDateShort(raw) {
+        const iso = normalizeServiceDateIso(raw);
+        const parts = parseServiceDateParts(iso);
+        const dt = new Date(Date.UTC(parts.y, parts.m - 1, parts.d));
+        return SERVICE_DAYS_SHORT[dt.getUTCDay()] + " " + parts.d + " " + SERVICE_MONTHS_SHORT[parts.m - 1] + " " + parts.y;
+      }
+
+      function sanitizeExcelSheetName(raw, usedNamesSet) {
+        let base = String(raw || "Servicios")
+          .replace(/[:\\/?*\[\]]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim() || "Servicios";
+        if (base.length > 31) base = base.slice(0, 31).trim();
+        if (!usedNamesSet) return base;
+        let candidate = base;
+        let n = 2;
+        while (usedNamesSet.has(candidate.toLowerCase())) {
+          const suffix = " (" + n + ")";
+          candidate = base.slice(0, Math.max(1, 31 - suffix.length)).trim() + suffix;
+          n++;
+        }
+        usedNamesSet.add(candidate.toLowerCase());
+        return candidate;
+      }
+
       window.resolvePPStopShortLabel = resolvePPStopShortLabel;
       window.buildStopPPSummary = buildStopPPSummary;
       window.resolveMunicipioAndBarrio = resolveMunicipioAndBarrio;
       window.buildCompactSectorSummary = buildCompactSectorSummary;
       window.transferPassengerBetweenUnits = transferPassengerBetweenUnits;
       window.cleanHermesUserName = cleanHermesUserName;
+      window.getNextBusinessDayIso = getNextBusinessDayIso;
+      window.normalizeServiceDateIso = normalizeServiceDateIso;
+      window.formatServiceDateLong = formatServiceDateLong;
+      window.formatServiceDateShort = formatServiceDateShort;
+      window.sanitizeExcelSheetName = sanitizeExcelSheetName;
 
       function buildWaQueueRows() {
         const units = state && Array.isArray(state.units) ? state.units : [];
@@ -5728,6 +5829,8 @@
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
         const dest = resolveReadableDestination(data.destination, origin, svcMode, data);
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
+        const serviceDateShort = formatServiceDateShort(data.serviceDate || "");
+        const serviceDateLong = formatServiceDateLong(data.serviceDate || "");
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
         const driverPhoneText = formatPhoneDisplay(driverPhoneRaw);
@@ -6062,7 +6165,10 @@
             "</svg>" +
             '<div class="vip-layer vip-gold-header grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3.5 py-2">' +
             '<span class="inline-block rounded px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] vip-gold-badge shrink-0">PETROSANTANDER</span>' +
+            '<div class="flex flex-col items-center leading-tight min-w-0">' +
             '<span class="font-display text-[11px] sm:text-sm font-extrabold uppercase tracking-[0.08em] text-center leading-tight vip-gold-accent">CONTROL DE FLOTA &amp; RUTAS</span>' +
+            '<span class="text-[9px] sm:text-[10px] font-bold tracking-[0.08em] text-[#E5C887]/90 uppercase mt-0.5 whitespace-nowrap" title="' + escapeHtml(serviceDateLong) + '">' + escapeHtml(serviceDateShort) + "</span>" +
+            "</div>" +
             '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
             "</div>" +
             '<div class="vip-layer vip-gold-rule rounded-full"></div>' +
@@ -6082,7 +6188,10 @@
           '<article class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">' +
           '<div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 bg-[#0B192C] px-4 py-2.5 text-white">' +
           '<span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C] shrink-0">PETROSANTANDER</span>' +
+          '<div class="flex flex-col items-center leading-tight min-w-0">' +
           '<span class="font-display text-[11px] sm:text-sm font-extrabold uppercase tracking-wide text-center leading-tight">CONTROL DE FLOTA &amp; RUTAS</span>' +
+          '<span class="text-[9px] sm:text-[10px] font-bold tracking-[0.06em] text-amber-300 uppercase mt-0.5 whitespace-nowrap" title="' + escapeHtml(serviceDateLong) + '">' + escapeHtml(serviceDateShort) + "</span>" +
+          "</div>" +
           '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
           "</div>" +
           '<div class="grid grid-cols-1 gap-3.5 p-3.5 sm:grid-cols-[42%_1fr] sm:items-stretch">' +
@@ -6122,6 +6231,7 @@
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
         const dest = resolveReadableDestination(data.destination, origin, svcMode, data);
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
+        const serviceDateShort = formatServiceDateShort(data.serviceDate || "");
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
         const driverPhone = formatPhoneDisplay(driverPhoneRaw);
@@ -6405,13 +6515,17 @@
         ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
         const stW = Math.max(166, ctx.measureText(modeBadge).width + 38);
 
-        // Título centrado en MAYÚSCULAS entre PETROSANTANDER y el badge derecho
+        // Título centrado en MAYÚSCULAS entre PETROSANTANDER y el badge derecho + fecha operativa compacta
         const titleLeft = petX + 190;
         const titleRight = W - (isVip ? 68 : 60) - stW;
+        const titleCenterX = (titleLeft + titleRight) / 2;
         ctx.fillStyle = isVip ? "#E5C887" : "#FFFFFF";
         ctx.font = '800 22px "Outfit", system-ui, sans-serif';
         ctx.textAlign = "center";
-        ctx.fillText("CONTROL DE FLOTA & RUTAS", (titleLeft + titleRight) / 2, isVip ? 74 : 59);
+        ctx.fillText("CONTROL DE FLOTA & RUTAS", titleCenterX, isVip ? 63 : 50);
+        ctx.fillStyle = isVip ? "rgba(229, 200, 135, 0.88)" : "#FCD34D";
+        ctx.font = '700 13px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(serviceDateShort.toUpperCase(), titleCenterX, isVip ? 89 : 80);
 
         const rbX = W - (isVip ? 62 : 50) - stW;
         const rbY = isVip ? 55 : 44;
@@ -8486,6 +8600,10 @@
               '<dd class="font-display text-sm font-bold text-right leading-snug ' + destColor + '">' + escapeHtml(destText) + "</dd>" +
               "</div>" +
               '<div class="flex items-baseline justify-between gap-3">' +
+              '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Fecha</dt>' +
+              '<dd class="font-display text-xs font-bold text-slate-700 text-right">' + escapeHtml(formatServiceDateShort(unit.serviceDate || "")) + "</dd>" +
+              "</div>" +
+              '<div class="flex items-baseline justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Hora de recogida</dt>' +
               '<dd class="font-mono-plate text-xs font-bold text-slate-700 text-right tabular-nums">' + escapeHtml(pickupText) + "</dd>" +
               "</div>" +
@@ -8845,8 +8963,15 @@
           '<div><label for="d-mobile-number" class="block text-xs font-bold uppercase tracking-wide text-slate-600">N.º móvil</label>' +
           '<input id="d-mobile-number" type="text" value="' + escapeHtml(unit.mobileNumber || "") + '" placeholder="Ej: M-101" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono-plate font-bold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" /></div>' +
           "</div>" +
-          // Recoger (Origen) y Destino (Arribo) SIEMPRE separados
+          // Fecha operativa + Recoger (Origen) y Destino (Arribo) SIEMPRE separados
           '<div class="space-y-3">' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2">' +
+          '<label for="d-service-date" class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600 whitespace-nowrap">Fecha del servicio</label>' +
+          '<input id="d-service-date" type="date" value="' + escapeHtml(normalizeServiceDateIso(unit.serviceDate || "")) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+          "</div>" +
+          '<span id="d-service-date-label" class="text-xs font-extrabold text-[#0D9488]">' + escapeHtml(formatServiceDateLong(unit.serviceDate || "")) + "</span>" +
+          "</div>" +
           '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
           '<div class="space-y-1.5"><label for="d-origin" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Recoger (Origen)</label>' +
           '<input id="d-origin" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Residencia, Aeropuerto Palonegro, dirección exacta..." class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
@@ -9032,6 +9157,8 @@
         const elMobilePill = document.getElementById("d-mobile-pill");
         const elStaffSearch = document.getElementById("d-staff-search");
         const elStaffResults = document.getElementById("d-staff-results");
+        const elServiceDate = document.getElementById("d-service-date");
+        const elServiceDateLabel = document.getElementById("d-service-date-label");
         const elOrigin = document.getElementById("d-origin");
         const elDest = document.getElementById("d-dest");
         const elTime = document.getElementById("d-time");
@@ -9309,6 +9436,7 @@
             driverPhone: normalizePhoneColombia(elDriverPhone.value.trim()),
             origin: originVal,
             destination: draftStatus === "libre" ? "" : elDest.value.trim(),
+            serviceDate: normalizeServiceDateIso(elServiceDate && elServiceDate.value ? elServiceDate.value : (unit.serviceDate || "")),
             pickupTime: (selectedServiceMode === "colectivo" && singleTimeForAll && elSharedTime ? elSharedTime.value.trim() : elTime.value.trim()) || (draftStops[0] && draftStops[0].pickupTime) || "Ahora",
             singleTimeForAll: Boolean(singleTimeForAll),
             staffId: unit.staffId || "",
@@ -10056,6 +10184,7 @@
                   driverPhone: payload.driverPhone,
                   origin: payload.origin,
                   destination: payload.destination,
+                  serviceDate: payload.serviceDate,
                   pickupTime: payload.pickupTime,
                   singleTimeForAll: payload.singleTimeForAll,
                   passengerTitle: payload.passengerTitle,
@@ -10514,6 +10643,14 @@
           syncPresetSelectionFromInputs();
           syncModalUI();
         };
+        if (elServiceDate) {
+          const onServiceDateChange = () => {
+            if (elServiceDateLabel) elServiceDateLabel.textContent = formatServiceDateLong(elServiceDate.value || "");
+            syncModalUI();
+          };
+          elServiceDate.oninput = onServiceDateChange;
+          elServiceDate.onchange = onServiceDateChange;
+        }
         elTime.oninput = () => {
           syncColectivoTimesFromBaseInput();
           syncModalUI();
@@ -10882,6 +11019,7 @@
               driverPhone: payload.driverPhone,
               origin: finalStatus === "libre" ? "" : cleanOrigin,
               destination: finalStatus === "libre" ? "" : cleanDest,
+              serviceDate: payload.serviceDate,
               pickupTime: payload.pickupTime,
               singleTimeForAll: payload.singleTimeForAll,
               passengerTitle: selectedTitle,
@@ -18299,9 +18437,11 @@
         rbLastPicked = pickedMap && typeof pickedMap === "object" ? pickedMap : {};
         const out = document.getElementById("rb-out");
         const elIn = document.getElementById("rb-in");
+        const elServiceDate = document.getElementById("rb-service-date");
         const elDt = document.getElementById("rb-datetime");
         const elMode = document.getElementById("rb-mode");
         const elOrigin = document.getElementById("rb-origin");
+        if (elServiceDate && !elServiceDate.value) elServiceDate.value = getNextBusinessDayIso();
         if (!out || !elIn || !elMode || !elOrigin) return;
 
         out.textContent = "";
@@ -18865,8 +19005,10 @@
           const buildRouteHermesRows = () => {
             const d = getSelectedDriver();
             const plate = d ? resolveDoorPlate(d.plate) : "";
+            const vehicleType = d && d.vehicleType === "camioneta" ? "camioneta" : "taxi";
             const pickup = isPickupMode();
             const pointText = elOrigin.value.trim() || "Residencia";
+            const routeDateIso = normalizeServiceDateIso(elServiceDate && elServiceDate.value ? elServiceDate.value : "");
             return groupStopsState.map((entry, j) => {
               const u = entry.user || {};
               const rawName = u.fullName || u.name || u.nombre || "";
@@ -18876,6 +19018,10 @@
                 zoneName
               );
               return {
+                fecha: routeDateIso,
+                serviceKey: routeDateIso + "|rb-" + idx + "|" + (plate || "sin-placa"),
+                vehicleType,
+                status: "programado",
                 nombre: cleanName,
                 placa: plate,
                 origen: pickup ? "Residencia" : pointText,
@@ -18952,6 +19098,7 @@
               status: "programado",
               origin: pickup ? (firstAddr || "Residencia") : safeOriginPoint,
               destination: pickup ? safeOriginPoint : (firstAddr || zoneName),
+              serviceDate: normalizeServiceDateIso(elServiceDate && elServiceDate.value ? elServiceDate.value : ""),
               pickupTime: elDt ? elDt.value.trim() : "",
               singleTimeForAll: singleOriginMode,
               passengerName: first ? (first.fullName || first.name || "") : "",
@@ -19044,7 +19191,7 @@
         const hermesHead = document.createElement("thead");
         hermesHead.className = "sticky top-0 z-10 bg-violet-700 text-white";
         const hermesHeadTr = document.createElement("tr");
-        ["Nombre del usuario", "Placa", "Origen", "Destino"].forEach((colName) => {
+        ["Fecha", "Placa", "Origen", "Destino", "Pasajeros"].forEach((colName) => {
           const th = document.createElement("th");
           th.className = "px-2 py-1.5 text-[10px] font-extrabold whitespace-nowrap";
           th.textContent = colName;
@@ -19188,18 +19335,24 @@
 
         const renderHermesPreview = () => {
           const hRows = buildAllHermesRows();
-          hermesPreviewSummary.textContent = "Vista previa Enlace Hermes · " + hRows.length + (hRows.length === 1 ? " fila" : " filas");
+          const daySheets = buildHermesDaySheets(hRows);
+          const totalServices = daySheets.reduce((acc, s) => acc + s.totalServices, 0);
+          hermesPreviewSummary.textContent = "Vista previa Enlace Hermes · " + daySheets.length + (daySheets.length === 1 ? " pestaña · " : " pestañas · ") + totalServices + (totalServices === 1 ? " servicio" : " servicios");
           hermesBody.innerHTML = "";
-          hRows.forEach((hr, hi) => {
-            const tr = document.createElement("tr");
-            tr.className = hi % 2 === 1 ? "bg-violet-50/40 border-b border-violet-100" : "bg-white border-b border-violet-100";
-            [hr.nombre, hr.placa || "Por asignar", hr.origen, hr.destino].forEach((val, ci) => {
-              const td = document.createElement("td");
-              td.className = "px-2 py-1.5 whitespace-nowrap " + (ci === 0 ? "font-extrabold text-[#0B192C]" : ci === 1 ? "font-mono-plate font-bold text-violet-900" : "text-slate-700");
-              td.textContent = val;
-              tr.append(td);
+          let rowCounter = 0;
+          daySheets.forEach((sh) => {
+            sh.services.forEach((svc) => {
+              const tr = document.createElement("tr");
+              tr.className = rowCounter % 2 === 1 ? "bg-violet-50/40 border-b border-violet-100" : "bg-white border-b border-violet-100";
+              rowCounter++;
+              [sh.sheetName, svc.plate || "Por asignar", svc.origin, svc.destination, svc.passengers.join(", ")].forEach((val, ci) => {
+                const td = document.createElement("td");
+                td.className = "px-2 py-1.5 " + (ci === 0 ? "font-bold text-violet-800 whitespace-nowrap" : ci === 1 ? "font-mono-plate font-extrabold text-violet-950 whitespace-nowrap" : ci === 4 ? "text-[#0B192C] font-semibold" : "text-slate-700 whitespace-nowrap");
+                td.textContent = val;
+                tr.append(td);
+              });
+              hermesBody.append(tr);
             });
-            hermesBody.append(tr);
           });
         };
 
@@ -19214,6 +19367,13 @@
             paintAll(false);
           }
         };
+        if (elServiceDate) {
+          elServiceDate.onchange = () => {
+            if (out.children.length > 0 && document.getElementById("rb-hermes-preview-table")) {
+              paintAll(false);
+            }
+          };
+        }
 
         btnCopyExcel.onclick = () => {
           const rowObjs = buildAllExportRowObjs();
@@ -19247,13 +19407,14 @@
 
         btnDownloadHermes.onclick = () => {
           const hRows = buildAllHermesRows();
-          if (!hRows.length) {
+          const daySheets = buildHermesDaySheets(hRows);
+          if (!hRows.length || !daySheets.length) {
             showToast("No hay pasajeros para exportar a Hermes");
             return;
           }
           const ok = exportHermesEnlaceXlsx(hRows);
           if (ok) {
-            showToast("Generado: " + HERMES_ENLACE_FILENAME + " (" + hRows.length + " filas)");
+            showToast("Generado: " + HERMES_ENLACE_FILENAME + " (" + daySheets.length + (daySheets.length === 1 ? " día)" : " días)"));
           } else {
             showToast("No se pudo generar el Excel Hermes");
           }
@@ -20099,22 +20260,35 @@
       }
 
       // =======================================================================
-      // EXCEL DE ENLACE PARA HERMES (1 FILA POR PASAJERO · SIN TOCAR SÁBANA A–K)
+      // EXCEL DE ENLACE PARA HERMES (PESTAÑAS POR DÍA · SERVICIOS CONSOLIDADOS)
+      // SIN TOCAR SÁBANA_OPERADORA (11 COLUMNAS A–K)
       // =======================================================================
-      const HERMES_ENLACE_FILENAME = "Petrosantander_Hermes_Enlace_2026.xlsx";
-      const HERMES_ENLACE_COLUMNS = ["Nombre del usuario", "Placa", "Origen", "Destino"];
+      const HERMES_ENLACE_FILENAME = "Petrosantander_Hermes_Enlace_2027.xlsx";
+      const HERMES_ENLACE_COLUMNS = ["Placa", "Origen", "Destino", "Pasajeros"];
+
+      function compactHermesPlaceLabel(raw) {
+        const s = sabanaCleanCell(raw || "");
+        if (!s || /^(?:por confirmar|sin origen|sin destino|-|—)$/i.test(s)) return "Residencia";
+        if (/centro\s+comercial\s+ca[ñn]averal|c\.?\s*c\.?\s*ca[ñn]averal/i.test(s)) return "Cañaveral";
+        return s;
+      }
 
       function buildHermesEnlaceRows(unitsOrRows) {
         const out = [];
         const src = Array.isArray(unitsOrRows) ? unitsOrRows : [];
-        src.forEach((item) => {
+        src.forEach((item, idx) => {
           if (!item || item.hiddenFromMain || item.status === "cancelado") return;
-          // Caso 1: ya es fila Hermes ({ nombre, placa, origen, destino })
+          const dateIso = normalizeServiceDateIso(item.serviceDate || item.fecha || "");
+          // Caso 1: ya es fila Hermes ({ nombre, placa, origen, destino, fecha? })
           if (typeof item.nombre === "string" && !Array.isArray(item.routeStops)) {
             const cleanN = cleanHermesUserName(item.nombre);
             if (!cleanN) return;
             const cleanP = item.placa ? resolveDoorPlate(item.placa) : "";
             out.push({
+              fecha: dateIso,
+              serviceKey: item.serviceKey || (dateIso + "|" + (cleanP || "sin-placa") + "|" + (item.origen || "Residencia") + "|" + (item.destino || "Residencia")),
+              vehicleType: item.vehicleType === "camioneta" ? "camioneta" : "taxi",
+              status: item.status || "programado",
               nombre: cleanN,
               placa: cleanP,
               origen: sabanaCleanCell(item.origen || "Residencia") || "Residencia",
@@ -20129,6 +20303,7 @@
           const svcMode = normalizeServiceMode(item.serviceMode);
           const safeOrigin = rawOrigin && !/^(?:por confirmar|sin origen|-|—)$/i.test(rawOrigin) ? rawOrigin : "Residencia";
           const safeDest = rawDest && !/^(?:por confirmar|sin destino|-|—)$/i.test(rawDest) ? rawDest : "Residencia";
+          const unitKey = dateIso + "|" + (item.id || ("u-" + idx)) + "|" + (plate || "sin-placa");
 
           if (svcMode === "colectivo" && Array.isArray(item.routeStops) && item.routeStops.length > 0) {
             item.routeStops.forEach((st) => {
@@ -20141,6 +20316,10 @@
               const rowOrigin = isReturnHome ? safeOrigin : "Residencia";
               const rowDest = isReturnHome ? (stopSector || "Residencia") : safeDest;
               out.push({
+                fecha: dateIso,
+                serviceKey: unitKey,
+                vehicleType: item.type === "camioneta" ? "camioneta" : "taxi",
+                status: item.status || "programado",
                 nombre: cleanN,
                 placa: plate,
                 origen: rowOrigin || "Residencia",
@@ -20152,6 +20331,10 @@
             const cleanN = cleanHermesUserName(rawNm);
             if (!cleanN) return;
             out.push({
+              fecha: dateIso,
+              serviceKey: unitKey,
+              vehicleType: item.type === "camioneta" ? "camioneta" : "taxi",
+              status: item.status || "programado",
               nombre: cleanN,
               placa: plate,
               origen: safeOrigin,
@@ -20162,70 +20345,310 @@
         return out;
       }
 
-      function buildHermesEnlaceXlsxBytes(hermesRows) {
-        const rows = buildHermesEnlaceRows(hermesRows);
-        const dataStartRow = 2;
-        const dataEndRow = Math.max(dataStartRow, dataStartRow + rows.length - 1);
+      function buildHermesDaySheets(unitsOrRows) {
+        const src = Array.isArray(unitsOrRows) ? unitsOrRows : [];
+        const dayMap = new Map();
+
+        const ensureDay = (dateIso) => {
+          if (!dayMap.has(dateIso)) dayMap.set(dateIso, { dateIso, services: [], serviceIndex: new Map() });
+          return dayMap.get(dateIso);
+        };
+
+        const addUniquePassenger = (list, rawName) => {
+          const clean = cleanHermesUserName(rawName);
+          if (!clean) return;
+          if (!list.some((x) => x.toLowerCase() === clean.toLowerCase())) list.push(clean);
+        };
+
+        src.forEach((item, idx) => {
+          if (!item || item.hiddenFromMain || item.status === "cancelado") return;
+          const dateIso = normalizeServiceDateIso(item.serviceDate || item.fecha || "");
+          const dayBucket = ensureDay(dateIso);
+
+          // Caso 1: fila plana Hermes ({ nombre, placa, origen, destino, fecha, serviceKey })
+          if (typeof item.nombre === "string" && !Array.isArray(item.routeStops)) {
+            const cleanP = item.placa ? resolveDoorPlate(item.placa) : "Por asignar";
+            const orig = sabanaCleanCell(item.origen || "Residencia") || "Residencia";
+            const dest = sabanaCleanCell(item.destino || "Residencia") || "Residencia";
+            const key = item.serviceKey || (dateIso + "|" + cleanP + "|" + orig + "|" + dest);
+            let svc = dayBucket.serviceIndex.get(key);
+            if (!svc) {
+              svc = {
+                dateIso,
+                serviceKey: key,
+                plate: cleanP,
+                vehicleType: item.vehicleType === "camioneta" ? "Camioneta" : "Taxi",
+                status: item.status || "programado",
+                origin: orig,
+                destination: dest,
+                passengers: [],
+              };
+              dayBucket.serviceIndex.set(key, svc);
+              dayBucket.services.push(svc);
+            }
+            addUniquePassenger(svc.passengers, item.nombre);
+            return;
+          }
+
+          // Caso 2: unidad de flota (state.units) -> 1 recuadro/fila consolidada por servicio
+          const plate = item.plate ? resolveDoorPlate(item.plate) : "Por asignar";
+          const rawOrigin = sabanaCleanCell(item.origin || "");
+          const rawDest = sabanaCleanCell(item.destination || "");
+          const safeOrigin = rawOrigin && !/^(?:por confirmar|sin origen|-|—)$/i.test(rawOrigin) ? rawOrigin : "Residencia";
+          const safeDest = rawDest && !/^(?:por confirmar|sin destino|-|—)$/i.test(rawDest) ? rawDest : "Residencia";
+          const svcMode = normalizeServiceMode(item.serviceMode);
+          const isReturnHome = /residencia|domicilio/i.test(safeDest);
+          const consolidatedOrigin = isReturnHome ? safeOrigin : (svcMode === "colectivo" ? "Residencia" : safeOrigin);
+          const consolidatedDest = safeDest;
+          const passengers = [];
+
+          if (svcMode === "colectivo" && Array.isArray(item.routeStops) && item.routeStops.length > 0) {
+            item.routeStops.forEach((st) => {
+              if (!st) return;
+              addUniquePassenger(passengers, st.fullName || st.name || st.nombre || "");
+            });
+          } else {
+            addUniquePassenger(passengers, item.passengerName || item.usuario || "");
+            if (Array.isArray(item.groupPassengers)) {
+              item.groupPassengers.forEach((gp) => {
+                if (gp) addUniquePassenger(passengers, gp.fullName || gp.name || "");
+              });
+            }
+          }
+          if (!passengers.length) return;
+
+          const key = dateIso + "|" + (item.id || ("u-" + idx)) + "|" + plate;
+          const svc = {
+            dateIso,
+            serviceKey: key,
+            plate,
+            vehicleType: item.type === "camioneta" ? "Camioneta" : "Taxi",
+            status: item.status || "programado",
+            origin: consolidatedOrigin,
+            destination: consolidatedDest,
+            passengers,
+          };
+          dayBucket.serviceIndex.set(key, svc);
+          dayBucket.services.push(svc);
+        });
+
+        const sortedDays = Array.from(dayMap.values())
+          .map((d) => {
+            d.services = d.services.filter((s) => s.passengers.length > 0);
+            return d;
+          })
+          .filter((d) => d.services.length > 0)
+          .sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+
+        const usedNames = new Set();
+        return sortedDays.map((d) => {
+          const totalServices = d.services.length;
+          const totalPassengers = d.services.reduce((sum, s) => sum + s.passengers.length, 0);
+          const taxis = d.services.filter((s) => s.vehicleType !== "Camioneta").length;
+          const camionetas = d.services.filter((s) => s.vehicleType === "Camioneta").length;
+          const programados = d.services.filter((s) => s.status === "programado").length;
+          const pairCounts = new Map();
+          d.services.forEach((s) => {
+            const label = compactHermesPlaceLabel(s.origin) + " → " + compactHermesPlaceLabel(s.destination);
+            pairCounts.set(label, (pairCounts.get(label) || 0) + 1);
+          });
+          let dominantRoute = "Residencia → Cañaveral";
+          let bestCount = -1;
+          pairCounts.forEach((cnt, lbl) => {
+            if (cnt > bestCount) {
+              bestCount = cnt;
+              dominantRoute = lbl;
+            }
+          });
+          const sheetName = sanitizeExcelSheetName(formatServiceDateShort(d.dateIso), usedNames);
+          return {
+            dateIso: d.dateIso,
+            sheetName,
+            dateLong: formatServiceDateLong(d.dateIso),
+            title: "Servicios · " + dominantRoute,
+            totalServices,
+            totalPassengers,
+            taxis,
+            camionetas,
+            programados,
+            services: d.services,
+          };
+        });
+      }
+
+      function buildHermesEnlaceXlsxBytes(unitsOrRows) {
+        let sheets = buildHermesDaySheets(unitsOrRows);
+        if (!sheets.length) {
+          const fallbackIso = getNextBusinessDayIso();
+          sheets = [{
+            dateIso: fallbackIso,
+            sheetName: sanitizeExcelSheetName(formatServiceDateShort(fallbackIso), new Set()),
+            dateLong: formatServiceDateLong(fallbackIso),
+            title: "Servicios · Residencia → Cañaveral",
+            totalServices: 0,
+            totalPassengers: 0,
+            taxis: 0,
+            camionetas: 0,
+            programados: 0,
+            services: [],
+          }];
+        }
 
         const stylesXml =
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-          '<fonts count="3">' +
-          '<font><sz val="11"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          '<fonts count="7">' +
+          '<font><sz val="10.5"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
           '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
           '<font><b/><sz val="11"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10.5"/><color rgb="FF4C1D95"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10"/><color rgb="FF334155"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="10.5"/><color rgb="FF4C1D95"/><name val="Calibri"/></font>' +
           "</fonts>" +
-          '<fills count="4">' +
+          '<fills count="6">' +
           '<fill><patternFill patternType="none"/></fill>' +
           '<fill><patternFill patternType="gray125"/></fill>' +
           '<fill><patternFill patternType="solid"><fgColor rgb="FF5B21B6"/></patternFill></fill>' +
-          '<fill><patternFill patternType="solid"><fgColor rgb="FFF5F3FF"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFFAF5FF"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FF4C1D95"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFEDE9FE"/></patternFill></fill>' +
           "</fills>" +
-          '<borders count="2">' +
+          '<borders count="3">' +
           '<border><left/><right/><top/><bottom/><diagonal/></border>' +
-          '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>' +
+          '<border><left style="thin"><color rgb="FFC4B5FD"/></left><right style="thin"><color rgb="FFC4B5FD"/></right><top style="thin"><color rgb="FFC4B5FD"/></top><bottom style="thin"><color rgb="FFC4B5FD"/></bottom><diagonal/></border>' +
+          '<border><left style="medium"><color rgb="FF7C3AED"/></left><right style="medium"><color rgb="FF7C3AED"/></right><top style="medium"><color rgb="FF7C3AED"/></top><bottom style="medium"><color rgb="FF7C3AED"/></bottom><diagonal/></border>' +
           "</borders>" +
           '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-          '<cellXfs count="4">' +
+          '<cellXfs count="9">' +
+          // 0: Normal wrapped white cell
           '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+          // 1: Table header (violet bold white centered)
           '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
-          '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+          // 2: Plate/bold white centered
+          '<xf numFmtId="0" fontId="2" fillId="0" borderId="2" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          // 3: Zebra wrapped soft violet
           '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+          // 4: Plate/bold zebra centered
+          '<xf numFmtId="0" fontId="2" fillId="3" borderId="2" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          // 5: Banner title (dark violet)
+          '<xf numFmtId="0" fontId="3" fillId="4" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' +
+          // 6: Date subtitle (lavender)
+          '<xf numFmtId="0" fontId="4" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' +
+          // 7: KPI bar cell
+          '<xf numFmtId="0" fontId="5" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          // 8: Totals footer cell
+          '<xf numFmtId="0" fontId="6" fillId="5" borderId="2" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
           "</cellXfs>" +
           "</styleSheet>";
 
-        const sheetRowsXml = [];
-        sheetRowsXml.push(
-          '<row r="1" ht="26" customHeight="1">' +
-          HERMES_ENLACE_COLUMNS.map((h, i) => xlsxStrCell(xlsxColLetter(i) + "1", h, 1)).join("") +
-          "</row>"
-        );
-        rows.forEach((r, idx) => {
-          const rn = dataStartRow + idx;
-          const zebra = idx % 2 === 1 ? 3 : 0;
-          sheetRowsXml.push(
-            '<row r="' + rn + '" ht="21" customHeight="1">' +
-            xlsxStrCell("A" + rn, r.nombre, zebra === 0 ? 2 : 3) +
-            xlsxStrCell("B" + rn, r.placa, zebra) +
-            xlsxStrCell("C" + rn, r.origen, zebra) +
-            xlsxStrCell("D" + rn, r.destino, zebra) +
+        const sheetFiles = [];
+        const sheetXmlTags = [];
+        const contentOverrideTags = [];
+        const relTags = [];
+
+        sheets.forEach((sh, sIdx) => {
+          const sheetNum = sIdx + 1;
+          const rId = "rId" + sheetNum;
+          const fileName = "worksheets/sheet" + sheetNum + ".xml";
+          const headerRowNum = 5;
+          const dataStartRow = 6;
+          const dataEndRow = Math.max(headerRowNum, dataStartRow + sh.services.length - 1);
+
+          const rowsXml = [];
+          // Row 1: Title banner
+          rowsXml.push(
+            '<row r="1" ht="28" customHeight="1">' +
+            xlsxStrCell("A1", "HERMES · " + sh.title, 5) +
+            xlsxStrCell("B1", "", 5) +
+            xlsxStrCell("C1", "", 5) +
+            xlsxStrCell("D1", "", 5) +
             "</row>"
           );
+          // Row 2: Date subtitle
+          rowsXml.push(
+            '<row r="2" ht="22" customHeight="1">' +
+            xlsxStrCell("A2", sh.dateLong, 6) +
+            xlsxStrCell("B2", "", 6) +
+            xlsxStrCell("C2", "", 6) +
+            xlsxStrCell("D2", "", 6) +
+            "</row>"
+          );
+          // Row 3: KPI Summary
+          rowsXml.push(
+            '<row r="3" ht="24" customHeight="1">' +
+            xlsxStrCell("A3", "Servicios: " + sh.totalServices, 7) +
+            xlsxStrCell("B3", "Pasajeros: " + sh.totalPassengers, 7) +
+            xlsxStrCell("C3", "Taxis: " + sh.taxis + " · Camionetas: " + sh.camionetas, 7) +
+            xlsxStrCell("D3", "Programados: " + sh.programados, 7) +
+            "</row>"
+          );
+          // Row 4: Spacer
+          rowsXml.push('<row r="4" ht="8" customHeight="1"/>');
+          // Row 5: Table headers
+          rowsXml.push(
+            '<row r="5" ht="26" customHeight="1">' +
+            HERMES_ENLACE_COLUMNS.map((h, i) => xlsxStrCell(xlsxColLetter(i) + "5", h, 1)).join("") +
+            "</row>"
+          );
+
+          // Consolidated boxed service rows
+          sh.services.forEach((svc, idx) => {
+            const rn = dataStartRow + idx;
+            const isAlt = idx % 2 === 1;
+            const plateStyle = isAlt ? 4 : 2;
+            const cellStyle = isAlt ? 3 : 0;
+            const paxText = svc.passengers.join("\n");
+            const lineCount = Math.max(2, svc.passengers.length);
+            const rowHeight = Math.max(32, lineCount * 16 + 10);
+            const plateText = (svc.plate || "Por asignar") + "\n" + svc.vehicleType;
+            rowsXml.push(
+              '<row r="' + rn + '" ht="' + rowHeight + '" customHeight="1">' +
+              xlsxStrCell("A" + rn, plateText, plateStyle) +
+              xlsxStrCell("B" + rn, svc.origin, cellStyle) +
+              xlsxStrCell("C" + rn, svc.destination, cellStyle) +
+              xlsxStrCell("D" + rn, paxText, cellStyle) +
+              "</row>"
+            );
+          });
+
+          // Totals footer row
+          const totalRowNum = dataStartRow + sh.services.length;
+          rowsXml.push(
+            '<row r="' + totalRowNum + '" ht="25" customHeight="1">' +
+            xlsxStrCell("A" + totalRowNum, "TOTAL", 8) +
+            xlsxStrCell("B" + totalRowNum, sh.totalServices + (sh.totalServices === 1 ? " servicio" : " servicios"), 8) +
+            xlsxStrCell("C" + totalRowNum, sh.taxis + " taxi / " + sh.camionetas + " cam.", 8) +
+            xlsxStrCell("D" + totalRowNum, sh.totalPassengers + (sh.totalPassengers === 1 ? " pasajero" : " pasajeros"), 8) +
+            "</row>"
+          );
+
+          const xml =
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+            '<sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+            '<cols>' +
+            '<col min="1" max="1" width="17" customWidth="1"/>' +
+            '<col min="2" max="2" width="26" customWidth="1"/>' +
+            '<col min="3" max="3" width="28" customWidth="1"/>' +
+            '<col min="4" max="4" width="42" customWidth="1"/>' +
+            "</cols>" +
+            "<sheetData>" + rowsXml.join("") + "</sheetData>" +
+            '<mergeCells count="2">' +
+            '<mergeCell ref="A1:D1"/>' +
+            '<mergeCell ref="A2:D2"/>' +
+            "</mergeCells>" +
+            '<autoFilter ref="A5:D' + dataEndRow + '"/>' +
+            "</worksheet>";
+
+          sheetFiles.push({ name: "xl/" + fileName, data: xml });
+          sheetXmlTags.push('<sheet name="' + xlsxEsc(sh.sheetName) + '" sheetId="' + sheetNum + '" r:id="' + rId + '"/>');
+          contentOverrideTags.push('<Override PartName="/xl/' + fileName + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+          relTags.push('<Relationship Id="' + rId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + fileName + '"/>');
         });
 
-        const sheet1Xml =
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-          '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
-          '<cols>' +
-          '<col min="1" max="1" width="32" customWidth="1"/>' +
-          '<col min="2" max="2" width="14" customWidth="1"/>' +
-          '<col min="3" max="3" width="28" customWidth="1"/>' +
-          '<col min="4" max="4" width="28" customWidth="1"/>' +
-          "</cols>" +
-          "<sheetData>" + sheetRowsXml.join("") + "</sheetData>" +
-          '<autoFilter ref="A1:D' + dataEndRow + '"/>' +
-          "</worksheet>";
+        const stylesRelId = "rId" + (sheets.length + 1);
+        relTags.push('<Relationship Id="' + stylesRelId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
 
         const contentTypesXml =
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -20234,7 +20657,7 @@
           '<Default Extension="xml" ContentType="application/xml"/>' +
           '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
           '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
-          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          contentOverrideTags.join("") +
           "</Types>";
 
         const rootRelsXml =
@@ -20246,24 +20669,24 @@
         const workbookXml =
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
           '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-          '<sheets><sheet name="Hermes_Enlace" sheetId="1" r:id="rId1"/></sheets>' +
+          "<sheets>" + sheetXmlTags.join("") + "</sheets>" +
           "</workbook>";
 
         const workbookRelsXml =
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
           '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+          relTags.join("") +
           "</Relationships>";
 
-        return buildZipStored([
-          { name: "[Content_Types].xml", data: contentTypesXml },
-          { name: "_rels/.rels", data: rootRelsXml },
-          { name: "xl/workbook.xml", data: workbookXml },
-          { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
-          { name: "xl/styles.xml", data: stylesXml },
-          { name: "xl/worksheets/sheet1.xml", data: sheet1Xml },
-        ]);
+        return buildZipStored(
+          [
+            { name: "[Content_Types].xml", data: contentTypesXml },
+            { name: "_rels/.rels", data: rootRelsXml },
+            { name: "xl/workbook.xml", data: workbookXml },
+            { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
+            { name: "xl/styles.xml", data: stylesXml },
+          ].concat(sheetFiles)
+        );
       }
 
       function exportHermesEnlaceXlsx(unitsOrRows, metaOpts) {
@@ -20294,21 +20717,27 @@
       window.buildSabanaOperadoraXlsxBytes = buildSabanaOperadoraXlsxBytes;
       window.exportSabanaOperadoraXlsx = exportSabanaOperadoraXlsx;
       window.buildHermesEnlaceRows = buildHermesEnlaceRows;
+      window.buildHermesDaySheets = buildHermesDaySheets;
       window.buildHermesEnlaceXlsxBytes = buildHermesEnlaceXlsxBytes;
       window.exportHermesEnlaceXlsx = exportHermesEnlaceXlsx;
+
+      const elRbServiceDateInit = document.getElementById("rb-service-date");
+      if (elRbServiceDateInit && !elRbServiceDateInit.value) {
+        elRbServiceDateInit.value = getNextBusinessDayIso();
+      }
 
       const elBtnExportHermesList = document.getElementById("btn-export-hermes-list");
       if (elBtnExportHermesList) {
         elBtnExportHermesList.addEventListener("click", () => {
           const units = state && Array.isArray(state.units) ? state.units : [];
-          const rows = buildHermesEnlaceRows(units);
-          if (!rows.length) {
+          const sheets = buildHermesDaySheets(units);
+          if (!sheets.length) {
             showToast("No hay pasajeros cargados para exportar a Hermes");
             return;
           }
-          const ok = exportHermesEnlaceXlsx(rows);
+          const ok = exportHermesEnlaceXlsx(units);
           if (ok) {
-            showToast("Excel Hermes listo (" + rows.length + " filas)");
+            showToast("Excel Hermes listo (" + sheets.length + (sheets.length === 1 ? " pestaña)" : " pestañas)"));
           } else {
             showToast("No se pudo generar el Excel Hermes");
           }
