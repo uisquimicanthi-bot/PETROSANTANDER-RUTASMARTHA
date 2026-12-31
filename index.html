@@ -7695,6 +7695,7 @@
           passengerBarrio: paxHydrated.barrio || "",
           passengerZone: paxHydrated.zona || "",
           routeStops: stops,
+          sourceSnapshot: Boolean(r.sourceSnapshot),
           note: normalizeBasePayolText(r.note || "").trim(),
         };
       }
@@ -8025,6 +8026,14 @@
         return partsToIsoDate({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
       }
 
+      function addDaysToIso(iso, deltaDays) {
+        const parts = parseServiceDateParts(iso || "") || parseServiceDateParts(getNextBusinessDayIso());
+        const dt = new Date(Date.UTC(parts.y, parts.m - 1, parts.d));
+        dt.setUTCDate(dt.getUTCDate() + Number(deltaDays || 0));
+        return partsToIsoDate({ y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() });
+      }
+
+      // Clonar SIN conductor ni placa (estado inicial "libre"/borrador, NUNCA "programado")
       function cloneFixedRouteToDailyDispatch(tpl, targetDateIso) {
         if (!tpl) return null;
         const norm = normalizeFixedRouteRecord(tpl);
@@ -8037,10 +8046,10 @@
         const newUnit = {
           id: "day-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
           type: preferredType,
-          plate: "SIN-PLACA",
+          plate: "",
           mobileNumber: "",
-          driver: "Por asignar",
-          driverName: "Por asignar",
+          driver: "",
+          driverName: "",
           driverPhone: "",
           origin: norm.origin || "Residencia",
           destination: norm.destination || "Centro Comercial Cañaveral",
@@ -8048,27 +8057,118 @@
           pickupTime: norm.pickupTime || "Ahora",
           singleTimeForAll: Boolean(norm.singleTimeForAll),
           serviceMode: norm.serviceMode,
-          status: "programado",
-          passengerCount: norm.passengerCount || "1",
+          status: "libre",
+          passengerCount: norm.passengerCount || (clonedStops.length > 0 ? String(clonedStops.length) : "1"),
           passengerTitle: norm.passengerTitle || "",
-          passengerName: norm.passengerName || (firstStop ? (firstStop.fullName || firstStop.name || "") : ""),
+          passengerName: norm.serviceMode === "colectivo" ? "" : (norm.passengerName || (firstStop ? (firstStop.fullName || firstStop.name || "") : "")),
           passengerRole: norm.passengerRole || "",
           passengerGender: norm.passengerGender || "neutro",
-          passengerPhone: norm.passengerPhone || (firstStop ? (firstStop.phone || firstStop.telefono || "") : ""),
-          passengerAddress: norm.passengerAddress || (firstStop ? (firstStop.direccion || firstStop.address || "") : ""),
-          passengerBarrio: norm.passengerBarrio || (firstStop ? (firstStop.barrio || "") : ""),
-          passengerZone: norm.passengerZone || (firstStop ? (firstStop.zona || firstStop.zone || "") : ""),
+          passengerPhone: norm.serviceMode === "colectivo" ? "" : (norm.passengerPhone || (firstStop ? (firstStop.phone || firstStop.telefono || "") : "")),
+          passengerAddress: norm.serviceMode === "colectivo" ? "" : (norm.passengerAddress || (firstStop ? (firstStop.direccion || firstStop.address || "") : "")),
+          passengerBarrio: norm.serviceMode === "colectivo" ? "" : (norm.passengerBarrio || (firstStop ? (firstStop.barrio || "") : "")),
+          passengerZone: norm.serviceMode === "colectivo" ? "" : (norm.passengerZone || (firstStop ? (firstStop.zona || firstStop.zone || "") : "")),
           routeStops: clonedStops,
           groupPassengers: [],
           selectedStopIndex: 0,
           sourceTemplateId: norm.id,
-          note: norm.note || ("Clonada desde ruta fija: " + norm.name),
+          note: norm.note || ("Cargada sin conductor ni placa desde: " + norm.name),
           updatedAt: new Date().toISOString(),
         };
         state.units.unshift(newUnit);
         saveState();
         return newUnit;
       }
+
+      // Clonar todos los servicios de una fecha a una nueva fecha SIN conductor ni placa
+      function cloneDayServicesWithoutDriver(sourceTemplates, targetDateIso) {
+        const list = Array.isArray(sourceTemplates) ? sourceTemplates.filter(Boolean) : [];
+        if (!list.length) return [];
+        const dateIso = normalizeServiceDateIso(targetDateIso || addDaysToIso(dbRouteTargetDate, 7));
+        const created = [];
+        list.forEach((tpl) => {
+          const u = cloneFixedRouteToDailyDispatch(tpl, dateIso);
+          if (u) created.push(u);
+        });
+        return created;
+      }
+
+      // Guarda snapshot del día en historial "Servicios" SIN conductor ni placa para reutilizar
+      function saveDaySnapshotWithoutDriverOrPlate(dateIso) {
+        const targetIso = normalizeServiceDateIso(dateIso || dbRouteTargetDate || "");
+        const allUnits = (state && Array.isArray(state.units) ? state.units : []);
+        const dayUnits = allUnits.filter((u) => {
+          if (!u || u.hiddenFromMain || u.status === "cancelado") return false;
+          return normalizeServiceDateIso(u.serviceDate || "") === targetIso;
+        });
+        const hasProgramado = dayUnits.some((u) => u.status === "programado");
+        const sourceUnits = (hasProgramado ? dayUnits.filter((u) => u.status === "programado") : dayUnits).filter((u) => {
+          const hasStops = Array.isArray(u.routeStops) && u.routeStops.some((st) => st && (st.fullName || st.name || st.nombre));
+          const hasPax = Boolean(String(u.passengerName || "").trim());
+          return hasStops || hasPax || Boolean(String(u.destination || "").trim());
+        });
+        if (!sourceUnits.length) {
+          return { ok: false, count: 0, dateIso: targetIso };
+        }
+        const targetParts = parseServiceDateParts(targetIso);
+        const dow = targetParts ? new Date(Date.UTC(targetParts.y, targetParts.m - 1, targetParts.d)).getUTCDay() : 1;
+        const serviceDay = dow === 1 ? "LUNES" : dow === 4 ? "JUEVES" : dow === 5 ? "VIERNES" : "";
+
+        const newTemplates = sourceUnits.map((u, idx) => {
+          const svcMode = normalizeServiceMode(u.serviceMode);
+          const clonedStops = svcMode === "colectivo" && Array.isArray(u.routeStops)
+            ? u.routeStops.map((st, sIdx) => Object.assign({}, normalizeRouteStop(st, sIdx)))
+            : [];
+          const orig = String(u.origin || "").trim() || "Residencia";
+          const dest = String(u.destination || "").trim() || (serviceDay === "VIERNES" || serviceDay === "JUEVES" ? "Bahía Bomberos (Girón)" : "Centro Comercial Cañaveral");
+          const routeCat = /bombero/i.test(orig + " " + dest) || serviceDay === "VIERNES" || serviceDay === "JUEVES"
+            ? "viernes_bomberos"
+            : /ca[ñn]averal/i.test(orig + " " + dest) || serviceDay === "LUNES"
+            ? "lunes_canaveral"
+            : normalizeRouteCategoryKey(u.routeCategory || "", orig + " " + dest);
+          const firstPax = svcMode === "colectivo"
+            ? (clonedStops[0] ? (clonedStops[0].fullName || clonedStops[0].name || "") : "")
+            : (u.passengerName || "");
+          const dayPrefix = serviceDay === "LUNES" ? "Lunes" : serviceDay === "JUEVES" ? "Jueves" : serviceDay === "VIERNES" ? "Viernes" : "";
+          const destShort = typeof shortenRouteEndpointLabel === "function" ? shortenRouteEndpointLabel(dest, "Servicio") : dest;
+          const paxShort = firstPax && typeof shortenUserNameForPP === "function" ? shortenUserNameForPP(firstPax) : "";
+          const snapName = (dayPrefix ? dayPrefix + " · " : "") + destShort + (paxShort ? " · " + paxShort : " #" + (idx + 1));
+
+          return normalizeFixedRouteRecord({
+            id: "snap-" + targetIso + "-" + (idx + 1) + "-" + Date.now().toString(36).slice(-3),
+            name: snapName,
+            routeCategory: routeCat,
+            serviceDay,
+            serviceDate: targetIso,
+            serviceMode: svcMode,
+            origin: orig,
+            destination: dest,
+            pickupTime: u.pickupTime || "Ahora",
+            singleTimeForAll: Boolean(u.singleTimeForAll),
+            passengerCount: u.passengerCount || (svcMode === "colectivo" ? String(Math.max(1, clonedStops.length)) : "1"),
+            passengerTitle: u.passengerTitle || "",
+            passengerName: svcMode === "colectivo" ? "" : (u.passengerName || ""),
+            passengerRole: u.passengerRole || "",
+            passengerGender: u.passengerGender || "neutro",
+            passengerPhone: svcMode === "colectivo" ? "" : (u.passengerPhone || ""),
+            passengerAddress: svcMode === "colectivo" ? "" : (u.passengerAddress || ""),
+            passengerBarrio: svcMode === "colectivo" ? "" : (u.passengerBarrio || ""),
+            passengerZone: svcMode === "colectivo" ? "" : (u.passengerZone || ""),
+            routeStops: clonedStops,
+            sourceSnapshot: true,
+            note: "Snapshot sin conductor ni placa (" + formatServiceDateShort(targetIso) + ")",
+          });
+        });
+
+        fixedRoutesDB = newTemplates.concat(
+          fixedRoutesDB.filter((r) => !(r.serviceDate === targetIso && (r.sourceSnapshot || String(r.id || "").startsWith("snap-"))))
+        );
+        saveFixedRoutesDB();
+        return { ok: true, count: newTemplates.length, dateIso: targetIso };
+      }
+
+      window.addDaysToIso = addDaysToIso;
+      window.cloneDayServicesWithoutDriver = cloneDayServicesWithoutDriver;
+      window.saveDaySnapshotWithoutDriverOrPlate = saveDaySnapshotWithoutDriverOrPlate;
 
       function clearDailyDispatchSafe(dateIso, opts) {
         const o = opts && typeof opts === "object" ? opts : {};
@@ -8948,7 +9048,7 @@
               '<dl class="grid grid-cols-1 gap-2 w-full">' +
               '<div class="flex items-baseline justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Conductor</dt>' +
-              '<dd class="font-display text-sm sm:text-base font-bold text-[#0B192C] text-right break-words">' + escapeHtml(formatDriverShortDisplayName(unit.driver)) + "</dd>" +
+              '<dd class="font-display text-sm sm:text-base font-bold text-[#0B192C] text-right break-words">' + escapeHtml(formatDriverShortDisplayName(unit.driver) || "Por asignar") + "</dd>" +
               "</div>" +
               '<div class="flex items-start justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0 pt-0.5">Ruta asignada</dt>' +
@@ -13074,15 +13174,27 @@
               cursor.setUTCDate(cursor.getUTCDate() + 1);
             }
 
-            // (a) Sábana del día: resumen con lo guardado en la fecha seleccionada
+            // (a) Sábana del día: conteos reales (despacho activo / programados / respaldados / snapshot)
             const activeDayUnits = (state && Array.isArray(state.units) ? state.units : []).filter(
-              (u) => !u.hiddenFromMain && normalizeServiceDateIso(u.serviceDate || "") === dbRouteTargetDate
+              (u) => !u.hiddenFromMain && u.status !== "cancelado" && normalizeServiceDateIso(u.serviceDate || "") === dbRouteTargetDate
             );
+            const progDayUnits = activeDayUnits.filter((u) => u.status === "programado");
+            const countUnitPax = (u) => {
+              const mode = normalizeServiceMode(u.serviceMode);
+              if (mode === "colectivo" && Array.isArray(u.routeStops)) {
+                return u.routeStops.filter((st) => st && (st.fullName || st.name || st.nombre)).length;
+              }
+              return String(u.passengerName || "").trim() ? 1 : 0;
+            };
             const dayTemplatePax = filtered.reduce(
               (acc, r) => acc + (r.serviceMode === "colectivo" ? (r.routeStops || []).length : 1),
               0
             );
+            const dayDispatchPax = activeDayUnits.reduce((acc, u) => acc + countUnitPax(u), 0);
+            const realPaxCount = activeDayUnits.length > 0 ? dayDispatchPax : dayTemplatePax;
             const dayBackup = (loadHermesExportLog().exportedByDate || {})[dbRouteTargetDate];
+            const nextWeekIso = addDaysToIso(dbRouteTargetDate, 7);
+
             const sabanaSummaryRowsHtml = filtered.slice(0, 6).map((r) => {
               const paxLabel = r.serviceMode === "colectivo" ? (r.routeStops || []).length + " pax" : "1 pax";
               return (
@@ -13095,23 +13207,33 @@
 
             const sabanaCardHtml =
               '<div class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-2xs space-y-2">' +
-              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex flex-wrap items-start justify-between gap-2">' +
               '<div class="min-w-0">' +
               '<p class="text-[11px] font-extrabold uppercase tracking-wide text-[#0B192C]">Sábana del día · ' + escapeHtml(formatServiceDateShort(dbRouteTargetDate)) + "</p>" +
-              '<p class="text-[11px] font-semibold text-slate-600">' +
-              filtered.length + (filtered.length === 1 ? " servicio base" : " servicios base") + " · " +
-              dayTemplatePax + " pax · " +
+              '<p class="text-[11px] font-semibold text-slate-600 leading-snug">' +
               activeDayUnits.length + (activeDayUnits.length === 1 ? " en despacho" : " en despacho") +
-              (dayBackup ? ' · <span class="text-emerald-700 font-extrabold">Respaldado</span>' : "") +
+              (progDayUnits.length > 0 ? " (" + progDayUnits.length + (progDayUnits.length === 1 ? " programado)" : " programados)") : "") +
+              " · " + filtered.length + (filtered.length === 1 ? " en historial" : " en historial") +
+              " · " + realPaxCount + " pax" +
+              (dayBackup ? ' · <span class="text-emerald-700 font-extrabold">Respaldado (' + dayBackup.totalServices + ")</span>" : "") +
               "</p>" +
               "</div>" +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+              '<button type="button" id="db-save-snapshot-btn" title="Guarda los servicios de este día SIN conductor ni placa para reutilizar el próximo lunes/viernes" class="min-h-[30px] rounded-lg border border-teal-400 bg-teal-50 px-2.5 text-[11px] font-extrabold text-teal-950 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Guardar snapshot del día</button>' +
               '<button type="button" id="db-sabana-export-day-btn" class="min-h-[30px] rounded-lg bg-violet-600 px-2.5 text-[11px] font-extrabold text-white hover:bg-violet-700 cursor-pointer whitespace-nowrap">Excel Metro Santander</button>' +
+              "</div></div>" +
+              '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 px-2.5 py-1.5">' +
+              '<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-700">' +
+              '<label for="db-clone-day-target-date" class="whitespace-nowrap">Nueva fecha:</label>' +
+              '<input id="db-clone-day-target-date" type="date" value="' + escapeHtml(nextWeekIso) + '" class="min-h-[28px] rounded-md border border-slate-300 bg-white px-2 text-[11px] font-bold text-[#0B192C]" />' +
+              "</div>" +
+              '<button type="button" id="db-clone-day-all-btn" class="min-h-[30px] rounded-lg bg-[#0D9488] px-3 text-[11px] font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Clonar día a nueva fecha</button>' +
               "</div>" +
               (sabanaSummaryRowsHtml
                 ? '<div class="rounded-lg bg-slate-50 px-2.5 py-1">' + sabanaSummaryRowsHtml +
                   (filtered.length > 6 ? '<p class="pt-1 text-[10px] font-bold text-slate-500">+ ' + (filtered.length - 6) + " servicio(s) más en la lista…</p>" : "") +
                   "</div>"
-                : '<p class="text-[11px] text-slate-500">Sin servicios grabados para este día todavía.</p>') +
+                : '<p class="text-[11px] text-slate-500">Sin servicios guardados en historial para este día todavía.</p>') +
               "</div>";
 
             const dateBarHtml =
@@ -13190,6 +13312,36 @@
                 renderDatabasesModal();
               };
             }
+            const elSaveSnapBtn = document.getElementById("db-save-snapshot-btn");
+            if (elSaveSnapBtn) {
+              elSaveSnapBtn.onclick = () => {
+                const res = saveDaySnapshotWithoutDriverOrPlate(dbRouteTargetDate);
+                if (!res.ok) {
+                  showToast("No hay servicios activos en " + formatServiceDateShort(dbRouteTargetDate) + " para guardar snapshot");
+                  return;
+                }
+                renderDatabasesModal();
+                showToast("Snapshot guardado (" + res.count + (res.count === 1 ? " servicio" : " servicios") + " sin conductor ni placa)");
+              };
+            }
+            const elCloneDayAllBtn = document.getElementById("db-clone-day-all-btn");
+            if (elCloneDayAllBtn) {
+              elCloneDayAllBtn.onclick = () => {
+                if (!filtered.length) {
+                  showToast("No hay servicios guardados en este día para clonar");
+                  return;
+                }
+                const targetInp = document.getElementById("db-clone-day-target-date");
+                const targetIso = normalizeServiceDateIso(targetInp ? targetInp.value : addDaysToIso(dbRouteTargetDate, 7));
+                const created = cloneDayServicesWithoutDriver(filtered, targetIso);
+                if (!created.length) return;
+                currentScreen = created[0].type === "camioneta" ? "camioneta" : "taxi";
+                statusFilter = "todas";
+                closeModal("databases-modal");
+                renderApp();
+                showToast(created.length + (created.length === 1 ? " servicio clonado" : " servicios clonados") + " al " + formatServiceDateShort(targetIso) + " sin conductor ni placa (Libre)");
+              };
+            }
             const elSabanaExpBtn = document.getElementById("db-sabana-export-day-btn");
             if (elSabanaExpBtn) {
               elSabanaExpBtn.onclick = () => {
@@ -13202,7 +13354,7 @@
                 }
                 const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
                 if (ok) {
-                  showToast("Excel Metro Santander descargado (" + formatServiceDateShort(dbRouteTargetDate) + ")");
+                  showToast("Excel Metro Santander descargado y snapshot guardado (" + formatServiceDateShort(dbRouteTargetDate) + ")");
                   renderDatabasesModal();
                 } else {
                   showToast("No se pudo generar el Excel Metro Santander");
@@ -13273,12 +13425,12 @@
                   dayBadge +
                   dateBadge +
                   "</div></div>" +
-                  '<button type="button" data-fr-clone-day="' + escapeHtml(r.id) + '" title="Clona esta tarjeta al despacho del día sin modificar la plantilla" ' +
+                  '<button type="button" data-fr-clone-day="' + escapeHtml(r.id) + '" title="Clona esta tarjeta al despacho SIN conductor ni placa (estado Libre) sin modificar la plantilla" ' +
                   'class="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap shadow-xs">' +
                   '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
                   '<polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path>' +
                   '<polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>' +
-                  "</svg><span>Reutilizar / Activar</span></button>" +
+                  "</svg><span>Cargar sin conductor</span></button>" +
                   "</div>" +
                   '<div class="min-w-0 space-y-1">' +
                   '<div class="flex flex-wrap items-center gap-2">' +
@@ -13326,7 +13478,7 @@
             statusFilter = "todas";
             closeModal("databases-modal");
             renderApp();
-            showToast("Activada en despacho (" + formatServiceDateShort(cloned.serviceDate) + ") · plantilla original intacta");
+            showToast("Cargada sin conductor ni placa (Libre · " + formatServiceDateShort(cloned.serviceDate) + ") · plantilla intacta");
           };
         });
         elList.querySelectorAll("[data-fr-load]").forEach((btn) => {
@@ -21549,7 +21701,22 @@
 
       function exportHermesEnlaceXlsxWithLog(unitsOrRows, metaOpts) {
         const ok = exportHermesEnlaceXlsx(unitsOrRows, metaOpts);
-        if (ok) recordHermesExportSuccess(unitsOrRows);
+        if (ok) {
+          const log = recordHermesExportSuccess(unitsOrRows);
+          // Si se exportaron tarjetas de despacho, guardar snapshot sin conductor ni placa para reutilizar
+          const isFleetUnits = Array.isArray(unitsOrRows) && unitsOrRows.some((x) => x && typeof x === "object" && !("nombre" in x) && "serviceDate" in x);
+          if (isFleetUnits && typeof saveDaySnapshotWithoutDriverOrPlate === "function") {
+            const exportedDates = new Set(
+              unitsOrRows
+                .filter((u) => u && !u.hiddenFromMain && isHermesExportEligibleStatus(u.status))
+                .map((u) => normalizeServiceDateIso(u.serviceDate || ""))
+            );
+            exportedDates.forEach((dIso) => {
+              try { saveDaySnapshotWithoutDriverOrPlate(dIso); } catch (_err) {}
+            });
+          }
+          return Boolean(log || ok);
+        }
         return ok;
       }
 
