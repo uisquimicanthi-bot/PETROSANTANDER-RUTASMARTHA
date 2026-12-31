@@ -19252,11 +19252,11 @@
         hermesTable.id = "rb-hermes-preview-table";
         hermesTable.className = "w-full border-collapse text-left text-[11px]";
         const hermesHead = document.createElement("thead");
-        hermesHead.className = "sticky top-0 z-10 bg-violet-700 text-white";
+        hermesHead.className = "sticky top-0 z-10 bg-[#0B192C] text-white";
         const hermesHeadTr = document.createElement("tr");
-        ["Fecha", "Placa", "Origen", "Destino", "Pasajeros"].forEach((colName) => {
+        ["Nombre del usuario", "Placa", "Origen", "Destino"].forEach((colName) => {
           const th = document.createElement("th");
-          th.className = "px-2 py-1.5 text-[10px] font-extrabold whitespace-nowrap";
+          th.className = "px-2 py-1.5 text-[10px] font-extrabold whitespace-nowrap border-b border-amber-400";
           th.textContent = colName;
           hermesHeadTr.append(th);
         });
@@ -19399,22 +19399,50 @@
         const renderHermesPreview = () => {
           const hRows = buildAllHermesRows();
           const daySheets = buildHermesDaySheets(hRows);
-          const totalServices = daySheets.reduce((acc, s) => acc + s.totalServices, 0);
-          hermesPreviewSummary.textContent = "Vista previa Enlace Hermes · " + daySheets.length + (daySheets.length === 1 ? " pestaña · " : " pestañas · ") + totalServices + (totalServices === 1 ? " servicio" : " servicios");
+          const totalPax = daySheets.reduce((acc, s) => acc + s.totalPassengers, 0);
+          const totalVehicles = daySheets.reduce((acc, s) => acc + s.totalVehicles, 0);
+          hermesPreviewSummary.textContent = "Vista previa Enlace Hermes · " + daySheets.length + (daySheets.length === 1 ? " día · " : " días · ") + totalVehicles + (totalVehicles === 1 ? " carro · " : " carros · ") + totalPax + (totalPax === 1 ? " pasajero" : " pasajeros");
           hermesBody.innerHTML = "";
-          let rowCounter = 0;
           daySheets.forEach((sh) => {
-            sh.services.forEach((svc) => {
-              const tr = document.createElement("tr");
-              tr.className = rowCounter % 2 === 1 ? "bg-violet-50/40 border-b border-violet-100" : "bg-white border-b border-violet-100";
-              rowCounter++;
-              [sh.sheetName, svc.plate || "Por asignar", svc.origin, svc.destination, svc.passengers.join(", ")].forEach((val, ci) => {
-                const td = document.createElement("td");
-                td.className = "px-2 py-1.5 " + (ci === 0 ? "font-bold text-violet-800 whitespace-nowrap" : ci === 1 ? "font-mono-plate font-extrabold text-violet-950 whitespace-nowrap" : ci === 4 ? "text-[#0B192C] font-semibold" : "text-slate-700 whitespace-nowrap");
-                td.textContent = val;
-                tr.append(td);
+            const sepTr = document.createElement("tr");
+            sepTr.className = "bg-[#0B192C] text-white";
+            const sepTd = document.createElement("td");
+            sepTd.colSpan = 4;
+            sepTd.className = "px-2 py-1 text-[10px] font-extrabold tracking-wide";
+            sepTd.textContent = sh.execTitle + "  ·  Origen: " + sh.dominantOrigin + " → Destino: " + sh.dominantDest;
+            sepTr.append(sepTd);
+            hermesBody.append(sepTr);
+
+            sh.services.forEach((svc, svcIdx) => {
+              const rowBg = svcIdx % 2 === 1 ? "bg-slate-50" : "bg-white";
+              svc.passengers.forEach((paxName, pIdx) => {
+                const tr = document.createElement("tr");
+                tr.className = rowBg + " border-b border-slate-200";
+                const tdName = document.createElement("td");
+                tdName.className = "px-2 py-1.5 font-semibold text-[#0B192C] border-r border-slate-200";
+                tdName.textContent = paxName;
+                tr.append(tdName);
+
+                if (pIdx === 0) {
+                  const tdPlate = document.createElement("td");
+                  tdPlate.rowSpan = svc.passengers.length;
+                  tdPlate.className = "px-2 py-1.5 font-mono-plate font-extrabold text-center align-middle text-[#0B192C] border-r border-slate-200 whitespace-nowrap";
+                  tdPlate.textContent = svc.plate || "Por asignar";
+                  tr.append(tdPlate);
+                }
+
+                const tdOrig = document.createElement("td");
+                tdOrig.className = "px-2 py-1.5 text-slate-700 border-r border-slate-200 whitespace-nowrap";
+                tdOrig.textContent = svc.origin;
+                tr.append(tdOrig);
+
+                const tdDest = document.createElement("td");
+                tdDest.className = "px-2 py-1.5 text-slate-700 whitespace-nowrap";
+                tdDest.textContent = svc.destination;
+                tr.append(tdDest);
+
+                hermesBody.append(tr);
               });
-              hermesBody.append(tr);
             });
           });
         };
@@ -20323,16 +20351,44 @@
       }
 
       // =======================================================================
-      // EXCEL DE ENLACE PARA HERMES (PESTAÑAS POR DÍA · SERVICIOS CONSOLIDADOS)
-      // SIN TOCAR SÁBANA_OPERADORA (11 COLUMNAS A–K)
+      // EXCEL DE ENLACE PARA HERMES (PESTAÑAS POR DÍA · 1 PASAJERO POR FILA)
+      // CELDAS COMBINADAS EN PLACA POR CARRO · SIN TOCAR SÁBANA_OPERADORA (11 COL)
       // =======================================================================
       const HERMES_ENLACE_FILENAME = "Petrosantander_Hermes_Enlace_2027.xlsx";
-      const HERMES_ENLACE_COLUMNS = ["Placa", "Origen", "Destino", "Pasajeros"];
+      const HERMES_ENLACE_COLUMNS = ["Nombre del usuario", "Placa", "Origen", "Destino"];
+
+      function isStreetLikeAddress(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return false;
+        return /\b(?:calle|cll?\.?|cl\.?|carrera|cra\.?|cr\.?|kr\.?|avenida|av\.?|transversal|tv\.?|diagonal|dg\.?)\b/i.test(s) || /\s*#\s*\d/.test(s);
+      }
+
+      function normalizeHermesOrigin(rawOrigin) {
+        const s = sabanaCleanCell(rawOrigin || "");
+        if (!s || /^(?:por confirmar|sin origen|direcci[oó]n por confirmar|domicilio|residencia|regreso a domicilio|-|—)$/i.test(s)) {
+          return "Residencia";
+        }
+        if (isStreetLikeAddress(s)) return "Residencia";
+        return s;
+      }
+
+      function normalizeHermesDestination(rawDest) {
+        const s = sabanaCleanCell(rawDest || "");
+        if (!s || /^(?:por confirmar|sin destino|direcci[oó]n por confirmar|-|—)$/i.test(s)) {
+          return "Residencia";
+        }
+        return s;
+      }
+
+      function formatHermesExecTitle(dateIso) {
+        const parts = parseServiceDateParts(normalizeServiceDateIso(dateIso));
+        const monthUpper = (SERVICE_MONTHS_LONG[parts.m - 1] || "").toUpperCase();
+        return "SERVICIOS DEL " + parts.d + " DE " + monthUpper + " DE " + parts.y;
+      }
 
       function compactHermesPlaceLabel(raw) {
         const s = sabanaCleanCell(raw || "");
         if (!s || /^(?:por confirmar|sin origen|sin destino|-|—)$/i.test(s)) return "Residencia";
-        if (/centro\s+comercial\s+ca[ñn]averal|c\.?\s*c\.?\s*ca[ñn]averal/i.test(s)) return "Cañaveral";
         return s;
       }
 
@@ -20347,25 +20403,24 @@
             const cleanN = cleanHermesUserName(item.nombre);
             if (!cleanN) return;
             const cleanP = item.placa ? resolveDoorPlate(item.placa) : "";
+            const normOrig = normalizeHermesOrigin(item.origen);
+            const normDest = normalizeHermesDestination(item.destino);
             out.push({
               fecha: dateIso,
-              serviceKey: item.serviceKey || (dateIso + "|" + (cleanP || "sin-placa") + "|" + (item.origen || "Residencia") + "|" + (item.destino || "Residencia")),
-              vehicleType: item.vehicleType === "camioneta" ? "camioneta" : "taxi",
+              serviceKey: item.serviceKey || (dateIso + "|" + (cleanP || "sin-placa") + "|" + normOrig + "|" + normDest),
               status: item.status || "programado",
               nombre: cleanN,
               placa: cleanP,
-              origen: sabanaCleanCell(item.origen || "Residencia") || "Residencia",
-              destino: sabanaCleanCell(item.destino || "Residencia") || "Residencia",
+              origen: normOrig,
+              destino: normDest,
             });
             return;
           }
           // Caso 2: unidad de flota (state.units)
           const plate = item.plate ? resolveDoorPlate(item.plate) : "";
-          const rawOrigin = sabanaCleanCell(item.origin || "");
-          const rawDest = sabanaCleanCell(item.destination || "");
           const svcMode = normalizeServiceMode(item.serviceMode);
-          const safeOrigin = rawOrigin && !/^(?:por confirmar|sin origen|-|—)$/i.test(rawOrigin) ? rawOrigin : "Residencia";
-          const safeDest = rawDest && !/^(?:por confirmar|sin destino|-|—)$/i.test(rawDest) ? rawDest : "Residencia";
+          const safeOrigin = normalizeHermesOrigin(item.origin);
+          const safeDest = normalizeHermesDestination(item.destination);
           const unitKey = dateIso + "|" + (item.id || ("u-" + idx)) + "|" + (plate || "sin-placa");
 
           if (svcMode === "colectivo" && Array.isArray(item.routeStops) && item.routeStops.length > 0) {
@@ -20375,34 +20430,47 @@
               const cleanN = cleanHermesUserName(rawNm);
               if (!cleanN) return;
               const isReturnHome = /residencia|domicilio/i.test(safeDest);
-              const stopSector = resolvePPStopShortLabel(st, item.passengerZone || "");
               const rowOrigin = isReturnHome ? safeOrigin : "Residencia";
-              const rowDest = isReturnHome ? (stopSector || "Residencia") : safeDest;
+              const rowDest = isReturnHome ? "Residencia" : safeDest;
               out.push({
                 fecha: dateIso,
                 serviceKey: unitKey,
-                vehicleType: item.type === "camioneta" ? "camioneta" : "taxi",
                 status: item.status || "programado",
                 nombre: cleanN,
                 placa: plate,
-                origen: rowOrigin || "Residencia",
-                destino: rowDest || "Residencia",
+                origen: rowOrigin,
+                destino: rowDest,
               });
             });
           } else {
             const rawNm = item.passengerName || item.usuario || "";
             const cleanN = cleanHermesUserName(rawNm);
-            if (!cleanN) return;
-            out.push({
-              fecha: dateIso,
-              serviceKey: unitKey,
-              vehicleType: item.type === "camioneta" ? "camioneta" : "taxi",
-              status: item.status || "programado",
-              nombre: cleanN,
-              placa: plate,
-              origen: safeOrigin,
-              destino: safeDest,
-            });
+            if (cleanN) {
+              out.push({
+                fecha: dateIso,
+                serviceKey: unitKey,
+                status: item.status || "programado",
+                nombre: cleanN,
+                placa: plate,
+                origen: safeOrigin,
+                destino: safeDest,
+              });
+            }
+            if (Array.isArray(item.groupPassengers)) {
+              item.groupPassengers.forEach((gp) => {
+                const gn = gp ? cleanHermesUserName(gp.fullName || gp.name || "") : "";
+                if (!gn) return;
+                out.push({
+                  fecha: dateIso,
+                  serviceKey: unitKey,
+                  status: item.status || "programado",
+                  nombre: gn,
+                  placa: plate,
+                  origen: safeOrigin,
+                  destino: safeDest,
+                });
+              });
+            }
           }
         });
         return out;
@@ -20431,8 +20499,8 @@
           // Caso 1: fila plana Hermes ({ nombre, placa, origen, destino, fecha, serviceKey })
           if (typeof item.nombre === "string" && !Array.isArray(item.routeStops)) {
             const cleanP = item.placa ? resolveDoorPlate(item.placa) : "Por asignar";
-            const orig = sabanaCleanCell(item.origen || "Residencia") || "Residencia";
-            const dest = sabanaCleanCell(item.destino || "Residencia") || "Residencia";
+            const orig = normalizeHermesOrigin(item.origen);
+            const dest = normalizeHermesDestination(item.destino);
             const key = item.serviceKey || (dateIso + "|" + cleanP + "|" + orig + "|" + dest);
             let svc = dayBucket.serviceIndex.get(key);
             if (!svc) {
@@ -20440,7 +20508,6 @@
                 dateIso,
                 serviceKey: key,
                 plate: cleanP,
-                vehicleType: item.vehicleType === "camioneta" ? "Camioneta" : "Taxi",
                 status: item.status || "programado",
                 origin: orig,
                 destination: dest,
@@ -20453,16 +20520,14 @@
             return;
           }
 
-          // Caso 2: unidad de flota (state.units) -> 1 recuadro/fila consolidada por servicio
+          // Caso 2: unidad de flota (state.units) -> 1 bloque por carro/servicio, 1 pasajero por fila al exportar
           const plate = item.plate ? resolveDoorPlate(item.plate) : "Por asignar";
-          const rawOrigin = sabanaCleanCell(item.origin || "");
-          const rawDest = sabanaCleanCell(item.destination || "");
-          const safeOrigin = rawOrigin && !/^(?:por confirmar|sin origen|-|—)$/i.test(rawOrigin) ? rawOrigin : "Residencia";
-          const safeDest = rawDest && !/^(?:por confirmar|sin destino|-|—)$/i.test(rawDest) ? rawDest : "Residencia";
+          const safeOrigin = normalizeHermesOrigin(item.origin);
+          const safeDest = normalizeHermesDestination(item.destination);
           const svcMode = normalizeServiceMode(item.serviceMode);
           const isReturnHome = /residencia|domicilio/i.test(safeDest);
-          const consolidatedOrigin = isReturnHome ? safeOrigin : (svcMode === "colectivo" ? "Residencia" : safeOrigin);
-          const consolidatedDest = safeDest;
+          const serviceOrigin = isReturnHome ? safeOrigin : (svcMode === "colectivo" ? "Residencia" : safeOrigin);
+          const serviceDest = isReturnHome ? "Residencia" : safeDest;
           const passengers = [];
 
           if (svcMode === "colectivo" && Array.isArray(item.routeStops) && item.routeStops.length > 0) {
@@ -20485,10 +20550,9 @@
             dateIso,
             serviceKey: key,
             plate,
-            vehicleType: item.type === "camioneta" ? "Camioneta" : "Taxi",
             status: item.status || "programado",
-            origin: consolidatedOrigin,
-            destination: consolidatedDest,
+            origin: serviceOrigin,
+            destination: serviceDest,
             passengers,
           };
           dayBucket.serviceIndex.set(key, svc);
@@ -20506,21 +20570,23 @@
         const usedNames = new Set();
         return sortedDays.map((d) => {
           const totalServices = d.services.length;
+          const uniquePlates = new Set(d.services.map((s) => s.plate).filter((p) => p && p !== "Por asignar"));
+          const totalVehicles = uniquePlates.size > 0 ? Math.max(uniquePlates.size, totalServices) : totalServices;
           const totalPassengers = d.services.reduce((sum, s) => sum + s.passengers.length, 0);
-          const taxis = d.services.filter((s) => s.vehicleType !== "Camioneta").length;
-          const camionetas = d.services.filter((s) => s.vehicleType === "Camioneta").length;
-          const programados = d.services.filter((s) => s.status === "programado").length;
           const pairCounts = new Map();
           d.services.forEach((s) => {
-            const label = compactHermesPlaceLabel(s.origin) + " → " + compactHermesPlaceLabel(s.destination);
-            pairCounts.set(label, (pairCounts.get(label) || 0) + 1);
+            const k = s.origin + "|||" + s.destination;
+            pairCounts.set(k, (pairCounts.get(k) || 0) + s.passengers.length);
           });
-          let dominantRoute = "Residencia → Cañaveral";
+          let dominantOrigin = "Residencia";
+          let dominantDest = "Centro Comercial Cañaveral";
           let bestCount = -1;
-          pairCounts.forEach((cnt, lbl) => {
+          pairCounts.forEach((cnt, key) => {
             if (cnt > bestCount) {
               bestCount = cnt;
-              dominantRoute = lbl;
+              const parts = key.split("|||");
+              dominantOrigin = parts[0] || "Residencia";
+              dominantDest = parts[1] || "Centro Comercial Cañaveral";
             }
           });
           const sheetName = sanitizeExcelSheetName(formatServiceDateShort(d.dateIso), usedNames);
@@ -20528,12 +20594,13 @@
             dateIso: d.dateIso,
             sheetName,
             dateLong: formatServiceDateLong(d.dateIso),
-            title: "Servicios · " + dominantRoute,
+            execTitle: formatHermesExecTitle(d.dateIso),
+            title: "Origen: " + dominantOrigin + " → Destino: " + dominantDest,
+            dominantOrigin,
+            dominantDest,
             totalServices,
+            totalVehicles,
             totalPassengers,
-            taxis,
-            camionetas,
-            programados,
             services: d.services,
           };
         });
@@ -20547,61 +20614,66 @@
             dateIso: fallbackIso,
             sheetName: sanitizeExcelSheetName(formatServiceDateShort(fallbackIso), new Set()),
             dateLong: formatServiceDateLong(fallbackIso),
-            title: "Servicios · Residencia → Cañaveral",
+            execTitle: formatHermesExecTitle(fallbackIso),
+            title: "Origen: Residencia → Destino: Centro Comercial Cañaveral",
+            dominantOrigin: "Residencia",
+            dominantDest: "Centro Comercial Cañaveral",
             totalServices: 0,
+            totalVehicles: 0,
             totalPassengers: 0,
-            taxis: 0,
-            camionetas: 0,
-            programados: 0,
             services: [],
           }];
         }
 
+        // Estilos empresariales limpios (borde fino, alto contraste, sin cajas flotantes)
         const stylesXml =
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
           '<fonts count="7">' +
-          '<font><sz val="10.5"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
-          '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
-          '<font><b/><sz val="11"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
-          '<font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
-          '<font><b/><sz val="10.5"/><color rgb="FF4C1D95"/><name val="Calibri"/></font>' +
-          '<font><b/><sz val="10"/><color rgb="FF334155"/><name val="Calibri"/></font>' +
-          '<font><b/><sz val="10.5"/><color rgb="FF4C1D95"/><name val="Calibri"/></font>' +
+          '<font><sz val="10.5"/><color rgb="FF0F172A"/><name val="Calibri"/></font>' + // 0: normal
+          '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' + // 1: table header
+          '<font><b/><sz val="11"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' + // 2: plate bold
+          '<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' + // 3: exec title
+          '<font><b/><sz val="10"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' + // 4: KPI label
+          '<font><b/><sz val="10.5"/><color rgb="FF78350F"/><name val="Calibri"/></font>' + // 5: route summary
+          '<font><b/><sz val="10"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' + // 6: totals footer
           "</fonts>" +
-          '<fills count="6">' +
-          '<fill><patternFill patternType="none"/></fill>' +
-          '<fill><patternFill patternType="gray125"/></fill>' +
-          '<fill><patternFill patternType="solid"><fgColor rgb="FF5B21B6"/></patternFill></fill>' +
-          '<fill><patternFill patternType="solid"><fgColor rgb="FFFAF5FF"/></patternFill></fill>' +
-          '<fill><patternFill patternType="solid"><fgColor rgb="FF4C1D95"/></patternFill></fill>' +
-          '<fill><patternFill patternType="solid"><fgColor rgb="FFEDE9FE"/></patternFill></fill>' +
+          '<fills count="7">' +
+          '<fill><patternFill patternType="none"/></fill>' + // 0
+          '<fill><patternFill patternType="gray125"/></fill>' + // 1
+          '<fill><patternFill patternType="solid"><fgColor rgb="FF0B192C"/></patternFill></fill>' + // 2: navy banner
+          '<fill><patternFill patternType="solid"><fgColor rgb="FF1E293B"/></patternFill></fill>' + // 3: slate header
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>' + // 4: KPI strip
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill>' + // 5: route strip
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>' + // 6: alt service group
           "</fills>" +
           '<borders count="3">' +
           '<border><left/><right/><top/><bottom/><diagonal/></border>' +
-          '<border><left style="thin"><color rgb="FFC4B5FD"/></left><right style="thin"><color rgb="FFC4B5FD"/></right><top style="thin"><color rgb="FFC4B5FD"/></top><bottom style="thin"><color rgb="FFC4B5FD"/></bottom><diagonal/></border>' +
-          '<border><left style="medium"><color rgb="FF7C3AED"/></left><right style="medium"><color rgb="FF7C3AED"/></right><top style="medium"><color rgb="FF7C3AED"/></top><bottom style="medium"><color rgb="FF7C3AED"/></bottom><diagonal/></border>' +
+          '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>' +
+          '<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF0B192C"/></top><bottom style="medium"><color rgb="FFF59E0B"/></bottom><diagonal/></border>' +
           "</borders>" +
           '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-          '<cellXfs count="9">' +
-          // 0: Normal wrapped white cell
-          '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
-          // 1: Table header (violet bold white centered)
-          '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
-          // 2: Plate/bold white centered
-          '<xf numFmtId="0" fontId="2" fillId="0" borderId="2" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
-          // 3: Zebra wrapped soft violet
-          '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
-          // 4: Plate/bold zebra centered
-          '<xf numFmtId="0" fontId="2" fillId="3" borderId="2" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
-          // 5: Banner title (dark violet)
-          '<xf numFmtId="0" fontId="3" fillId="4" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' +
-          // 6: Date subtitle (lavender)
-          '<xf numFmtId="0" fontId="4" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' +
-          // 7: KPI bar cell
-          '<xf numFmtId="0" fontId="5" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<cellXfs count="10">' +
+          // 0: Normal white cell (left/center)
+          '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+          // 1: Table header (dark slate, white bold, bottom amber accent)
+          '<xf numFmtId="0" fontId="1" fillId="3" borderId="2" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          // 2: Plate white (bold centered)
+          '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          // 3: Alt group cell (left/center soft slate)
+          '<xf numFmtId="0" fontId="0" fillId="6" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+          // 4: Plate alt group (bold centered soft slate)
+          '<xf numFmtId="0" fontId="2" fillId="6" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          // 5: Executive banner title (navy, white bold 14pt)
+          '<xf numFmtId="0" fontId="3" fillId="2" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>' +
+          // 6: KPI summary cell (light slate, centered)
+          '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          // 7: Route summary bar (soft amber, left aligned)
+          '<xf numFmtId="0" fontId="5" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1" wrapText="1"/></xf>' +
           // 8: Totals footer cell
-          '<xf numFmtId="0" fontId="6" fillId="5" borderId="2" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="0" fontId="6" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          // 9: Totals label left
+          '<xf numFmtId="0" fontId="6" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>' +
           "</cellXfs>" +
           "</styleSheet>";
 
@@ -20616,90 +20688,122 @@
           const fileName = "worksheets/sheet" + sheetNum + ".xml";
           const headerRowNum = 5;
           const dataStartRow = 6;
-          const dataEndRow = Math.max(headerRowNum, dataStartRow + sh.services.length - 1);
-
           const rowsXml = [];
-          // Row 1: Title banner
+          const merges = ["A1:D1", "A3:D3"];
+
+          // Ancho automático ajustado según contenido real para que nada se trunque
+          let maxA = 26;
+          let maxB = 18;
+          let maxC = 22;
+          let maxD = 32;
+
+          const kpiA = "Total servicios: " + sh.totalServices;
+          const kpiB = "Total vehículos: " + sh.totalVehicles;
+          const kpiC = "Total pasajeros: " + sh.totalPassengers;
+          const kpiD = "Fecha: " + sh.sheetName;
+          maxA = Math.max(maxA, kpiA.length + 4);
+          maxB = Math.max(maxB, kpiB.length + 4);
+          maxC = Math.max(maxC, kpiC.length + 4);
+          maxD = Math.max(maxD, kpiD.length + 4);
+
+          // Row 1: Título ejecutivo dinámico
           rowsXml.push(
-            '<row r="1" ht="28" customHeight="1">' +
-            xlsxStrCell("A1", "HERMES · " + sh.title, 5) +
+            '<row r="1" ht="32" customHeight="1">' +
+            xlsxStrCell("A1", sh.execTitle, 5) +
             xlsxStrCell("B1", "", 5) +
             xlsxStrCell("C1", "", 5) +
             xlsxStrCell("D1", "", 5) +
             "</row>"
           );
-          // Row 2: Date subtitle
+          // Row 2: Barra de resumen KPI
           rowsXml.push(
-            '<row r="2" ht="22" customHeight="1">' +
-            xlsxStrCell("A2", sh.dateLong, 6) +
-            xlsxStrCell("B2", "", 6) +
-            xlsxStrCell("C2", "", 6) +
-            xlsxStrCell("D2", "", 6) +
+            '<row r="2" ht="24" customHeight="1">' +
+            xlsxStrCell("A2", kpiA, 6) +
+            xlsxStrCell("B2", kpiB, 6) +
+            xlsxStrCell("C2", kpiC, 6) +
+            xlsxStrCell("D2", kpiD, 6) +
             "</row>"
           );
-          // Row 3: KPI Summary
+          // Row 3: Trayecto principal
           rowsXml.push(
             '<row r="3" ht="24" customHeight="1">' +
-            xlsxStrCell("A3", "Servicios: " + sh.totalServices, 7) +
-            xlsxStrCell("B3", "Pasajeros: " + sh.totalPassengers, 7) +
-            xlsxStrCell("C3", "Taxis: " + sh.taxis + " · Camionetas: " + sh.camionetas, 7) +
-            xlsxStrCell("D3", "Programados: " + sh.programados, 7) +
+            xlsxStrCell("A3", "Origen: " + sh.dominantOrigin + "  →  Destino: " + sh.dominantDest, 7) +
+            xlsxStrCell("B3", "", 7) +
+            xlsxStrCell("C3", "", 7) +
+            xlsxStrCell("D3", "", 7) +
             "</row>"
           );
-          // Row 4: Spacer
+          // Row 4: Espaciador
           rowsXml.push('<row r="4" ht="8" customHeight="1"/>');
-          // Row 5: Table headers
+          // Row 5: Encabezados de tabla
           rowsXml.push(
             '<row r="5" ht="26" customHeight="1">' +
             HERMES_ENLACE_COLUMNS.map((h, i) => xlsxStrCell(xlsxColLetter(i) + "5", h, 1)).join("") +
             "</row>"
           );
 
-          // Consolidated boxed service rows
-          sh.services.forEach((svc, idx) => {
-            const rn = dataStartRow + idx;
-            const isAlt = idx % 2 === 1;
-            const plateStyle = isAlt ? 4 : 2;
+          // Filas de datos: 1 pasajero por fila, placa combinada verticalmente por carro/servicio
+          let currentRow = dataStartRow;
+          sh.services.forEach((svc, svcIdx) => {
+            const isAlt = svcIdx % 2 === 1;
             const cellStyle = isAlt ? 3 : 0;
-            const paxText = svc.passengers.join("\n");
-            const lineCount = Math.max(2, svc.passengers.length);
-            const rowHeight = Math.max(32, lineCount * 16 + 10);
-            const plateText = (svc.plate || "Por asignar") + "\n" + svc.vehicleType;
-            rowsXml.push(
-              '<row r="' + rn + '" ht="' + rowHeight + '" customHeight="1">' +
-              xlsxStrCell("A" + rn, plateText, plateStyle) +
-              xlsxStrCell("B" + rn, svc.origin, cellStyle) +
-              xlsxStrCell("C" + rn, svc.destination, cellStyle) +
-              xlsxStrCell("D" + rn, paxText, cellStyle) +
-              "</row>"
-            );
+            const plateStyle = isAlt ? 4 : 2;
+            const startRow = currentRow;
+            const endRow = startRow + svc.passengers.length - 1;
+            const plateOnly = svc.plate || "Por asignar";
+
+            maxB = Math.max(maxB, plateOnly.length + 6);
+            maxC = Math.max(maxC, svc.origin.length + 5);
+            maxD = Math.max(maxD, svc.destination.length + 6);
+
+            if (endRow > startRow) {
+              merges.push("B" + startRow + ":B" + endRow);
+            }
+
+            svc.passengers.forEach((paxName, pIdx) => {
+              maxA = Math.max(maxA, paxName.length + 5);
+              const rn = currentRow;
+              rowsXml.push(
+                '<row r="' + rn + '" ht="22" customHeight="1">' +
+                xlsxStrCell("A" + rn, paxName, cellStyle) +
+                xlsxStrCell("B" + rn, pIdx === 0 ? plateOnly : "", plateStyle) +
+                xlsxStrCell("C" + rn, svc.origin, cellStyle) +
+                xlsxStrCell("D" + rn, svc.destination, cellStyle) +
+                "</row>"
+              );
+              currentRow++;
+            });
           });
 
-          // Totals footer row
-          const totalRowNum = dataStartRow + sh.services.length;
+          const dataEndRow = Math.max(headerRowNum, currentRow - 1);
+          const totalRowNum = currentRow;
           rowsXml.push(
-            '<row r="' + totalRowNum + '" ht="25" customHeight="1">' +
-            xlsxStrCell("A" + totalRowNum, "TOTAL", 8) +
-            xlsxStrCell("B" + totalRowNum, sh.totalServices + (sh.totalServices === 1 ? " servicio" : " servicios"), 8) +
-            xlsxStrCell("C" + totalRowNum, sh.taxis + " taxi / " + sh.camionetas + " cam.", 8) +
+            '<row r="' + totalRowNum + '" ht="24" customHeight="1">' +
+            xlsxStrCell("A" + totalRowNum, "TOTAL DEL DÍA", 9) +
+            xlsxStrCell("B" + totalRowNum, sh.totalVehicles + (sh.totalVehicles === 1 ? " carro" : " carros"), 8) +
+            xlsxStrCell("C" + totalRowNum, sh.totalServices + (sh.totalServices === 1 ? " servicio" : " servicios"), 8) +
             xlsxStrCell("D" + totalRowNum, sh.totalPassengers + (sh.totalPassengers === 1 ? " pasajero" : " pasajeros"), 8) +
             "</row>"
           );
+
+          const colA = Math.min(48, Math.max(28, maxA));
+          const colB = Math.min(24, Math.max(18, maxB));
+          const colC = Math.min(36, Math.max(22, maxC));
+          const colD = Math.min(56, Math.max(34, maxD));
 
           const xml =
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
             '<sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
             '<cols>' +
-            '<col min="1" max="1" width="17" customWidth="1"/>' +
-            '<col min="2" max="2" width="26" customWidth="1"/>' +
-            '<col min="3" max="3" width="28" customWidth="1"/>' +
-            '<col min="4" max="4" width="42" customWidth="1"/>' +
+            '<col min="1" max="1" width="' + colA + '" customWidth="1"/>' +
+            '<col min="2" max="2" width="' + colB + '" customWidth="1"/>' +
+            '<col min="3" max="3" width="' + colC + '" customWidth="1"/>' +
+            '<col min="4" max="4" width="' + colD + '" customWidth="1"/>' +
             "</cols>" +
             "<sheetData>" + rowsXml.join("") + "</sheetData>" +
-            '<mergeCells count="2">' +
-            '<mergeCell ref="A1:D1"/>' +
-            '<mergeCell ref="A2:D2"/>' +
+            '<mergeCells count="' + merges.length + '">' +
+            merges.map((ref) => '<mergeCell ref="' + ref + '"/>').join("") +
             "</mergeCells>" +
             '<autoFilter ref="A5:D' + dataEndRow + '"/>' +
             "</worksheet>";
