@@ -3919,8 +3919,297 @@
           .join(" ")
           .replace(/^([a-zà-ÿ])/, (m) => m.toUpperCase());
       }
+      const SECTOR_MUN_BARRIO_RULES = [
+        [/anillo\s+vial|calle\s+200|cll?\.?\s*200|cl\.?\s*200|por\s+la\s+200/i, "Floridablanca", "Anillo Vial / 200"],
+        [/casco\s+antiguo/i, "Floridablanca", "casco antiguo"],
+        [/villabel/i, "Floridablanca", "Villabel"],
+        [/la\s+cumbre/i, "Floridablanca", "La Cumbre"],
+        [/lagos(?:\s+\d+)?/i, "Floridablanca", "Lagos"],
+        [/ruitoque/i, "Floridablanca", "Ruitoque"],
+        [/provenza/i, "Bucaramanga", "Provenza"],
+        [/mutis/i, "Bucaramanga", "Mutis"],
+        [/real\s+de\s+minas/i, "Bucaramanga", "Real de Minas"],
+        [/cabecera/i, "Bucaramanga", "Cabecera"],
+        [/sotomayor/i, "Bucaramanga", "Sotomayor"],
+        [/diamante/i, "Bucaramanga", "Diamante"],
+        [/la\s+fontana|fontana/i, "Bucaramanga", "Fontana"],
+        [/san\s+alonso/i, "Bucaramanga", "San Alonso"],
+        [/san\s+francisco/i, "Bucaramanga", "San Francisco"],
+        [/antonia\s+santos/i, "Bucaramanga", "Antonia Santos"],
+        [/comuneros/i, "Bucaramanga", "Comuneros"],
+        [/girardot/i, "Bucaramanga", "Girardot"],
+        [/asturias/i, "Bucaramanga", "Asturias"],
+        [/gran\s+ladera/i, "Bucaramanga", "Gran Ladera"],
+        [/aurora\s+real/i, "Bucaramanga", "Aurora Real"],
+        [/portanova/i, "Piedecuesta", "Portanova"],
+        [/san\s+juan\s+de\s+la\s+cuesta/i, "Piedecuesta", "San Juan"],
+        [/villas\s+de\s+san\s+juan/i, "Girón", "Villas de San Juan"],
+        [/bah[íi]a\s+bomberos|bomberos/i, "Girón", "Bahía Bomberos"],
+        [/torre\s+espinosa/i, "Cañaveral", "Torre Espinosa"],
+        [/ca[ñn]averal/i, "Cañaveral", ""],
+        [/natura/i, "Floridablanca", "Natura"],
+        [/aeropuerto|palonegro/i, "Lebrija", "Aeropuerto"],
+        [/payoa/i, "Sabana de Torres", "Payoa"],
+        [/paicol/i, "Sabana de Torres", "Paicol"],
+      ];
+
+      function normalizeCompactMunicipio(rawZone) {
+        const z = String(rawZone || "").replace(/\s+/g, " ").trim();
+        if (!z || /^sin\s+zona$/i.test(z)) return "";
+        if (/ca[ñn]averal/i.test(z)) return "Cañaveral";
+        if (/piedecuesta|pdta/i.test(z)) return "Piedecuesta";
+        if (/floridablanca|florida/i.test(z)) return "Floridablanca";
+        if (/gir[oó]n/i.test(z)) return "Girón";
+        if (/bucaramanga|bga/i.test(z)) return "Bucaramanga";
+        if (/ruitoque/i.test(z)) return "Floridablanca";
+        if (/aeropuerto|palonegro/i.test(z)) return "Lebrija";
+        return z.replace(/\s+(?:occidente|norte|sur|oriente)(?:\s+y\s+\w+)?$/i, "").trim();
+      }
+
+      function resolveMunicipioAndBarrio(stopOrUser, fallbackZone) {
+        const item = stopOrUser && typeof stopOrUser === "object" ? stopOrUser : {};
+        const uObj = item.user && typeof item.user === "object" ? item.user : item;
+        const rawAddr = String(item.manualAddress || item.address || item.direccion || uObj.address || uObj.direccion || "").trim();
+        const rawBarrio = String(item.barrio || item.place || uObj.barrio || uObj.conjunto || uObj.place || "").trim();
+        const rawZone = String(item.zona || item.zone || item.sector || uObj.zona || uObj.zone || fallbackZone || "").trim();
+        const hayText = [rawBarrio, rawAddr].filter(Boolean).join(" · ");
+
+        let mun = "";
+        let barrio = "";
+
+        for (let i = 0; i < SECTOR_MUN_BARRIO_RULES.length; i += 1) {
+          const [rx, rMun, rBarrio] = SECTOR_MUN_BARRIO_RULES[i];
+          if (rx.test(hayText)) {
+            mun = rMun;
+            barrio = rBarrio;
+            break;
+          }
+        }
+
+        // Si el municipio viene explícito en la dirección o zona (salvo Cañaveral que se muestra solo)
+        const zoneMun = normalizeCompactMunicipio(rawZone);
+        if (!mun) {
+          if (/piedecuesta|pdta/i.test(hayText)) mun = "Piedecuesta";
+          else if (/gir[oó]n/i.test(hayText)) mun = "Girón";
+          else if (/bucaramanga/i.test(hayText)) mun = "Bucaramanga";
+          else if (/floridablanca/i.test(hayText)) mun = "Floridablanca";
+          else if (zoneMun) mun = zoneMun;
+        }
+
+        // Si no coincidió regla conocida pero hay barrio/conjunto corto, extraerlo limpio
+        if (!barrio && rawBarrio) {
+          const bClean = rawBarrio
+            .replace(/\b(?:conjunto\s+residencial|conj\.?\s*residencial|c\.?\s*r\.?|conjunto|barrio|torre\s+[a-z0-9]+|apto\.?\s*[a-z0-9-]+|apartamento\s+[a-z0-9-]+)\b/gi, " ")
+            .replace(/\b(?:floridablanca|bucaramanga|piedecuesta|gir[oó]n|ca[ñn]averal)\b/gi, " ")
+            .replace(/\s*[·,;|/-]+\s*/g, " ")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+          if (bClean && bClean.length >= 3 && bClean.length <= 26) barrio = bClean;
+        }
+
+        // Evitar "Floridablanca Cañaveral" o "Cañaveral (Cañaveral)"
+        if (/ca[ñn]averal/i.test(mun) && /ca[ñn]averal/i.test(barrio)) barrio = "";
+        if (mun === "Floridablanca" && /casco\s+antiguo/i.test(rawZone) && !barrio) barrio = "casco antiguo";
+
+        return { mun: mun || "", barrio: barrio || "" };
+      }
+
+      function shortenRouteEndpointLabel(rawPoint, fallbackLabel) {
+        const s = String(rawPoint || "").replace(/\s+/g, " ").trim();
+        if (!s || /^(?:por confirmar|sin origen|sin destino|direcci[oó]n por confirmar|domicilio|residencia|regreso a domicilio|-|—)$/i.test(s)) {
+          return fallbackLabel || "Residencia";
+        }
+        if (/ca[ñn]averal/i.test(s) && !/sonesta|rosales|torre\s+espinosa/i.test(s)) return "Cañaveral";
+        if (/bah[íi]a\s+bomberos|bomberos/i.test(s)) return "Bahía Bomberos";
+        if (/torre\s+espinosa/i.test(s)) return "Torre Espinosa";
+        if (/natura/i.test(s)) return "Natura";
+        if (/campo\s+payoa|base\s+payoa|payoa/i.test(s)) return "Campo Payoa";
+        if (/aeropuerto|palonegro/i.test(s)) return "Aeropuerto";
+        if (/\b(?:cll?\.?|calle|cra\.?|carrera|kr\.?|av\.?|avenida|tv\.?|transversal|dg\.?|diagonal)\b/i.test(s) || /\s*#\s*\d/.test(s)) {
+          return fallbackLabel || "Residencia";
+        }
+        return s.length > 26 ? s.slice(0, 24).trim() + "…" : s;
+      }
+
+      function formatGroupedSectorsText(stopsOrEntries, fallbackZone) {
+        const list = Array.isArray(stopsOrEntries) ? stopsOrEntries : [];
+        const groups = new Map();
+        list.forEach((item) => {
+          const info = resolveMunicipioAndBarrio(item, fallbackZone);
+          const munKey = info.mun || "Por confirmar";
+          if (!groups.has(munKey)) groups.set(munKey, new Set());
+          if (info.barrio) groups.get(munKey).add(info.barrio);
+        });
+        if (!groups.size) return "";
+        const parts = [];
+        groups.forEach((barrioSet, munKey) => {
+          if (munKey === "Por confirmar" && barrioSet.size === 0 && groups.size > 1) return;
+          const bList = Array.from(barrioSet);
+          if (bList.length > 0) {
+            parts.push(munKey + " (" + bList.join(", ") + ")");
+          } else {
+            parts.push(munKey);
+          }
+        });
+        return parts.join(" · ");
+      }
+
+      function buildCompactSectorSummary(stopsOrEntries, opts) {
+        const o = opts && typeof opts === "object" ? opts : {};
+        const list = (Array.isArray(stopsOrEntries) ? stopsOrEntries : []).filter(Boolean);
+        if (!list.length) return "";
+        const paxCount = Number.isFinite(Number(o.paxCount)) && Number(o.paxCount) > 0 ? Number(o.paxCount) : list.length;
+        const origLabel = shortenRouteEndpointLabel(o.origin, "Residencia");
+        const destLabel = shortenRouteEndpointLabel(o.destination, "Cañaveral");
+        const sectorText = formatGroupedSectorsText(list, o.fallbackZone || "");
+        const head = origLabel + " → " + destLabel + " · " + paxCount + " pax";
+        return sectorText ? head + " · Sector: " + sectorText : head;
+      }
+
+      function getMovableStopsFromUnit(unit) {
+        if (!unit || typeof unit !== "object") return [];
+        const svcMode = normalizeServiceMode(unit.serviceMode);
+        if (svcMode === "colectivo" && Array.isArray(unit.routeStops)) {
+          return unit.routeStops
+            .map((st, idx) => ({ stop: st, index: idx }))
+            .filter(({ stop }) => stop && String(stop.fullName || stop.name || stop.nombre || stop.address || stop.direccion || "").trim().length > 0);
+        }
+        const pName = String(unit.passengerName || "").trim();
+        if (pName) {
+          return [{
+            index: 0,
+            stop: {
+              id: unit.passengerId || ("pax-" + unit.id),
+              fullName: pName,
+              name: pName,
+              title: unit.passengerTitle || "Ninguno",
+              role: unit.passengerRole || "",
+              phone: unit.passengerPhone || "",
+              telefono: unit.passengerPhone || "",
+              address: unit.passengerAddress || "",
+              direccion: unit.passengerAddress || "",
+              barrio: unit.passengerBarrio || unit.passengerPlace || "",
+              place: unit.passengerPlace || unit.passengerBarrio || "",
+              zona: unit.passengerZone || "",
+              zone: unit.passengerZone || "",
+              gender: unit.passengerGender || "neutro",
+            },
+          }];
+        }
+        return [];
+      }
+
+      function syncExpressFieldsFromStop(unit, st) {
+        if (!unit) return;
+        const s = st || {};
+        unit.passengerId = s.id || s.staffId || "";
+        unit.passengerName = normalizeUpperName(s.fullName || s.name || s.nombre || "");
+        unit.passengerTitle = s.title || "Ninguno";
+        unit.passengerRole = s.role || "";
+        unit.passengerPhone = normalizePhoneColombia(s.phone || s.telefono || "");
+        unit.passengerAddress = String(s.address || s.direccion || "").trim();
+        unit.passengerBarrio = String(s.barrio || s.place || "").trim();
+        unit.passengerPlace = String(s.place || s.barrio || "").trim();
+        unit.passengerZone = String(s.zona || s.zone || "").trim();
+        unit.passengerGender = normalizePassengerGender(s.gender || "neutro");
+      }
+
+      function clearUnitPassengerFields(unit) {
+        if (!unit) return;
+        unit.passengerId = "";
+        unit.passengerName = "";
+        unit.passengerTitle = "Ninguno";
+        unit.passengerRole = "";
+        unit.passengerPhone = "";
+        unit.passengerAddress = "";
+        unit.passengerBarrio = "";
+        unit.passengerPlace = "";
+        unit.passengerZone = "";
+        unit.passengerGender = "neutro";
+        unit.passengerCount = "1";
+        unit.routeStops = [];
+        unit.selectedStopIndex = 0;
+        unit.serviceMode = "express";
+      }
+
+      let activePaxDrag = null;
+
+      function transferPassengerBetweenUnits(srcUnitId, srcStopIdx, dstUnitId) {
+        if (!state || !Array.isArray(state.units)) return { ok: false, reason: "missing" };
+        const src = state.units.find((u) => String(u.id) === String(srcUnitId));
+        const dst = state.units.find((u) => String(u.id) === String(dstUnitId));
+        if (!src || !dst || src.id === dst.id) return { ok: false, reason: "same" };
+        if (src.status === "programado" || dst.status === "programado") {
+          return { ok: false, reason: "locked", message: "Ruta programada: desbloquea para mover" };
+        }
+        const dstMovable = getMovableStopsFromUnit(dst);
+        if (dstMovable.length >= 3) {
+          return { ok: false, reason: "full", message: "Capacidad máxima alcanzada (3 pax)" };
+        }
+        const srcMovable = getMovableStopsFromUnit(src);
+        if (!srcMovable.length) return { ok: false, reason: "empty" };
+
+        let movedStop = null;
+        if (normalizeServiceMode(src.serviceMode) === "colectivo" && Array.isArray(src.routeStops)) {
+          const safeIdx = Math.max(0, Math.min(src.routeStops.length - 1, Number(srcStopIdx) || 0));
+          movedStop = Object.assign({}, src.routeStops.splice(safeIdx, 1)[0]);
+          const remaining = src.routeStops.filter((s) => s && String(s.fullName || s.name || s.nombre || s.address || s.direccion || "").trim());
+          if (remaining.length >= 2) {
+            src.routeStops = remaining;
+            src.passengerCount = remaining.length;
+            syncExpressFieldsFromStop(src, remaining[0]);
+            src.selectedStopIndex = 0;
+          } else if (remaining.length === 1) {
+            src.serviceMode = "express";
+            src.routeStops = [];
+            src.passengerCount = "1";
+            syncExpressFieldsFromStop(src, remaining[0]);
+            src.selectedStopIndex = 0;
+          } else {
+            clearUnitPassengerFields(src);
+            if (src.status !== "finalizado" && src.status !== "cancelado") src.status = "libre";
+          }
+        } else {
+          movedStop = Object.assign({}, srcMovable[0].stop);
+          clearUnitPassengerFields(src);
+          if (src.status !== "finalizado" && src.status !== "cancelado") src.status = "libre";
+        }
+        src.updatedAt = new Date().toISOString();
+
+        const normalizedMoved = normalizeRouteStop(movedStop, dstMovable.length);
+        if (dstMovable.length === 0) {
+          dst.serviceMode = "express";
+          dst.routeStops = [];
+          dst.passengerCount = "1";
+          syncExpressFieldsFromStop(dst, normalizedMoved);
+          if (!String(dst.origin || "").trim()) dst.origin = "Residencia";
+          if (dst.status === "libre") dst.status = "en_camino";
+        } else {
+          const combined = dstMovable.map((m, i) => normalizeRouteStop(m.stop, i));
+          combined.push(normalizeRouteStop(normalizedMoved, combined.length));
+          dst.serviceMode = "colectivo";
+          dst.routeStops = combined;
+          dst.passengerCount = combined.length;
+          syncExpressFieldsFromStop(dst, combined[0]);
+          if (!String(dst.origin || "").trim()) dst.origin = "Residencia";
+          if (dst.status === "libre") dst.status = "en_camino";
+        }
+        dst.selectedStopIndex = 0;
+        dst.updatedAt = new Date().toISOString();
+
+        saveState();
+        return {
+          ok: true,
+          passengerName: cleanHermesUserName(normalizedMoved.fullName || normalizedMoved.name || "") || normalizeUpperName(normalizedMoved.fullName || normalizedMoved.name || ""),
+          dstPlate: resolveDoorPlate(dst.plate),
+        };
+      }
+
       window.resolvePPStopShortLabel = resolvePPStopShortLabel;
       window.buildStopPPSummary = buildStopPPSummary;
+      window.resolveMunicipioAndBarrio = resolveMunicipioAndBarrio;
+      window.buildCompactSectorSummary = buildCompactSectorSummary;
+      window.transferPassengerBetweenUnits = transferPassengerBetweenUnits;
       window.cleanHermesUserName = cleanHermesUserName;
 
       function buildWaQueueRows() {
@@ -5567,15 +5856,19 @@
               })
               .join("") +
             (() => {
-              const ppSum = buildStopPPSummary(displayStops, data.passengerZone || data.zona || data.zone || "");
-              if (!ppSum) return "";
+              const sectorSum = buildCompactSectorSummary(displayStops, {
+                origin,
+                destination: dest,
+                fallbackZone: data.passengerZone || data.zona || data.zone || "",
+              });
+              if (!sectorSum) return "";
               return (
                 '<div class="mt-1 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold tracking-wide leading-snug break-words ' +
                 (isVip
                   ? "border border-[#C5A059]/45 bg-[#C5A059]/12 text-[#F1D99C]"
-                  : "border border-violet-200 bg-violet-50 text-violet-900") +
+                  : "border border-slate-200 bg-slate-100 text-[#0B192C]") +
                 '">' +
-                escapeHtml(ppSum) +
+                escapeHtml(sectorSum) +
                 "</div>"
               );
             })();
@@ -8109,21 +8402,61 @@
             const cardBorderCls = isProgramado
               ? "border-2 border-violet-400 ring-2 ring-violet-100"
               : "border border-slate-200";
-            const ppSummaryText =
-              svcMode === "colectivo" && Array.isArray(unit.routeStops) && unit.routeStops.length > 0
-                ? buildStopPPSummary(unit.routeStops.filter((s) => s && (s.fullName || s.name || s.address || s.direccion)), unit.passengerZone || "")
-                : "";
-            const ppSummaryHtml = ppSummaryText
-              ? '<div class="rounded-lg border border-violet-200 bg-violet-50/85 px-2.5 py-1.5 flex items-center justify-between gap-2">' +
-                '<span class="text-[11px] font-extrabold text-violet-950 leading-snug break-words">' + escapeHtml(ppSummaryText) + "</span>" +
+            const movableStops = getMovableStopsFromUnit(unit);
+            const sectorSummaryText = movableStops.length > 0
+              ? buildCompactSectorSummary(
+                  movableStops.map((m) => m.stop),
+                  {
+                    origin: unit.origin || "Residencia",
+                    destination: unit.destination || "",
+                    paxCount: movableStops.length,
+                    fallbackZone: unit.passengerZone || "",
+                  }
+                )
+              : "";
+            const sectorHeaderHtml = sectorSummaryText
+              ? '<div class="rounded-lg ' +
+                (isProgramado
+                  ? "border border-violet-300 bg-violet-50/95"
+                  : "border border-slate-200 bg-slate-50") +
+                ' px-2.5 py-1.5 flex items-start justify-between gap-2">' +
+                '<span class="text-[11px] font-extrabold ' + (isProgramado ? "text-violet-950" : "text-[#0B192C]") + ' leading-snug break-words">' +
+                escapeHtml(sectorSummaryText) + "</span>" +
                 (isOperator()
-                  ? '<span class="shrink-0 text-[10px] font-bold text-violet-700 underline underline-offset-2 whitespace-nowrap">Ajustar</span>'
+                  ? '<span class="shrink-0 text-[10px] font-bold ' + (isProgramado ? "text-violet-700" : "text-[#0D9488]") + ' underline underline-offset-2 whitespace-nowrap pt-0.5">Ajustar</span>'
                   : "") +
                 "</div>"
               : "";
 
+            const dndPaxChipsHtml = isOperator() && movableStops.length > 0
+              ? '<div data-dnd-zone="1" class="hidden md:flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed ' +
+                (isProgramado ? "border-violet-300 bg-violet-50/60" : "border-slate-300 bg-slate-50/70") +
+                ' px-2 py-1.5">' +
+                movableStops.map((m) => {
+                  const shortNm = shortenUserNameForPP(m.stop.fullName || m.stop.name || m.stop.nombre || "") || ("P" + (m.index + 1));
+                  const mb = resolveMunicipioAndBarrio(m.stop, unit.passengerZone || "");
+                  const locTag = mb.barrio || mb.mun || "";
+                  return (
+                    '<span draggable="true" data-drag-pax="1" data-drag-unit-id="' + escapeHtml(unit.id) + '" data-drag-stop-idx="' + m.index + '" ' +
+                    'title="' + escapeHtml(isProgramado ? "Ruta programada: desbloquea para mover" : "Arrastra a otra tarjeta para reasignar") + '" ' +
+                    'class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold select-none transition-colors ' +
+                    (isProgramado
+                      ? "border-violet-300 bg-white/80 text-violet-900 cursor-not-allowed"
+                      : "border-slate-300 bg-white text-[#0B192C] hover:border-[#0D9488] hover:bg-teal-50 cursor-grab active:cursor-grabbing") +
+                    '">' +
+                    '<span class="opacity-50 font-mono leading-none" aria-hidden="true">' + (isProgramado ? "🔒" : "⋮⋮") + "</span>" +
+                    '<span>' + escapeHtml(shortNm) + (locTag ? " · " + escapeHtml(locTag) : "") + "</span>" +
+                    "</span>"
+                  );
+                }).join("") +
+                (isProgramado
+                  ? '<span class="ml-auto inline-flex items-center gap-1 rounded bg-violet-600/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-800 whitespace-nowrap">Bloqueada</span>'
+                  : '<span class="ml-auto text-[9px] font-bold text-slate-400 whitespace-nowrap">Arrastrar entre tarjetas</span>') +
+                "</div>"
+              : "";
+
             return (
-              '<div role="button" tabindex="0" data-open-unit="' + escapeHtml(unit.id) + '" ' +
+              '<div role="button" tabindex="0" data-open-unit="' + escapeHtml(unit.id) + '" data-drop-unit-id="' + escapeHtml(unit.id) + '" ' +
               'class="group relative flex flex-col justify-between rounded-2xl ' + cardBorderCls + ' bg-white text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
               '<div class="w-full rounded-t-2xl ' + (isProgramado ? "bg-gradient-to-b from-violet-50/90 via-slate-50/70 to-slate-100/60" : "bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60") + ' px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-3.5">' +
               '<div class="flex items-center justify-between gap-2 mb-2">' +
@@ -8140,7 +8473,9 @@
               "</div>" +
               VehicleSideBadge({ type: unit.type, plate: unit.plate, size: "card" }) +
               "</div>" +
-              '<div class="flex flex-col gap-3 rounded-b-2xl px-4 py-3.5 sm:px-5 sm:py-4 w-full border-t border-slate-100">' +
+              '<div class="flex flex-col gap-2.5 rounded-b-2xl px-4 py-3.5 sm:px-5 sm:py-4 w-full border-t border-slate-100">' +
+              sectorHeaderHtml +
+              dndPaxChipsHtml +
               '<dl class="grid grid-cols-1 gap-2 w-full">' +
               '<div class="flex items-baseline justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Conductor</dt>' +
@@ -8155,7 +8490,6 @@
               '<dd class="font-mono-plate text-xs font-bold text-slate-700 text-right tabular-nums">' + escapeHtml(pickupText) + "</dd>" +
               "</div>" +
               "</dl>" +
-              ppSummaryHtml +
               (isOperator()
                 ? renderPassengerTwoStepHtml(
                     unit,
@@ -11198,10 +11532,100 @@
           e.stopPropagation();
           return;
         }
+        if (e.target.closest("[data-dnd-zone]")) {
+          e.stopPropagation();
+          return;
+        }
         const card = e.target.closest("[data-open-unit]");
         if (!card) return;
         closeAllUnitMenus();
         openUnitModal(card.getAttribute("data-open-unit"));
+      });
+
+      const clearAllDropHighlights = () => {
+        elPlatesContainer.querySelectorAll("[data-drop-unit-id]").forEach((el) => {
+          el.classList.remove("ring-4", "ring-[#0D9488]", "border-[#0D9488]", "bg-teal-50/40", "ring-rose-500", "border-rose-500", "bg-rose-50/40");
+        });
+      };
+
+      elPlatesContainer.addEventListener("dragstart", (e) => {
+        const chip = e.target.closest("[data-drag-pax]");
+        if (!chip || !isOperator()) return;
+        const unitId = chip.getAttribute("data-drag-unit-id");
+        const stopIdx = Number(chip.getAttribute("data-drag-stop-idx") || 0);
+        const srcUnit = state.units.find((u) => String(u.id) === String(unitId));
+        if (!srcUnit) return;
+        activePaxDrag = { unitId, stopIndex: stopIdx };
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = srcUnit.status === "programado" ? "none" : "move";
+          try { e.dataTransfer.setData("text/plain", JSON.stringify(activePaxDrag)); } catch (_err) {}
+        }
+        chip.classList.add("opacity-60");
+        if (srcUnit.status === "programado") {
+          showToast("Ruta programada: desbloquea para mover");
+        }
+      });
+
+      elPlatesContainer.addEventListener("dragend", (e) => {
+        const chip = e.target.closest("[data-drag-pax]");
+        if (chip) chip.classList.remove("opacity-60");
+        clearAllDropHighlights();
+        activePaxDrag = null;
+      });
+
+      elPlatesContainer.addEventListener("dragover", (e) => {
+        if (!activePaxDrag || !isOperator()) return;
+        const card = e.target.closest("[data-drop-unit-id]");
+        if (!card) return;
+        const dstId = card.getAttribute("data-drop-unit-id");
+        if (String(dstId) === String(activePaxDrag.unitId)) return;
+        e.preventDefault();
+        const srcUnit = state.units.find((u) => String(u.id) === String(activePaxDrag.unitId));
+        const dstUnit = state.units.find((u) => String(u.id) === String(dstId));
+        if (!srcUnit || !dstUnit) return;
+        clearAllDropHighlights();
+        const blocked = srcUnit.status === "programado" || dstUnit.status === "programado" || getMovableStopsFromUnit(dstUnit).length >= 3;
+        if (e.dataTransfer) e.dataTransfer.dropEffect = blocked ? "none" : "move";
+        if (blocked) {
+          card.classList.add("ring-4", "ring-rose-500", "border-rose-500", "bg-rose-50/40");
+        } else {
+          card.classList.add("ring-4", "ring-[#0D9488]", "border-[#0D9488]", "bg-teal-50/40");
+        }
+      });
+
+      elPlatesContainer.addEventListener("dragleave", (e) => {
+        const card = e.target.closest("[data-drop-unit-id]");
+        if (!card) return;
+        if (card.contains(e.relatedTarget)) return;
+        card.classList.remove("ring-4", "ring-[#0D9488]", "border-[#0D9488]", "bg-teal-50/40", "ring-rose-500", "border-rose-500", "bg-rose-50/40");
+      });
+
+      elPlatesContainer.addEventListener("drop", (e) => {
+        if (!isOperator()) return;
+        const card = e.target.closest("[data-drop-unit-id]");
+        if (!card) return;
+        let payload = activePaxDrag;
+        if (!payload && e.dataTransfer) {
+          try {
+            const raw = e.dataTransfer.getData("text/plain");
+            if (raw) payload = JSON.parse(raw);
+          } catch (_err) {}
+        }
+        clearAllDropHighlights();
+        activePaxDrag = null;
+        if (!payload || !payload.unitId) return;
+        const dstId = card.getAttribute("data-drop-unit-id");
+        if (String(dstId) === String(payload.unitId)) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const res = transferPassengerBetweenUnits(payload.unitId, payload.stopIndex, dstId);
+        if (!res.ok) {
+          if (res.message) showToast(res.message);
+          return;
+        }
+        renderList();
+        showToast((res.passengerName || "Pasajero") + " movido a " + res.dstPlate);
       });
 
       elPlatesContainer.addEventListener("keydown", (e) => {
@@ -18082,11 +18506,18 @@
           listDiv.className = "space-y-1.5";
 
           const ppBar = document.createElement("div");
-          ppBar.className = "rounded-lg border border-violet-200 bg-violet-50/90 px-2.5 py-1.5 text-[11px] font-extrabold text-violet-950 leading-snug break-words";
+          ppBar.className = "rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-extrabold text-[#0B192C] leading-snug break-words";
           const syncPPBar = () => {
-            const sum = buildStopPPSummary(
+            const pointText = elOrigin ? elOrigin.value.trim() : "Residencia";
+            const pickup = isPickupMode();
+            const sum = buildCompactSectorSummary(
               groupStopsState.map((e) => Object.assign({}, e.user, { manualAddress: e.manualAddress || "", zone: (e.user && e.user.zone) || zoneName })),
-              zoneName
+              {
+                origin: pickup ? "Residencia" : (pointText || "Residencia"),
+                destination: pickup ? (pointText || "Cañaveral") : zoneName,
+                paxCount: groupStopsState.length,
+                fallbackZone: zoneName,
+              }
             );
             ppBar.textContent = sum || "Sin paradas asignadas";
             paxBadge.textContent = groupStopsState.length + "/3 pax";
