@@ -975,7 +975,7 @@
             <button
               id="btn-export-hermes-list"
               type="button"
-              title="Exportar enlace Hermes (.xlsx) por pasajero"
+              title="Exportar Excel Metro Santander (.xlsx) por pasajero"
               class="hidden inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-violet-700 bg-violet-600 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:bg-violet-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
               <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -983,7 +983,7 @@
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
-              <span>Excel Hermes</span>
+              <span>Excel Metro Santander</span>
             </button>
             <button
               id="btn-clean-day-dispatch"
@@ -1542,7 +1542,7 @@
         <div class="flex items-start justify-between gap-3">
           <div>
             <h3 id="clean-day-modal-title" class="font-display text-base sm:text-lg font-extrabold text-[#0B192C]">Limpiar despacho del día</h3>
-            <p class="mt-0.5 text-xs font-medium text-slate-600">Limpia únicamente las tarjetas operativas del día cerrado. Las <strong>Rutas fijas</strong> y el historial exportado de Hermes quedan intactos.</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-600">Limpia únicamente las tarjetas operativas del día cerrado. Las <strong>Rutas fijas</strong> y el historial exportado de Excel Metro Santander quedan intactos.</p>
           </div>
           <button type="button" data-close-modal="clean-day-modal" aria-label="Cerrar" class="h-8 w-8 shrink-0 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer font-bold">✕</button>
         </div>
@@ -1557,7 +1557,7 @@
         <div id="clean-day-unexported-warn" class="hidden rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-2.5 space-y-2">
           <p id="clean-day-warn-text" class="text-xs font-extrabold text-amber-900 leading-snug"></p>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button id="clean-day-export-first-btn" type="button" class="min-h-[34px] rounded-lg bg-[#0B192C] px-3 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Descargar Excel Hermes primero</button>
+            <button id="clean-day-export-first-btn" type="button" class="min-h-[34px] rounded-lg bg-[#0B192C] px-3 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Descargar Excel Metro Santander primero</button>
             <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer select-none">
               <input id="clean-day-force-check" type="checkbox" class="h-4 w-4 rounded accent-amber-600" />
               <span>Entiendo, limpiar sin respaldo</span>
@@ -1566,7 +1566,7 @@
         </div>
         <label class="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
           <input id="clean-day-auto-toggle" type="checkbox" class="mt-0.5 h-4 w-4 rounded accent-[#0D9488]" />
-          <span><strong>Limpieza automática al día siguiente</strong> — al abrir la app en una fecha posterior, archivar automáticamente solo los días pasados que ya tengan Excel de Hermes respaldado.</span>
+          <span><strong>Limpieza automática al día siguiente</strong> — al abrir la app en una fecha posterior, archivar automáticamente solo los días pasados que ya tengan Excel Metro Santander respaldado.</span>
         </label>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
           <button type="button" data-close-modal="clean-day-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
@@ -4169,7 +4169,8 @@
             sectorParts.push(munKey);
           }
         });
-        const sectorLine = sectorParts.length > 0 ? "Sector: " + sectorParts.join(" · ") : "";
+        const sectorValue = sectorParts.join(" · ");
+        const sectorLine = sectorValue ? "Sector: " + sectorValue : "";
 
         // Línea 3: nombres cortos de pasajeros separados por coma
         const shortNames = [];
@@ -4182,8 +4183,50 @@
         });
         const passengersLine = shortNames.join(", ");
 
-        return { routeLine, sectorLine, passengersLine };
+        return { routeLine, sectorLine, sectorValue, passengersLine };
       }
+
+      // Solo visual: oculta el segundo apellido en la tarjeta principal sin tocar la BD ni Firestore
+      function formatDriverShortDisplayName(rawName) {
+        const clean = normalizeUpperName(rawName || "").replace(/\s+/g, " ").trim();
+        if (!clean || /^(?:POR\s+ASIGNAR|SIN\s+CONDUCTOR)$/i.test(clean)) return clean;
+        const parts = clean.split(" ");
+        if (parts.length < 4) return clean;
+        // Si termina en apellido compuesto tipo "DE LA CRUZ" / "DE LOS SANTOS", quitar todo el segundo apellido
+        const len = parts.length;
+        if (len >= 6 && /^(?:DE|DEL)$/.test(parts[len - 3]) && /^(?:LA|LAS|LOS)$/.test(parts[len - 2])) {
+          return parts.slice(0, Math.max(2, len - 3)).join(" ");
+        }
+        if (len >= 5 && /^(?:DE|DEL|LA|LAS|LOS|SAN|SANTA)$/.test(parts[len - 2])) {
+          return parts.slice(0, Math.max(2, len - 2)).join(" ");
+        }
+        return parts.slice(0, len - 1).join(" ");
+      }
+
+      // Respeta nombres completos del Directorio para distinguir homónimos en la tarjeta principal
+      function resolvePassengerFullDisplayName(stop) {
+        const s = stop && typeof stop === "object" ? stop : {};
+        const rawName = String(s.fullName || s.name || s.nombre || "").trim();
+        const rawPhone = String(s.phone || s.telefono || "").trim();
+        let best = rawName;
+        try {
+          if (typeof findStaffMatchForGrouping === "function") {
+            const staffRec = findStaffMatchForGrouping(rawName, rawPhone);
+            if (staffRec && staffRec.fullName) {
+              const dirName = String(staffRec.fullName).trim();
+              if (!best || dirName.split(/\s+/).length >= best.split(/\s+/).length) {
+                best = dirName;
+              }
+            }
+          }
+        } catch (_err) {
+          // Fallback al nombre de la parada si aún no se carga Directorio
+        }
+        return normalizeUpperName(best);
+      }
+
+      window.formatDriverShortDisplayName = formatDriverShortDisplayName;
+      window.resolvePassengerFullDisplayName = resolvePassengerFullDisplayName;
 
       function getMovableStopsFromUnit(unit) {
         if (!unit || typeof unit !== "object") return [];
@@ -8804,51 +8847,37 @@
                   }
                 )
               : null;
-            const sectorHeaderHtml = directSummary
-              ? '<div class="rounded-lg ' +
-                (isProgramado
-                  ? "border border-violet-200 bg-violet-50/80"
-                  : "border border-slate-200 bg-slate-50/90") +
-                ' px-3 py-2 flex flex-col gap-0.5">' +
-                '<p class="text-xs font-extrabold ' + (isProgramado ? "text-violet-950" : "text-[#0B192C]") + ' leading-snug">' +
-                escapeHtml(directSummary.routeLine) + "</p>" +
-                (directSummary.sectorLine
-                  ? '<p class="text-[11px] font-bold ' + (isProgramado ? "text-violet-800" : "text-slate-600") + ' leading-snug">' +
-                    escapeHtml(directSummary.sectorLine) + "</p>"
-                  : "") +
-                (directSummary.passengersLine
-                  ? '<p class="text-[11px] font-semibold ' + (isProgramado ? "text-slate-700" : "text-slate-700") + ' leading-snug">' +
-                    escapeHtml(directSummary.passengersLine) + "</p>"
-                  : "") +
+            const topPassengersListHtml = movableStops.length > 0
+              ? '<div data-dnd-zone="1" class="mt-2.5 flex flex-col gap-0.5 rounded-lg border border-slate-200/80 bg-white/85 px-2.5 py-2">' +
+                movableStops.map((m) => {
+                  const fullDisplay = resolvePassengerFullDisplayName(m.stop) || ("PASAJERO " + (m.index + 1));
+                  const dragAttrs = isOperator()
+                    ? ' draggable="true" data-drag-pax="1" data-drag-unit-id="' + escapeHtml(unit.id) + '" data-drag-stop-idx="' + m.index + '" ' +
+                      'title="' + escapeHtml(isProgramado ? "Ruta programada: desbloquea para mover" : "Arrastra a otra tarjeta para reasignar") + '"'
+                    : "";
+                  const dragCls = isOperator()
+                    ? (isProgramado ? "md:cursor-not-allowed" : "md:cursor-grab md:active:cursor-grabbing md:hover:bg-teal-50/70 md:rounded md:px-1 md:-mx-1")
+                    : "";
+                  return (
+                    '<div' + dragAttrs + ' class="flex items-center gap-1.5 text-[11px] font-bold text-[#0B192C] leading-snug select-none ' + dragCls + '">' +
+                    (isOperator()
+                      ? '<span class="hidden md:inline-block w-3 shrink-0 text-center opacity-45 font-mono text-[10px] leading-none" aria-hidden="true">' + (isProgramado ? "🔒" : "⋮⋮") + "</span>"
+                      : '<span class="inline-block h-1 w-1 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span>') +
+                    '<span class="min-w-0 break-words">' + escapeHtml(fullDisplay) + "</span>" +
+                    "</div>"
+                  );
+                }).join("") +
                 "</div>"
               : "";
 
-            const dndPaxChipsHtml = isOperator() && movableStops.length > 0
-              ? '<div data-dnd-zone="1" class="hidden md:flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed ' +
-                (isProgramado ? "border-violet-300 bg-violet-50/60" : "border-slate-300 bg-slate-50/70") +
-                ' px-2 py-1.5">' +
-                movableStops.map((m) => {
-                  const shortNm = shortenUserNameForPP(m.stop.fullName || m.stop.name || m.stop.nombre || "") || ("P" + (m.index + 1));
-                  const mb = resolveMunicipioAndBarrio(m.stop, unit.passengerZone || "");
-                  const locTag = mb.barrio || mb.mun || "";
-                  return (
-                    '<span draggable="true" data-drag-pax="1" data-drag-unit-id="' + escapeHtml(unit.id) + '" data-drag-stop-idx="' + m.index + '" ' +
-                    'title="' + escapeHtml(isProgramado ? "Ruta programada: desbloquea para mover" : "Arrastra a otra tarjeta para reasignar") + '" ' +
-                    'class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold select-none transition-colors ' +
-                    (isProgramado
-                      ? "border-violet-300 bg-white/80 text-violet-900 cursor-not-allowed"
-                      : "border-slate-300 bg-white text-[#0B192C] hover:border-[#0D9488] hover:bg-teal-50 cursor-grab active:cursor-grabbing") +
-                    '">' +
-                    '<span class="opacity-50 font-mono leading-none" aria-hidden="true">' + (isProgramado ? "🔒" : "⋮⋮") + "</span>" +
-                    '<span>' + escapeHtml(shortNm) + (locTag ? " · " + escapeHtml(locTag) : "") + "</span>" +
-                    "</span>"
-                  );
-                }).join("") +
-                (isProgramado
-                  ? '<span class="ml-auto inline-flex items-center gap-1 rounded bg-violet-600/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-800 whitespace-nowrap">Bloqueada</span>'
-                  : '<span class="ml-auto text-[9px] font-bold text-slate-400 whitespace-nowrap">Arrastrar entre tarjetas</span>') +
+            const assignedRouteHtml = directSummary
+              ? '<div class="flex flex-col gap-0.5 items-end text-right">' +
+                '<span class="font-display text-sm font-bold text-[#0B192C] leading-snug">' + escapeHtml(directSummary.routeLine) + "</span>" +
+                (directSummary.sectorValue
+                  ? '<span class="text-[11px] font-bold text-slate-600 leading-snug"><span class="text-slate-400">Sector:</span> ' + escapeHtml(directSummary.sectorValue) + "</span>"
+                  : "") +
                 "</div>"
-              : "";
+              : '<span class="font-display text-sm font-bold text-right leading-snug ' + destColor + '">' + escapeHtml(destText) + "</span>";
 
             return (
               '<div role="button" tabindex="0" data-open-unit="' + escapeHtml(unit.id) + '" data-drop-unit-id="' + escapeHtml(unit.id) + '" ' +
@@ -8867,18 +8896,17 @@
               "</div>" +
               "</div>" +
               VehicleSideBadge({ type: unit.type, plate: unit.plate, size: "card" }) +
+              topPassengersListHtml +
               "</div>" +
               '<div class="flex flex-col gap-2.5 rounded-b-2xl px-4 py-3.5 sm:px-5 sm:py-4 w-full border-t border-slate-100">' +
-              sectorHeaderHtml +
-              dndPaxChipsHtml +
               '<dl class="grid grid-cols-1 gap-2 w-full">' +
               '<div class="flex items-baseline justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Conductor</dt>' +
-              '<dd class="font-display text-sm sm:text-base font-bold text-[#0B192C] text-right break-words">' + escapeHtml(normalizeUpperName(unit.driver)) + "</dd>" +
+              '<dd class="font-display text-sm sm:text-base font-bold text-[#0B192C] text-right break-words">' + escapeHtml(formatDriverShortDisplayName(unit.driver)) + "</dd>" +
               "</div>" +
               '<div class="flex items-start justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0 pt-0.5">Ruta asignada</dt>' +
-              '<dd class="font-display text-sm font-bold text-right leading-snug ' + destColor + '">' + escapeHtml(destText) + "</dd>" +
+              '<dd class="min-w-0">' + assignedRouteHtml + "</dd>" +
               "</div>" +
               '<div class="flex items-baseline justify-between gap-3">' +
               '<dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">Fecha</dt>' +
@@ -12094,17 +12122,17 @@
             const stamp = new Date(backup.exportedAt);
             const hm = !isNaN(stamp.getTime()) ? String(stamp.getHours()).padStart(2, "0") + ":" + String(stamp.getMinutes()).padStart(2, "0") : "";
             elCleanDayHermesStatus.className = "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900";
-            elCleanDayHermesStatus.textContent = "✓ Excel de Hermes respaldado (" + (backup.sheetName || formatServiceDateShort(dateIso)) + (hm ? " · " + hm : "") + "). Seguro para limpiar.";
+            elCleanDayHermesStatus.textContent = "✓ Excel Metro Santander respaldado (" + (backup.sheetName || formatServiceDateShort(dateIso)) + (hm ? " · " + hm : "") + "). Seguro para limpiar.";
           } else {
             elCleanDayHermesStatus.className = "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900";
-            elCleanDayHermesStatus.textContent = "Sin exportación registrada de Excel Hermes para esta fecha.";
+            elCleanDayHermesStatus.textContent = "Sin exportación registrada de Excel Metro Santander para esta fecha.";
           }
         }
 
         const needsWarning = progCount > 0 && !backup;
         if (elCleanDayWarnBox) elCleanDayWarnBox.classList.toggle("hidden", !needsWarning);
         if (needsWarning && elCleanDayWarnText) {
-          elCleanDayWarnText.textContent = "⚠ Atención: hay " + progCount + (progCount === 1 ? " servicio Programado" : " servicios Programados") + " sin haber generado el Excel de Hermes.";
+          elCleanDayWarnText.textContent = "⚠ Atención: hay " + progCount + (progCount === 1 ? " servicio Programado" : " servicios Programados") + " sin haber generado el Excel Metro Santander.";
         }
         if (elCleanDayConfirmBtn) {
           const canConfirm = matching.length > 0 && (!needsWarning || Boolean(elCleanDayForceCheck && elCleanDayForceCheck.checked));
@@ -12145,7 +12173,7 @@
           }
           const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
           if (ok) {
-            showToast("Excel Hermes descargado y respaldado");
+            showToast("Excel Metro Santander descargado y respaldado");
             syncCleanDayModalUI();
           }
         });
@@ -12157,7 +12185,7 @@
           const res = clearDailyDispatchSafe(dateIso, { forceWithoutBackup: force });
           if (!res.ok) {
             syncCleanDayModalUI();
-            showToast("Descarga primero el Excel de Hermes antes de limpiar");
+            showToast("Descarga primero el Excel Metro Santander antes de limpiar");
             return;
           }
           closeModal("clean-day-modal");
@@ -19643,13 +19671,13 @@
           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
           '<polyline points="7 10 12 15 17 10"></polyline>' +
           '<line x1="12" y1="15" x2="12" y2="3"></line>' +
-          "</svg><span>Excel Hermes (.xlsx)</span>";
+          "</svg><span>Excel Metro Santander (.xlsx)</span>";
 
         const hermesPreviewDetails = document.createElement("details");
         hermesPreviewDetails.className = "rounded-xl border border-violet-200 bg-violet-50/60 px-3 py-2";
         const hermesPreviewSummary = document.createElement("summary");
         hermesPreviewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-violet-900";
-        hermesPreviewSummary.textContent = "Vista previa Enlace Hermes (Nombre · Placa · Origen · Destino)";
+        hermesPreviewSummary.textContent = "Vista previa Excel Metro Santander (Nombre · Placa · Origen · Destino)";
         const hermesTableWrap = document.createElement("div");
         hermesTableWrap.className = "mt-2 max-h-56 overflow-auto rounded-lg border border-violet-200 bg-white";
         const hermesTable = document.createElement("table");
@@ -19805,7 +19833,7 @@
           const daySheets = buildHermesDaySheets(hRows);
           const totalPax = daySheets.reduce((acc, s) => acc + s.totalPassengers, 0);
           const totalVehicles = daySheets.reduce((acc, s) => acc + s.totalVehicles, 0);
-          hermesPreviewSummary.textContent = "Vista previa Enlace Hermes · " + daySheets.length + (daySheets.length === 1 ? " día · " : " días · ") + totalVehicles + (totalVehicles === 1 ? " carro · " : " carros · ") + totalPax + (totalPax === 1 ? " pasajero" : " pasajeros");
+          hermesPreviewSummary.textContent = "Vista previa Excel Metro Santander · " + daySheets.length + (daySheets.length === 1 ? " día · " : " días · ") + totalVehicles + (totalVehicles === 1 ? " carro · " : " carros · ") + totalPax + (totalPax === 1 ? " pasajero" : " pasajeros");
           hermesBody.innerHTML = "";
           daySheets.forEach((sh) => {
             const sepTr = document.createElement("tr");
@@ -19904,14 +19932,14 @@
           const hRows = buildAllHermesRows();
           const daySheets = buildHermesDaySheets(hRows);
           if (!hRows.length || !daySheets.length) {
-            showToast("No hay pasajeros para exportar a Hermes");
+            showToast("No hay pasajeros para exportar a Excel Metro Santander");
             return;
           }
           const ok = exportHermesEnlaceXlsxWithLog(hRows);
           if (ok) {
             showToast("Generado: " + HERMES_ENLACE_FILENAME + " (" + daySheets.length + (daySheets.length === 1 ? " día)" : " días)"));
           } else {
-            showToast("No se pudo generar el Excel Hermes");
+            showToast("No se pudo generar el Excel Metro Santander");
           }
         };
 
@@ -20758,7 +20786,7 @@
       // EXCEL DE ENLACE PARA HERMES (PESTAÑAS POR DÍA · 1 PASAJERO POR FILA)
       // CELDAS COMBINADAS EN PLACA POR CARRO · SIN TOCAR SÁBANA_OPERADORA (11 COL)
       // =======================================================================
-      const HERMES_ENLACE_FILENAME = "Petrosantander_Hermes_Enlace_2027.xlsx";
+      const HERMES_ENLACE_FILENAME = "Petrosantander_Excel_Metro_Santander_2027.xlsx";
       const HERMES_ENLACE_COLUMNS = ["Nombre del usuario", "Placa", "Origen", "Destino"];
 
       function isStreetLikeAddress(raw) {
@@ -21314,14 +21342,14 @@
           const units = state && Array.isArray(state.units) ? state.units : [];
           const sheets = buildHermesDaySheets(units);
           if (!sheets.length) {
-            showToast("No hay pasajeros cargados para exportar a Hermes");
+            showToast("No hay pasajeros cargados para exportar a Excel Metro Santander");
             return;
           }
           const ok = exportHermesEnlaceXlsxWithLog(units);
           if (ok) {
-            showToast("Excel Hermes respaldado (" + sheets.length + (sheets.length === 1 ? " pestaña)" : " pestañas)"));
+            showToast("Excel Metro Santander respaldado (" + sheets.length + (sheets.length === 1 ? " pestaña)" : " pestañas)"));
           } else {
-            showToast("No se pudo generar el Excel Hermes");
+            showToast("No se pudo generar el Excel Metro Santander");
           }
         });
       }
