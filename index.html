@@ -971,17 +971,32 @@
             <h2 id="list-title" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B192C]"></h2>
             <p id="list-subtitle" class="hidden mt-0.5 text-xs font-semibold text-slate-600"></p>
           </div>
-          <button
-            id="btn-open-add-plate"
-            type="button"
-            class="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-          >
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14"></path>
-              <path d="M12 5v14"></path>
-            </svg>
-            <span>Agregar placa</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="btn-export-hermes-list"
+              type="button"
+              title="Exportar enlace Hermes (.xlsx) por pasajero"
+              class="hidden inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-violet-700 bg-violet-600 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:bg-violet-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            >
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Excel Hermes</span>
+            </button>
+            <button
+              id="btn-open-add-plate"
+              type="button"
+              class="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            >
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path>
+              </svg>
+              <span>Agregar placa</span>
+            </button>
+          </div>
         </div>
 
         <div id="filters-bar" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
@@ -991,6 +1006,7 @@
           </div>
           <div class="inline-flex w-full sm:w-auto items-center gap-1 rounded-lg bg-slate-100 p-1 overflow-x-auto">
             <button type="button" data-filter="todas" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Todas</button>
+            <button type="button" data-filter="programado" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Programados</button>
             <button type="button" data-filter="libre" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">Libres</button>
             <button type="button" data-filter="en_camino" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En camino</button>
             <button type="button" data-filter="en_el_punto" class="filter-btn min-h-[36px] flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">En el punto</button>
@@ -1368,7 +1384,15 @@
 
               <div>
                 <label id="rb-origin-label" for="rb-origin" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Punto de salida</label>
-                <input id="rb-origin" type="text" value="Bahía Bomberos de Girón" aria-label="Punto de salida o destino" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+                <input id="rb-origin" type="text" value="Residencia" placeholder="Ej: Residencia, Cañaveral, Bahía Bomberos (Girón), Campo Payoa..." aria-label="Punto de salida o destino" class="mt-1 w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0D9488] focus:outline-none" />
+                <div id="rb-origin-chips" class="mt-1.5 flex items-center gap-1 overflow-x-auto pb-0.5">
+                  <button type="button" data-rb-pick-origin="Residencia" class="min-h-[26px] rounded-md border border-teal-300 bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-900 hover:border-[#0D9488] cursor-pointer whitespace-nowrap shrink-0">Residencia</button>
+                  <button type="button" data-rb-pick-origin="Cañaveral" class="min-h-[26px] rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#0B192C] cursor-pointer whitespace-nowrap shrink-0">Cañaveral</button>
+                  <button type="button" data-rb-pick-origin="Bahía Bomberos (Girón)" class="min-h-[26px] rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#0B192C] cursor-pointer whitespace-nowrap shrink-0">Bahía Bomberos</button>
+                  <button type="button" data-rb-pick-origin="Centro Empresarial Natura" class="min-h-[26px] rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#0B192C] cursor-pointer whitespace-nowrap shrink-0">Natura</button>
+                  <button type="button" data-rb-pick-origin="Campo Payoa" class="min-h-[26px] rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#0B192C] cursor-pointer whitespace-nowrap shrink-0">Campo Payoa</button>
+                  <button type="button" data-rb-pick-origin="Aeropuerto Palonegro" class="min-h-[26px] rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#0B192C] cursor-pointer whitespace-nowrap shrink-0">Aeropuerto</button>
+                </div>
               </div>
 
               <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -1769,6 +1793,7 @@
       };
 
       const KEY_POINTS = [
+        { label: "Residencia", short: "Residencia", category: "Origen" },
         { label: "Bahía Bomberos (Girón)", short: "Bahía Bomberos", category: "Punto" },
         { label: "Centro Comercial Cañaveral", short: "C.C. Cañaveral", category: "Buseta campo" },
         { label: "Centro Empresarial Natura", short: "Natura (Sede)", category: "Sede empresa" },
@@ -1844,7 +1869,7 @@
 
       const STATUS_BADGE_CLASSES = {
         libre: "bg-teal-50 text-teal-800 border border-teal-200",
-        programado: "bg-violet-50 text-violet-900 border border-violet-300",
+        programado: "bg-violet-600 text-white border border-violet-700 ring-2 ring-violet-200",
         en_camino: "bg-sky-50 text-sky-900 border border-sky-300",
         en_el_punto: "bg-indigo-50 text-indigo-900 border border-indigo-300",
         en_ruta: "bg-amber-50 text-amber-900 border border-amber-300",
@@ -3744,6 +3769,160 @@
         );
       }
 
+      // =====================================================================
+      // HELPERS METRO SANTANDER: RESUMEN PP1/PP2/PP3 Y LIMPIEZA HERMES
+      // =====================================================================
+      const PP_KNOWN_SECTOR_PATTERNS = [
+        [/anillo\s+vial/i, "Anillo Vial"],
+        [/ca[ñn]averal/i, "Cañaveral"],
+        [/mutis/i, "Mutis"],
+        [/real\s+de\s+minas/i, "Real de Minas"],
+        [/cabecera/i, "Cabecera"],
+        [/sotomayor/i, "Sotomayor"],
+        [/provenza/i, "Provenza"],
+        [/diamante/i, "Diamante"],
+        [/la\s+fontana|fontana/i, "Fontana"],
+        [/san\s+alonso/i, "San Alonso"],
+        [/san\s+francisco/i, "San Francisco"],
+        [/antonia\s+santos/i, "Antonia Santos"],
+        [/comuneros/i, "Comuneros"],
+        [/girardot/i, "Girardot"],
+        [/asturias/i, "Asturias"],
+        [/ruitoque/i, "Ruitoque"],
+        [/la\s+cumbre/i, "La Cumbre"],
+        [/lagos(?:\s+\d+)?/i, "Lagos"],
+        [/calle\s+200|cll?\.?\s*200|cl\.?\s*200/i, "Calle 200"],
+        [/aeropuerto|palonegro/i, "Aeropuerto"],
+        [/bah[íi]a\s+bomberos|bomberos/i, "Bahía Bomberos"],
+        [/torre\s+espinosa/i, "Torre Espinosa"],
+        [/natura/i, "Natura"],
+        [/payoa/i, "Payoa"],
+        [/paicol/i, "Paicol"],
+        [/portanova/i, "Portanova"],
+        [/aurora\s+real/i, "Aurora Real"],
+        [/san\s+juan\s+de\s+la\s+cuesta/i, "San Juan"],
+        [/villas\s+de\s+san\s+juan/i, "Villas de San Juan"],
+        [/gran\s+ladera/i, "Gran Ladera"],
+        [/piedecuesta/i, "Piedecuesta"],
+        [/floridablanca/i, "Floridablanca"],
+        [/gir[oó]n/i, "Girón"],
+        [/bucaramanga/i, "Bucaramanga"],
+      ];
+
+      function shortenZoneLabelForPP(rawZone) {
+        const z = String(rawZone || "").replace(/\s+/g, " ").trim();
+        if (!z || /^sin\s+zona$/i.test(z)) return "";
+        if (/ca[ñn]averal/i.test(z)) return "Cañaveral";
+        if (/anillo\s+vial/i.test(z)) return "Anillo Vial";
+        if (/ruitoque/i.test(z)) return "Ruitoque";
+        if (/aeropuerto/i.test(z)) return "Aeropuerto";
+        if (/floridablanca\s+sur/i.test(z)) return "Florida Sur";
+        if (/bucaramanga\s+occidente/i.test(z)) return "Bga. Occ.";
+        if (/bucaramanga\s+norte/i.test(z)) return "Bga. Norte";
+        if (/bucaramanga\s+oriente/i.test(z)) return "Cabecera";
+        if (/bucaramanga\s+sur/i.test(z)) return "Bga. Sur";
+        return z;
+      }
+
+      function shortenUserNameForPP(rawName) {
+        const clean = cleanHermesUserName(rawName);
+        if (!clean) return "";
+        const parts = clean.split(/\s+/).filter(Boolean);
+        if (parts.length >= 2 && /^(?:don|doña|dona|ing\.?|dr\.?|dra\.?|lic\.?|tec\.?|sr\.?|sra\.?)$/i.test(parts[0])) {
+          return parts[0] + " " + parts[1];
+        }
+        return parts[0];
+      }
+
+      function resolvePPStopShortLabel(stopOrUser, fallbackZone) {
+        const item = stopOrUser && typeof stopOrUser === "object" ? stopOrUser : {};
+        const uObj = item.user && typeof item.user === "object" ? item.user : item;
+        const rawAddr = String(item.manualAddress || item.address || item.direccion || uObj.address || uObj.direccion || "").trim();
+        const rawBarrio = String(item.barrio || item.place || uObj.barrio || uObj.conjunto || uObj.place || "").trim();
+        const rawZone = String(item.zona || item.zone || item.sector || uObj.zona || uObj.zone || fallbackZone || "").trim();
+        const hayPriority = [rawBarrio, rawAddr].filter(Boolean).join(" · ");
+
+        // Prioridad 1: sector/barrio conocido en barrio o dirección (excluyendo municipio genérico hasta el final)
+        for (let i = 0; i < PP_KNOWN_SECTOR_PATTERNS.length; i += 1) {
+          const [rx, label] = PP_KNOWN_SECTOR_PATTERNS[i];
+          if (/^(?:Piedecuesta|Floridablanca|Girón|Bucaramanga)$/.test(label)) continue;
+          if (rx.test(hayPriority)) return label;
+        }
+
+        // Prioridad 2: barrio o conjunto corto limpio
+        if (rawBarrio) {
+          const bClean = rawBarrio
+            .replace(/\b(?:conjunto\s+residencial|conj\.?\s*residencial|c\.?\s*r\.?|conjunto|barrio|torre\s+[a-z0-9]+|apto\.?\s*[a-z0-9-]+|apartamento\s+[a-z0-9-]+)\b/gi, " ")
+            .replace(/\s*[·,;|/-]+\s*/g, " ")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+          if (bClean && bClean.length >= 3 && bClean.length <= 24) return bClean;
+        }
+
+        // Prioridad 3: zona/municipio corto
+        const zShort = shortenZoneLabelForPP(rawZone);
+        if (zShort) return zShort;
+
+        // Prioridad 4: municipio mencionado en la dirección
+        for (let i = 0; i < PP_KNOWN_SECTOR_PATTERNS.length; i += 1) {
+          const [rx, label] = PP_KNOWN_SECTOR_PATTERNS[i];
+          if (rx.test(hayPriority)) return label;
+        }
+
+        // Prioridad 5: nombre corto del usuario o "Pendiente"
+        return shortenUserNameForPP(uObj.fullName || uObj.name || uObj.nombre || "") || "Por confirmar";
+      }
+
+      function buildStopPPSummaryDetailed(stopsOrEntries, fallbackZone) {
+        const list = Array.isArray(stopsOrEntries) ? stopsOrEntries : [];
+        return list.map((item, idx) => {
+          const uObj = item && item.user && typeof item.user === "object" ? item.user : (item || {});
+          const sector = resolvePPStopShortLabel(item, fallbackZone);
+          const shortName = shortenUserNameForPP(uObj.fullName || uObj.name || uObj.nombre || "");
+          return {
+            code: "PP" + (idx + 1),
+            sector,
+            shortName,
+            text: "PP" + (idx + 1) + ": " + sector,
+            titleText: "PP" + (idx + 1) + ": " + (shortName ? shortName + " · " : "") + sector,
+          };
+        });
+      }
+
+      function buildStopPPSummary(stopsOrEntries, fallbackZone) {
+        const details = buildStopPPSummaryDetailed(stopsOrEntries, fallbackZone);
+        if (!details.length) return "";
+        return details.map((d) => d.text).join(" · ");
+      }
+
+      function cleanHermesUserName(raw) {
+        let s = String(raw == null ? "" : raw)
+          .replace(/[\r\n\t]+/g, " ")
+          .replace(/\(\s*[\d,\s;/.-]+\s*\)/g, " ")
+          .replace(/\[\s*[\d,\s;/.-]+\s*\]/g, " ")
+          .replace(/(?:^|\s)\d+(?:\s*[,;/.-]\s*\d+)+(?=\s|$)/g, " ")
+          .replace(/^\s*(?:\d+[.)\-:\s]+)+/g, "")
+          .replace(/[,;\s\-–—]+\d+\s*$/g, "")
+          .replace(/(?:\s|^)\b\d{1,5}\b(?=\s|$)/g, " ")
+          .replace(/\s*[,;|/–—]+\s*$/g, "")
+          .replace(/^\s*[,;|/–—]+\s*/g, "")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+        if (!s || /^[\d,\s.;:/-]+$/.test(s)) return "";
+        return s
+          .split(/\s+/)
+          .map((tok) => {
+            if (/^[A-Za-zÀ-ÿ]\.?$/.test(tok)) return tok.toUpperCase();
+            if (/^(?:de|del|la|las|los|y)$/i.test(tok)) return tok.toLowerCase();
+            return tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase();
+          })
+          .join(" ")
+          .replace(/^([a-zà-ÿ])/, (m) => m.toUpperCase());
+      }
+      window.resolvePPStopShortLabel = resolvePPStopShortLabel;
+      window.buildStopPPSummary = buildStopPPSummary;
+      window.cleanHermesUserName = cleanHermesUserName;
+
       function buildWaQueueRows() {
         const units = state && Array.isArray(state.units) ? state.units : [];
         const logMap = loadWaNotifyLog();
@@ -5386,7 +5565,20 @@
                   "</div></div>"
                 );
               })
-              .join("");
+              .join("") +
+            (() => {
+              const ppSum = buildStopPPSummary(displayStops, data.passengerZone || data.zona || data.zone || "");
+              if (!ppSum) return "";
+              return (
+                '<div class="mt-1 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold tracking-wide leading-snug break-words ' +
+                (isVip
+                  ? "border border-[#C5A059]/45 bg-[#C5A059]/12 text-[#F1D99C]"
+                  : "border border-violet-200 bg-violet-50 text-violet-900") +
+                '">' +
+                escapeHtml(ppSum) +
+                "</div>"
+              );
+            })();
         } else if (svcMode === "colectivo" && cardMode === "user") {
           leftPanelHtml = vehicleLeftHtml;
           const userSingleTime = resolveDefaultSingleTimeForAll(data);
@@ -7797,10 +7989,14 @@
         if (showFilters) {
           elFiltersBar.classList.remove("hidden");
           const freeCount = all.filter((u) => u.status === "libre").length;
+          const progCount = all.filter((u) => u.status === "programado").length;
           const rutaCount = all.filter((u) => isActiveServiceStatus(u.status)).length;
           const doneCount = all.filter((u) => u.status === "finalizado").length;
           const cancelCount = all.filter((u) => u.status === "cancelado").length;
           elStatusCounts.innerHTML =
+            (progCount > 0
+              ? '<span class="rounded-md bg-violet-100 px-2 py-0.5 text-violet-800 font-extrabold border border-violet-300">' + progCount + (progCount === 1 ? " programado" : " programados") + '</span><span aria-hidden="true" class="text-slate-300">·</span>'
+              : "") +
             '<span class="text-teal-700">' + freeCount + (freeCount === 1 ? " libre" : " libres") + "</span>" +
             '<span aria-hidden="true" class="text-slate-300">·</span>' +
             '<span class="text-amber-700">' + rutaCount + " activos</span>" +
@@ -7809,6 +8005,11 @@
             (cancelCount > 0
               ? '<span aria-hidden="true" class="text-slate-300">·</span><span class="text-red-700">' + cancelCount + (cancelCount === 1 ? " cancelado" : " cancelados") + "</span>"
               : "");
+
+          const btnHermesList = document.getElementById("btn-export-hermes-list");
+          if (btnHermesList) {
+            btnHermesList.classList.toggle("hidden", !isOperator());
+          }
 
           const btnClean = document.getElementById("btn-clean-finished");
           if (btnClean) {
@@ -7904,17 +8105,35 @@
                 "</div></div>"
               : "";
 
+            const isProgramado = unit.status === "programado";
+            const cardBorderCls = isProgramado
+              ? "border-2 border-violet-400 ring-2 ring-violet-100"
+              : "border border-slate-200";
+            const ppSummaryText =
+              svcMode === "colectivo" && Array.isArray(unit.routeStops) && unit.routeStops.length > 0
+                ? buildStopPPSummary(unit.routeStops.filter((s) => s && (s.fullName || s.name || s.address || s.direccion)), unit.passengerZone || "")
+                : "";
+            const ppSummaryHtml = ppSummaryText
+              ? '<div class="rounded-lg border border-violet-200 bg-violet-50/85 px-2.5 py-1.5 flex items-center justify-between gap-2">' +
+                '<span class="text-[11px] font-extrabold text-violet-950 leading-snug break-words">' + escapeHtml(ppSummaryText) + "</span>" +
+                (isOperator()
+                  ? '<span class="shrink-0 text-[10px] font-bold text-violet-700 underline underline-offset-2 whitespace-nowrap">Ajustar</span>'
+                  : "") +
+                "</div>"
+              : "";
+
             return (
               '<div role="button" tabindex="0" data-open-unit="' + escapeHtml(unit.id) + '" ' +
-              'class="group relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
-              '<div class="w-full rounded-t-2xl bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60 px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-3.5">' +
+              'class="group relative flex flex-col justify-between rounded-2xl ' + cardBorderCls + ' bg-white text-left shadow-xs transition-all duration-150 ' + hoverBorder + ' hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B192C]/15 cursor-pointer">' +
+              '<div class="w-full rounded-t-2xl ' + (isProgramado ? "bg-gradient-to-b from-violet-50/90 via-slate-50/70 to-slate-100/60" : "bg-gradient-to-b from-white via-slate-50/70 to-slate-100/60") + ' px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-3.5">' +
               '<div class="flex items-center justify-between gap-2 mb-2">' +
               '<div class="flex items-center gap-1.5 min-w-0">' +
               '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 truncate">' + (isTaxi ? "Taxi · Público" : "Camioneta · Flota") + "</span>" +
               modeTagHtml +
               "</div>" +
               '<div class="flex items-center gap-1.5 shrink-0">' +
-              '<span class="inline-flex shrink-0 items-center rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap shadow-xs ' + statusBadgeClass + '">' +
+              '<span class="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap shadow-xs ' + statusBadgeClass + '">' +
+              (isProgramado ? '<span class="inline-block h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true"></span>' : "") +
               escapeHtml(statusText) + "</span>" +
               menuHtml +
               "</div>" +
@@ -7936,6 +8155,7 @@
               '<dd class="font-mono-plate text-xs font-bold text-slate-700 text-right tabular-nums">' + escapeHtml(pickupText) + "</dd>" +
               "</div>" +
               "</dl>" +
+              ppSummaryHtml +
               (isOperator()
                 ? renderPassengerTwoStepHtml(
                     unit,
@@ -8295,7 +8515,7 @@
           '<div class="space-y-3">' +
           '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
           '<div class="space-y-1.5"><label for="d-origin" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Recoger (Origen)</label>' +
-          '<input id="d-origin" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Aeropuerto Palonegro, dirección exacta..." class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+          '<input id="d-origin" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.origin) + '" placeholder="Ej: Residencia, Aeropuerto Palonegro, dirección exacta..." class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
           '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' + buildQuickPointChips("data-pick-origin") + "</div></div>" +
           '<div class="space-y-1.5"><label for="d-dest" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Destino (Arribo)</label>' +
           '<input id="d-dest" type="text" list="key-points-dl" value="' + escapeHtml(initSplit.destination) + '" placeholder="Ej: Torre Espinosa, Hotel..., Base Payoa (Sabana de Torres)" class="block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
@@ -9251,7 +9471,7 @@
             if (st === "libre") {
               b.className = base + (active ? "border-[#0D9488] bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-500 hover:border-teal-200");
             } else if (st === "programado") {
-              b.className = base + (active ? "border-violet-500 bg-violet-50 text-violet-900" : "border-slate-200 bg-white text-slate-500 hover:border-violet-200");
+              b.className = base + (active ? "border-violet-700 bg-violet-600 text-white shadow-xs ring-2 ring-violet-200" : "border-violet-200 bg-violet-50/50 text-violet-800 hover:border-violet-400");
             } else if (st === "en_camino") {
               b.className = base + (active ? "border-sky-500 bg-sky-50 text-sky-900" : "border-slate-200 bg-white text-slate-500 hover:border-sky-200");
             } else if (st === "en_el_punto") {
@@ -17861,6 +18081,20 @@
           const listDiv = document.createElement("div");
           listDiv.className = "space-y-1.5";
 
+          const ppBar = document.createElement("div");
+          ppBar.className = "rounded-lg border border-violet-200 bg-violet-50/90 px-2.5 py-1.5 text-[11px] font-extrabold text-violet-950 leading-snug break-words";
+          const syncPPBar = () => {
+            const sum = buildStopPPSummary(
+              groupStopsState.map((e) => Object.assign({}, e.user, { manualAddress: e.manualAddress || "", zone: (e.user && e.user.zone) || zoneName })),
+              zoneName
+            );
+            ppBar.textContent = sum || "Sin paradas asignadas";
+            paxBadge.textContent = groupStopsState.length + "/3 pax";
+            paxBadge.className = groupStopsState.length === 0
+              ? "inline-flex rounded-md border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-500 whitespace-nowrap"
+              : "inline-flex rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 whitespace-nowrap";
+          };
+
           const recalcGroupCascade = (forceEmptyOnly) => {
             if (!isColectivoGroup) return;
             const baseDt = elDt ? elDt.value.trim() : "";
@@ -17904,9 +18138,10 @@
               nameP.textContent = (j + 1) + ". " + normalizeUpperName(u.fullName);
               topRow.append(nameP);
 
-              if (isColectivoGroup) {
-                const moveWrap = document.createElement("div");
-                moveWrap.className = "flex items-center gap-1 shrink-0";
+              const actionControlsWrap = document.createElement("div");
+              actionControlsWrap.className = "flex items-center gap-1 shrink-0";
+
+              if (groupStopsState.length > 1) {
                 const btnUp = document.createElement("button");
                 btnUp.type = "button";
                 btnUp.textContent = "↑";
@@ -17935,10 +18170,66 @@
                   renderGroupList();
                   paintAll();
                 };
-                moveWrap.append(btnUp, btnDown);
-                topRow.append(moveWrap);
+                actionControlsWrap.append(btnUp, btnDown);
               }
+
+              const btnReplace = document.createElement("button");
+              btnReplace.type = "button";
+              btnReplace.textContent = "⇄";
+              btnReplace.title = "Reemplazar pasajero sin perder el orden";
+              btnReplace.className = "min-h-[24px] min-w-[24px] rounded border border-teal-300 bg-white px-1 text-[11px] font-black text-teal-800 hover:bg-teal-50 cursor-pointer";
+
+              const btnRemove = document.createElement("button");
+              btnRemove.type = "button";
+              btnRemove.textContent = "×";
+              btnRemove.title = "Quitar pasajero de esta ruta";
+              btnRemove.className = "min-h-[24px] min-w-[24px] rounded border border-rose-300 bg-white px-1 text-[12px] font-black text-rose-700 hover:bg-rose-50 cursor-pointer";
+              btnRemove.onclick = () => {
+                groupStopsState.splice(j, 1);
+                recalcGroupCascade(false);
+                renderGroupList();
+                paintAll();
+              };
+
+              actionControlsWrap.append(btnReplace, btnRemove);
+              topRow.append(actionControlsWrap);
               row.append(topRow);
+
+              const replaceBox = document.createElement("div");
+              replaceBox.className = "hidden flex items-center gap-1.5 rounded-md border border-teal-200 bg-teal-50/70 p-1.5";
+              const replaceSel = document.createElement("select");
+              replaceSel.className = "flex-1 min-w-0 min-h-[28px] rounded border border-teal-300 bg-white px-2 text-[11px] font-semibold text-[#0B192C]";
+              const replaceApply = document.createElement("button");
+              replaceApply.type = "button";
+              replaceApply.textContent = "Cambiar";
+              replaceApply.className = "min-h-[28px] rounded bg-[#0D9488] px-2.5 text-[10px] font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap";
+              replaceBox.append(replaceSel, replaceApply);
+              row.append(replaceBox);
+
+              btnReplace.onclick = () => {
+                const opening = replaceBox.classList.contains("hidden");
+                replaceBox.classList.toggle("hidden", !opening);
+                if (!opening) return;
+                replaceSel.innerHTML = "";
+                const pool = getAllKnownUserRecords()
+                  .filter((cand) => cand && (cand.fullName || cand.name || cand.nombre))
+                  .slice()
+                  .sort((a, b) => String(a.fullName || a.name || "").localeCompare(String(b.fullName || b.name || "")));
+                pool.forEach((cand, ci) => {
+                  const lbl = normalizeUpperName(cand.fullName || cand.name || cand.nombre || "") + (cand.zone ? " · " + shortenZoneLabelForPP(cand.zone) : "");
+                  replaceSel.add(new Option(lbl, String(ci)));
+                });
+                replaceApply.onclick = () => {
+                  const picked = pool[Number(replaceSel.value)];
+                  if (!picked) return;
+                  groupStopsState[j].user = picked;
+                  groupStopsState[j].manualAddress = "";
+                  replaceBox.classList.add("hidden");
+                  renderGroupList();
+                  paintAll();
+                  showToast("Pasajero reemplazado en PP" + (j + 1));
+                };
+              };
 
               const addrWrap = document.createElement("div");
               addrWrap.className = "space-y-1";
@@ -17965,6 +18256,7 @@
                   : "⚠ Falta dirección exacta — corrígela aquí antes de generar el Excel";
                 addrInp.className = "w-full min-h-[30px] rounded border px-2 py-1 text-[11px] font-semibold focus:outline-none " +
                   (nowValid ? "border-slate-200 bg-white/80 text-slate-700 focus:border-[#0D9488]" : "border-red-400 bg-white text-red-900 focus:border-red-600");
+                syncPPBar();
                 paintAll(true);
               };
               addrInp.onblur = () => paintAll(false);
@@ -18034,6 +18326,7 @@
               row.append(bottomRow);
               listDiv.append(row);
             });
+            syncPPBar();
           };
           renderGroupList();
 
@@ -18138,8 +18431,31 @@
               .map((cols) => cols.join("\t"))
               .join("\n");
 
+          const buildRouteHermesRows = () => {
+            const d = getSelectedDriver();
+            const plate = d ? resolveDoorPlate(d.plate) : "";
+            const pickup = isPickupMode();
+            const pointText = elOrigin.value.trim() || "Residencia";
+            return groupStopsState.map((entry, j) => {
+              const u = entry.user || {};
+              const rawName = u.fullName || u.name || u.nombre || "";
+              const cleanName = cleanHermesUserName(rawName) || normalizeUpperName(rawName);
+              const stopSector = resolvePPStopShortLabel(
+                Object.assign({}, u, { manualAddress: entry.manualAddress || "", zone: u.zone || zoneName }),
+                zoneName
+              );
+              return {
+                nombre: cleanName,
+                placa: plate,
+                origen: pickup ? "Residencia" : pointText,
+                destino: pickup ? pointText : (stopSector || zoneName || "Residencia"),
+                parada: "PP" + (j + 1),
+              };
+            }).filter((r) => Boolean(r.nombre));
+          };
+
           txtFns.push(buildRouteText);
-          tsvFns.push({ rows: buildRouteRows, objs: buildRouteSabanaRows, tsv: buildRouteTsv });
+          tsvFns.push({ rows: buildRouteRows, objs: buildRouteSabanaRows, tsv: buildRouteTsv, hermes: buildRouteHermesRows });
           selDrv.onchange = paintAll;
 
           const actions = document.createElement("div");
@@ -18191,7 +18507,8 @@
             verifyRouteStopsHaveAddress(stops, "armar-rutas-ruta-" + (idx + 1));
             const first = stops[0];
             const firstAddr = first ? (getUserAddress(first) || first.direccion || first.address || "") : "";
-            const singleOriginMode = !pickup && isSinglePointOrigin(elOrigin.value.trim());
+            const singleOriginMode = !pickup && isSinglePointOrigin(elOrigin.value.trim() || "Residencia");
+            const safeOriginPoint = elOrigin.value.trim() || "Residencia";
             const newUnit = {
               id: "rb-" + Date.now() + "-" + idx,
               plate,
@@ -18201,9 +18518,9 @@
               driverName: d ? normalizeUpperName(d.fullName) : "Por asignar",
               driverPhone: d ? normalizePhoneColombia(d.phone) : "",
               serviceMode: svcMode,
-              status: "en_camino",
-              origin: pickup ? (firstAddr || zoneName) : elOrigin.value.trim(),
-              destination: pickup ? elOrigin.value.trim() : (firstAddr || zoneName),
+              status: "programado",
+              origin: pickup ? (firstAddr || "Residencia") : safeOriginPoint,
+              destination: pickup ? safeOriginPoint : (firstAddr || zoneName),
               pickupTime: elDt ? elDt.value.trim() : "",
               singleTimeForAll: singleOriginMode,
               passengerName: first ? (first.fullName || first.name || "") : "",
@@ -18223,12 +18540,12 @@
             state.units.unshift(newUnit);
             saveState();
             renderApp();
-            showToast("Ruta " + (idx + 1) + " cargada a servicios");
+            showToast("Ruta " + (idx + 1) + " cargada como Programado");
             btnLoad.textContent = "Cargada ✓";
           };
 
           actions.append(btnWa, btnLoad);
-          card.append(header, selDrv, listDiv, actions);
+          card.append(header, selDrv, listDiv, ppBar, actions);
           out.append(card);
         });
 
@@ -18245,8 +18562,11 @@
             .map((cols) => cols.join("\t"))
             .join("\n");
 
+        const buildAllHermesRows = () =>
+          tsvFns.reduce((acc, entry) => acc.concat(typeof entry.hermes === "function" ? entry.hermes() : []), []);
+
         const exportBtnsRow = document.createElement("div");
-        exportBtnsRow.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
+        exportBtnsRow.className = "grid grid-cols-1 sm:grid-cols-3 gap-2";
 
         const blockBanner = document.createElement("div");
         blockBanner.id = "rb-export-block-banner";
@@ -18255,19 +18575,55 @@
         const btnCopyExcel = document.createElement("button");
         btnCopyExcel.id = "rb-copy-excel-btn";
         btnCopyExcel.type = "button";
-        btnCopyExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0B192C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap";
+        btnCopyExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0B192C] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#162A45] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap";
         btnCopyExcel.textContent = "Copiar para Excel";
 
         const btnDownloadExcel = document.createElement("button");
         btnDownloadExcel.id = "rb-download-excel-btn";
         btnDownloadExcel.type = "button";
-        btnDownloadExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5";
+        btnDownloadExcel.className = "w-full min-h-[42px] rounded-xl bg-[#0D9488] px-3 py-2 text-xs font-extrabold text-white hover:bg-teal-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5";
         btnDownloadExcel.innerHTML =
           '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
           '<polyline points="7 10 12 15 17 10"></polyline>' +
           '<line x1="12" y1="15" x2="12" y2="3"></line>' +
-          "</svg><span>Generar Excel (.xlsx)</span>";
+          "</svg><span>Sábana (.xlsx)</span>";
+
+        const btnDownloadHermes = document.createElement("button");
+        btnDownloadHermes.id = "rb-download-hermes-btn";
+        btnDownloadHermes.type = "button";
+        btnDownloadHermes.className = "w-full min-h-[42px] rounded-xl bg-violet-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-violet-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5";
+        btnDownloadHermes.innerHTML =
+          '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
+          '<polyline points="7 10 12 15 17 10"></polyline>' +
+          '<line x1="12" y1="15" x2="12" y2="3"></line>' +
+          "</svg><span>Excel Hermes (.xlsx)</span>";
+
+        const hermesPreviewDetails = document.createElement("details");
+        hermesPreviewDetails.className = "rounded-xl border border-violet-200 bg-violet-50/60 px-3 py-2";
+        const hermesPreviewSummary = document.createElement("summary");
+        hermesPreviewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-violet-900";
+        hermesPreviewSummary.textContent = "Vista previa Enlace Hermes (Nombre · Placa · Origen · Destino)";
+        const hermesTableWrap = document.createElement("div");
+        hermesTableWrap.className = "mt-2 max-h-56 overflow-auto rounded-lg border border-violet-200 bg-white";
+        const hermesTable = document.createElement("table");
+        hermesTable.id = "rb-hermes-preview-table";
+        hermesTable.className = "w-full border-collapse text-left text-[11px]";
+        const hermesHead = document.createElement("thead");
+        hermesHead.className = "sticky top-0 z-10 bg-violet-700 text-white";
+        const hermesHeadTr = document.createElement("tr");
+        ["Nombre del usuario", "Placa", "Origen", "Destino"].forEach((colName) => {
+          const th = document.createElement("th");
+          th.className = "px-2 py-1.5 text-[10px] font-extrabold whitespace-nowrap";
+          th.textContent = colName;
+          hermesHeadTr.append(th);
+        });
+        hermesHead.append(hermesHeadTr);
+        const hermesBody = document.createElement("tbody");
+        hermesTable.append(hermesHead, hermesBody);
+        hermesTableWrap.append(hermesTable);
+        hermesPreviewDetails.append(hermesPreviewSummary, hermesTableWrap);
 
         const previewDetails = document.createElement("details");
         previewDetails.className = "rounded-xl border border-slate-200 bg-slate-50 px-3 py-2";
@@ -18399,10 +18755,33 @@
           return validation;
         };
 
+        const renderHermesPreview = () => {
+          const hRows = buildAllHermesRows();
+          hermesPreviewSummary.textContent = "Vista previa Enlace Hermes · " + hRows.length + (hRows.length === 1 ? " fila" : " filas");
+          hermesBody.innerHTML = "";
+          hRows.forEach((hr, hi) => {
+            const tr = document.createElement("tr");
+            tr.className = hi % 2 === 1 ? "bg-violet-50/40 border-b border-violet-100" : "bg-white border-b border-violet-100";
+            [hr.nombre, hr.placa || "Por asignar", hr.origen, hr.destino].forEach((val, ci) => {
+              const td = document.createElement("td");
+              td.className = "px-2 py-1.5 whitespace-nowrap " + (ci === 0 ? "font-extrabold text-[#0B192C]" : ci === 1 ? "font-mono-plate font-bold text-violet-900" : "text-slate-700");
+              td.textContent = val;
+              tr.append(td);
+            });
+            hermesBody.append(tr);
+          });
+        };
+
         const prevPaintAll = paintAll;
         paintAllRef = (skipTableRebuild) => {
           prevPaintAll();
           renderSabanaPreview(Boolean(skipTableRebuild));
+          renderHermesPreview();
+        };
+        elOrigin.oninput = () => {
+          if (out.children.length > 0 && document.getElementById("rb-hermes-preview-table")) {
+            paintAll(false);
+          }
         };
 
         btnCopyExcel.onclick = () => {
@@ -18435,8 +18814,22 @@
           }
         };
 
-        exportBtnsRow.append(btnCopyExcel, btnDownloadExcel);
-        allWrap.append(allLabel, allArea, blockBanner, exportBtnsRow, previewDetails);
+        btnDownloadHermes.onclick = () => {
+          const hRows = buildAllHermesRows();
+          if (!hRows.length) {
+            showToast("No hay pasajeros para exportar a Hermes");
+            return;
+          }
+          const ok = exportHermesEnlaceXlsx(hRows);
+          if (ok) {
+            showToast("Generado: " + HERMES_ENLACE_FILENAME + " (" + hRows.length + " filas)");
+          } else {
+            showToast("No se pudo generar el Excel Hermes");
+          }
+        };
+
+        exportBtnsRow.append(btnCopyExcel, btnDownloadExcel, btnDownloadHermes);
+        allWrap.append(allLabel, allArea, blockBanner, exportBtnsRow, hermesPreviewDetails, previewDetails);
         out.append(allWrap);
         paintAll();
       }
@@ -19274,12 +19667,222 @@
         }
       }
 
+      // =======================================================================
+      // EXCEL DE ENLACE PARA HERMES (1 FILA POR PASAJERO · SIN TOCAR SÁBANA A–K)
+      // =======================================================================
+      const HERMES_ENLACE_FILENAME = "Petrosantander_Hermes_Enlace_2026.xlsx";
+      const HERMES_ENLACE_COLUMNS = ["Nombre del usuario", "Placa", "Origen", "Destino"];
+
+      function buildHermesEnlaceRows(unitsOrRows) {
+        const out = [];
+        const src = Array.isArray(unitsOrRows) ? unitsOrRows : [];
+        src.forEach((item) => {
+          if (!item || item.hiddenFromMain || item.status === "cancelado") return;
+          // Caso 1: ya es fila Hermes ({ nombre, placa, origen, destino })
+          if (typeof item.nombre === "string" && !Array.isArray(item.routeStops)) {
+            const cleanN = cleanHermesUserName(item.nombre);
+            if (!cleanN) return;
+            const cleanP = item.placa ? resolveDoorPlate(item.placa) : "";
+            out.push({
+              nombre: cleanN,
+              placa: cleanP,
+              origen: sabanaCleanCell(item.origen || "Residencia") || "Residencia",
+              destino: sabanaCleanCell(item.destino || "Residencia") || "Residencia",
+            });
+            return;
+          }
+          // Caso 2: unidad de flota (state.units)
+          const plate = item.plate ? resolveDoorPlate(item.plate) : "";
+          const rawOrigin = sabanaCleanCell(item.origin || "");
+          const rawDest = sabanaCleanCell(item.destination || "");
+          const svcMode = normalizeServiceMode(item.serviceMode);
+          const safeOrigin = rawOrigin && !/^(?:por confirmar|sin origen|-|—)$/i.test(rawOrigin) ? rawOrigin : "Residencia";
+          const safeDest = rawDest && !/^(?:por confirmar|sin destino|-|—)$/i.test(rawDest) ? rawDest : "Residencia";
+
+          if (svcMode === "colectivo" && Array.isArray(item.routeStops) && item.routeStops.length > 0) {
+            item.routeStops.forEach((st) => {
+              if (!st) return;
+              const rawNm = st.fullName || st.name || st.nombre || "";
+              const cleanN = cleanHermesUserName(rawNm);
+              if (!cleanN) return;
+              const isReturnHome = /residencia|domicilio/i.test(safeDest);
+              const stopSector = resolvePPStopShortLabel(st, item.passengerZone || "");
+              const rowOrigin = isReturnHome ? safeOrigin : "Residencia";
+              const rowDest = isReturnHome ? (stopSector || "Residencia") : safeDest;
+              out.push({
+                nombre: cleanN,
+                placa: plate,
+                origen: rowOrigin || "Residencia",
+                destino: rowDest || "Residencia",
+              });
+            });
+          } else {
+            const rawNm = item.passengerName || item.usuario || "";
+            const cleanN = cleanHermesUserName(rawNm);
+            if (!cleanN) return;
+            out.push({
+              nombre: cleanN,
+              placa: plate,
+              origen: safeOrigin,
+              destino: safeDest,
+            });
+          }
+        });
+        return out;
+      }
+
+      function buildHermesEnlaceXlsxBytes(hermesRows) {
+        const rows = buildHermesEnlaceRows(hermesRows);
+        const dataStartRow = 2;
+        const dataEndRow = Math.max(dataStartRow, dataStartRow + rows.length - 1);
+
+        const stylesXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<fonts count="3">' +
+          '<font><sz val="11"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+          '<font><b/><sz val="11"/><color rgb="FF0B192C"/><name val="Calibri"/></font>' +
+          "</fonts>" +
+          '<fills count="4">' +
+          '<fill><patternFill patternType="none"/></fill>' +
+          '<fill><patternFill patternType="gray125"/></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FF5B21B6"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFF5F3FF"/></patternFill></fill>' +
+          "</fills>" +
+          '<borders count="2">' +
+          '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+          '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>' +
+          "</borders>" +
+          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+          '<cellXfs count="4">' +
+          '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+          '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+          "</cellXfs>" +
+          "</styleSheet>";
+
+        const sheetRowsXml = [];
+        sheetRowsXml.push(
+          '<row r="1" ht="26" customHeight="1">' +
+          HERMES_ENLACE_COLUMNS.map((h, i) => xlsxStrCell(xlsxColLetter(i) + "1", h, 1)).join("") +
+          "</row>"
+        );
+        rows.forEach((r, idx) => {
+          const rn = dataStartRow + idx;
+          const zebra = idx % 2 === 1 ? 3 : 0;
+          sheetRowsXml.push(
+            '<row r="' + rn + '" ht="21" customHeight="1">' +
+            xlsxStrCell("A" + rn, r.nombre, zebra === 0 ? 2 : 3) +
+            xlsxStrCell("B" + rn, r.placa, zebra) +
+            xlsxStrCell("C" + rn, r.origen, zebra) +
+            xlsxStrCell("D" + rn, r.destino, zebra) +
+            "</row>"
+          );
+        });
+
+        const sheet1Xml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+          '<cols>' +
+          '<col min="1" max="1" width="32" customWidth="1"/>' +
+          '<col min="2" max="2" width="14" customWidth="1"/>' +
+          '<col min="3" max="3" width="28" customWidth="1"/>' +
+          '<col min="4" max="4" width="28" customWidth="1"/>' +
+          "</cols>" +
+          "<sheetData>" + sheetRowsXml.join("") + "</sheetData>" +
+          '<autoFilter ref="A1:D' + dataEndRow + '"/>' +
+          "</worksheet>";
+
+        const contentTypesXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          "</Types>";
+
+        const rootRelsXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+          "</Relationships>";
+
+        const workbookXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<sheets><sheet name="Hermes_Enlace" sheetId="1" r:id="rId1"/></sheets>' +
+          "</workbook>";
+
+        const workbookRelsXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+          "</Relationships>";
+
+        return buildZipStored([
+          { name: "[Content_Types].xml", data: contentTypesXml },
+          { name: "_rels/.rels", data: rootRelsXml },
+          { name: "xl/workbook.xml", data: workbookXml },
+          { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
+          { name: "xl/styles.xml", data: stylesXml },
+          { name: "xl/worksheets/sheet1.xml", data: sheet1Xml },
+        ]);
+      }
+
+      function exportHermesEnlaceXlsx(unitsOrRows, metaOpts) {
+        try {
+          const opts = metaOpts && typeof metaOpts === "object" ? metaOpts : {};
+          const bytes = buildHermesEnlaceXlsxBytes(unitsOrRows);
+          const blob = new Blob([bytes], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = opts.filename || HERMES_ENLACE_FILENAME;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+          return true;
+        } catch (_err) {
+          return false;
+        }
+      }
+
       window.cleanSabanaExactAddress = cleanSabanaExactAddress;
       window.isValidSabanaAddress = isValidSabanaAddress;
       window.validateSabanaOperadoraRows = validateSabanaOperadoraRows;
       window.buildSabanaOperadoraRowsFromUnits = buildSabanaOperadoraRowsFromUnits;
       window.buildSabanaOperadoraXlsxBytes = buildSabanaOperadoraXlsxBytes;
       window.exportSabanaOperadoraXlsx = exportSabanaOperadoraXlsx;
+      window.buildHermesEnlaceRows = buildHermesEnlaceRows;
+      window.buildHermesEnlaceXlsxBytes = buildHermesEnlaceXlsxBytes;
+      window.exportHermesEnlaceXlsx = exportHermesEnlaceXlsx;
+
+      const elBtnExportHermesList = document.getElementById("btn-export-hermes-list");
+      if (elBtnExportHermesList) {
+        elBtnExportHermesList.addEventListener("click", () => {
+          const units = state && Array.isArray(state.units) ? state.units : [];
+          const rows = buildHermesEnlaceRows(units);
+          if (!rows.length) {
+            showToast("No hay pasajeros cargados para exportar a Hermes");
+            return;
+          }
+          const ok = exportHermesEnlaceXlsx(rows);
+          if (ok) {
+            showToast("Excel Hermes listo (" + rows.length + " filas)");
+          } else {
+            showToast("No se pudo generar el Excel Hermes");
+          }
+        });
+      }
 
       function openRouteBuilderModal() {
         openDatabasesModal("builder");
@@ -19306,6 +19909,19 @@
         });
       }
 
+      const elRbOriginChips = document.getElementById("rb-origin-chips");
+      if (elRbOriginChips) {
+        elRbOriginChips.addEventListener("click", (ev) => {
+          const chip = ev.target.closest("[data-rb-pick-origin]");
+          if (!chip) return;
+          const elO = document.getElementById("rb-origin");
+          if (elO) {
+            elO.value = chip.getAttribute("data-rb-pick-origin") || "Residencia";
+            elO.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        });
+      }
+
       const elRbMode = document.getElementById("rb-mode");
       if (elRbMode) {
         elRbMode.addEventListener("change", () => {
@@ -19314,7 +19930,7 @@
           const elO = document.getElementById("rb-origin");
           const elOut = document.getElementById("rb-out");
           if (lb) lb.textContent = isPickup ? "Destino" : "Punto de salida";
-          if (elO) elO.value = isPickup ? "Cañaveral" : "Bahía Bomberos de Girón";
+          if (elO) elO.value = "Residencia";
           if (elOut) elOut.textContent = "";
         });
       }
