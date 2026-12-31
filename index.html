@@ -694,7 +694,7 @@
             id="btn-open-databases"
             type="button"
             aria-label="Directorio"
-            title="Directorio: Conductores, Usuarios, Servicios y Armar rutas"
+            title="Directorio: Conductores, Usuarios, Copiador de rutas y Armar rutas"
             class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1234,7 +1234,7 @@
         <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-[#0B192C] px-4 py-3 text-white sm:px-6">
           <div class="min-w-0">
             <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C]">PETROSANTANDER · DIRECTORIO</span>
-            <h2 id="databases-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap truncate">Directorio · Bases y Servicios</h2>
+            <h2 id="databases-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap truncate">Directorio · Copiador de rutas</h2>
           </div>
           <button type="button" data-close-modal="databases-modal" aria-label="Cerrar Directorio" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1304,7 +1304,7 @@
           <div class="grid grid-cols-2 sm:flex w-full rounded-xl bg-slate-100 p-1 gap-1">
             <button id="db-tab-drivers" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Conductores</button>
             <button id="db-tab-staff" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Usuarios</button>
-            <button id="db-tab-routes" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Servicios</button>
+            <button id="db-tab-routes" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Copiador de rutas</button>
             <button id="db-tab-builder" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Armar rutas</button>
           </div>
 
@@ -1546,7 +1546,7 @@
         <div class="flex items-start justify-between gap-3">
           <div>
             <h3 id="clean-day-modal-title" class="font-display text-base sm:text-lg font-extrabold text-[#0B192C]">Limpiar despacho del día</h3>
-            <p class="mt-0.5 text-xs font-medium text-slate-600">Limpia únicamente las tarjetas operativas del día cerrado. Las <strong>Rutas fijas</strong> y el historial exportado de Excel Metro Santander quedan intactos.</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-600">Limpia únicamente las tarjetas operativas del día cerrado. Las plantillas de <strong>Copiador de rutas</strong> y el historial exportado de Excel Metro Santander quedan intactos.</p>
           </div>
           <button type="button" data-close-modal="clean-day-modal" aria-label="Cerrar" class="h-8 w-8 shrink-0 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer font-bold">✕</button>
         </div>
@@ -7978,6 +7978,8 @@
       let dbServicesShowFrequent = false;
       let dbServicesShowZoneGroup = false;
       let dbServicesShowForm = false;
+      let dbQuickPasteText = "";
+      let dbQuickPasteFeedback = "";
 
       const HERMES_EXPORT_LOG_KEY = "petrosantander_hermes_export_log_v1";
 
@@ -8249,6 +8251,236 @@
         return { allowed: true, count, max: MAX_SERVICES_PER_PLATE_PER_DATE, dateIso: targetIso, message: "" };
       }
 
+      // =====================================================================
+      // PEGADO RÁPIDO POR PLACA (Copiador de rutas)
+      // Herencia hacia abajo + cruce con Directorio / Firestore (default)
+      // =====================================================================
+      function extractPlateTokenFromCell(raw) {
+        const s = String(raw || "").trim().toUpperCase().replace(/\b(TAXI|CAMIONETA|VAN|PLACA|VEHICULO|VEHÍCULO)\b/gi, "").trim();
+        if (!s) return "";
+        const mCar = s.match(/\b([A-Z]{3})[\s-]?(\d{3})\b/);
+        if (mCar) return mCar[1] + "-" + mCar[2];
+        const mMoto = s.match(/\b([A-Z]{3})[\s-]?(\d{2}[A-Z])\b/);
+        if (mMoto) return mMoto[1] + "-" + mMoto[2];
+        return "";
+      }
+
+      function parseQuickPlatePasteRows(rawText) {
+        const text = String(rawText || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        const lines = text.split("\n");
+        const blocks = [];
+        let currentBlock = null;
+        let plateFirst = false;
+        let headerChecked = false;
+        let skippedNoPlate = [];
+
+        const isHeaderLine = (cols) => {
+          const joined = cols.map((c) => String(c || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()).join(" ");
+          return /(nombre|usuario|pasajero|persona)/.test(joined) && /(placa|vehiculo|taxi|movil)/.test(joined);
+        };
+
+        const isPureHeaderCell = (val) => {
+          const k = String(val || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+          return ["nombre", "nombre del usuario", "usuario", "pasajero", "nombre usuario", "placa", "vehiculo", "taxi", "movil", "origen", "destino"].includes(k);
+        };
+
+        const pushPassengerToBlock = (plate, rawName) => {
+          const cleanName = String(rawName || "").replace(/^[\s•\-–—·*]+/, "").replace(/\s+/g, " ").trim();
+          if (!cleanName || isPureHeaderCell(cleanName)) return;
+          if (!plate) {
+            skippedNoPlate.push(cleanName);
+            return;
+          }
+          if (!currentBlock || currentBlock.plate !== plate) {
+            currentBlock = { plate, passengers: [] };
+            blocks.push(currentBlock);
+          }
+          const hydrated = typeof hydrateUserAddressFromDB === "function"
+            ? hydrateUserAddressFromDB({ fullName: cleanName }, cleanName, "")
+            : { address: "", barrio: "", zona: "", zone: "", phone: "", matchedDb: null };
+          const dbRec = hydrated && hydrated.matchedDb ? hydrated.matchedDb : null;
+          const resolvedName = (dbRec && (dbRec.fullName || dbRec.name || dbRec.nombre)) ? String(dbRec.fullName || dbRec.name || dbRec.nombre).trim() : cleanName;
+          currentBlock.passengers.push({
+            inputName: cleanName,
+            fullName: resolvedName,
+            phone: (hydrated && hydrated.phone) || "",
+            address: (hydrated && hydrated.address) || "",
+            barrio: (hydrated && hydrated.barrio) || "",
+            zone: (hydrated && (hydrated.zona || hydrated.zone)) || "",
+            matched: Boolean(dbRec),
+          });
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (!line || !line.trim()) continue;
+
+          // Separar por tabulación (Excel / Sheets), punto y coma, pipe o coma
+          let cols = [];
+          if (line.indexOf("\t") >= 0) {
+            cols = line.split("\t").map((c) => c.trim());
+          } else if (line.indexOf("|") >= 0) {
+            cols = line.split("|").map((c) => c.trim());
+          } else if (line.indexOf(";") >= 0) {
+            cols = line.split(";").map((c) => c.trim());
+          } else if (line.indexOf(",") >= 0 && line.split(",").length === 2) {
+            cols = line.split(",").map((c) => c.trim());
+          } else {
+            // Detectar separador de 2+ espacios o placa al inicio/final de una línea suelta
+            const trimmed = line.trim();
+            const soloPlate = extractPlateTokenFromCell(trimmed);
+            const strippedWithoutPlate = soloPlate
+              ? trimmed.toUpperCase().replace(new RegExp("\\b" + soloPlate.replace("-", "[\\s-]?") + "\\b", "i"), "").replace(/\b(PLACA|TAXI|CAMIONETA|VAN)\b/gi, "").replace(/[:\-–—]/g, " ").trim()
+              : "";
+            if (soloPlate && !strippedWithoutPlate) {
+              if (!currentBlock || currentBlock.plate !== soloPlate) {
+                currentBlock = { plate: soloPlate, passengers: [] };
+                blocks.push(currentBlock);
+              }
+              continue;
+            }
+            if (/\s{2,}/.test(trimmed)) {
+              cols = trimmed.split(/\s{2,}/).map((c) => c.trim());
+            } else if (soloPlate) {
+              const pIdx = trimmed.toUpperCase().search(new RegExp("\\b" + soloPlate.replace("-", "[\\s-]?") + "\\b"));
+              const rawName = (trimmed.slice(0, pIdx) + " " + trimmed.slice(pIdx + soloPlate.length)).replace(/\b(placa|taxi|camioneta)\b/gi, "").replace(/[:\-–—]+$/, "").trim();
+              pushPassengerToBlock(soloPlate, rawName);
+              continue;
+            } else {
+              cols = [trimmed, ""];
+            }
+          }
+
+          if (!headerChecked && cols.length >= 2 && isHeaderLine(cols)) {
+            headerChecked = true;
+            const c0 = String(cols[0] || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const c1 = String(cols[1] || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            plateFirst = /(placa|vehiculo|taxi|movil)/.test(c0) && !/(nombre|usuario|pasajero)/.test(c0) && /(nombre|usuario|pasajero|persona)/.test(c1);
+            continue;
+          }
+          headerChecked = true;
+
+          let nameCell = "";
+          let plateCell = "";
+          if (cols.length >= 2) {
+            nameCell = plateFirst ? cols[1] : cols[0];
+            plateCell = plateFirst ? cols[0] : cols[1];
+            // Fallback si no vino encabezado pero la primera columna es una placa clara
+            const p0 = extractPlateTokenFromCell(cols[0]);
+            const p1 = extractPlateTokenFromCell(cols[1]);
+            if (!p1 && p0 && !plateFirst && cols[1] && !extractPlateTokenFromCell(cols[1])) {
+              plateCell = cols[0];
+              nameCell = cols[1];
+            }
+          } else {
+            nameCell = cols[0] || "";
+          }
+
+          const detectedPlate = extractPlateTokenFromCell(plateCell);
+          const effectivePlate = detectedPlate || (currentBlock ? currentBlock.plate : "");
+          if (detectedPlate && !String(nameCell || "").trim()) {
+            if (!currentBlock || currentBlock.plate !== detectedPlate) {
+              currentBlock = { plate: detectedPlate, passengers: [] };
+              blocks.push(currentBlock);
+            }
+            continue;
+          }
+          pushPassengerToBlock(effectivePlate, nameCell);
+        }
+
+        const nonEmptyBlocks = blocks.filter((b) => b && b.plate && b.passengers.length > 0);
+        const totalPassengers = nonEmptyBlocks.reduce((acc, b) => acc + b.passengers.length, 0);
+        const matchedPassengers = nonEmptyBlocks.reduce((acc, b) => acc + b.passengers.filter((p) => p.matched).length, 0);
+        return {
+          blocks: nonEmptyBlocks,
+          totalPassengers,
+          matchedPassengers,
+          unmatchedPassengers: Math.max(0, totalPassengers - matchedPassengers),
+          skippedNoPlate,
+        };
+      }
+
+      function createDispatchCardsFromPlatePaste(rawText, targetDateIso) {
+        const parsed = parseQuickPlatePasteRows(rawText);
+        const dateIso = normalizeServiceDateIso(targetDateIso || dbRouteTargetDate || "");
+        if (!parsed.blocks.length) {
+          return { ok: false, created: [], blocked: [], parsed, dateIso };
+        }
+        const created = [];
+        const blocked = [];
+
+        parsed.blocks.forEach((blk) => {
+          const normP = normalizePlate(blk.plate);
+          const existingCount = countPlateServicesOnDate(normP, dateIso);
+          if (existingCount >= MAX_SERVICES_PER_PLATE_PER_DATE) {
+            blocked.push({
+              plate: normP,
+              message: "Tope 3/3 servicios en esta fecha (" + formatServiceDateShort(dateIso) + ") para " + normP,
+            });
+            return;
+          }
+
+          const drv = (Array.isArray(driversDB) ? driversDB : []).find((d) => normalizePlate(d && d.plate) === normP) || null;
+          const isColectivo = blk.passengers.length > 1;
+          const stops = blk.passengers.map((p, idx) =>
+            normalizeRouteStop(
+              {
+                order: idx + 1,
+                fullName: p.fullName,
+                name: p.fullName,
+                phone: p.phone || "",
+                direccion: p.address || "",
+                address: p.address || "",
+                barrio: p.barrio || "",
+                zona: p.zone || "",
+                zone: p.zone || "",
+              },
+              idx
+            )
+          );
+          const first = stops[0] || null;
+          const vehType = drv
+            ? (drv.vehicleType === "camioneta" ? "camioneta" : "taxi")
+            : (isColectivo ? "camioneta" : "taxi");
+
+          const newUnit = {
+            id: "paste-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+            type: vehType,
+            plate: normP,
+            mobileNumber: drv ? (drv.mobileNumber || "") : "",
+            driver: drv ? (drv.fullName || "") : "",
+            driverName: drv ? (drv.fullName || "") : "",
+            driverPhone: drv ? normalizePhoneColombia(drv.phone || "") : "",
+            origin: "Residencia",
+            destination: "Centro Comercial Cañaveral",
+            serviceDate: dateIso,
+            pickupTime: "Ahora",
+            singleTimeForAll: false,
+            serviceMode: isColectivo ? "colectivo" : "individual",
+            status: "libre",
+            passengerCount: String(stops.length),
+            passengerTitle: "",
+            passengerName: isColectivo ? "" : (first ? (first.fullName || first.name || "") : ""),
+            passengerRole: "",
+            passengerGender: "neutro",
+            passengerPhone: isColectivo ? "" : (first ? (first.phone || "") : ""),
+            passengerAddress: isColectivo ? "" : (first ? (first.direccion || first.address || "") : ""),
+            passengerBarrio: isColectivo ? "" : (first ? (first.barrio || "") : ""),
+            passengerZone: isColectivo ? "" : (first ? (first.zona || first.zone || "") : ""),
+            routeStops: isColectivo ? stops : [],
+            groupPassengers: [],
+            selectedStopIndex: 0,
+            note: "Creada desde Copiador de rutas (" + formatServiceDateShort(dateIso) + ")",
+            updatedAt: new Date().toISOString(),
+          };
+          state.units.unshift(newUnit);
+          created.push(newUnit);
+        });
+
+        if (created.length > 0) saveState();
+        return { ok: created.length > 0, created, blocked, parsed, dateIso };
+      }
+
       window.cloneFixedRouteToDailyDispatch = cloneFixedRouteToDailyDispatch;
       window.clearDailyDispatchSafe = clearDailyDispatchSafe;
       window.countPlateServicesOnDate = countPlateServicesOnDate;
@@ -8256,6 +8488,8 @@
       window.loadHermesExportLog = loadHermesExportLog;
       window.recordHermesExportSuccess = recordHermesExportSuccess;
       window.runAutoCleanNextDayIfEnabled = runAutoCleanNextDayIfEnabled;
+      window.parseQuickPlatePasteRows = parseQuickPlatePasteRows;
+      window.createDispatchCardsFromPlatePaste = createDispatchCardsFromPlatePaste;
 
       // =======================================================================
       // 3. ESTADO EN MEMORIA Y REFERENCIAS DOM
@@ -9371,8 +9605,8 @@
           // Rutas fijas (prediseñadas) — aplica plantilla en 1 toque SIN sobrescribir la placa del vehículo
           '<div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">' +
           '<div class="flex items-center justify-between gap-2">' +
-          '<span class="text-[11px] font-extrabold uppercase tracking-wide text-[#0B192C]">Rutas fijas (prediseñadas)</span>' +
-          '<button id="btn-manage-fixed-routes" type="button" class="text-[11px] font-bold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer whitespace-nowrap">Editar rutas fijas</button>' +
+          '<span class="text-[11px] font-extrabold uppercase tracking-wide text-[#0B192C]">Copiador de rutas (plantillas)</span>' +
+          '<button id="btn-manage-fixed-routes" type="button" class="text-[11px] font-bold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer whitespace-nowrap">Abrir Copiador de rutas</button>' +
           "</div>" +
           '<div id="d-fixed-routes-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>' +
           '<p class="text-[10px] font-medium text-slate-600 leading-snug">Al elegir una plantilla se rellenan modalidad, Recoger (Origen), Destino (Arribo), hora sugerida y paradas/avatar sin tocar la placa.</p>' +
@@ -11336,7 +11570,7 @@
         function renderFixedRouteQuickBar() {
           if (!elFixedRoutesChips) return;
           if (fixedRoutesDB.length === 0) {
-            elFixedRoutesChips.innerHTML = '<span class="text-[11px] font-medium text-slate-500">Sin rutas fijas aún. Usa «Guardar como ruta fija».</span>';
+            elFixedRoutesChips.innerHTML = '<span class="text-[11px] font-medium text-slate-500">Sin plantillas en Copiador de rutas aún.</span>';
             return;
           }
           elFixedRoutesChips.innerHTML = fixedRoutesDB
@@ -12353,7 +12587,7 @@
           }
           closeModal("clean-day-modal");
           renderApp();
-          showToast(res.cleared === 0 ? "No había tarjetas en esa fecha" : res.cleared + (res.cleared === 1 ? " tarjeta archivada (Rutas fijas intactas)" : " tarjetas archivadas (Rutas fijas intactas)"));
+          showToast(res.cleared === 0 ? "No había tarjetas en esa fecha" : res.cleared + (res.cleared === 1 ? " tarjeta archivada (Copiador de rutas intacto)" : " tarjetas archivadas (Copiador de rutas intacto)"));
         });
       }
 
@@ -13290,13 +13524,143 @@
               '">Agregar ruta fija</button>' +
               "</div></details>";
 
+            const pastePreview = dbQuickPasteText.trim() ? parseQuickPlatePasteRows(dbQuickPasteText) : null;
+            const pastePreviewHtml = pastePreview
+              ? (pastePreview.blocks.length > 0
+                  ? '<div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 space-y-1.5">' +
+                    '<p class="text-[11px] font-extrabold text-emerald-950">' +
+                    pastePreview.blocks.length + (pastePreview.blocks.length === 1 ? " servicio detectado" : " servicios detectados") +
+                    " · " + pastePreview.totalPassengers + " pax" +
+                    " · " + pastePreview.matchedPassengers + " con datos en Directorio" +
+                    (pastePreview.unmatchedPassengers > 0 ? ' · <span class="text-amber-800">' + pastePreview.unmatchedPassengers + " sin coincidencia</span>" : "") +
+                    "</p>" +
+                    '<div class="flex flex-wrap gap-1.5">' +
+                    pastePreview.blocks.map((blk) => {
+                      const qInfo = checkPlateDailyQuota(blk.plate, dbRouteTargetDate);
+                      return (
+                        '<span class="inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10.5px] font-bold ' +
+                        (qInfo.allowed ? "border-emerald-300 bg-white text-[#0B192C]" : "border-red-300 bg-red-50 text-red-900") + '">' +
+                        '<span class="font-mono-plate font-black">' + escapeHtml(blk.plate) + "</span>" +
+                        "<span>· " + blk.passengers.length + " pax" + (qInfo.allowed ? "" : " (Tope 3/3)") + "</span>" +
+                        "</span>"
+                      );
+                    }).join("") +
+                    "</div></div>"
+                  : '<p class="text-[11px] font-bold text-amber-800">No se detectó ninguna placa válida (ej. TTX-381). Incluye la placa en la primera fila de cada grupo.</p>')
+              : "";
+
+            const quickPasteCardHtml =
+              '<div class="w-full rounded-xl border border-amber-300 bg-amber-50/60 px-3 py-2.5 space-y-2">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+              '<p class="text-[11px] font-extrabold uppercase tracking-wide text-[#0B192C]">Pegado rápido por placa · ' + escapeHtml(formatServiceDateShort(dbRouteTargetDate)) + "</p>" +
+              '<p class="text-[11px] font-medium text-slate-700 leading-snug">Pega filas con <strong>Nombre del usuario</strong> y <strong>Placa</strong> (la placa se hereda hacia abajo). Cruza automáticamente con el Directorio para completar dirección, sector y teléfono. Crea tarjetas <strong>Libres</strong> con origen <strong>Residencia</strong> y destino <strong>Centro Comercial Cañaveral</strong>.</p>' +
+              "</div></div>" +
+              '<div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-start">' +
+              '<textarea id="db-quick-paste-input" rows="4" placeholder="Ejemplo (copiar desde Excel):&#10;Don Henry&#9;TTX-381&#10;Silvia&#10;John&#10;Pepito&#9;WFG-394&#10;Sutanejo" class="flex-1 min-w-0 rounded-lg border border-amber-300 bg-white px-2.5 py-2 text-xs font-mono-plate text-[#0B192C] focus:border-[#0B192C] focus:outline-none">' + escapeHtml(dbQuickPasteText) + "</textarea>" +
+              '<div class="flex sm:flex-col gap-1.5 shrink-0">' +
+              '<button type="button" id="db-quick-paste-generate-btn" class="min-h-[36px] rounded-lg bg-[#0B192C] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Generar tarjetas</button>' +
+              '<button type="button" id="db-quick-paste-clear-btn" class="min-h-[36px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Limpiar pegado</button>' +
+              "</div></div>" +
+              '<div id="db-quick-paste-preview">' + pastePreviewHtml + "</div>" +
+              (dbQuickPasteFeedback ? '<p class="text-[11px] font-bold text-[#0B192C]">' + escapeHtml(dbQuickPasteFeedback) + "</p>" : "") +
+              "</div>";
+
             elRoutesFilterBar.innerHTML =
               dateBarHtml +
+              quickPasteCardHtml +
               sabanaCardHtml +
               '<div class="w-full flex flex-wrap items-center gap-1.5 pt-0.5">' +
               filterChipsHtml +
               secondaryMenuHtml +
               "</div>";
+
+            const elQuickPasteInput = document.getElementById("db-quick-paste-input");
+            const elQuickPastePreview = document.getElementById("db-quick-paste-preview");
+            const updateQuickPastePreviewDom = () => {
+              if (!elQuickPastePreview) return;
+              const p = dbQuickPasteText.trim() ? parseQuickPlatePasteRows(dbQuickPasteText) : null;
+              if (!p) {
+                elQuickPastePreview.innerHTML = "";
+                return;
+              }
+              if (!p.blocks.length) {
+                elQuickPastePreview.innerHTML = '<p class="text-[11px] font-bold text-amber-800">No se detectó ninguna placa válida (ej. TTX-381). Incluye la placa en la primera fila de cada grupo.</p>';
+                return;
+              }
+              elQuickPastePreview.innerHTML =
+                '<div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 space-y-1.5">' +
+                '<p class="text-[11px] font-extrabold text-emerald-950">' +
+                p.blocks.length + (p.blocks.length === 1 ? " servicio detectado" : " servicios detectados") +
+                " · " + p.totalPassengers + " pax" +
+                " · " + p.matchedPassengers + " con datos en Directorio" +
+                (p.unmatchedPassengers > 0 ? ' · <span class="text-amber-800">' + p.unmatchedPassengers + " sin coincidencia</span>" : "") +
+                "</p>" +
+                '<div class="flex flex-wrap gap-1.5">' +
+                p.blocks.map((blk) => {
+                  const qInfo = checkPlateDailyQuota(blk.plate, dbRouteTargetDate);
+                  return (
+                    '<span class="inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10.5px] font-bold ' +
+                    (qInfo.allowed ? "border-emerald-300 bg-white text-[#0B192C]" : "border-red-300 bg-red-50 text-red-900") + '">' +
+                    '<span class="font-mono-plate font-black">' + escapeHtml(blk.plate) + "</span>" +
+                    "<span>· " + blk.passengers.length + " pax" + (qInfo.allowed ? "" : " (Tope 3/3)") + "</span>" +
+                    "</span>"
+                  );
+                }).join("") +
+                "</div></div>";
+            };
+            if (elQuickPasteInput) {
+              elQuickPasteInput.oninput = () => {
+                dbQuickPasteText = elQuickPasteInput.value || "";
+                dbQuickPasteFeedback = "";
+                updateQuickPastePreviewDom();
+              };
+            }
+            const elQuickPasteClearBtn = document.getElementById("db-quick-paste-clear-btn");
+            if (elQuickPasteClearBtn) {
+              elQuickPasteClearBtn.onclick = () => {
+                dbQuickPasteText = "";
+                dbQuickPasteFeedback = "";
+                if (elQuickPasteInput) elQuickPasteInput.value = "";
+                if (elQuickPastePreview) elQuickPastePreview.innerHTML = "";
+                renderDatabasesModal();
+                showToast("Pegado limpiado");
+              };
+            }
+            const elQuickPasteGenBtn = document.getElementById("db-quick-paste-generate-btn");
+            if (elQuickPasteGenBtn) {
+              elQuickPasteGenBtn.onclick = () => {
+                const raw = elQuickPasteInput ? elQuickPasteInput.value : dbQuickPasteText;
+                dbQuickPasteText = raw || "";
+                if (!dbQuickPasteText.trim()) {
+                  showToast("Pega primero las filas de usuarios y placas");
+                  return;
+                }
+                const res = createDispatchCardsFromPlatePaste(dbQuickPasteText, dbRouteTargetDate);
+                if (!res.ok) {
+                  if (res.blocked.length > 0) {
+                    dbQuickPasteFeedback = res.blocked.map((b) => b.message).join(" · ");
+                    renderDatabasesModal();
+                    showToast(res.blocked[0].message);
+                  } else {
+                    dbQuickPasteFeedback = "No se encontraron grupos válidos con placa.";
+                    renderDatabasesModal();
+                    showToast("No se encontraron filas válidas con placa");
+                  }
+                  return;
+                }
+                const warnSuffix = res.blocked.length > 0 ? " · " + res.blocked.length + " omitida(s) por tope 3/3" : "";
+                const matchSuffix = " · " + res.parsed.matchedPassengers + "/" + res.parsed.totalPassengers + " cruzados en Directorio";
+                dbQuickPasteFeedback =
+                  res.created.length + (res.created.length === 1 ? " tarjeta creada" : " tarjetas creadas") +
+                  " en " + formatServiceDateShort(res.dateIso) + " (Libre · Residencia → Cañaveral)" + matchSuffix + warnSuffix;
+                currentScreen = res.created[0].type === "camioneta" ? "camioneta" : "taxi";
+                statusFilter = "todas";
+                renderApp();
+                renderDatabasesModal();
+                showToast(dbQuickPasteFeedback);
+              };
+            }
 
             const elDateInp = document.getElementById("db-routes-date-input");
             if (elDateInp) {
@@ -13397,10 +13761,10 @@
             });
           }
 
-          elCount.textContent = filtered.length + " de " + fixedRoutesDB.length + " servicios";
+          elCount.textContent = filtered.length + " de " + fixedRoutesDB.length + " plantillas";
           dbCurrentFilteredIds = filtered.map((r) => r.id);
           elList.innerHTML = filtered.length === 0
-            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron servicios para esta fecha o filtro.</div>'
+            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron plantillas en Copiador de rutas para esta fecha o filtro.</div>'
             : filtered.map((r) => {
                 const isCol = r.serviceMode === "colectivo";
                 const isConfirm = dbConfirmDeleteId === r.id;
