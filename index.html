@@ -694,7 +694,7 @@
             id="btn-open-databases"
             type="button"
             aria-label="Directorio"
-            title="Directorio: Conductores, Usuarios, Rutas fijas y Armar rutas"
+            title="Directorio: Conductores, Usuarios, Servicios y Armar rutas"
             class="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1230,7 +1230,7 @@
         <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-[#0B192C] px-4 py-3 text-white sm:px-6">
           <div class="min-w-0">
             <span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C]">PETROSANTANDER · DIRECTORIO</span>
-            <h2 id="databases-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap truncate">Directorio · Bases y Rutas Fijas</h2>
+            <h2 id="databases-modal-title" class="mt-0.5 font-display text-base sm:text-xl font-extrabold leading-tight whitespace-nowrap truncate">Directorio · Bases y Servicios</h2>
           </div>
           <button type="button" data-close-modal="databases-modal" aria-label="Cerrar Directorio" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1300,7 +1300,7 @@
           <div class="grid grid-cols-2 sm:flex w-full rounded-xl bg-slate-100 p-1 gap-1">
             <button id="db-tab-drivers" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Conductores</button>
             <button id="db-tab-staff" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Usuarios</button>
-            <button id="db-tab-routes" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Rutas fijas</button>
+            <button id="db-tab-routes" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Servicios</button>
             <button id="db-tab-builder" type="button" class="flex-1 min-h-[40px] rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-extrabold leading-tight transition-colors cursor-pointer sm:whitespace-nowrap">Armar rutas</button>
           </div>
 
@@ -7519,7 +7519,7 @@
 
       function inferServiceDay(rawDay, categoryKey, nameText) {
         const d = String(rawDay || "").toUpperCase().trim();
-        if (d === "LUNES" || d === "VIERNES") return d;
+        if (d === "LUNES" || d === "JUEVES" || d === "VIERNES") return d;
         const cat = normalizeRouteCategoryKey(categoryKey, nameText);
         if (cat === "lunes_canaveral") return "LUNES";
         if (cat === "viernes_bomberos") return "VIERNES";
@@ -7667,6 +7667,7 @@
           const dtTmp = new Date(Date.UTC(parsedSvcDate.y, parsedSvcDate.m - 1, parsedSvcDate.d));
           const dow = dtTmp.getUTCDay();
           if (dow === 1) serviceDay = "LUNES";
+          else if (dow === 4) serviceDay = "JUEVES";
           else if (dow === 5) serviceDay = "VIERNES";
         }
         return {
@@ -7698,6 +7699,9 @@
         const d = String(day || "").toUpperCase().trim();
         if (d === "LUNES") {
           return '<span class="rounded border border-indigo-300 bg-indigo-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-indigo-900 whitespace-nowrap shrink-0">LUNES</span>';
+        }
+        if (d === "JUEVES") {
+          return '<span class="rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-900 whitespace-nowrap shrink-0">JUEVES</span>';
         }
         if (d === "VIERNES") {
           return '<span class="rounded border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-900 whitespace-nowrap shrink-0">VIERNES</span>';
@@ -7966,6 +7970,9 @@
       let fixedRoutesDB = loadFixedRoutesDB();
       let dbRouteTargetDate = getNextBusinessDayIso();
       let dbRouteExactDateOnly = false;
+      let dbServicesShowFrequent = false;
+      let dbServicesShowZoneGroup = false;
+      let dbServicesShowForm = false;
 
       const HERMES_EXPORT_LOG_KEY = "petrosantander_hermes_export_log_v1";
 
@@ -12379,7 +12386,7 @@
         }
 
         if (elSearchRow) elSearchRow.classList.toggle("hidden", isBuilder);
-        if (elRecordForm) elRecordForm.classList.toggle("hidden", isBuilder);
+        if (elRecordForm) elRecordForm.classList.toggle("hidden", isBuilder || (isRoutes && !dbServicesShowForm && !dbEditingId));
         if (elRecordsSection) elRecordsSection.classList.toggle("hidden", isBuilder);
         if (elBuilderWrap) elBuilderWrap.classList.toggle("hidden", !isBuilder);
         if (isBuilder) {
@@ -12417,7 +12424,7 @@
         const elCsvPreview = document.getElementById("db-csv-preview");
         if (elCsvPreview && isRoutes) elCsvPreview.classList.add("hidden");
         const elRoutesExtraWrap = document.getElementById("db-routes-extra-wrap");
-        if (elRoutesExtraWrap) elRoutesExtraWrap.classList.toggle("hidden", !isRoutes);
+        if (elRoutesExtraWrap) elRoutesExtraWrap.classList.toggle("hidden", !isRoutes || (!dbServicesShowFrequent && !dbServicesShowZoneGroup));
         const elRoutesFilterBar = document.getElementById("db-routes-filter-bar");
         if (elRoutesFilterBar) elRoutesFilterBar.classList.toggle("hidden", !isRoutes);
 
@@ -12425,7 +12432,7 @@
           ? "Buscar por placa, móvil, nombre, teléfono o correo…"
           : isStaff
           ? "Buscar por nombre, cargo, título, teléfono o correo…"
-          : "Buscar ruta fija por nombre, Recoger (Origen) o Destino (Arribo)…";
+          : "Buscar servicio por nombre, origen, destino o fecha…";
 
         elErr.classList.add("hidden");
         elCancelEdit.classList.toggle("hidden", !dbEditingId);
@@ -12798,6 +12805,7 @@
             '<select id="dfr-day" class="mt-1 block min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-[#0B192C]">' +
             '<option value=""' + (!rec || !rec.serviceDay ? " selected" : "") + ">Sin día fijo</option>" +
             '<option value="LUNES"' + (rec && rec.serviceDay === "LUNES" ? " selected" : "") + ">LUNES (Cañaveral / enlace)</option>" +
+            '<option value="JUEVES"' + (rec && rec.serviceDay === "JUEVES" ? " selected" : "") + ">JUEVES (Bahía Bomberos / ajuste)</option>" +
             '<option value="VIERNES"' + (rec && rec.serviceDay === "VIERNES" ? " selected" : "") + ">VIERNES (Bahía Bomberos / regreso)</option>" +
             "</select></div>" +
             '<div><label for="dfr-service-date" class="block text-[11px] font-bold uppercase text-slate-600">Fecha base (opcional)</label>' +
@@ -12939,35 +12947,116 @@
             searchEl.oninput = () => paintDfrResults(searchEl.value);
           });
 
-          // Render Clientes frecuentes + Agrupación automática por zona dentro de Rutas fijas
+          // Render paneles secundarios solo cuando el operador los abre desde "Más opciones"
           renderRoutesExtraPanels();
 
-          // Selector de fecha base (plantilla mensual reutilizable) + filtros rápidos para Rutas fijas
+          // Filtrar servicios por fecha/día y categoría principal (Lunes · Cañaveral / Viernes · Bahía Bomberos)
+          const targetParts = parseServiceDateParts(dbRouteTargetDate);
+          const targetDow = targetParts ? new Date(Date.UTC(targetParts.y, targetParts.m - 1, targetParts.d)).getUTCDay() : 1;
+          const targetDayLabel = targetDow === 1 ? "LUNES" : targetDow === 4 ? "JUEVES" : targetDow === 5 ? "VIERNES" : "";
+
+          const filtered = fixedRoutesDB.filter((r) => {
+            if (dbRouteExactDateOnly && r.serviceDate !== dbRouteTargetDate) return false;
+            if (!dbRouteExactDateOnly && r.serviceDate && r.serviceDate !== dbRouteTargetDate) {
+              if (targetDow === 4) {
+                if (r.serviceDay !== "JUEVES" && r.serviceDay !== "VIERNES") return false;
+              } else if (!targetDayLabel || r.serviceDay !== targetDayLabel) {
+                return false;
+              }
+            }
+            if (dbRouteFilter === "lunes_canaveral" && r.routeCategory !== "lunes_canaveral") return false;
+            if (dbRouteFilter === "viernes_bomberos" && r.routeCategory !== "viernes_bomberos" && r.serviceDay !== "JUEVES") return false;
+            if (dbRouteFilter !== "all" && dbRouteFilter !== "lunes_canaveral" && dbRouteFilter !== "viernes_bomberos" && r.routeCategory !== dbRouteFilter) return false;
+            if (!query) return true;
+            return (
+              r.name.toLowerCase().includes(query) ||
+              r.origin.toLowerCase().includes(query) ||
+              r.destination.toLowerCase().includes(query) ||
+              r.serviceMode.toLowerCase().includes(query) ||
+              (r.serviceDay || "").toLowerCase().includes(query) ||
+              (r.serviceDate || "").toLowerCase().includes(query)
+            );
+          });
+
+          // Selector de fecha base + chips rápidos (Lun / Vie + Jue cuando aplique) + Sábana del día + menú secundario
           if (elRoutesFilterBar) {
             const routeFilters = [
-              { key: "all", label: "Todas" },
-              { key: "natura", label: "Ruta Natura" },
-              { key: "payon", label: "Ruta Payoa / Paicol" },
+              { key: "all", label: "Todos" },
               { key: "lunes_canaveral", label: "Lunes · Cañaveral" },
               { key: "viernes_bomberos", label: "Viernes · Bahía Bomberos" },
             ];
-            const baseParts = parseServiceDateParts(dbRouteTargetDate) || parseServiceDateParts(getNextBusinessDayIso());
+            const thursdayDatesWithData = new Set(
+              fixedRoutesDB
+                .filter((r) => r.serviceDay === "JUEVES" && r.serviceDate)
+                .map((r) => r.serviceDate)
+                .concat(
+                  (state && Array.isArray(state.units) ? state.units : [])
+                    .filter((u) => !u.hiddenFromMain && u.serviceDate)
+                    .filter((u) => {
+                      const p = parseServiceDateParts(u.serviceDate);
+                      return p && new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay() === 4;
+                    })
+                    .map((u) => normalizeServiceDateIso(u.serviceDate))
+                )
+            );
+            const baseParts = targetParts || parseServiceDateParts(getNextBusinessDayIso());
             const quickDates = [];
             const cursor = new Date(Date.UTC(baseParts.y, baseParts.m - 1, 1));
             const targetMonth = cursor.getUTCMonth();
-            while (cursor.getUTCMonth() === targetMonth && quickDates.length < 10) {
+            while (cursor.getUTCMonth() === targetMonth && quickDates.length < 12) {
               const dow = cursor.getUTCDay();
-              if (dow === 1 || dow === 5) {
-                const iso = partsToIsoDate({ y: cursor.getUTCFullYear(), m: cursor.getUTCMonth() + 1, d: cursor.getUTCDate() });
-                quickDates.push({ iso, label: formatServiceDateShort(iso).replace(/\s+\d{4}$/, "") });
+              const iso = partsToIsoDate({ y: cursor.getUTCFullYear(), m: cursor.getUTCMonth() + 1, d: cursor.getUTCDate() });
+              if (dow === 1 || dow === 5 || (dow === 4 && (thursdayDatesWithData.has(iso) || dbRouteTargetDate === iso))) {
+                quickDates.push({ iso, label: formatServiceDateShort(iso).replace(/\s+\d{4}$/, ""), isThu: dow === 4 });
               }
               cursor.setUTCDate(cursor.getUTCDate() + 1);
             }
+
+            // (a) Sábana del día: resumen con lo guardado en la fecha seleccionada
+            const activeDayUnits = (state && Array.isArray(state.units) ? state.units : []).filter(
+              (u) => !u.hiddenFromMain && normalizeServiceDateIso(u.serviceDate || "") === dbRouteTargetDate
+            );
+            const dayTemplatePax = filtered.reduce(
+              (acc, r) => acc + (r.serviceMode === "colectivo" ? (r.routeStops || []).length : 1),
+              0
+            );
+            const dayBackup = (loadHermesExportLog().exportedByDate || {})[dbRouteTargetDate];
+            const sabanaSummaryRowsHtml = filtered.slice(0, 6).map((r) => {
+              const paxLabel = r.serviceMode === "colectivo" ? (r.routeStops || []).length + " pax" : "1 pax";
+              return (
+                '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0 text-[11px]">' +
+                '<span class="font-bold text-[#0B192C] truncate">' + escapeHtml(r.name) + "</span>" +
+                '<span class="text-slate-500 whitespace-nowrap shrink-0">' + escapeHtml(paxLabel) + " · " + escapeHtml(r.pickupTime || "Ahora") + "</span>" +
+                "</div>"
+              );
+            }).join("");
+
+            const sabanaCardHtml =
+              '<div class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-2xs space-y-2">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+              '<p class="text-[11px] font-extrabold uppercase tracking-wide text-[#0B192C]">Sábana del día · ' + escapeHtml(formatServiceDateShort(dbRouteTargetDate)) + "</p>" +
+              '<p class="text-[11px] font-semibold text-slate-600">' +
+              filtered.length + (filtered.length === 1 ? " servicio base" : " servicios base") + " · " +
+              dayTemplatePax + " pax · " +
+              activeDayUnits.length + (activeDayUnits.length === 1 ? " en despacho" : " en despacho") +
+              (dayBackup ? ' · <span class="text-emerald-700 font-extrabold">Respaldado</span>' : "") +
+              "</p>" +
+              "</div>" +
+              '<button type="button" id="db-sabana-export-day-btn" class="min-h-[30px] rounded-lg bg-violet-600 px-2.5 text-[11px] font-extrabold text-white hover:bg-violet-700 cursor-pointer whitespace-nowrap">Excel Metro Santander</button>' +
+              "</div>" +
+              (sabanaSummaryRowsHtml
+                ? '<div class="rounded-lg bg-slate-50 px-2.5 py-1">' + sabanaSummaryRowsHtml +
+                  (filtered.length > 6 ? '<p class="pt-1 text-[10px] font-bold text-slate-500">+ ' + (filtered.length - 6) + " servicio(s) más en la lista…</p>" : "") +
+                  "</div>"
+                : '<p class="text-[11px] text-slate-500">Sin servicios grabados para este día todavía.</p>') +
+              "</div>";
+
             const dateBarHtml =
               '<div class="w-full rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 flex flex-col gap-2">' +
               '<div class="flex flex-wrap items-center justify-between gap-2">' +
               '<div class="flex flex-wrap items-center gap-2">' +
-              '<label for="db-routes-date-input" class="text-[11px] font-extrabold uppercase tracking-wide text-teal-950 whitespace-nowrap">Fecha de plantilla</label>' +
+              '<label for="db-routes-date-input" class="text-[11px] font-extrabold uppercase tracking-wide text-teal-950 whitespace-nowrap">Fecha</label>' +
               '<input id="db-routes-date-input" type="date" value="' + escapeHtml(dbRouteTargetDate) + '" class="min-h-[32px] rounded-lg border border-teal-300 bg-white px-2 text-xs font-bold text-[#0B192C]" />' +
               '<span class="text-xs font-extrabold text-teal-900">' + escapeHtml(formatServiceDateLong(dbRouteTargetDate)) + "</span>" +
               "</div>" +
@@ -12978,10 +13067,15 @@
               '<div class="flex items-center gap-1 overflow-x-auto pb-0.5">' +
               quickDates.map((qd) =>
                 '<button type="button" data-route-quick-date="' + qd.iso + '" class="min-h-[26px] rounded-md border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ' +
-                (dbRouteTargetDate === qd.iso ? "border-[#0D9488] bg-[#0D9488] text-white" : "border-teal-200 bg-white text-teal-900 hover:bg-teal-100") + '">' +
+                (dbRouteTargetDate === qd.iso
+                  ? "border-[#0D9488] bg-[#0D9488] text-white"
+                  : qd.isThu
+                  ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                  : "border-teal-200 bg-white text-teal-900 hover:bg-teal-100") + '">' +
                 escapeHtml(qd.label) + "</button>"
               ).join("") +
               "</div></div>";
+
             const filterChipsHtml = routeFilters
               .map(
                 (f) =>
@@ -12994,7 +13088,32 @@
                   "</button>"
               )
               .join("");
-            elRoutesFilterBar.innerHTML = dateBarHtml + '<div class="flex flex-wrap items-center gap-1.5 pt-1">' + filterChipsHtml + "</div>";
+
+            const moreMenuOpen = dbServicesShowFrequent || dbServicesShowZoneGroup || dbServicesShowForm;
+            const secondaryMenuHtml =
+              '<details id="db-services-more-menu" class="ml-auto relative group"' + (moreMenuOpen ? " open" : "") + '>' +
+              '<summary class="list-none inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap select-none">' +
+              '<span>Más opciones</span><span aria-hidden="true" class="text-[9px]">▾</span></summary>' +
+              '<div class="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2">' +
+              '<button type="button" id="db-svc-toggle-freq" class="min-h-[30px] rounded-md border px-2.5 text-[11px] font-bold cursor-pointer whitespace-nowrap ' +
+              (dbServicesShowFrequent ? "border-amber-500 bg-amber-100 text-amber-950" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100") +
+              '">Clientes frecuentes</button>' +
+              '<button type="button" id="db-svc-toggle-zone" class="min-h-[30px] rounded-md border px-2.5 text-[11px] font-bold cursor-pointer whitespace-nowrap ' +
+              (dbServicesShowZoneGroup ? "border-teal-500 bg-teal-100 text-teal-950" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100") +
+              '">Agrupar listado por zona</button>' +
+              '<button type="button" id="db-svc-toggle-form" class="min-h-[30px] rounded-md border px-2.5 text-[11px] font-bold cursor-pointer whitespace-nowrap ' +
+              (dbServicesShowForm ? "border-[#0B192C] bg-[#0B192C] text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100") +
+              '">Agregar ruta fija</button>' +
+              "</div></details>";
+
+            elRoutesFilterBar.innerHTML =
+              dateBarHtml +
+              sabanaCardHtml +
+              '<div class="w-full flex flex-wrap items-center gap-1.5 pt-0.5">' +
+              filterChipsHtml +
+              secondaryMenuHtml +
+              "</div>";
+
             const elDateInp = document.getElementById("db-routes-date-input");
             if (elDateInp) {
               elDateInp.onchange = () => {
@@ -13006,6 +13125,47 @@
             if (elExactToggle) {
               elExactToggle.onchange = () => {
                 dbRouteExactDateOnly = Boolean(elExactToggle.checked);
+                renderDatabasesModal();
+              };
+            }
+            const elSabanaExpBtn = document.getElementById("db-sabana-export-day-btn");
+            if (elSabanaExpBtn) {
+              elSabanaExpBtn.onclick = () => {
+                const dayUnits = (state && Array.isArray(state.units) ? state.units : []).filter(
+                  (u) => !u.hiddenFromMain && normalizeServiceDateIso(u.serviceDate || "") === dbRouteTargetDate
+                );
+                if (!dayUnits.length) {
+                  showToast("Activa al menos una tarjeta al despacho de " + formatServiceDateShort(dbRouteTargetDate) + " para exportar");
+                  return;
+                }
+                const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
+                if (ok) {
+                  showToast("Excel Metro Santander descargado (" + formatServiceDateShort(dbRouteTargetDate) + ")");
+                  renderDatabasesModal();
+                } else {
+                  showToast("No se pudo generar el Excel Metro Santander");
+                }
+              };
+            }
+            const elToggleFreq = document.getElementById("db-svc-toggle-freq");
+            if (elToggleFreq) {
+              elToggleFreq.onclick = () => {
+                dbServicesShowFrequent = !dbServicesShowFrequent;
+                renderDatabasesModal();
+              };
+            }
+            const elToggleZone = document.getElementById("db-svc-toggle-zone");
+            if (elToggleZone) {
+              elToggleZone.onclick = () => {
+                dbServicesShowZoneGroup = !dbServicesShowZoneGroup;
+                renderDatabasesModal();
+              };
+            }
+            const elToggleForm = document.getElementById("db-svc-toggle-form");
+            if (elToggleForm) {
+              elToggleForm.onclick = () => {
+                dbServicesShowForm = !dbServicesShowForm;
+                if (!dbServicesShowForm) dbEditingId = null;
                 renderDatabasesModal();
               };
             }
@@ -13023,30 +13183,10 @@
             });
           }
 
-          const targetParts = parseServiceDateParts(dbRouteTargetDate);
-          const targetDow = targetParts ? new Date(Date.UTC(targetParts.y, targetParts.m - 1, targetParts.d)).getUTCDay() : 1;
-          const targetDayLabel = targetDow === 1 ? "LUNES" : targetDow === 5 ? "VIERNES" : "";
-
-          const filtered = fixedRoutesDB.filter((r) => {
-            if (dbRouteExactDateOnly && r.serviceDate !== dbRouteTargetDate) return false;
-            if (!dbRouteExactDateOnly && r.serviceDate && r.serviceDate !== dbRouteTargetDate) {
-              if (!targetDayLabel || r.serviceDay !== targetDayLabel) return false;
-            }
-            if (dbRouteFilter !== "all" && r.routeCategory !== dbRouteFilter) return false;
-            if (!query) return true;
-            return (
-              r.name.toLowerCase().includes(query) ||
-              r.origin.toLowerCase().includes(query) ||
-              r.destination.toLowerCase().includes(query) ||
-              r.serviceMode.toLowerCase().includes(query) ||
-              (r.serviceDay || "").toLowerCase().includes(query) ||
-              (r.serviceDate || "").toLowerCase().includes(query)
-            );
-          });
-          elCount.textContent = filtered.length + " de " + fixedRoutesDB.length + " rutas fijas";
+          elCount.textContent = filtered.length + " de " + fixedRoutesDB.length + " servicios";
           dbCurrentFilteredIds = filtered.map((r) => r.id);
           elList.innerHTML = filtered.length === 0
-            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron rutas fijas con este filtro.</div>'
+            ? '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No se encontraron servicios para esta fecha o filtro.</div>'
             : filtered.map((r) => {
                 const isCol = r.serviceMode === "colectivo";
                 const isConfirm = dbConfirmDeleteId === r.id;
@@ -13061,15 +13201,25 @@
                 return (
                   '<div class="flex flex-col gap-3 p-3.5 rounded-xl border overflow-hidden ' +
                   (isSelected ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white") + '">' +
-                  '<div class="flex flex-wrap items-start justify-between gap-2">' +
+                  '<div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-slate-100">' +
+                  '<div class="flex items-center gap-2 min-w-0 flex-1">' +
                   (dbManageMode
-                    ? '<input type="checkbox" data-db-select-id="' + escapeHtml(r.id) + '" aria-label="Seleccionar ' + escapeHtml(r.name) + '" class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />"
+                    ? '<input type="checkbox" data-db-select-id="' + escapeHtml(r.id) + '" aria-label="Seleccionar ' + escapeHtml(r.name) + '" class="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C] cursor-pointer"' + (isSelected ? " checked" : "") + " />"
                     : "") +
-                  '<div class="min-w-0 flex-1 space-y-1">' +
-                  '<div class="flex flex-wrap items-center gap-2">' +
+                  '<div class="flex flex-wrap items-center gap-1.5 min-w-0">' +
                   '<p class="text-sm font-extrabold text-[#0B192C] leading-tight">' + escapeHtml(r.name) + "</p>" +
                   dayBadge +
                   dateBadge +
+                  "</div></div>" +
+                  '<button type="button" data-fr-clone-day="' + escapeHtml(r.id) + '" title="Clona esta tarjeta al despacho del día sin modificar la plantilla" ' +
+                  'class="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap shadow-xs">' +
+                  '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                  '<polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path>' +
+                  '<polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>' +
+                  "</svg><span>Reutilizar / Activar</span></button>" +
+                  "</div>" +
+                  '<div class="min-w-0 space-y-1">' +
+                  '<div class="flex flex-wrap items-center gap-2">' +
                   '<span class="rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase whitespace-nowrap shrink-0 ' + badgeCls + '">' + (isCol ? "Colectivo (" + r.routeStops.length + ")" : "Individual") + "</span>" +
                   '<span class="font-mono-plate text-[11px] font-bold text-slate-500 whitespace-nowrap shrink-0">Hora: ' + escapeHtml(r.pickupTime || "Ahora") + "</span>" +
                   "</div>" +
@@ -13090,16 +13240,15 @@
                       }).join("") +
                       "</div>"
                     : "") +
-                  "</div></div>" +
+                  "</div>" +
                   '<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">' +
-                  '<button type="button" data-fr-clone-day="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg bg-[#0D9488] px-3 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Cargar al despacho del día</button>' +
-                  '<button type="button" data-fr-load="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg border border-teal-300 bg-teal-50 px-3 text-xs font-bold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Abrir en modal</button>' +
-                  '<button type="button" data-db-edit="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar</button>' +
-                  '<button type="button" data-fr-dup="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Duplicar</button>' +
+                  '<button type="button" data-fr-load="' + escapeHtml(r.id) + '" class="min-h-[32px] rounded-lg border border-teal-300 bg-teal-50 px-2.5 text-xs font-bold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Abrir en modal</button>' +
+                  '<button type="button" data-db-edit="' + escapeHtml(r.id) + '" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar</button>' +
+                  '<button type="button" data-fr-dup="' + escapeHtml(r.id) + '" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Duplicar</button>' +
                   (isConfirm
-                    ? '<button type="button" data-db-del-yes="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg bg-red-600 px-3 text-xs font-bold text-white cursor-pointer whitespace-nowrap">Confirmar</button>' +
-                      '<button type="button" data-db-del-no="1" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap">No</button>'
-                    : '<button type="button" data-db-del="' + escapeHtml(r.id) + '" class="min-h-[34px] rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer whitespace-nowrap">Eliminar</button>') +
+                    ? '<button type="button" data-db-del-yes="' + escapeHtml(r.id) + '" class="min-h-[32px] rounded-lg bg-red-600 px-2.5 text-xs font-bold text-white cursor-pointer whitespace-nowrap">Confirmar</button>' +
+                      '<button type="button" data-db-del-no="1" class="min-h-[32px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap">No</button>'
+                    : '<button type="button" data-db-del="' + escapeHtml(r.id) + '" class="min-h-[32px] rounded-lg border border-red-200 bg-red-50 px-2.5 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer whitespace-nowrap">Eliminar</button>') +
                   "</div></div>"
                 );
               }).join("");
@@ -13111,8 +13260,11 @@
             if (!tpl) return;
             const cloned = cloneFixedRouteToDailyDispatch(tpl, dbRouteTargetDate);
             if (!cloned) return;
+            currentScreen = cloned.type === "camioneta" ? "camioneta" : "taxi";
+            statusFilter = "todas";
+            closeModal("databases-modal");
             renderApp();
-            showToast("Plantilla clonada al " + formatServiceDateShort(cloned.serviceDate) + " (ruta fija intacta)");
+            showToast("Activada en despacho (" + formatServiceDateShort(cloned.serviceDate) + ") · plantilla original intacta");
           };
         });
         elList.querySelectorAll("[data-fr-load]").forEach((btn) => {
@@ -13133,7 +13285,7 @@
             fixedRoutesDB.unshift(copy);
             saveFixedRoutesDB();
             renderDatabasesModal();
-            showToast("Ruta fija duplicada");
+            showToast("Servicio duplicado");
           };
         });
         elList.querySelectorAll("[data-db-edit]").forEach((btn) => {
@@ -13141,6 +13293,7 @@
             dbEditingId = btn.getAttribute("data-db-edit");
             dbConfirmDeleteId = null;
             if (isRoutes) {
+              dbServicesShowForm = true;
               const found = fixedRoutesDB.find((x) => x.id === dbEditingId);
               if (found) {
                 dbRouteModeDraft = found.serviceMode;
@@ -13666,6 +13819,7 @@
       });
       document.getElementById("db-cancel-edit").addEventListener("click", () => {
         dbEditingId = null;
+        dbServicesShowForm = false;
         dbRouteModeDraft = "express";
         dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
         renderDatabasesModal();
@@ -13829,6 +13983,7 @@
             showToast("Ruta fija agregada");
           }
           saveFixedRoutesDB();
+          dbServicesShowForm = false;
           dbRouteModeDraft = "express";
           dbRouteStopsDraft = [createEmptyStop(0), createEmptyStop(1)];
         }
@@ -16366,40 +16521,46 @@
             "</div></div>";
 
         wrap.innerHTML =
-          '<section class="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-2.5">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div><h3 class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Clientes frecuentes (' + freqList.length + ')</h3>' +
-          '<p class="text-[11px] text-slate-600">Desde staffDB por recurrencia (≥2 viajes) o marcación manual.</p></div>' +
-          staffQuickAddHtml +
-          "</div>" +
-          '<div class="flex flex-wrap items-center gap-1.5">' +
-          freqFilters
-            .map(
-              (f) =>
-                '<button type="button" data-freq-filter="' + f.key + '" class="min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-extrabold cursor-pointer whitespace-nowrap ' +
-                (dbFrequentFilter === f.key
-                  ? "border-amber-600 bg-amber-500 text-[#09111A]"
-                  : "border-amber-200 bg-white text-amber-950 hover:bg-amber-100") +
-                '">' +
-                escapeHtml(f.label) +
-                "</button>"
-            )
-            .join("") +
-          "</div>" +
-          freqToolbarHtml +
-          freqCardsHtml +
-          "</section>" +
-          '<section class="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2.5">' +
-          '<div><h3 class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Agrupar listado por zona</h3>' +
-          '<p class="text-[11px] text-slate-600">Pega desde Excel, CSV o listado SB (nombre, teléfono, dirección/barrio, destino/plantilla). Prioriza zona metropolitana y cruza con staffDB sin mezclar recorridos opuestos.</p></div>' +
-          '<textarea id="db-zone-textarea" rows="3" placeholder="Ejemplo:&#10;Ana Pérez;3101234567;Barrio Provenza, Bucaramanga;Ruta Natura&#10;Carlos Ruiz;3157654321;Piedecuesta centro;Lunes · Cañaveral" class="block w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs font-mono-plate text-[#0B192C] focus:border-[#0D9488] focus:outline-none">' + escapeHtml(dbZoneRawText) + "</textarea>" +
-          '<div class="flex flex-wrap items-center justify-end gap-2">' +
-          '<button type="button" id="db-zone-analyze-btn" class="min-h-[36px] rounded-lg bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Agrupar por zona</button>' +
-          "</div>" +
-          zoneGroupsHtml +
-          "</section>";
+          (dbServicesShowFrequent
+            ? '<section class="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-2.5">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div><h3 class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Clientes frecuentes (' + freqList.length + ')</h3>' +
+              '<p class="text-[11px] text-slate-600">Desde staffDB por recurrencia (≥2 viajes) o marcación manual.</p></div>' +
+              staffQuickAddHtml +
+              "</div>" +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+              freqFilters
+                .map(
+                  (f) =>
+                    '<button type="button" data-freq-filter="' + f.key + '" class="min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-extrabold cursor-pointer whitespace-nowrap ' +
+                    (dbFrequentFilter === f.key
+                      ? "border-amber-600 bg-amber-500 text-[#09111A]"
+                      : "border-amber-200 bg-white text-amber-950 hover:bg-amber-100") +
+                    '">' +
+                    escapeHtml(f.label) +
+                    "</button>"
+                )
+                .join("") +
+              "</div>" +
+              freqToolbarHtml +
+              freqCardsHtml +
+              "</section>"
+            : "") +
+          (dbServicesShowZoneGroup
+            ? '<section class="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2.5">' +
+              '<div><h3 class="text-xs font-extrabold uppercase tracking-wide text-[#0B192C]">Agrupar listado por zona</h3>' +
+              '<p class="text-[11px] text-slate-600">Pega desde Excel, CSV o listado SB (nombre, teléfono, dirección/barrio, destino/plantilla). Prioriza zona metropolitana y cruza con staffDB sin mezclar recorridos opuestos.</p></div>' +
+              '<textarea id="db-zone-textarea" rows="3" placeholder="Ejemplo:&#10;Ana Pérez;3101234567;Barrio Provenza, Bucaramanga;Ruta Natura&#10;Carlos Ruiz;3157654321;Piedecuesta centro;Lunes · Cañaveral" class="block w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs font-mono-plate text-[#0B192C] focus:border-[#0D9488] focus:outline-none">' + escapeHtml(dbZoneRawText) + "</textarea>" +
+              '<div class="flex flex-wrap items-center justify-end gap-2">' +
+              '<button type="button" id="db-zone-analyze-btn" class="min-h-[36px] rounded-lg bg-[#0D9488] px-4 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer whitespace-nowrap">Agrupar por zona</button>' +
+              "</div>" +
+              zoneGroupsHtml +
+              "</section>"
+            : "");
 
-        syncFrequentSelectionToolbar(wrap, freqList.map((s) => s.id));
+        if (dbServicesShowFrequent) {
+          syncFrequentSelectionToolbar(wrap, freqList.map((s) => s.id));
+        }
       }
 
       function renderTrackingView(rawParam) {
