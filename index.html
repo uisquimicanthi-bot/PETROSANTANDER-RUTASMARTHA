@@ -1111,6 +1111,10 @@
             <input id="new-driver-phone-input" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
           </div>
           <div>
+            <label for="new-service-date-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Fecha operativa</label>
+            <input id="new-service-date-input" type="date" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
+          </div>
+          <div>
             <label for="new-destination-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Ruta asignada <span class="font-normal normal-case text-slate-400">(vacío = Libre)</span></label>
             <input id="new-destination-input" type="text" placeholder="Ej: Torre Espinosa → Aeropuerto Palonegro" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
           </div>
@@ -8112,8 +8116,43 @@
         return totalCleared;
       }
 
+      const MAX_SERVICES_PER_PLATE_PER_DATE = 3;
+
+      function countPlateServicesOnDate(plate, dateIso, excludeUnitId) {
+        const normP = normalizePlate(plate || "");
+        if (!normP || normP === "SIN-PLACA" || normP === "PORASIGNAR") return 0;
+        const targetIso = normalizeServiceDateIso(dateIso || "");
+        return (state && Array.isArray(state.units) ? state.units : []).filter((u) => {
+          if (!u || u.hiddenFromMain || u.status === "cancelado") return false;
+          if (excludeUnitId && String(u.id) === String(excludeUnitId)) return false;
+          if (normalizePlate(u.plate) !== normP) return false;
+          return normalizeServiceDateIso(u.serviceDate || "") === targetIso;
+        }).length;
+      }
+
+      function checkPlateDailyQuota(plate, dateIso, excludeUnitId) {
+        const normP = normalizePlate(plate || "");
+        const targetIso = normalizeServiceDateIso(dateIso || "");
+        if (!normP || normP === "SIN-PLACA" || normP === "PORASIGNAR") {
+          return { allowed: true, count: 0, max: MAX_SERVICES_PER_PLATE_PER_DATE, dateIso: targetIso, message: "" };
+        }
+        const count = countPlateServicesOnDate(normP, targetIso, excludeUnitId);
+        if (count >= MAX_SERVICES_PER_PLATE_PER_DATE) {
+          return {
+            allowed: false,
+            count,
+            max: MAX_SERVICES_PER_PLATE_PER_DATE,
+            dateIso: targetIso,
+            message: "Tope 3/3 servicios en esta fecha (" + formatServiceDateShort(targetIso) + ") para " + normP + ". Elige otra fecha u otra placa.",
+          };
+        }
+        return { allowed: true, count, max: MAX_SERVICES_PER_PLATE_PER_DATE, dateIso: targetIso, message: "" };
+      }
+
       window.cloneFixedRouteToDailyDispatch = cloneFixedRouteToDailyDispatch;
       window.clearDailyDispatchSafe = clearDailyDispatchSafe;
+      window.countPlateServicesOnDate = countPlateServicesOnDate;
+      window.checkPlateDailyQuota = checkPlateDailyQuota;
       window.loadHermesExportLog = loadHermesExportLog;
       window.recordHermesExportSuccess = recordHermesExportSuccess;
       window.runAutoCleanNextDayIfEnabled = runAutoCleanNextDayIfEnabled;
@@ -10721,7 +10760,13 @@
             });
             elErr.classList.add("hidden");
             syncModalUI();
-            showToast("Datos cargados de " + selectedPlate);
+            const activeModalDate = normalizeServiceDateIso((elServiceDate && elServiceDate.value) || unit.serviceDate || "");
+            const q = checkPlateDailyQuota(selectedPlate, activeModalDate, unit.id);
+            showToast(
+              q.allowed
+                ? "Datos cargados de " + selectedPlate + " (" + (q.count + 1) + "/3 · " + formatServiceDateShort(activeModalDate) + ")"
+                : "Tope 3/3 servicios en esta fecha (" + formatServiceDateShort(activeModalDate) + ") para " + selectedPlate
+            );
           };
         });
 
@@ -11324,10 +11369,19 @@
           const hasRoute = cleanOrigin.length > 0 || cleanDest.length > 0 || (selectedServiceMode === "colectivo" && draftStops.some((s) => s.address || s.fullName));
           const finalStatus = !hasRoute && draftStatus === "en_ruta" ? "libre" : draftStatus;
           draftStatus = finalStatus;
-          const canApplyPlate =
-            selectedPlate &&
-            (normalizePlate(selectedPlate) === normalizePlate(unit.plate) ||
-              !state.units.some((x) => x.id !== unit.id && normalizePlate(x.plate) === normalizePlate(selectedPlate)));
+          const targetSaveDate = normalizeServiceDateIso(payload.serviceDate || unit.serviceDate || "");
+          const plateQuota = selectedPlate
+            ? checkPlateDailyQuota(selectedPlate, targetSaveDate, unit.id)
+            : { allowed: true, count: 0, message: "" };
+          const changingPlateOrDate =
+            normalizePlate(selectedPlate) !== normalizePlate(unit.plate) ||
+            targetSaveDate !== normalizeServiceDateIso(unit.serviceDate || "");
+          if (selectedPlate && changingPlateOrDate && !plateQuota.allowed) {
+            elErr.textContent = plateQuota.message;
+            elErr.classList.remove("hidden");
+            return;
+          }
+          const canApplyPlate = Boolean(selectedPlate && (plateQuota.allowed || !changingPlateOrDate));
           let savedDispatchUnit = null;
           state.units = state.units.map((u) => {
             if (u.id !== unit.id) return u;
@@ -12173,9 +12227,11 @@
       if (elCleanDayExportFirstBtn) {
         elCleanDayExportFirstBtn.addEventListener("click", () => {
           const dateIso = normalizeServiceDateIso(elCleanDayDate ? elCleanDayDate.value : "");
-          const dayUnits = (state.units || []).filter((u) => !u.hiddenFromMain && normalizeServiceDateIso(u.serviceDate || "") === dateIso);
+          const dayUnits = (state.units || []).filter(
+            (u) => !u.hiddenFromMain && u.status === "programado" && normalizeServiceDateIso(u.serviceDate || "") === dateIso
+          );
           if (!dayUnits.length) {
-            showToast("No hay servicios en esta fecha para exportar");
+            showToast("No hay servicios en estado Programado en esta fecha para exportar");
             return;
           }
           const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
@@ -12259,6 +12315,8 @@
         document.getElementById("new-driver-input").value = "";
         document.getElementById("new-driver-phone-input").value = "";
         document.getElementById("new-destination-input").value = "";
+        const elNewDate = document.getElementById("new-service-date-input");
+        if (elNewDate) elNewDate.value = getNextBusinessDayIso();
         document.getElementById("add-plate-error").classList.add("hidden");
         const submitBtn = document.getElementById("add-plate-submit");
         submitBtn.className = isTaxi
@@ -12274,6 +12332,7 @@
         const driverEl = document.getElementById("new-driver-input");
         const driverPhoneEl = document.getElementById("new-driver-phone-input");
         const destEl = document.getElementById("new-destination-input");
+        const dateEl = document.getElementById("new-service-date-input");
         const errEl = document.getElementById("add-plate-error");
 
         const normalized = normalizePlate(plateEl.value);
@@ -12282,8 +12341,10 @@
           errEl.classList.remove("hidden");
           return;
         }
-        if (state.units.some((u) => normalizePlate(u.plate) === normalized)) {
-          errEl.textContent = "La placa " + normalized + " ya está registrada.";
+        const targetDateIso = normalizeServiceDateIso(dateEl ? dateEl.value : "");
+        const quota = checkPlateDailyQuota(normalized, targetDateIso);
+        if (!quota.allowed) {
+          errEl.textContent = quota.message;
           errEl.classList.remove("hidden");
           return;
         }
@@ -12300,6 +12361,7 @@
           plate: normalized,
           driver: driver,
           driverPhone: normalizePhoneColombia(driverPhoneEl.value.trim()),
+          serviceDate: targetDateIso,
           origin: split.origin,
           destination: split.destination,
           pickupTime: "Ahora",
@@ -12315,7 +12377,7 @@
         closeModal("add-plate-modal");
         statusFilter = "todas";
         renderApp();
-        showToast("Placa " + normalized + " agregada");
+        showToast("Placa " + normalized + " agregada (" + (quota.count + 1) + "/3 · " + formatServiceDateShort(targetDateIso) + ")");
       });
 
       // =======================================================================
@@ -13132,10 +13194,10 @@
             if (elSabanaExpBtn) {
               elSabanaExpBtn.onclick = () => {
                 const dayUnits = (state && Array.isArray(state.units) ? state.units : []).filter(
-                  (u) => !u.hiddenFromMain && normalizeServiceDateIso(u.serviceDate || "") === dbRouteTargetDate
+                  (u) => !u.hiddenFromMain && u.status === "programado" && normalizeServiceDateIso(u.serviceDate || "") === dbRouteTargetDate
                 );
                 if (!dayUnits.length) {
-                  showToast("Activa al menos una tarjeta al despacho de " + formatServiceDateShort(dbRouteTargetDate) + " para exportar");
+                  showToast("No hay servicios en estado Programado para exportar el " + formatServiceDateShort(dbRouteTargetDate));
                   return;
                 }
                 const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
@@ -20985,11 +21047,15 @@
         return s;
       }
 
+      function isHermesExportEligibleStatus(rawStatus) {
+        return String(rawStatus || "").trim().toLowerCase() === "programado";
+      }
+
       function buildHermesEnlaceRows(unitsOrRows) {
         const out = [];
         const src = Array.isArray(unitsOrRows) ? unitsOrRows : [];
         src.forEach((item, idx) => {
-          if (!item || item.hiddenFromMain || item.status === "cancelado") return;
+          if (!item || item.hiddenFromMain || !isHermesExportEligibleStatus(item.status)) return;
           const dateIso = normalizeServiceDateIso(item.serviceDate || item.fecha || "");
           // Caso 1: ya es fila Hermes ({ nombre, placa, origen, destino, fecha? })
           if (typeof item.nombre === "string" && !Array.isArray(item.routeStops)) {
@@ -21085,7 +21151,7 @@
         };
 
         src.forEach((item, idx) => {
-          if (!item || item.hiddenFromMain || item.status === "cancelado") return;
+          if (!item || item.hiddenFromMain || !isHermesExportEligibleStatus(item.status)) return;
           const dateIso = normalizeServiceDateIso(item.serviceDate || item.fecha || "");
           const dayBucket = ensureDay(dateIso);
 
@@ -21164,7 +21230,7 @@
         return sortedDays.map((d) => {
           const totalServices = d.services.length;
           const uniquePlates = new Set(d.services.map((s) => s.plate).filter((p) => p && p !== "Por asignar"));
-          const totalVehicles = uniquePlates.size > 0 ? Math.max(uniquePlates.size, totalServices) : totalServices;
+          const totalVehicles = uniquePlates.size > 0 ? uniquePlates.size : totalServices;
           const totalPassengers = d.services.reduce((sum, s) => sum + s.passengers.length, 0);
           const pairCounts = new Map();
           d.services.forEach((s) => {
@@ -21503,7 +21569,7 @@
           const units = state && Array.isArray(state.units) ? state.units : [];
           const sheets = buildHermesDaySheets(units);
           if (!sheets.length) {
-            showToast("No hay pasajeros cargados para exportar a Excel Metro Santander");
+            showToast("No hay servicios en estado Programado para exportar a Excel Metro Santander");
             return;
           }
           const ok = exportHermesEnlaceXlsxWithLog(units);
