@@ -738,7 +738,7 @@ class DriverActivity : AppCompatActivity() {
         }
 
         inbox.forEach { svc ->
-            val card = UnifiedServiceCard.createCardShell(this, isActive = svc.isActiveRun).apply {
+            val card = UnifiedServiceCard.createCardShell(this, isActive = svc.isActiveRun, isVip = svc.isVip).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(this@DriverActivity, 12) }
@@ -756,6 +756,7 @@ class DriverActivity : AppCompatActivity() {
 
             val body = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
+                if (svc.isVip) setBackgroundColor(Color.WHITE)
                 setPadding(dp(this@DriverActivity, 13), dp(this@DriverActivity, 11), dp(this@DriverActivity, 13), dp(this@DriverActivity, 13))
 
                 addView(UiHelpers.createRouteTimeline(this@DriverActivity, svc.origin, svc.destination))
@@ -833,8 +834,8 @@ class DriverActivity : AppCompatActivity() {
         val activePax = passengers.getOrNull(activeIdx)
         val activePaxHasPhone = activePax?.phone?.any { it.isDigit() } == true
 
-        // 1) Única tarjeta unificada expandida (herencia visual web)
-        val card = UnifiedServiceCard.createCardShell(this, isActive = true).apply {
+        // 1) Única tarjeta unificada expandida (misma base normal y VIP para activación y seguimiento)
+        val card = UnifiedServiceCard.createCardShell(this, isActive = true, isVip = rec.isVip).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -854,6 +855,11 @@ class DriverActivity : AppCompatActivity() {
         )
         activeHeaderHolder = heroHolder
         card.addView(heroHolder)
+
+        val bodyContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+        }
 
         // Banda compacta de tramo actual (Recogidas ámbar / Traslado final verde) + auditoría de activación
         val isPickupPhase = currentPhase == RoutePhase.PICKUP
@@ -928,11 +934,11 @@ class DriverActivity : AppCompatActivity() {
                 }
             )
         }
-        card.addView(phaseBanner)
+        bodyContainer.addView(phaseBanner)
 
         // Alerta de demora si está activa
         if (assessment.isDelayed) {
-            card.addView(
+            bodyContainer.addView(
                 UiHelpers.createDelayAlertBanner(
                     context = this,
                     title = "DEMORA ACTIVA: ${assessment.reasonLabel.uppercase(Locale.getDefault())}",
@@ -1048,8 +1054,8 @@ class DriverActivity : AppCompatActivity() {
         } else {
             activeRawCoordsText = null
         }
-        card.addView(mapSection)
-        card.addView(UnifiedServiceCard.createHairlineDivider(this))
+        bodyContainer.addView(mapSection)
+        bodyContainer.addView(UnifiedServiceCard.createHairlineDivider(this))
 
         // 3) Barra interactiva del Conductor: Llamar pasajero activo + Chat del viaje + Ruta
         val actionsSection = LinearLayout(this).apply {
@@ -1137,8 +1143,8 @@ class DriverActivity : AppCompatActivity() {
                 }
             )
         }
-        card.addView(actionsSection)
-        card.addView(UnifiedServiceCard.createHairlineDivider(this))
+        bodyContainer.addView(actionsSection)
+        bodyContainer.addView(UnifiedServiceCard.createHairlineDivider(this))
 
         // 4) Lista compacta de paradas / direcciones dentro de la tarjeta unificada
         val stopsSection = LinearLayout(this).apply {
@@ -1480,8 +1486,9 @@ class DriverActivity : AppCompatActivity() {
                 }
             )
         }
-        card.addView(stopsSection)
-        card.addView(UnifiedServiceCard.createHairlineDivider(this))
+        bodyContainer.addView(stopsSection)
+        bodyContainer.addView(UnifiedServiceCard.createHairlineDivider(this))
+        card.addView(bodyContainer)
 
         // 5) Pie de controles de estado (2x2) + Reportar demora discreto
         val controlsFooter = LinearLayout(this).apply {

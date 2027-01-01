@@ -83,9 +83,19 @@ data class ServiceRecord(
     val delayReason: String = "",
     val delayReportedAt: Long = 0L,
     val singleTimeForAll: Boolean = false,
+    val tier: String = "STANDARD",
+    val cardSkin: String = "",
+    val esVip: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
     val note: String = ""
 ) {
+    val isVip: Boolean
+        get() = when {
+            cardSkin.equals("vip", ignoreCase = true) -> true
+            cardSkin.equals("standard", ignoreCase = true) -> false
+            else -> esVip || tier.equals("VIP", ignoreCase = true)
+        }
+
     val hasGps: Boolean
         get() = lat != null && lng != null
 

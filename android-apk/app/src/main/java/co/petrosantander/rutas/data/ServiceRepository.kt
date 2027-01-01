@@ -1588,6 +1588,9 @@ object ServiceRepository {
                 put("delayReason", s.delayReason)
                 put("delayReportedAt", s.delayReportedAt)
                 put("singleTimeForAll", s.singleTimeForAll)
+                put("tier", s.tier)
+                put("cardSkin", s.cardSkin)
+                put("esVip", s.esVip)
                 put("updatedAt", s.updatedAt)
                 put("note", normalizeBasePayol(s.note))
             }
@@ -1725,6 +1728,9 @@ object ServiceRepository {
             delayReason = o.optString("delayReason", ""),
             delayReportedAt = FirebaseBackend.readTimestampMs(o.opt("delayReportedAt")),
             singleTimeForAll = o.optBoolean("singleTimeForAll", false),
+            tier = o.optString("tier", "STANDARD").ifBlank { "STANDARD" },
+            cardSkin = o.optString("cardSkin", ""),
+            esVip = o.optBoolean("esVip", false) || o.optBoolean("isVip", false),
             updatedAt = parsedUpdatedAt,
             note = normalizeBasePayol(o.optString("note"))
         )
@@ -1801,6 +1807,9 @@ object ServiceRepository {
                     put("gpsUpdatedAt", record.gpsUpdatedAt)
                     put("lastMovedAt", record.lastMovedAt)
                     put("driverTakenAt", record.driverTakenAt)
+                    put("tier", record.tier)
+                    put("cardSkin", record.cardSkin)
+                    put("esVip", record.esVip)
                     put("updatedAt", record.updatedAt)
                 }
                 OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
@@ -1941,6 +1950,22 @@ object ServiceRepository {
         if (match != null) return match.value
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         return sdf.format(Date(if (svc.updatedAt > 0L) svc.updatedAt else System.currentTimeMillis()))
+    }
+
+    /**
+     * Fecha larga en español sin abreviaciones con coma, ej.: "Lunes, 4 de enero de 2027".
+     */
+    fun formatFullDateLongEs(svc: ServiceRecord): String {
+        return try {
+            val iso = extractServiceDate(svc)
+            val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val date = parser.parse(iso) ?: Date()
+            val out = SimpleDateFormat("EEEE, d 'de' MMMM 'de' yyyy", Locale("es", "CO")).format(date)
+            out.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("es", "CO")) else it.toString() }
+        } catch (_: Exception) {
+            val out = SimpleDateFormat("EEEE, d 'de' MMMM 'de' yyyy", Locale("es", "CO")).format(Date())
+            out.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("es", "CO")) else it.toString() }
+        }
     }
 
     private fun defaultPhaseFor(svc: ServiceRecord): RoutePhase =

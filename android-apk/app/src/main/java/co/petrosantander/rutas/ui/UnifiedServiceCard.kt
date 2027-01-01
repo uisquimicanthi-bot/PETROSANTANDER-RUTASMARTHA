@@ -3,6 +3,7 @@ package co.petrosantander.rutas.ui
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -22,12 +23,13 @@ import java.util.Locale
 
 /**
  * Lenguaje visual unificado de tarjeta PETROSANTANDER-RUTAS / ARRIVE SAFE para APK
- * (Conductor y Usuario), heredado de la tarjeta web en formato expandido e interactivo:
- *  - Cabecera oscura corporativa con placa dinámica, modalidad (Individual/Colectivo), hora militar
- *    y emblema "arrive safe" centrado con fondo transparente real (sin caja blanca/crema).
- *  - Mapa OpenStreetMap integrado sin parpadeos (reutiliza la instancia persistente del Activity).
- *  - Barra de acciones interactivas (Llamada directa, Chat en tiempo real, Ruta).
- *  - Contenido y controles por rol respetando privacidad estricta en Usuario.
+ * (Conductor y Usuario, normal y VIP):
+ *  - Encabezado superior con emblema PetroSantander en recuadro dorado metálico a escala completa
+ *    (arriba izquierda, fallback visible si falla) y fecha completa sin abreviar (arriba derecha,
+ *    sin badge "COLECTIVO · PARADAS").
+ *  - Piel Black Card VIP sincronizada con distintivo ★ VIP claro cuando el servicio es VIP.
+ *  - Emblema "arrive safe" centrado con fondo transparente real, placa dinámica y hora militar.
+ *  - Misma base visual para bandeja (activación) y tarjeta activa.
  */
 object UnifiedServiceCard {
 
@@ -58,31 +60,105 @@ object UnifiedServiceCard {
     }
 
     /**
-     * Crea el contenedor raíz unificado (1 sola tarjeta elevada con esquinas de 18dp y borde limpio).
+     * Crea el contenedor raíz unificado (estándar o Black Card VIP con borde dorado).
      */
-    fun createCardShell(context: Context, isActive: Boolean): LinearLayout =
+    fun createCardShell(
+        context: Context,
+        isActive: Boolean,
+        isVip: Boolean = false
+    ): LinearLayout =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            val fillCol = if (isVip) Color.parseColor("#12161E") else Color.WHITE
+            val strokeCol = when {
+                isVip -> Color.parseColor("#C5A059")
+                isActive -> ContextCompat.getColor(context, R.color.ps_teal_border)
+                else -> ContextCompat.getColor(context, R.color.ps_border)
+            }
             background = UiHelpers.roundedBg(
-                fillColor = Color.WHITE,
+                fillColor = fillCol,
                 radiusDp = 18f,
                 context = context,
-                strokeColor = ContextCompat.getColor(
-                    context,
-                    if (isActive) R.color.ps_teal_border else R.color.ps_border
-                ),
-                strokeWidthDp = if (isActive) 1.4f else 1f
+                strokeColor = strokeCol,
+                strokeWidthDp = if (isVip) 1.6f else if (isActive) 1.4f else 1f
             )
-            elevation = dp(context, if (isActive) 3 else 2).toFloat()
+            elevation = dp(context, if (isVip || isActive) 4 else 2).toFloat()
             clipToOutline = true
         }
 
     /**
-     * Franja superior oscura corporativa heredada de la web:
-     *  - Modalidad (Individual / Colectivo) + tipo de vehículo + hora militar.
-     *  - Placa dinámica oficial (amarilla taxi / blanca camioneta) a la derecha.
-     *  - Emblema "arrive safe" centrado y completamente transparente sobre el fondo oscuro.
-     *  - Barra inferior con estado del servicio + indicador GPS en vivo.
+     * Recuadro dorado metálico con el emblema PetroSantander azul marino a escala completa
+     * (sin padding excesivo ni miniatura centrada) y respaldo textual visible si falla la carga.
+     */
+    private fun createGoldEmblemBox(context: Context, compact: Boolean): LinearLayout {
+        val boxW = dp(context, if (compact) 138 else 154)
+        val boxH = dp(context, if (compact) 36 else 40)
+        val goldGrad = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.parseColor("#C99635"),
+                Color.parseColor("#F7E4A8"),
+                Color.parseColor("#E2BD64"),
+                Color.parseColor("#B98628")
+            )
+        ).apply {
+            cornerRadius = dp(context, 8).toFloat()
+            setStroke(dp(context, 1), Color.parseColor("#D9FFF3CC"))
+        }
+
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = goldGrad
+            setPadding(dp(context, 3), dp(context, 2), dp(context, 3), dp(context, 2))
+            layoutParams = LinearLayout.LayoutParams(boxW, boxH)
+            clipToOutline = true
+
+            val loaded = runCatching {
+                val resId = context.resources.getIdentifier(
+                    "img_petrosantander_logo_navy",
+                    "drawable",
+                    context.packageName
+                )
+                if (resId != 0) {
+                    ImageView(context).apply {
+                        setImageResource(resId)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        adjustViewBounds = false
+                        contentDescription = "PetroSantander Colombia"
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                } else null
+            }.getOrNull()
+
+            if (loaded != null) {
+                addView(loaded)
+            } else {
+                addView(
+                    TextView(context).apply {
+                        text = "PETROSANTANDER"
+                        setTextColor(Color.parseColor("#0B192C"))
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        letterSpacing = 0.04f
+                        maxLines = 1
+                        gravity = Gravity.CENTER
+                    }
+                )
+            }
+        }
+    }
+
+    /**
+     * Franja superior unificada (Conductor y Usuario, normal y VIP):
+     *  - Arriba izquierda: Emblema PetroSantander en recuadro dorado a escala completa.
+     *  - Arriba derecha: Fecha completa en español (ej. "Lunes, 4 de enero de 2027").
+     *  - Centro: Título corporativo / "Servicio Ejecutivo VIP" + distintivo ★ VIP si aplica.
+     *  - Fila de servicio: Hora militar, ID, placa dinámica y emblema "arrive safe" centrado.
+     *  - Barra inferior: Chip de estado + señal GPS en vivo + telemetría derecha.
      */
     fun createBrandedHeroHeader(
         context: Context,
@@ -91,32 +167,122 @@ object UnifiedServiceCard {
         forceSignalPaused: Boolean = false,
         extraStatusRight: String? = null
     ): LinearLayout {
+        val isVip = rec.isVip
         val isVan = rec.type.equals("camioneta", ignoreCase = true)
         val milTime = ServiceRepository.formatMilitaryTime(
             rec.scheduledAt.ifBlank { rec.pickupTime }
         ).ifBlank { "Ahora" }
+        val fullDateLong = ServiceRepository.formatFullDateLongEs(rec)
         val signal = resolveSignalState(rec, forcePaused = forceSignalPaused)
-        val paxCount = rec.effectivePassengers.size
-        val modeLabel = if (rec.serviceMode == ServiceMode.COLECTIVO) {
-            "COLECTIVO · ${minOf(paxCount, 8)} PAX"
-        } else {
-            if (paxCount > 1) "INDIVIDUAL · $paxCount PAX" else "INDIVIDUAL"
-        }
+        val headerTitle = if (isVip) "Servicio Ejecutivo VIP" else "Control de Flota & Rutas"
 
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
 
             val hero = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(R.drawable.bg_header_gradient)
+                if (isVip) {
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(
+                            Color.parseColor("#161C26"),
+                            Color.parseColor("#0F131A"),
+                            Color.parseColor("#1A1F29")
+                        )
+                    )
+                } else {
+                    setBackgroundResource(R.drawable.bg_header_gradient)
+                }
                 setPadding(
-                    dp(context, 14),
-                    dp(context, if (compact) 11 else 13),
-                    dp(context, 14),
+                    dp(context, 13),
+                    dp(context, if (compact) 10 else 12),
+                    dp(context, 13),
                     dp(context, if (compact) 10 else 11)
                 )
 
-                // Fila superior: modalidad + hora militar <-> placa dinámica
+                // Fila 1: Emblema en recuadro dorado (izquierda) <-> Fecha completa (derecha, SIN badge "COLECTIVO · PARADAS")
+                val brandRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(context, 7) }
+
+                    addView(createGoldEmblemBox(context, compact = compact))
+
+                    addView(
+                        TextView(context).apply {
+                            text = fullDateLong
+                            gravity = Gravity.END
+                            maxLines = 1
+                            ellipsize = TextUtils.TruncateAt.END
+                            setTextColor(
+                                if (isVip) Color.parseColor("#F4DDA8") else Color.parseColor("#FDE68A")
+                            )
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 10f else 11f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            layoutParams = LinearLayout.LayoutParams(
+                                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                            ).apply { marginStart = dp(context, 8) }
+                        }
+                    )
+                }
+                addView(brandRow)
+
+                // Fila 2: Título centrado (+ distintivo ★ VIP claro cuando aplica)
+                val titleRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(context, 8) }
+
+                    if (isVip) {
+                        val vipPillBg = GradientDrawable(
+                            GradientDrawable.Orientation.TL_BR,
+                            intArrayOf(
+                                Color.parseColor("#A8823A"),
+                                Color.parseColor("#F1D99C"),
+                                Color.parseColor("#B89146")
+                            )
+                        ).apply {
+                            cornerRadius = dp(context, 10).toFloat()
+                            setStroke(dp(context, 1), Color.parseColor("#A6FFF4D6"))
+                        }
+                        addView(
+                            TextView(context).apply {
+                                text = "★ VIP"
+                                setTextColor(Color.parseColor("#12151A"))
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+                                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                letterSpacing = 0.05f
+                                background = vipPillBg
+                                setPadding(dp(context, 7), dp(context, 2), dp(context, 7), dp(context, 2))
+                                layoutParams = LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                                    LinearLayout.LayoutParams.WRAP_CONTENT
+                                ).apply { marginEnd = dp(context, 6) }
+                            }
+                        )
+                    }
+
+                    addView(
+                        TextView(context).apply {
+                            text = headerTitle
+                            setTextColor(if (isVip) Color.parseColor("#F6E2B0") else Color.WHITE)
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 11.5f else 12.5f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            letterSpacing = 0.02f
+                            maxLines = 1
+                            ellipsize = TextUtils.TruncateAt.END
+                        }
+                    )
+                }
+                addView(titleRow)
+
+                // Fila 3: Modalidad/hora militar + ID <-> placa dinámica
                 val topRow = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -127,13 +293,22 @@ object UnifiedServiceCard {
                             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
                         ).apply { marginEnd = dp(context, 10) }
 
+                        val paxCount = rec.effectivePassengers.size
+                        val modeLabel = if (rec.serviceMode == ServiceMode.COLECTIVO) {
+                            "COLECTIVO · ${minOf(paxCount, 8)} PAX"
+                        } else {
+                            if (paxCount > 1) "INDIVIDUAL · $paxCount PAX" else "INDIVIDUAL"
+                        }
                         addView(
                             TextView(context).apply {
                                 text = "$modeLabel · ${if (isVan) "CAMIONETA" else "TAXI"}"
-                                setTextColor(ContextCompat.getColor(context, R.color.ps_amber))
+                                setTextColor(
+                                    if (isVip) Color.parseColor("#E8CA87")
+                                    else ContextCompat.getColor(context, R.color.ps_amber)
+                                )
                                 setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 9.5f else 10f)
                                 typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                                letterSpacing = 0.06f
+                                letterSpacing = 0.05f
                                 maxLines = 1
                                 ellipsize = TextUtils.TruncateAt.END
                             }
@@ -152,8 +327,11 @@ object UnifiedServiceCard {
                                         setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 14f else 16f)
                                         typeface = Typeface.create("sans-serif", Typeface.BOLD)
                                         background = UiHelpers.roundedBg(
-                                            Color.parseColor("#24FFFFFF"), 7f, context,
-                                            Color.parseColor("#3DFFFFFF"), 1f
+                                            if (isVip) Color.parseColor("#2EC5A059") else Color.parseColor("#24FFFFFF"),
+                                            7f,
+                                            context,
+                                            if (isVip) Color.parseColor("#88C5A059") else Color.parseColor("#3DFFFFFF"),
+                                            1f
                                         )
                                         setPadding(dp(context, 8), dp(context, 2), dp(context, 8), dp(context, 2))
                                     }
@@ -207,8 +385,8 @@ object UnifiedServiceCard {
                             darkSurface = true
                         ).apply {
                             layoutParams = LinearLayout.LayoutParams(
-                                dp(context, if (compact) 118 else 148),
-                                dp(context, if (compact) 38 else 48)
+                                dp(context, if (compact) 114 else 142),
+                                dp(context, if (compact) 36 else 44)
                             )
                         }
                     )
@@ -220,9 +398,7 @@ object UnifiedServiceCard {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
 
-                    addView(
-                        createDarkStatusChip(context, rec.status)
-                    )
+                    addView(createDarkStatusChip(context, rec.status))
 
                     addView(
                         LinearLayout(context).apply {
@@ -282,10 +458,22 @@ object UnifiedServiceCard {
             }
             addView(hero)
 
-            // Franja inferior ámbar corporativa
+            // Filete inferior: oro metálico para VIP / ámbar corporativo para estándar
             addView(
                 View(context).apply {
-                    setBackgroundColor(ContextCompat.getColor(context, R.color.ps_amber))
+                    if (isVip) {
+                        background = GradientDrawable(
+                            GradientDrawable.Orientation.LEFT_RIGHT,
+                            intArrayOf(
+                                Color.parseColor("#8B6A2E"),
+                                Color.parseColor("#F5E2B3"),
+                                Color.parseColor("#C5A059"),
+                                Color.parseColor("#8B6A2E")
+                            )
+                        )
+                    } else {
+                        setBackgroundColor(ContextCompat.getColor(context, R.color.ps_amber))
+                    }
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         dp(context, 3)

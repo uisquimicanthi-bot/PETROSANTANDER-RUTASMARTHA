@@ -325,7 +325,7 @@ class UserTrackingActivity : AppCompatActivity() {
         val userNameDisplay = ServiceRepository.getLastUserName(this).ifBlank { "Pasajero" }
 
         // Única tarjeta expandida unificada (herencia visual web)
-        val card = UnifiedServiceCard.createCardShell(this, isActive = rec.isActiveRun).apply {
+        val card = UnifiedServiceCard.createCardShell(this, isActive = rec.isActiveRun, isVip = rec.isVip).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -345,6 +345,11 @@ class UserTrackingActivity : AppCompatActivity() {
         )
         activeHeroHolder = heroHolder
         card.addView(heroHolder)
+
+        val whiteBody = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+        }
 
         // 2) Barra didáctica de progreso (4 etapas) dentro de la misma tarjeta
         val progressSection = LinearLayout(this).apply {
@@ -432,8 +437,8 @@ class UserTrackingActivity : AppCompatActivity() {
                 )
             }
         }
-        card.addView(progressSection)
-        card.addView(UnifiedServiceCard.createHairlineDivider(this))
+        whiteBody.addView(progressSection)
+        whiteBody.addView(UnifiedServiceCard.createHairlineDivider(this))
 
         // 3) Mapa gratuito OpenStreetMap integrado o anticipación limpia si aún está programado
         val mapSection = LinearLayout(this).apply {
@@ -484,8 +489,8 @@ class UserTrackingActivity : AppCompatActivity() {
                 }
             )
         }
-        card.addView(mapSection)
-        card.addView(UnifiedServiceCard.createHairlineDivider(this))
+        whiteBody.addView(mapSection)
+        whiteBody.addView(UnifiedServiceCard.createHairlineDivider(this))
 
         // 4) Conductor asignado + acciones directas del Usuario (Llamada + Chat del viaje)
         val driverAndActions = LinearLayout(this).apply {
@@ -578,8 +583,8 @@ class UserTrackingActivity : AppCompatActivity() {
             btnsRow.addView(chatBtn)
             addView(btnsRow)
         }
-        card.addView(driverAndActions)
-        card.addView(UnifiedServiceCard.createHairlineDivider(this))
+        whiteBody.addView(driverAndActions)
+        whiteBody.addView(UnifiedServiceCard.createHairlineDivider(this))
 
         // 5) Ruta pública + lista de pasajeros con privacidad estricta (sin direcciones ni teléfonos)
         val detailsSection = LinearLayout(this).apply {
@@ -700,7 +705,8 @@ class UserTrackingActivity : AppCompatActivity() {
                 }
             )
         }
-        card.addView(detailsSection)
+        whiteBody.addView(detailsSection)
+        card.addView(whiteBody)
 
         cardContainer.addView(card)
     }
