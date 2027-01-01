@@ -1005,7 +1005,7 @@
                 <path d="M5 12h14"></path>
                 <path d="M12 5v14"></path>
               </svg>
-              <span class="whitespace-normal leading-tight text-center">Agregar placa</span>
+              <span class="whitespace-normal leading-tight text-center">Nuevo servicio</span>
             </button>
           </div>
         </div>
@@ -1034,6 +1034,23 @@
             <button id="btn-list-open-db" type="button" class="text-[11px] font-bold text-[#0D9488] hover:text-teal-800 underline underline-offset-2 cursor-pointer whitespace-nowrap">Editar bases</button>
           </div>
           <div id="quick-driver-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+        </div>
+
+        <!-- Calendario didáctico compacto por día: filtra tarjetas visibles por fecha sin mezclar otros días -->
+        <div id="calendar-day-strip-wrap" class="mb-4 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="cal-prev-month" type="button" aria-label="Mes anterior" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-200 cursor-pointer text-sm font-extrabold">‹</button>
+              <span id="cal-month-label" class="font-display text-xs sm:text-sm font-extrabold text-[#0B192C] min-w-[116px] text-center capitalize"></span>
+              <button id="cal-next-month" type="button" aria-label="Mes siguiente" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-200 cursor-pointer text-sm font-extrabold">›</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="cal-btn-today" type="button" class="min-h-[30px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Hoy</button>
+              <button id="cal-btn-all-days" type="button" class="min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-extrabold cursor-pointer whitespace-nowrap">Todos los días</button>
+            </div>
+          </div>
+          <div id="cal-day-strip" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+          <p id="cal-selected-caption" class="hidden text-[11px] font-semibold text-slate-500 leading-tight"></p>
         </div>
 
         <div id="plates-container" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
@@ -1095,15 +1112,16 @@
     </div>
 
     <!-- MODAL: AGREGAR PLACA NUEVA -->
+    <!-- MODAL ABC: + NUEVO SERVICIO (A: Usuario/VIP/Colectivo · B: Ruta/Fecha · C: Placa/Conductor) -->
     <div id="add-plate-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="add-plate-title">
       <div data-close-modal="add-plate-modal" class="absolute inset-0 bg-[#0B192C]/65 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+      <div class="relative z-10 flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
         <div class="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
           <div class="h-1.5 w-11 rounded-full bg-slate-300"></div>
         </div>
-        <div class="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-3.5 sm:px-6">
           <div class="min-w-0">
-            <h2 id="add-plate-title" class="font-display text-lg font-extrabold text-[#0B192C] whitespace-nowrap">Agregar placa nueva</h2>
+            <h2 id="add-plate-title" class="font-display text-lg font-extrabold text-[#0B192C] whitespace-nowrap">Nuevo servicio</h2>
             <p id="add-plate-subtitle" class="text-xs font-medium text-slate-500"></p>
           </div>
           <button type="button" data-close-modal="add-plate-modal" aria-label="Cerrar" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer">
@@ -1113,31 +1131,125 @@
             </svg>
           </button>
         </div>
-        <form id="add-plate-form" class="space-y-4 px-5 py-5 sm:px-6">
-          <div>
-            <label for="new-plate-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Número de placa</label>
-            <input id="new-plate-input" type="text" maxlength="8" placeholder="Ej: ABC-123" class="mt-1.5 block min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono-plate text-xl font-extrabold uppercase tracking-[0.12em] text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
+        <!-- Indicador de pasos ABC -->
+        <div class="grid grid-cols-3 gap-1.5 border-b border-slate-200 bg-white px-5 py-2.5 sm:px-6">
+          <button type="button" data-ns-step-tab="A" class="ns-step-tab min-h-[38px] rounded-xl border px-2 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">A · Usuario(s)</button>
+          <button type="button" data-ns-step-tab="B" class="ns-step-tab min-h-[38px] rounded-xl border px-2 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">B · Ruta y fecha</button>
+          <button type="button" data-ns-step-tab="C" class="ns-step-tab min-h-[38px] rounded-xl border px-2 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">C · Placa y cond.</button>
+        </div>
+        <form id="add-plate-form" class="flex-1 overflow-y-auto space-y-4 px-5 py-4 sm:px-6">
+          <!-- PASO A: Usuario(s), Colectivo o VIP -->
+          <div id="ns-panel-A" class="space-y-3.5">
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Tipo de servicio</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-ns-mode="express" class="ns-mode-btn min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-extrabold cursor-pointer">Individual</button>
+                <button type="button" data-ns-mode="colectivo" class="ns-mode-btn min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-extrabold cursor-pointer">Colectivo</button>
+                <button type="button" data-ns-mode="vip" class="ns-mode-btn min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-extrabold cursor-pointer">★ VIP Black</button>
+              </div>
+            </div>
+            <div>
+              <label for="ns-staff-search" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Buscar en base de usuarios <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
+              <input id="ns-staff-search" type="search" placeholder="Nombre, cédula o teléfono…" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
+              <div id="ns-staff-results" class="hidden mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-200"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="ns-pax-name" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del usuario principal</label>
+                <input id="ns-pax-name" type="text" placeholder="Ej: Carlos Gómez" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+              </div>
+              <div>
+                <label for="ns-pax-phone" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Celular del usuario</label>
+                <input id="ns-pax-phone" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label for="ns-pax-address" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Dirección de recogida <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
+              <input id="ns-pax-address" type="text" placeholder="Ej: Cra 33 # 48-21, Cabecera" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+            </div>
+            <div id="ns-colectivo-wrap" class="hidden space-y-2 rounded-xl border border-teal-200 bg-teal-50/50 p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wide text-teal-900">Pasajeros adicionales (Colectivo)</span>
+                <button id="ns-btn-add-stop" type="button" class="min-h-[32px] rounded-lg border border-teal-400 bg-white px-2.5 py-1 text-[11px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">+ Pasajero</button>
+              </div>
+              <div id="ns-extra-stops" class="space-y-2"></div>
+            </div>
           </div>
-          <div>
-            <label for="new-driver-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Nombre del conductor</label>
-            <input id="new-driver-input" type="text" placeholder="Ej: Pedro Martínez" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
+
+          <!-- PASO B: Ruta, paradas, destino y fecha -->
+          <div id="ns-panel-B" class="hidden space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="new-service-date-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Fecha del servicio</label>
+                <input id="new-service-date-input" type="date" class="mt-1 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+              </div>
+              <div>
+                <label for="ns-pickup-time" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Hora de recogida</label>
+                <input id="ns-pickup-time" type="time" class="mt-1 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">Rutas rápidas</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-ns-preset="Residencia|Base Payoa (Sabana de Torres)" class="min-h-[30px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer">Residencia → Base Payoa</button>
+                <button type="button" data-ns-preset="Torre Espinosa|Aeropuerto Palonegro" class="min-h-[30px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">Torre Espinosa → Aeropuerto</button>
+                <button type="button" data-ns-preset="Residencia|C.C. Cañaveral" class="min-h-[30px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer">Residencia → Cañaveral</button>
+                <button type="button" data-ns-preset="Base Payoa (Sabana de Torres)|Bahía Bomberos" class="min-h-[30px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer">Base Payoa → Bomberos</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="ns-origin-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Origen</label>
+                <input id="ns-origin-input" type="text" placeholder="Ej: Residencia / Torre Espinosa" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+              </div>
+              <div>
+                <label for="new-destination-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Destino</label>
+                <input id="new-destination-input" type="text" placeholder="Ej: Aeropuerto Palonegro" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label for="ns-note-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Observaciones / referencia <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
+              <input id="ns-note-input" type="text" placeholder="Ej: Vuelo 6:30 a.m. · llevar maleta de mano" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+            </div>
           </div>
-          <div>
-            <label for="new-driver-phone-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp del conductor <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
-            <input id="new-driver-phone-input" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
+
+          <!-- PASO C: Placa y conductor (al final; reasignable luego sin recrear el servicio) -->
+          <div id="ns-panel-C" class="hidden space-y-3.5">
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Categoría de vehículo</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-ns-vtype="taxi" class="ns-vtype-btn min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-extrabold cursor-pointer">Taxi</button>
+                <button type="button" data-ns-vtype="camioneta" class="ns-vtype-btn min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-extrabold cursor-pointer">Camioneta Blanca</button>
+              </div>
+            </div>
+            <div>
+              <label for="ns-plate-select" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Seleccionar placa del catálogo <span class="font-normal normal-case text-slate-400">(orden A-Z)</span></label>
+              <select id="ns-plate-select" class="mt-1 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-[#0B192C] focus:border-[#0B192C] focus:outline-none"></select>
+              <p id="ns-plate-quota-hint" class="mt-1 text-[11px] font-semibold text-slate-500"></p>
+            </div>
+            <div>
+              <label for="new-plate-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Placa asignada <span class="font-normal normal-case text-slate-400">(opcional · reasignable luego)</span></label>
+              <input id="new-plate-input" type="text" maxlength="8" placeholder="Ej: ABC-123 (vacío = Por asignar)" class="mt-1 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-mono-plate text-lg font-extrabold uppercase tracking-[0.12em] text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="new-driver-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Conductor</label>
+                <input id="new-driver-input" type="text" placeholder="Ej: Pedro Martínez (o Por asignar)" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
+              </div>
+              <div>
+                <label for="new-driver-phone-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">WhatsApp conductor</label>
+                <input id="new-driver-phone-input" type="tel" inputmode="tel" placeholder="Ej: 3101234567" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />
+              </div>
+            </div>
+            <p class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-semibold text-sky-900">Tip: Puedes guardar ahora y reasignar placa o conductor después desde la tarjeta sin recrear el servicio. Para agregar placas nuevas al catálogo usa <span class="font-extrabold">Editar bases</span>.</p>
           </div>
-          <div>
-            <label for="new-service-date-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Fecha operativa</label>
-            <input id="new-service-date-input" type="date" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
-          </div>
-          <div>
-            <label for="new-destination-input" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Ruta asignada <span class="font-normal normal-case text-slate-400">(vacío = Libre)</span></label>
-            <input id="new-destination-input" type="text" placeholder="Ej: Torre Espinosa → Aeropuerto Palonegro" class="mt-1.5 block min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />
-          </div>
+
           <p id="add-plate-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"></p>
-          <div class="pt-2 flex flex-col gap-2 sm:flex-row-reverse">
-            <button id="add-plate-submit" type="submit" class="min-h-[48px] flex-1 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer">Guardar placa</button>
-            <button type="button" data-close-modal="add-plate-modal" class="min-h-[48px] rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancelar</button>
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+            <button id="ns-btn-back" type="button" class="hidden min-h-[46px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">← Atrás</button>
+            <button type="button" data-close-modal="add-plate-modal" id="ns-btn-cancel" class="min-h-[46px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancelar</button>
+            <button id="ns-btn-next" type="button" class="min-h-[46px] flex-1 rounded-xl bg-[#0B192C] px-5 py-2 text-sm font-extrabold text-white hover:bg-[#162A45] cursor-pointer">Siguiente →</button>
+            <button id="add-plate-submit" type="submit" class="hidden min-h-[46px] flex-1 rounded-xl bg-[#F59E0B] px-5 py-2 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer">Crear servicio</button>
           </div>
         </form>
       </div>
@@ -8343,11 +8455,214 @@
         showToast(removed === 1 ? "Se eliminó 1 servicio demo" : "Se limpiaron " + removed + " servicios demo");
       }
 
+      // =========================================================================
+      // HISTORIAL INMUTABLE PARA EXCEL ("Sabana_Operadora" + "Consolidado_Diario")
+      // Desacoplado del borrado/archivado visual de tarjetas en pantalla.
+      // No altera Firebase Firestore (default).
+      // =========================================================================
+      const EXCEL_HISTORY_LEDGER_KEY = "ps_excel_history_ledger_v1";
+
+      function loadExcelHistoryLedger() {
+        try {
+          const raw = window.localStorage.getItem(EXCEL_HISTORY_LEDGER_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch (_err) {
+          return {};
+        }
+      }
+
+      function saveExcelHistoryLedger(ledger) {
+        try {
+          window.localStorage.setItem(EXCEL_HISTORY_LEDGER_KEY, JSON.stringify(ledger || {}));
+        } catch (_err) {
+          // Ignorar errores de cuota
+        }
+      }
+
+      function upsertUnitIntoHistoryLedger(unit, overrideOpts) {
+        if (!unit || !unit.id) return;
+        const ov = overrideOpts && typeof overrideOpts === "object" ? overrideOpts : {};
+        const ledger = loadExcelHistoryLedger();
+        const prev = ledger[unit.id] || {};
+        const isoDate = normalizeServiceDateIso(unit.serviceDate || prev.serviceDate || "");
+        const svcMode = normalizeServiceMode(unit.serviceMode || prev.serviceMode || "express");
+        const vipCheck = typeof resolveServiceVipState === "function"
+          ? resolveServiceVipState(unit).isVip
+          : Boolean(unit.esVip || unit.isVip || unit.cardSkin === "vip");
+        const loadedStops = Array.isArray(unit.routeStops)
+          ? unit.routeStops.filter((st) => st && (st.fullName || st.name || st.phone || st.direccion || st.address))
+          : [];
+        const paxCount = svcMode === "colectivo" && loadedStops.length > 0
+          ? loadedStops.length
+          : Math.max(1, Number(unit.passengerCount || (unit.passengerName ? 1 : 0)) || 0);
+        const nowIso = new Date().toISOString();
+        ledger[unit.id] = Object.assign({}, prev, {
+          id: unit.id,
+          type: unit.type === "camioneta" ? "camioneta" : "taxi",
+          plate: unit.plate ? resolveDoorPlate(unit.plate) : (prev.plate || ""),
+          driver: String(unit.driver || unit.driverName || prev.driver || "").trim(),
+          driverPhone: String(unit.driverPhone || prev.driverPhone || "").trim(),
+          serviceDate: isoDate,
+          pickupTime: String(unit.pickupTime || prev.pickupTime || "").trim(),
+          origin: String(unit.origin || prev.origin || "").trim(),
+          destination: String(unit.destination || prev.destination || "").trim(),
+          note: String(unit.note || prev.note || "").trim(),
+          serviceMode: svcMode,
+          isVip: Boolean(vipCheck),
+          esVip: Boolean(vipCheck),
+          cardSkin: String(unit.cardSkin || prev.cardSkin || ""),
+          passengerName: String(unit.passengerName || prev.passengerName || "").trim(),
+          passengerPhone: String(unit.passengerPhone || prev.passengerPhone || "").trim(),
+          passengerAddress: String(unit.passengerAddress || prev.passengerAddress || "").trim(),
+          passengerCount: paxCount,
+          routeStops: Array.isArray(unit.routeStops) ? unit.routeStops : (prev.routeStops || []),
+          status: ov.status || unit.status || prev.status || "libre",
+          archived: Boolean(ov.archived || unit.archived || unit.hiddenFromMain || prev.archived),
+          deletedFromScreen: Boolean(ov.deletedFromScreen || prev.deletedFromScreen),
+          closedDateIso: ov.closedDateIso || unit.closedDateIso || prev.closedDateIso || "",
+          recordedAt: prev.recordedAt || nowIso,
+          updatedAt: nowIso,
+        });
+        saveExcelHistoryLedger(ledger);
+      }
+
+      function syncUnitsToExcelHistoryLedger(unitsList) {
+        if (!Array.isArray(unitsList) || !unitsList.length) return;
+        const ledger = loadExcelHistoryLedger();
+        let changed = false;
+        const nowIso = new Date().toISOString();
+        unitsList.forEach((u) => {
+          if (!u || !u.id) return;
+          const prev = ledger[u.id] || {};
+          const isoDate = normalizeServiceDateIso(u.serviceDate || prev.serviceDate || "");
+          const svcMode = normalizeServiceMode(u.serviceMode || prev.serviceMode || "express");
+          const vipCheck = typeof resolveServiceVipState === "function"
+            ? resolveServiceVipState(u).isVip
+            : Boolean(u.esVip || u.isVip || u.cardSkin === "vip");
+          const loadedStops = Array.isArray(u.routeStops)
+            ? u.routeStops.filter((st) => st && (st.fullName || st.name || st.phone || st.direccion || st.address))
+            : [];
+          const paxCount = svcMode === "colectivo" && loadedStops.length > 0
+            ? loadedStops.length
+            : Math.max(0, Number(u.passengerCount || (u.passengerName ? 1 : 0)) || 0);
+          ledger[u.id] = Object.assign({}, prev, {
+            id: u.id,
+            type: u.type === "camioneta" ? "camioneta" : "taxi",
+            plate: u.plate ? resolveDoorPlate(u.plate) : (prev.plate || ""),
+            driver: String(u.driver || u.driverName || prev.driver || "").trim(),
+            driverPhone: String(u.driverPhone || prev.driverPhone || "").trim(),
+            serviceDate: isoDate,
+            pickupTime: String(u.pickupTime || prev.pickupTime || "").trim(),
+            origin: String(u.origin || prev.origin || "").trim(),
+            destination: String(u.destination || prev.destination || "").trim(),
+            note: String(u.note || prev.note || "").trim(),
+            serviceMode: svcMode,
+            isVip: Boolean(vipCheck),
+            esVip: Boolean(vipCheck),
+            cardSkin: String(u.cardSkin || prev.cardSkin || ""),
+            passengerName: String(u.passengerName || prev.passengerName || "").trim(),
+            passengerPhone: String(u.passengerPhone || prev.passengerPhone || "").trim(),
+            passengerAddress: String(u.passengerAddress || prev.passengerAddress || "").trim(),
+            passengerCount: paxCount,
+            routeStops: Array.isArray(u.routeStops) ? u.routeStops : (prev.routeStops || []),
+            status: u.status || prev.status || "libre",
+            archived: Boolean(u.archived || u.hiddenFromMain || prev.archived),
+            deletedFromScreen: Boolean(prev.deletedFromScreen),
+            closedDateIso: u.closedDateIso || prev.closedDateIso || "",
+            recordedAt: prev.recordedAt || nowIso,
+            updatedAt: nowIso,
+          });
+          changed = true;
+        });
+        if (changed) saveExcelHistoryLedger(ledger);
+      }
+
+      function getAllHistoricalUnitsMerged() {
+        const ledger = loadExcelHistoryLedger();
+        const merged = Object.assign({}, ledger);
+        (Array.isArray(state && state.units) ? state.units : []).forEach((u) => {
+          if (!u || !u.id) return;
+          const prev = merged[u.id] || {};
+          merged[u.id] = Object.assign({}, prev, u, {
+            archived: Boolean(u.archived || u.hiddenFromMain || prev.archived),
+            deletedFromScreen: Boolean(prev.deletedFromScreen),
+          });
+        });
+        return Object.values(merged).filter((x) => x && x.id);
+      }
+
+      function buildConsolidadoDiarioRows(sourceUnits) {
+        const list = Array.isArray(sourceUnits) ? sourceUnits : getAllHistoricalUnitsMerged();
+        const byDate = new Map();
+        list.forEach((u) => {
+          if (!u) return;
+          const hasContent = Boolean(u.passengerName || u.origin || u.destination || (Array.isArray(u.routeStops) && u.routeStops.length > 0) || u.status !== "libre");
+          if (!hasContent) return;
+          const iso = normalizeServiceDateIso(u.serviceDate || "");
+          if (!byDate.has(iso)) {
+            byDate.set(iso, {
+              dateIso: iso,
+              totalServicios: 0,
+              totalPasajeros: 0,
+              vip: 0,
+              colectivos: 0,
+              programado: 0,
+              enCamino: 0,
+              enPuntoRuta: 0,
+              finalizado: 0,
+              archivado: 0,
+            });
+          }
+          const g = byDate.get(iso);
+          g.totalServicios += 1;
+          const svcMode = normalizeServiceMode(u.serviceMode);
+          const loadedStops = Array.isArray(u.routeStops)
+            ? u.routeStops.filter((st) => st && (st.fullName || st.name || st.phone || st.direccion || st.address))
+            : [];
+          const pax = svcMode === "colectivo" && loadedStops.length > 0
+            ? loadedStops.length
+            : Math.max(1, Number(u.passengerCount || 1) || 1);
+          g.totalPasajeros += pax;
+          const isVip = Boolean(u.isVip || u.esVip || u.cardSkin === "vip" || (typeof resolveServiceVipState === "function" && resolveServiceVipState(u).isVip));
+          if (isVip) g.vip += 1;
+          if (svcMode === "colectivo") g.colectivos += 1;
+          if (u.archived || u.deletedFromScreen || u.hiddenFromMain || u.status === "archivado" || u.status === "eliminado") {
+            g.archivado += 1;
+          } else if (u.status === "programado") {
+            g.programado += 1;
+          } else if (u.status === "en_camino") {
+            g.enCamino += 1;
+          } else if (u.status === "en_el_punto" || u.status === "en_ruta") {
+            g.enPuntoRuta += 1;
+          } else if (u.status === "finalizado") {
+            g.finalizado += 1;
+          } else if (u.status === "cancelado") {
+            g.archivado += 1;
+          }
+        });
+        return Array.from(byDate.values()).sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+      }
+
+      window.loadExcelHistoryLedger = loadExcelHistoryLedger;
+      window.getAllHistoricalUnitsMerged = getAllHistoricalUnitsMerged;
+      window.buildConsolidadoDiarioRows = buildConsolidadoDiarioRows;
+
+      // Estado del calendario didáctico compacto ("" = Todos los días)
+      let selectedCalendarDate = "";
+      let calendarMonthIso = getTodayLocalIso().slice(0, 7);
+
       function saveState() {
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (_err) {
           // Modo seguro si localStorage no está disponible
+        }
+        try {
+          syncUnitsToExcelHistoryLedger(state.units);
+        } catch (_err) {
+          // Nunca bloquear guardado operativo
         }
         const snap = captureStopOrderSnapshot();
         saveStopOrderMap(snap, true);
@@ -8584,6 +8899,9 @@
         }
         if (!matching.length) return { ok: true, cleared: 0, hasExportBackup };
         const removeIds = new Set(matching.map((u) => u.id));
+        matching.forEach((u) => {
+          upsertUnitIntoHistoryLedger(u, { archived: true, closedDateIso: targetIso });
+        });
         state.units = state.units.map((u) =>
           removeIds.has(u.id)
             ? Object.assign({}, u, { hiddenFromMain: true, archived: true, closedDateIso: targetIso, updatedAt: new Date().toISOString() })
@@ -9269,6 +9587,8 @@
       function deleteServiceUnit(unitId) {
         const target = state.units.find((u) => u.id === unitId);
         if (!target) return;
+        // Blindaje histórico: conserva el registro en el historial exportable de Excel como "eliminado"
+        upsertUnitIntoHistoryLedger(target, { status: "eliminado", archived: true, deletedFromScreen: true });
         state.units = state.units.filter((u) => u.id !== unitId);
         saveState();
         if (window.__cloudSync && typeof window.__cloudSync.deleteActiveService === "function") {
@@ -9282,7 +9602,7 @@
           closeModal("dispatch-modal");
         }
         renderApp();
-        showToast("Servicio " + (target.plate || target.id) + " eliminado");
+        showToast("Tarjeta " + (target.plate || target.id) + " retirada (respaldo histórico en Excel intacto)");
       }
 
       function clearFinishedServices() {
@@ -9294,6 +9614,7 @@
             (u.status === "finalizado" || u.status === "cancelado");
           if (isMatch) {
             count += 1;
+            upsertUnitIntoHistoryLedger(u, { archived: true });
             return Object.assign({}, u, { hiddenFromMain: true, archived: true });
           }
           return u;
@@ -9441,7 +9762,13 @@
               chip.onclick = () => {
                 const drv = driversDB.find((x) => x.id === chip.getAttribute("data-quick-drv-id"));
                 if (!drv) return;
-                let existing = state.units.find((u) => normalizePlate(u.plate) === normalizePlate(drv.plate));
+                const targetDateIso = selectedCalendarDate || getNextBusinessDayIso();
+                let existing = state.units.find(
+                  (u) =>
+                    !u.hiddenFromMain &&
+                    normalizePlate(u.plate) === normalizePlate(drv.plate) &&
+                    normalizeServiceDateIso(u.serviceDate || "") === targetDateIso
+                );
                 if (existing) {
                   state.units = state.units.map((u) =>
                     u.id === existing.id
@@ -9464,6 +9791,7 @@
                     mobileNumber: drv.mobileNumber || "",
                     driver: drv.fullName || "Por asignar",
                     driverPhone: drv.phone || "",
+                    serviceDate: targetDateIso,
                     origin: "",
                     destination: "",
                     pickupTime: "Ahora",
@@ -9480,7 +9808,7 @@
                   renderApp();
                   openUnitModal(newId);
                 }
-                showToast("Placa " + drv.plate + " autocompletada");
+                showToast("Placa " + drv.plate + " autocompletada · " + formatServiceDateShort(targetDateIso));
               };
             });
           } else {
@@ -9488,14 +9816,96 @@
           }
         }
 
+        // Calendario didáctico por día (con contador de servicios por fecha)
+        const elCalWrap = document.getElementById("calendar-day-strip-wrap");
+        const elCalMonthLabel = document.getElementById("cal-month-label");
+        const elCalStrip = document.getElementById("cal-day-strip");
+        const elCalAllBtn = document.getElementById("cal-btn-all-days");
+        const elCalCaption = document.getElementById("cal-selected-caption");
+        const countsByDate = {};
+        all.forEach((u) => {
+          const dIso = normalizeServiceDateIso(u.serviceDate || "");
+          countsByDate[dIso] = (countsByDate[dIso] || 0) + 1;
+        });
+        const todayIso = getTodayLocalIso();
+        if (!calendarMonthIso || !/^\d{4}-\d{2}$/.test(calendarMonthIso)) {
+          calendarMonthIso = todayIso.slice(0, 7);
+        }
+        if (elCalWrap && elCalMonthLabel && elCalStrip) {
+          const [cy, cm] = calendarMonthIso.split("-").map(Number);
+          const daysInMonth = new Date(Date.UTC(cy, cm, 0)).getUTCDate();
+          const monthNamesEs = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+          const dowShortEs = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+          elCalMonthLabel.textContent = (monthNamesEs[(cm - 1) % 12] || "") + " " + cy;
+
+          if (elCalAllBtn) {
+            const isAll = !selectedCalendarDate;
+            elCalAllBtn.textContent = "Todos (" + all.length + ")";
+            elCalAllBtn.className = isAll
+              ? "min-h-[30px] rounded-lg border border-[#0B192C] bg-[#0B192C] px-2.5 py-1 text-[11px] font-extrabold text-white cursor-pointer whitespace-nowrap"
+              : "min-h-[30px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap";
+          }
+
+          const chipsHtml = [];
+          for (let day = 1; day <= daysInMonth; day += 1) {
+            const dIso = String(cy) + "-" + String(cm).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+            const dow = new Date(Date.UTC(cy, cm - 1, day)).getUTCDay();
+            const cnt = countsByDate[dIso] || 0;
+            const isSel = selectedCalendarDate === dIso;
+            const isToday = dIso === todayIso;
+            const btnCls = isSel
+              ? "border-[#0B192C] bg-[#0B192C] text-white shadow-xs"
+              : cnt > 0
+              ? (isTaxi
+                  ? "border-amber-400 bg-amber-50 text-[#0B192C] hover:bg-amber-100"
+                  : "border-teal-400 bg-teal-50 text-[#0B192C] hover:bg-teal-100")
+              : isToday
+              ? "border-sky-400 bg-sky-50 text-[#0B192C] hover:bg-sky-100"
+              : "border-slate-200 bg-slate-50/70 text-slate-500 hover:border-slate-300 hover:text-[#0B192C]";
+            const badgeCls = isSel
+              ? "bg-[#F59E0B] text-[#0B192C]"
+              : cnt > 0
+              ? (isTaxi ? "bg-amber-500 text-white" : "bg-[#0D9488] text-white")
+              : "bg-transparent text-transparent";
+            chipsHtml.push(
+              '<button type="button" data-cal-day="' + dIso + '" class="flex flex-col items-center justify-center min-w-[44px] min-h-[54px] rounded-xl border px-1.5 py-1 shrink-0 transition-colors cursor-pointer ' + btnCls + '">' +
+              '<span class="text-[9.5px] font-bold uppercase leading-none opacity-80">' + dowShortEs[dow] + "</span>" +
+              '<span class="font-display text-sm font-black leading-tight tabular-nums mt-0.5">' + day + "</span>" +
+              '<span class="mt-0.5 inline-flex items-center justify-center min-w-[16px] h-[14px] rounded-full px-1 text-[9px] font-black leading-none ' + badgeCls + '">' + (cnt > 0 ? cnt : "·") + "</span>" +
+              "</button>"
+            );
+          }
+          elCalStrip.innerHTML = chipsHtml.join("");
+          elCalStrip.querySelectorAll("[data-cal-day]").forEach((btn) => {
+            btn.onclick = () => {
+              const iso = btn.getAttribute("data-cal-day");
+              selectedCalendarDate = selectedCalendarDate === iso ? "" : iso;
+              renderList();
+            };
+          });
+          if (elCalCaption) {
+            if (selectedCalendarDate) {
+              const selCnt = countsByDate[selectedCalendarDate] || 0;
+              elCalCaption.classList.remove("hidden");
+              elCalCaption.textContent = "Mostrando: " + formatServiceDateLong(selectedCalendarDate) + " · " + selCnt + (selCnt === 1 ? " servicio" : " servicios");
+            } else {
+              elCalCaption.classList.add("hidden");
+            }
+          }
+        }
+
+        const dateFilteredAll = selectedCalendarDate
+          ? all.filter((u) => normalizeServiceDateIso(u.serviceDate || "") === selectedCalendarDate)
+          : all;
+
         const showFilters = isOperator() || !isTaxi;
         if (showFilters) {
           elFiltersBar.classList.remove("hidden");
-          const freeCount = all.filter((u) => u.status === "libre").length;
-          const progCount = all.filter((u) => u.status === "programado").length;
-          const rutaCount = all.filter((u) => isActiveServiceStatus(u.status)).length;
-          const doneCount = all.filter((u) => u.status === "finalizado").length;
-          const cancelCount = all.filter((u) => u.status === "cancelado").length;
+          const freeCount = dateFilteredAll.filter((u) => u.status === "libre").length;
+          const progCount = dateFilteredAll.filter((u) => u.status === "programado").length;
+          const rutaCount = dateFilteredAll.filter((u) => isActiveServiceStatus(u.status)).length;
+          const doneCount = dateFilteredAll.filter((u) => u.status === "finalizado").length;
+          const cancelCount = dateFilteredAll.filter((u) => u.status === "cancelado").length;
           elStatusCounts.innerHTML =
             (progCount > 0
               ? '<span class="rounded-md bg-violet-100 px-2 py-0.5 text-violet-800 font-extrabold border border-violet-300">' + progCount + (progCount === 1 ? " programado" : " programados") + '</span><span aria-hidden="true" class="text-slate-300">·</span>'
@@ -9542,7 +9952,7 @@
 
         let visible;
         if (isTaxi && !isOperator()) {
-          visible = all.filter(
+          visible = dateFilteredAll.filter(
             (u) =>
               (String(u.origin || "").trim().length > 0 ||
                 String(u.destination || "").trim().length > 0 ||
@@ -9553,32 +9963,41 @@
               u.status !== "cancelado"
           );
         } else if (statusFilter === "todas") {
-          visible = all;
+          visible = dateFilteredAll;
         } else {
-          visible = all.filter((u) => u.status === statusFilter);
+          visible = dateFilteredAll.filter((u) => u.status === statusFilter);
         }
         visible = visible.slice().sort(comparePlatesAlpha);
 
         if (visible.length === 0) {
           const emptyTitle =
-            isTaxi && !isOperator ? "No hay servicios asignados pendientes" : "No hay servicios registrados";
+            isTaxi && !isOperator
+              ? "No hay servicios asignados pendientes"
+              : selectedCalendarDate
+              ? "No hay servicios para " + formatServiceDateShort(selectedCalendarDate)
+              : "No hay servicios registrados";
           const emptyDesc =
             isTaxi && !isOperator
               ? "Cuando el operador despache un servicio, aparecerá aquí."
+              : selectedCalendarDate
+              ? "Crea un servicio para este día o pulsa «Todos» para ver otras fechas."
               : statusFilter !== "todas"
-              ? "Cambia el filtro o agrega una placa nueva."
-              : "Sin datos demo por defecto. Agrega una placa o carga tu base de conductores y usuarios.";
+              ? "Cambia el filtro o crea un servicio nuevo."
+              : "Sin datos demo por defecto. Crea un servicio nuevo o carga tu base en Editar bases.";
           elPlatesContainer.innerHTML =
             '<div class="md:col-span-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center space-y-3">' +
             '<div><p class="font-display text-lg font-bold text-[#0B192C]">' + emptyTitle + "</p>" +
             '<p class="mt-1 text-sm text-slate-500">' + emptyDesc + "</p></div>" +
             (isOperator()
               ? '<div class="flex flex-wrap items-center justify-center gap-2 pt-1">' +
-                '<button type="button" data-empty-add-plate="1" class="min-h-[40px] rounded-xl bg-[#F59E0B] px-4 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer whitespace-nowrap">Agregar placa</button>' +
-                '<button type="button" data-empty-open-db="1" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Abrir bases de datos</button>' +
+                '<button type="button" data-empty-add-plate="1" class="min-h-[40px] rounded-xl bg-[#F59E0B] px-4 text-xs font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer whitespace-nowrap">+ Nuevo servicio</button>' +
+                (selectedCalendarDate ? '<button type="button" id="btn-empty-show-all-days" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Ver todos los días</button>' : "") +
+                '<button type="button" data-empty-open-db="1" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 cursor-pointer whitespace-nowrap">Editar bases</button>' +
                 "</div>"
               : "") +
             "</div>";
+          const showAllEmpty = document.getElementById("btn-empty-show-all-days");
+          if (showAllEmpty) showAllEmpty.onclick = () => { selectedCalendarDate = ""; renderList(); };
           return;
         }
 
@@ -13080,79 +13499,500 @@
         });
       });
 
+      // Navegación del calendario didáctico por día
+      function shiftCalendarMonth(ym, deltaMonths) {
+        const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
+        const base = m
+          ? new Date(Number(m[1]), Number(m[2]) - 1, 1)
+          : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        base.setMonth(base.getMonth() + (Number(deltaMonths) || 0));
+        return base.getFullYear() + "-" + String(base.getMonth() + 1).padStart(2, "0");
+      }
+      const elCalPrev = document.getElementById("cal-prev-month");
+      const elCalNext = document.getElementById("cal-next-month");
+      const elCalToday = document.getElementById("cal-btn-today");
+      const elCalAllDays = document.getElementById("cal-btn-all-days");
+      if (elCalPrev) {
+        elCalPrev.addEventListener("click", () => {
+          calendarMonthIso = shiftCalendarMonth(calendarMonthIso, -1);
+          renderList();
+        });
+      }
+      if (elCalNext) {
+        elCalNext.addEventListener("click", () => {
+          calendarMonthIso = shiftCalendarMonth(calendarMonthIso, 1);
+          renderList();
+        });
+      }
+      if (elCalToday) {
+        elCalToday.addEventListener("click", () => {
+          const today = getTodayLocalIso();
+          calendarMonthIso = today.slice(0, 7);
+          selectedCalendarDate = today;
+          renderList();
+        });
+      }
+      if (elCalAllDays) {
+        elCalAllDays.addEventListener("click", () => {
+          selectedCalendarDate = "";
+          renderList();
+        });
+      }
+
+      // Flujo ABC: "+ Nuevo servicio" (A: Usuario/Colectivo/VIP · B: Ruta y fecha · C: Placa y conductor)
+      let nsStep = "A";
+      let nsMode = "express"; // "express" | "colectivo" | "vip"
+      let nsVehicleType = "taxi";
+      let nsExtraStops = [];
+      let nsSelectedPaxMeta = null;
+
+      function nsShowError(msg) {
+        const errEl = document.getElementById("add-plate-error");
+        if (!errEl) return;
+        if (!msg) {
+          errEl.textContent = "";
+          errEl.classList.add("hidden");
+        } else {
+          errEl.textContent = msg;
+          errEl.classList.remove("hidden");
+        }
+      }
+
+      function nsRenderModeButtons() {
+        document.querySelectorAll(".ns-mode-btn").forEach((btn) => {
+          const m = btn.getAttribute("data-ns-mode");
+          const active = m === nsMode;
+          if (m === "vip") {
+            btn.className = "ns-mode-btn min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-extrabold cursor-pointer transition-colors " +
+              (active ? "border-amber-500 bg-[#0B192C] text-amber-300 shadow-sm" : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100");
+          } else if (m === "colectivo") {
+            btn.className = "ns-mode-btn min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-extrabold cursor-pointer transition-colors " +
+              (active ? "border-teal-700 bg-[#0D9488] text-white shadow-sm" : "border-teal-200 bg-teal-50 text-teal-900 hover:bg-teal-100");
+          } else {
+            btn.className = "ns-mode-btn min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-extrabold cursor-pointer transition-colors " +
+              (active ? "border-[#0B192C] bg-[#0B192C] text-white shadow-sm" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100");
+          }
+        });
+        const colWrap = document.getElementById("ns-colectivo-wrap");
+        if (colWrap) colWrap.classList.toggle("hidden", nsMode !== "colectivo");
+      }
+
+      function nsRenderVehicleTypeButtons() {
+        document.querySelectorAll(".ns-vtype-btn").forEach((btn) => {
+          const vt = btn.getAttribute("data-ns-vtype");
+          const active = vt === nsVehicleType;
+          btn.className = "ns-vtype-btn min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-extrabold cursor-pointer transition-colors " +
+            (active
+              ? (vt === "taxi" ? "border-amber-500 bg-[#F59E0B] text-[#0B192C]" : "border-teal-700 bg-[#0D9488] text-white")
+              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100");
+        });
+      }
+
+      function nsPopulatePlateSelect() {
+        const sel = document.getElementById("ns-plate-select");
+        const hint = document.getElementById("ns-plate-quota-hint");
+        const dateEl = document.getElementById("new-service-date-input");
+        if (!sel) return;
+        const targetDateIso = normalizeServiceDateIso(dateEl && dateEl.value ? dateEl.value : (selectedCalendarDate || getNextBusinessDayIso()));
+        const list = (Array.isArray(driversDB) ? driversDB : [])
+          .filter((d) => d && d.vehicleType === nsVehicleType)
+          .sort(comparePlatesAlpha);
+        const curPlate = normalizePlate((document.getElementById("new-plate-input") || {}).value || "");
+        sel.innerHTML =
+          '<option value="">— Por asignar después (sin placa aún) —</option>' +
+          list
+            .map((d) => {
+              const q = checkPlateDailyQuota(d.plate, targetDateIso);
+              const label = d.plate + " · " + (d.fullName || "Conductor") + " (" + q.count + "/" + q.max + ")";
+              return '<option value="' + escapeHtml(d.plate) + '"' + (curPlate && normalizePlate(d.plate) === curPlate ? " selected" : "") + ">" + escapeHtml(label) + "</option>";
+            })
+            .join("");
+        if (hint) {
+          if (curPlate && curPlate.replace(/-/g, "").length >= 5) {
+            const qNow = checkPlateDailyQuota(curPlate, targetDateIso);
+            hint.textContent = qNow.allowed
+              ? "Cupo en " + formatServiceDateShort(targetDateIso) + ": " + qNow.count + "/" + qNow.max + " servicios usados."
+              : qNow.message;
+            hint.className = "mt-1 text-[11px] font-bold " + (qNow.allowed ? "text-emerald-700" : "text-red-700");
+          } else {
+            hint.textContent = "Orden A-Z para " + formatServiceDateShort(targetDateIso) + " · puedes dejarlo en 'Por asignar'.";
+            hint.className = "mt-1 text-[11px] font-semibold text-slate-500";
+          }
+        }
+      }
+
+      function nsRenderExtraStops() {
+        const container = document.getElementById("ns-extra-stops");
+        if (!container) return;
+        if (!nsExtraStops.length) {
+          container.innerHTML = '<p class="text-[11px] text-teal-800/80">Agrega pasajeros adicionales para este colectivo (Parada 2, Parada 3…).</p>';
+          return;
+        }
+        container.innerHTML = nsExtraStops
+          .map((st, idx) =>
+            '<div class="grid grid-cols-1 sm:grid-cols-[1fr_115px_1fr_auto] gap-1.5 items-center rounded-lg border border-teal-200 bg-white p-2">' +
+            '<input type="text" data-ns-stop-field="fullName" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.fullName || "") + '" placeholder="Parada ' + (idx + 2) + ' · Nombre" class="min-h-[36px] rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-[#0B192C]" />' +
+            '<input type="tel" data-ns-stop-field="phone" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.phone || "") + '" placeholder="Celular" class="min-h-[36px] rounded-lg border border-slate-300 px-2.5 text-xs tabular-nums text-[#0B192C]" />' +
+            '<input type="text" data-ns-stop-field="direccion" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.direccion || "") + '" placeholder="Dirección exacta" class="min-h-[36px] rounded-lg border border-slate-300 px-2.5 text-xs text-[#0B192C]" />' +
+            '<button type="button" data-ns-stop-rm="' + idx + '" aria-label="Quitar parada" class="min-h-[36px] min-w-[36px] rounded-lg border border-red-200 bg-red-50 text-xs font-extrabold text-red-700 hover:bg-red-100 cursor-pointer">×</button>' +
+            "</div>"
+          )
+          .join("");
+        container.querySelectorAll("[data-ns-stop-field]").forEach((inp) => {
+          inp.oninput = () => {
+            const idx = Number(inp.getAttribute("data-ns-stop-idx"));
+            const field = inp.getAttribute("data-ns-stop-field");
+            if (nsExtraStops[idx]) nsExtraStops[idx][field] = inp.value;
+          };
+        });
+        container.querySelectorAll("[data-ns-stop-rm]").forEach((btn) => {
+          btn.onclick = () => {
+            const idx = Number(btn.getAttribute("data-ns-stop-rm"));
+            nsExtraStops.splice(idx, 1);
+            nsRenderExtraStops();
+          };
+        });
+      }
+
+      function nsRenderStepUI() {
+        ["A", "B", "C"].forEach((s) => {
+          const panel = document.getElementById("ns-panel-" + s);
+          if (panel) panel.classList.toggle("hidden", s !== nsStep);
+        });
+        document.querySelectorAll("[data-ns-step-tab]").forEach((tab) => {
+          const s = tab.getAttribute("data-ns-step-tab");
+          const active = s === nsStep;
+          tab.className = "ns-step-tab min-h-[38px] rounded-xl border px-2 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap " +
+            (active
+              ? "border-[#0B192C] bg-[#0B192C] text-amber-300 shadow-sm"
+              : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100");
+        });
+        const btnBack = document.getElementById("ns-btn-back");
+        const btnCancel = document.getElementById("ns-btn-cancel");
+        const btnNext = document.getElementById("ns-btn-next");
+        const btnSubmit = document.getElementById("add-plate-submit");
+        if (btnBack) btnBack.classList.toggle("hidden", nsStep === "A");
+        if (btnCancel) btnCancel.classList.toggle("hidden", nsStep !== "A");
+        if (btnNext) btnNext.classList.toggle("hidden", nsStep === "C");
+        if (btnSubmit) {
+          btnSubmit.classList.toggle("hidden", nsStep !== "C");
+          btnSubmit.className = (nsStep !== "C" ? "hidden " : "") +
+            (nsVehicleType === "taxi"
+              ? "min-h-[46px] flex-1 rounded-xl bg-[#F59E0B] px-5 py-2 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer"
+              : "min-h-[46px] flex-1 rounded-xl bg-[#0D9488] px-5 py-2 text-sm font-extrabold text-white hover:bg-teal-700 cursor-pointer");
+        }
+        if (nsStep === "C") nsPopulatePlateSelect();
+      }
+
+      document.querySelectorAll("[data-ns-step-tab]").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          nsStep = tab.getAttribute("data-ns-step-tab") || "A";
+          nsShowError("");
+          nsRenderStepUI();
+        });
+      });
+
+      document.querySelectorAll(".ns-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          nsMode = btn.getAttribute("data-ns-mode") || "express";
+          if (nsMode === "colectivo" && nsExtraStops.length === 0) {
+            nsExtraStops = [{ fullName: "", phone: "", direccion: "" }];
+            nsRenderExtraStops();
+          }
+          if (nsMode === "vip") {
+            const origEl = document.getElementById("ns-origin-input");
+            const destEl = document.getElementById("new-destination-input");
+            if (origEl && !origEl.value.trim()) origEl.value = "Torre Espinosa";
+            if (destEl && !destEl.value.trim()) destEl.value = "Aeropuerto Palonegro";
+          }
+          nsRenderModeButtons();
+        });
+      });
+
+      document.querySelectorAll(".ns-vtype-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          nsVehicleType = btn.getAttribute("data-ns-vtype") || "taxi";
+          nsRenderVehicleTypeButtons();
+          nsPopulatePlateSelect();
+          nsRenderStepUI();
+        });
+      });
+
+      const elNsBtnAddStop = document.getElementById("ns-btn-add-stop");
+      if (elNsBtnAddStop) {
+        elNsBtnAddStop.addEventListener("click", () => {
+          nsExtraStops.push({ fullName: "", phone: "", direccion: "" });
+          nsRenderExtraStops();
+        });
+      }
+
+      document.querySelectorAll("[data-ns-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const parts = String(btn.getAttribute("data-ns-preset") || "").split("|");
+          const origEl = document.getElementById("ns-origin-input");
+          const destEl = document.getElementById("new-destination-input");
+          if (origEl) origEl.value = parts[0] || "";
+          if (destEl) destEl.value = parts[1] || "";
+          if (/aeropuerto/i.test(parts[1] || "") && nsMode !== "colectivo") {
+            nsMode = "vip";
+            nsRenderModeButtons();
+          }
+        });
+      });
+
+      const elNsStaffSearch = document.getElementById("ns-staff-search");
+      const elNsStaffResults = document.getElementById("ns-staff-results");
+      if (elNsStaffSearch && elNsStaffResults) {
+        elNsStaffSearch.addEventListener("input", () => {
+          const q = elNsStaffSearch.value.trim().toLowerCase();
+          if (q.length < 2) {
+            elNsStaffResults.innerHTML = "";
+            elNsStaffResults.classList.add("hidden");
+            return;
+          }
+          const matches = (typeof staffDB !== "undefined" && Array.isArray(staffDB) ? staffDB : [])
+            .filter((s) => {
+              if (!s) return false;
+              const hay = [s.fullName, s.name, s.cedula, s.phone, s.direccion, s.barrio].filter(Boolean).join(" ").toLowerCase();
+              return hay.includes(q);
+            })
+            .slice(0, 8);
+          if (!matches.length) {
+            elNsStaffResults.innerHTML = '<p class="px-3 py-2 text-xs text-slate-500">Sin coincidencias en staffDB.</p>';
+            elNsStaffResults.classList.remove("hidden");
+            return;
+          }
+          elNsStaffResults.innerHTML = matches
+            .map((s, idx) =>
+              '<button type="button" data-ns-staff-idx="' + idx + '" class="flex w-full items-start justify-between gap-2 px-3 py-2 text-left hover:bg-amber-50 cursor-pointer">' +
+              '<div class="min-w-0">' +
+              '<p class="text-xs font-extrabold text-[#0B192C] truncate">' + escapeHtml(s.fullName || s.name || "") + "</p>" +
+              '<p class="text-[11px] text-slate-500 truncate">' + escapeHtml([s.direccion || s.address, s.barrio].filter(Boolean).join(" · ") || "Sin dirección") + "</p>" +
+              "</div>" +
+              '<span class="shrink-0 font-mono text-[11px] font-bold text-slate-600">' + escapeHtml(s.phone || "") + "</span>" +
+              "</button>"
+            )
+            .join("");
+          elNsStaffResults.classList.remove("hidden");
+          elNsStaffResults.querySelectorAll("[data-ns-staff-idx]").forEach((rowBtn) => {
+            rowBtn.onclick = () => {
+              const s = matches[Number(rowBtn.getAttribute("data-ns-staff-idx"))];
+              if (!s) return;
+              const paxNameEl = document.getElementById("ns-pax-name");
+              const paxPhoneEl = document.getElementById("ns-pax-phone");
+              const paxAddrEl = document.getElementById("ns-pax-address");
+              if (paxNameEl) paxNameEl.value = s.fullName || s.name || "";
+              if (paxPhoneEl) paxPhoneEl.value = s.phone || "";
+              if (paxAddrEl) paxAddrEl.value = s.direccion || s.address || "";
+              nsSelectedPaxMeta = s;
+              elNsStaffResults.classList.add("hidden");
+              elNsStaffSearch.value = "";
+            };
+          });
+        });
+      }
+
+      const elNsPlateSelect = document.getElementById("ns-plate-select");
+      if (elNsPlateSelect) {
+        elNsPlateSelect.addEventListener("change", () => {
+          const val = elNsPlateSelect.value;
+          const plateEl = document.getElementById("new-plate-input");
+          const drvEl = document.getElementById("new-driver-input");
+          const drvPhoneEl = document.getElementById("new-driver-phone-input");
+          if (!val) {
+            if (plateEl) plateEl.value = "";
+            nsPopulatePlateSelect();
+            return;
+          }
+          const drv = (Array.isArray(driversDB) ? driversDB : []).find((d) => d && normalizePlate(d.plate) === normalizePlate(val));
+          if (plateEl) plateEl.value = val;
+          if (drv) {
+            if (drvEl) drvEl.value = drv.fullName || "";
+            if (drvPhoneEl) drvPhoneEl.value = drv.phone || "";
+          }
+          nsPopulatePlateSelect();
+        });
+      }
+
+      const elNsPlateInput = document.getElementById("new-plate-input");
+      if (elNsPlateInput) {
+        elNsPlateInput.addEventListener("input", () => nsPopulatePlateSelect());
+      }
+
+      const elNsDateInput = document.getElementById("new-service-date-input");
+      if (elNsDateInput) {
+        elNsDateInput.addEventListener("change", () => {
+          if (nsStep === "C") nsPopulatePlateSelect();
+        });
+      }
+
+      const elNsBtnBack = document.getElementById("ns-btn-back");
+      const elNsBtnNext = document.getElementById("ns-btn-next");
+      if (elNsBtnBack) {
+        elNsBtnBack.addEventListener("click", () => {
+          nsShowError("");
+          nsStep = nsStep === "C" ? "B" : "A";
+          nsRenderStepUI();
+        });
+      }
+      if (elNsBtnNext) {
+        elNsBtnNext.addEventListener("click", () => {
+          nsShowError("");
+          if (nsStep === "A") {
+            nsStep = "B";
+          } else if (nsStep === "B") {
+            nsStep = "C";
+          }
+          nsRenderStepUI();
+        });
+      }
+
       elBtnAddPlate.addEventListener("click", () => {
         if (!isOperator() || currentScreen === "home") return;
-        const isTaxi = currentScreen === "taxi";
-        document.getElementById("add-plate-subtitle").textContent = isTaxi
-          ? "Flota Urbana & Aeropuerto (Taxi)"
-          : "Transporte Ejecutivo & Campo (Camioneta Blanca)";
-        document.getElementById("new-plate-input").value = "";
-        document.getElementById("new-driver-input").value = "";
-        document.getElementById("new-driver-phone-input").value = "";
-        document.getElementById("new-destination-input").value = "";
+        nsStep = "A";
+        nsMode = "express";
+        nsVehicleType = currentScreen === "camioneta" ? "camioneta" : "taxi";
+        nsExtraStops = [];
+        nsSelectedPaxMeta = null;
+        const sub = document.getElementById("add-plate-subtitle");
+        if (sub) {
+          sub.textContent = nsVehicleType === "taxi"
+            ? "Flujo ABC · Taxi (Urbano & Aeropuerto)"
+            : "Flujo ABC · Camioneta Blanca (Ejecutivo & Campo)";
+        }
+        ["ns-staff-search", "ns-pax-name", "ns-pax-phone", "ns-pax-address", "ns-origin-input", "new-destination-input", "ns-note-input", "ns-pickup-time", "new-plate-input", "new-driver-input", "new-driver-phone-input"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        if (elNsStaffResults) {
+          elNsStaffResults.innerHTML = "";
+          elNsStaffResults.classList.add("hidden");
+        }
         const elNewDate = document.getElementById("new-service-date-input");
-        if (elNewDate) elNewDate.value = getNextBusinessDayIso();
-        document.getElementById("add-plate-error").classList.add("hidden");
-        const submitBtn = document.getElementById("add-plate-submit");
-        submitBtn.className = isTaxi
-          ? "min-h-[48px] flex-1 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 cursor-pointer"
-          : "min-h-[48px] flex-1 rounded-xl bg-[#0D9488] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-teal-700 cursor-pointer";
+        if (elNewDate) elNewDate.value = selectedCalendarDate || getNextBusinessDayIso();
+        nsShowError("");
+        nsRenderModeButtons();
+        nsRenderVehicleTypeButtons();
+        nsRenderExtraStops();
+        nsRenderStepUI();
         openModal("add-plate-modal");
-        setTimeout(() => document.getElementById("new-plate-input").focus(), 50);
+        setTimeout(() => {
+          const first = document.getElementById("ns-staff-search") || document.getElementById("ns-pax-name");
+          if (first) first.focus();
+        }, 50);
       });
 
       document.getElementById("add-plate-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        const plateEl = document.getElementById("new-plate-input");
-        const driverEl = document.getElementById("new-driver-input");
-        const driverPhoneEl = document.getElementById("new-driver-phone-input");
-        const destEl = document.getElementById("new-destination-input");
-        const dateEl = document.getElementById("new-service-date-input");
-        const errEl = document.getElementById("add-plate-error");
+        nsShowError("");
+        const paxName = (document.getElementById("ns-pax-name").value || "").trim();
+        const paxPhone = normalizePhoneColombia((document.getElementById("ns-pax-phone").value || "").trim());
+        const paxAddr = (document.getElementById("ns-pax-address").value || "").trim();
+        const rawOrigin = (document.getElementById("ns-origin-input").value || "").trim();
+        const rawDest = (document.getElementById("new-destination-input").value || "").trim();
+        const pickupTime = (document.getElementById("ns-pickup-time").value || "").trim() || "Ahora";
+        const note = (document.getElementById("ns-note-input").value || "").trim();
+        const targetDateIso = normalizeServiceDateIso((document.getElementById("new-service-date-input") || {}).value || (selectedCalendarDate || getNextBusinessDayIso()));
+        const rawPlate = (document.getElementById("new-plate-input").value || "").trim();
+        const normalizedPlate = rawPlate ? normalizePlate(rawPlate) : "";
+        const driverName = (document.getElementById("new-driver-input").value || "").trim() || "Por asignar";
+        const driverPhone = normalizePhoneColombia((document.getElementById("new-driver-phone-input").value || "").trim());
 
-        const normalized = normalizePlate(plateEl.value);
-        if (normalized.replace(/-/g, "").length < 5) {
-          errEl.textContent = "Ingresa un número de placa válido (ej: WLU-421).";
-          errEl.classList.remove("hidden");
+        if (normalizedPlate && normalizedPlate.replace(/-/g, "").length < 5) {
+          nsStep = "C";
+          nsRenderStepUI();
+          nsShowError("Si ingresas placa, escribe un formato válido (ej: WLU-421) o déjala vacía para 'Por asignar'.");
           return;
         }
-        const targetDateIso = normalizeServiceDateIso(dateEl ? dateEl.value : "");
-        const quota = checkPlateDailyQuota(normalized, targetDateIso);
-        if (!quota.allowed) {
-          errEl.textContent = quota.message;
-          errEl.classList.remove("hidden");
-          return;
+        if (normalizedPlate) {
+          const quota = checkPlateDailyQuota(normalizedPlate, targetDateIso);
+          if (!quota.allowed) {
+            nsStep = "C";
+            nsRenderStepUI();
+            nsShowError(quota.message);
+            return;
+          }
         }
-        const driver = driverEl.value.trim();
-        if (!driver) {
-          errEl.textContent = "Escribe el nombre del conductor.";
-          errEl.classList.remove("hidden");
-          return;
+
+        const split = splitRouteString(rawDest);
+        const originVal = rawOrigin || split.origin || (nsMode === "vip" ? "Torre Espinosa" : (paxAddr ? paxAddr : ""));
+        const destVal = rawOrigin ? rawDest : (split.destination || rawDest);
+        const isVip = nsMode === "vip";
+        const serviceMode = nsMode === "colectivo" ? "colectivo" : "express";
+        let routeStops = [];
+        if (serviceMode === "colectivo") {
+          if (paxName || paxPhone || paxAddr) {
+            routeStops.push({
+              fullName: paxName || "Pasajero 1",
+              phone: paxPhone,
+              direccion: paxAddr,
+              address: paxAddr,
+              pickupTime: pickupTime,
+              status: "pendiente",
+            });
+          }
+          nsExtraStops.forEach((st, idx) => {
+            if (st && (String(st.fullName || "").trim() || String(st.phone || "").trim() || String(st.direccion || "").trim())) {
+              routeStops.push({
+                fullName: String(st.fullName || "").trim() || ("Pasajero " + (idx + 2)),
+                phone: normalizePhoneColombia(st.phone || ""),
+                direccion: String(st.direccion || "").trim(),
+                address: String(st.direccion || "").trim(),
+                pickupTime: pickupTime,
+                status: "pendiente",
+              });
+            }
+          });
         }
-        const split = splitRouteString(destEl.value.trim());
-        state.units.unshift({
-          id: currentScreen + "-" + Date.now(),
-          type: currentScreen,
-          plate: normalized,
-          driver: driver,
-          driverPhone: normalizePhoneColombia(driverPhoneEl.value.trim()),
+        const matchedDrv = normalizedPlate
+          ? (Array.isArray(driversDB) ? driversDB : []).find((d) => d && normalizePlate(d.plate) === normalizedPlate)
+          : null;
+        const newUnit = {
+          id: nsVehicleType + "-" + Date.now(),
+          type: nsVehicleType,
+          serviceMode: serviceMode,
+          isVip: isVip,
+          esVip: isVip,
+          cardSkin: isVip ? "vip" : "standard",
+          plate: normalizedPlate,
+          mobileNumber: matchedDrv ? (matchedDrv.mobileNumber || "") : "",
+          driver: driverName,
+          driverPhone: driverPhone,
           serviceDate: targetDateIso,
-          origin: split.origin,
-          destination: split.destination,
-          pickupTime: "Ahora",
+          origin: originVal,
+          destination: destVal,
+          pickupTime: pickupTime,
+          passengerId: nsSelectedPaxMeta ? (nsSelectedPaxMeta.id || "") : "",
+          passengerCedula: nsSelectedPaxMeta ? (nsSelectedPaxMeta.cedula || "") : "",
           passengerTitle: "",
-          passengerName: "",
-          passengerRole: "",
-          passengerPhone: "",
-          note: "",
-          status: split.origin || split.destination ? "en_ruta" : "libre",
+          passengerName: paxName,
+          passengerRole: nsSelectedPaxMeta ? (nsSelectedPaxMeta.role || nsSelectedPaxMeta.cargo || "") : "",
+          passengerAddress: paxAddr,
+          passengerBarrio: nsSelectedPaxMeta ? (nsSelectedPaxMeta.barrio || "") : "",
+          passengerZone: nsSelectedPaxMeta ? (nsSelectedPaxMeta.zona || "") : "",
+          passengerGender: nsSelectedPaxMeta && nsSelectedPaxMeta.gender ? nsSelectedPaxMeta.gender : "neutro",
+          passengerPhone: paxPhone,
+          passengerCount: serviceMode === "colectivo" ? Math.max(1, routeStops.length) : 1,
+          routeStops: serviceMode === "colectivo" ? routeStops : [],
+          note: note,
+          status: "programado",
           updatedAt: new Date().toISOString(),
-        });
+        };
+        state.units.unshift(newUnit);
+        try { upsertUnitIntoHistoryLedger(newUnit); } catch (_err) {}
         saveState();
         closeModal("add-plate-modal");
+        selectedCalendarDate = targetDateIso;
+        calendarMonthIso = targetDateIso.slice(0, 7);
+        if (currentScreen !== nsVehicleType) currentScreen = nsVehicleType;
         statusFilter = "todas";
         renderApp();
-        showToast("Placa " + normalized + " agregada (" + (quota.count + 1) + "/3 · " + formatServiceDateShort(targetDateIso) + ")");
+        showToast(
+          "Servicio creado" +
+            (normalizedPlate ? " · " + normalizedPlate : " · Placa por asignar") +
+            " · " +
+            formatServiceDateShort(targetDateIso)
+        );
       });
 
       // =======================================================================
@@ -18646,8 +19486,8 @@
       window.addEventListener("offline", updateOnlineUI);
       updateOnlineUI();
 
-      const APP_SW_VERSION = "arrivesafe-7";
-      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v7";
+      const APP_SW_VERSION = "arrivesafe-8";
+      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v8";
       if ("serviceWorker" in navigator) {
         const cleanupAndRegisterSW = () => {
           try {
@@ -21278,7 +22118,7 @@
           excelOut.value = buildAllTsv();
           const ok = exportSabanaOperadoraXlsx(rowObjs);
           if (ok) {
-            showToast("Generado: " + SABANA_XLSX_FILENAME + " (3 hojas con fórmulas)");
+            showToast("Generado: " + SABANA_XLSX_FILENAME + " (4 hojas con Consolidado_Diario)");
           } else {
             showToast("No se pudo generar el archivo .xlsx");
           }
@@ -21417,14 +22257,23 @@
         return { ok: missingRows.length === 0, validRows, missingRows, missingIndices };
       }
 
-      function buildSabanaOperadoraRowsFromUnits(units) {
+      function buildSabanaOperadoraRowsFromUnits(units, opts) {
+        const includeHistory = Boolean(opts && opts.includeHistory);
         const rows = [];
-        (Array.isArray(units) ? units : []).forEach((u) => {
-          if (!u || u.hiddenFromMain || u.status === "cancelado") return;
+        const list = includeHistory ? getAllHistoricalUnitsMerged() : (Array.isArray(units) ? units : []);
+        list.forEach((u) => {
+          if (!u) return;
+          if (!includeHistory && (u.hiddenFromMain || u.status === "cancelado" || u.status === "eliminado")) return;
+          const isHistArchived = Boolean(u.archived || u.hiddenFromMain || u.status === "archivado");
+          const isHistDeleted = Boolean(u.deletedFromScreen || u.status === "eliminado");
           const plate = u.plate ? resolveDoorPlate(u.plate) : "";
           const modalidad = normalizeServiceMode(u.serviceMode) === "colectivo" ? "Colectivo" : "Individual";
           const vehType = normalizeSabanaTipoVehiculo(u.type);
-          const estado = normalizeSabanaEstado(u.status, Boolean(plate));
+          const estado = isHistDeleted
+            ? "Eliminado"
+            : isHistArchived
+            ? "Archivado"
+            : normalizeSabanaEstado(u.status, Boolean(plate));
           const baseTime = String(u.pickupTime || "").trim();
           const sectorParts = [u.origin, u.destination].map((x) => sabanaCleanCell(x)).filter(Boolean);
           const routeSector = sectorParts.join(" → ");
@@ -21442,6 +22291,8 @@
               );
               const obs = [];
               if (u.driver) obs.push("Conductor: " + normalizeUpperName(u.driver));
+              if (isHistDeleted) obs.push("Eliminado de pantalla (respaldo histórico)");
+              else if (isHistArchived) obs.push("Archivado (respaldo histórico)");
               if (st.manualTimeOverride || st.pickupTimeManual) obs.push("Hora manual");
               if (u.note) obs.push(sabanaCleanCell(u.note));
               rows.push({
@@ -21484,6 +22335,8 @@
             const cleanAddr = cleanSabanaExactAddress(getUserAddress(u) || hyd.direccion || fallbackOrigin || "");
             const obs = [];
             if (u.driver) obs.push("Conductor: " + normalizeUpperName(u.driver));
+            if (isHistDeleted) obs.push("Eliminado de pantalla (respaldo histórico)");
+            else if (isHistArchived) obs.push("Archivado (respaldo histórico)");
             if (u.note) obs.push(sabanaCleanCell(u.note));
             rows.push({
               hora: baseTime || "Ahora",
@@ -21634,6 +22487,120 @@
         centralParts.forEach((p) => { result.set(p, ptr); ptr += p.length; });
         result.set(eocd, ptr);
         return result;
+      }
+
+      function buildConsolidadoDiarioWorksheetXml(consolidadoRows, stylesMap) {
+        const list = Array.isArray(consolidadoRows) ? consolidadoRows : [];
+        const st = Object.assign({
+          banner: 1,
+          subtitle: 2,
+          header: 5,
+          textWhite: 6,
+          textZebra: 7,
+          numWhite: 17,
+          numZebra: 18,
+          totalLabel: 15,
+          totalNum: 16,
+        }, stylesMap || {});
+        const headers = [
+          "Fecha",
+          "Total Servicios",
+          "Total Pasajeros",
+          "VIP",
+          "Colectivos",
+          "Programado",
+          "En camino",
+          "En punto / Ruta",
+          "Finalizado",
+          "Archivado / Elim.",
+        ];
+        const rows = [];
+        rows.push(
+          '<row r="1" ht="28" customHeight="1">' +
+          xlsxStrCell("A1", "CONSOLIDADO DIARIO HISTÓRICO — PETROSANTANDER", st.banner) +
+          headers.slice(1).map((_, i) => xlsxStrCell(xlsxColLetter(i + 1) + "1", "", st.banner)).join("") +
+          "</row>"
+        );
+        rows.push(
+          '<row r="2" ht="18" customHeight="1">' +
+          xlsxStrCell("A2", "Respaldo blindado por fecha (incluye servicios archivados o eliminados de la pantalla principal)", st.subtitle) +
+          headers.slice(1).map((_, i) => xlsxStrCell(xlsxColLetter(i + 1) + "2", "", st.subtitle)).join("") +
+          "</row>"
+        );
+        rows.push(
+          '<row r="3" ht="24" customHeight="1">' +
+          headers.map((h, i) => xlsxStrCell(xlsxColLetter(i) + "3", h, st.header)).join("") +
+          "</row>"
+        );
+        const startRow = 4;
+        const safeRows = list.length ? list : [{
+          dateIso: "Sin registros aún",
+          totalServicios: 0,
+          totalPasajeros: 0,
+          vip: 0,
+          colectivos: 0,
+          programado: 0,
+          enCamino: 0,
+          enPuntoRuta: 0,
+          finalizado: 0,
+          archivado: 0,
+        }];
+        safeRows.forEach((d, idx) => {
+          const rNum = startRow + idx;
+          const zebra = idx % 2 === 1;
+          const ts = zebra ? st.textZebra : st.textWhite;
+          const ns = zebra ? st.numZebra : st.numWhite;
+          rows.push(
+            '<row r="' + rNum + '" ht="20" customHeight="1">' +
+            xlsxStrCell("A" + rNum, d.dateIso || "", ts) +
+            xlsxNumCell("B" + rNum, d.totalServicios || 0, ns) +
+            xlsxNumCell("C" + rNum, d.totalPasajeros || 0, ns) +
+            xlsxNumCell("D" + rNum, d.vip || 0, ns) +
+            xlsxNumCell("E" + rNum, d.colectivos || 0, ns) +
+            xlsxNumCell("F" + rNum, d.programado || 0, ns) +
+            xlsxNumCell("G" + rNum, d.enCamino || 0, ns) +
+            xlsxNumCell("H" + rNum, d.enPuntoRuta || 0, ns) +
+            xlsxNumCell("I" + rNum, d.finalizado || 0, ns) +
+            xlsxNumCell("J" + rNum, d.archivado || 0, ns) +
+            "</row>"
+          );
+        });
+        const endRow = startRow + safeRows.length - 1;
+        const totalRow = endRow + 1;
+        const sumCols = [
+          { col: "B", val: list.reduce((a, b) => a + (Number(b.totalServicios) || 0), 0) },
+          { col: "C", val: list.reduce((a, b) => a + (Number(b.totalPasajeros) || 0), 0) },
+          { col: "D", val: list.reduce((a, b) => a + (Number(b.vip) || 0), 0) },
+          { col: "E", val: list.reduce((a, b) => a + (Number(b.colectivos) || 0), 0) },
+          { col: "F", val: list.reduce((a, b) => a + (Number(b.programado) || 0), 0) },
+          { col: "G", val: list.reduce((a, b) => a + (Number(b.enCamino) || 0), 0) },
+          { col: "H", val: list.reduce((a, b) => a + (Number(b.enPuntoRuta) || 0), 0) },
+          { col: "I", val: list.reduce((a, b) => a + (Number(b.finalizado) || 0), 0) },
+          { col: "J", val: list.reduce((a, b) => a + (Number(b.archivado) || 0), 0) },
+        ];
+        rows.push(
+          '<row r="' + totalRow + '" ht="24" customHeight="1">' +
+          xlsxStrCell("A" + totalRow, "TOTAL HISTÓRICO", st.totalLabel) +
+          sumCols
+            .map((c) => xlsxFormulaCell(c.col + totalRow, "SUM(" + c.col + startRow + ":" + c.col + endRow + ")", c.val, st.totalNum))
+            .join("") +
+          "</row>"
+        );
+        return (
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+          '<sheetFormatPr defaultRowHeight="20"/>' +
+          "<cols>" +
+          '<col min="1" max="1" width="18" customWidth="1"/>' +
+          '<col min="2" max="10" width="16" customWidth="1"/>' +
+          "</cols>" +
+          "<sheetData>" + rows.join("") + "</sheetData>" +
+          '<mergeCells count="2"><mergeCell ref="A1:J1"/><mergeCell ref="A2:J2"/></mergeCells>' +
+          '<autoFilter ref="A3:J' + endRow + '"/>' +
+          '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
+          "</worksheet>"
+        );
       }
 
       function buildSabanaOperadoraXlsxBytes(rowObjs, metaOpts) {
@@ -22055,6 +23022,12 @@
           '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
           "</worksheet>";
 
+        // --- SHEET 4: Consolidado_Diario (blindaje histórico por fecha) ---
+        const consolidadoRows = Array.isArray(opts.consolidadoRows)
+          ? opts.consolidadoRows
+          : buildConsolidadoDiarioRows();
+        const sheet4Xml = buildConsolidadoDiarioWorksheetXml(consolidadoRows);
+
         // --- WORKBOOK + PACKAGE METADATA ---
         const contentTypesXml =
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -22066,6 +23039,7 @@
           '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
           '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
           '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
           '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' +
           '<Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>' +
           "</Types>";
@@ -22083,6 +23057,7 @@
           '<sheet name="Sabana_Operadora" sheetId="1" r:id="rId1"/>' +
           '<sheet name="Resumen_Flota" sheetId="2" r:id="rId2"/>' +
           '<sheet name="Mapeo_Export_Web" sheetId="3" r:id="rId3"/>' +
+          '<sheet name="Consolidado_Diario" sheetId="4" r:id="rId4"/>' +
           "</sheets>" +
           '<calcPr calcId="191029" fullCalcOnLoad="1"/>' +
           "</workbook>";
@@ -22093,7 +23068,8 @@
           '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
           '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
           '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>' +
-          '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+          '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet4.xml"/>' +
+          '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
           "</Relationships>";
 
         return buildZipStored([
@@ -22109,6 +23085,7 @@
           { name: "xl/drawings/_rels/drawing1.xml.rels", data: drawing1RelsXml },
           { name: "xl/charts/chart1.xml", data: chart1Xml },
           { name: "xl/worksheets/sheet3.xml", data: sheet3Xml },
+          { name: "xl/worksheets/sheet4.xml", data: sheet4Xml },
         ]);
       }
 
@@ -22629,7 +23606,30 @@
           relTags.push('<Relationship Id="' + rId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + fileName + '"/>');
         });
 
-        const stylesRelId = "rId" + (sheets.length + 1);
+        // Hoja adicional obligatoria: Consolidado_Diario (blindaje histórico por fecha)
+        const consSheetNum = sheets.length + 1;
+        const consRId = "rId" + consSheetNum;
+        const consFileName = "worksheets/sheet" + consSheetNum + ".xml";
+        const consXml = buildConsolidadoDiarioWorksheetXml(
+          buildConsolidadoDiarioRows(),
+          {
+            banner: 5,
+            subtitle: 6,
+            header: 1,
+            textWhite: 0,
+            textZebra: 3,
+            numWhite: 2,
+            numZebra: 4,
+            totalLabel: 9,
+            totalNum: 8,
+          }
+        );
+        sheetFiles.push({ name: "xl/" + consFileName, data: consXml });
+        sheetXmlTags.push('<sheet name="Consolidado_Diario" sheetId="' + consSheetNum + '" r:id="' + consRId + '"/>');
+        contentOverrideTags.push('<Override PartName="/xl/' + consFileName + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+        relTags.push('<Relationship Id="' + consRId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="' + consFileName + '"/>');
+
+        const stylesRelId = "rId" + (sheets.length + 2);
         relTags.push('<Relationship Id="' + stylesRelId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
 
         const contentTypesXml =
@@ -22695,6 +23695,7 @@
       window.cleanSabanaExactAddress = cleanSabanaExactAddress;
       window.isValidSabanaAddress = isValidSabanaAddress;
       window.validateSabanaOperadoraRows = validateSabanaOperadoraRows;
+      window.buildConsolidadoDiarioWorksheetXml = buildConsolidadoDiarioWorksheetXml;
       window.buildSabanaOperadoraRowsFromUnits = buildSabanaOperadoraRowsFromUnits;
       window.buildSabanaOperadoraXlsxBytes = buildSabanaOperadoraXlsxBytes;
       window.exportSabanaOperadoraXlsx = exportSabanaOperadoraXlsx;
