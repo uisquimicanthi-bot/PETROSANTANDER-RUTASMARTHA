@@ -469,6 +469,12 @@
         border: 1px solid rgba(255, 246, 222, 0.8);
         box-shadow: 0 0 16px rgba(223, 194, 133, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
       }
+      .ps-header-logo-light {
+        filter: brightness(0) invert(1) drop-shadow(0 0 2px rgba(255, 255, 255, 0.32));
+      }
+      .ps-header-logo-gold {
+        filter: brightness(0) invert(1) sepia(0.38) saturate(2.2) hue-rotate(8deg) brightness(1.06) drop-shadow(0 0 3px rgba(246, 226, 176, 0.48));
+      }
       .vip-panel-dark {
         background: linear-gradient(180deg, rgba(22, 27, 36, 0.92) 0%, rgba(15, 19, 25, 0.96) 100%);
         border: 1px solid rgba(197, 160, 89, 0.48);
@@ -4468,7 +4474,7 @@
         const iso = normalizeServiceDateIso(raw);
         const parts = parseServiceDateParts(iso);
         const dt = new Date(Date.UTC(parts.y, parts.m - 1, parts.d));
-        return SERVICE_DAYS_LONG[dt.getUTCDay()] + " " + parts.d + " de " + SERVICE_MONTHS_LONG[parts.m - 1] + " de " + parts.y;
+        return SERVICE_DAYS_LONG[dt.getUTCDay()] + ", " + parts.d + " de " + SERVICE_MONTHS_LONG[parts.m - 1] + " de " + parts.y;
       }
 
       function formatServiceDateShort(raw) {
@@ -6350,6 +6356,12 @@
           ? "SERVICIO EJECUTIVO VIP · PRIVACIDAD PROTEGIDA"
           : escapeHtml(getDailyFooterPhrase());
 
+        const psLogoAssetPath = "/assets/aistudio/6_Petrosantander__Oil_Gas_.dpAOnjqk_75b7f376.png";
+        const psLogoHtml = (isGold) =>
+          '<img src="' + psLogoAssetPath + '" alt="PetroSantander Colombia" class="h-[26px] sm:h-9 w-auto max-w-[140px] sm:max-w-[172px] object-contain shrink-0 select-none ' +
+          (isGold ? "ps-header-logo-gold" : "ps-header-logo-light") +
+          '" />';
+
         if (isVip) {
           return (
             '<article class="vip-black-card overflow-hidden rounded-2xl p-3 space-y-3">' +
@@ -6359,11 +6371,10 @@
             '<line x1="0" y1="318" x2="42" y2="360" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
             '<line x1="598" y1="360" x2="640" y2="318" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
             "</svg>" +
-            '<div class="vip-layer vip-gold-header grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3.5 py-2">' +
-            '<span class="inline-block rounded px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] vip-gold-badge shrink-0">PETROSANTANDER</span>' +
-            '<div class="flex flex-col items-center leading-tight min-w-0">' +
-            '<span class="font-display text-[11px] sm:text-sm font-extrabold uppercase tracking-[0.08em] text-center leading-tight vip-gold-accent">CONTROL DE FLOTA &amp; RUTAS</span>' +
-            '<span class="text-[9px] sm:text-[10px] font-bold tracking-[0.08em] text-[#E5C887]/90 uppercase mt-0.5 whitespace-nowrap" title="' + escapeHtml(serviceDateLong) + '">' + escapeHtml(serviceDateShort) + "</span>" +
+            '<div class="vip-layer vip-gold-header flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 px-3.5 py-2.5">' +
+            '<div class="flex items-center shrink-0 min-w-0">' + psLogoHtml(true) + "</div>" +
+            '<div class="flex-1 min-w-0 flex items-center justify-center px-1">' +
+            '<span class="font-display text-xs sm:text-[15px] font-extrabold tracking-[0.01em] text-[#F4DDA8] text-center leading-tight">' + escapeHtml(serviceDateLong) + "</span>" +
             "</div>" +
             '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
             "</div>" +
@@ -6382,11 +6393,10 @@
 
         return (
           '<article class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">' +
-          '<div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 bg-[#0B192C] px-4 py-2.5 text-white">' +
-          '<span class="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#0B192C] shrink-0">PETROSANTANDER</span>' +
-          '<div class="flex flex-col items-center leading-tight min-w-0">' +
-          '<span class="font-display text-[11px] sm:text-sm font-extrabold uppercase tracking-wide text-center leading-tight">CONTROL DE FLOTA &amp; RUTAS</span>' +
-          '<span class="text-[9px] sm:text-[10px] font-bold tracking-[0.06em] text-amber-300 uppercase mt-0.5 whitespace-nowrap" title="' + escapeHtml(serviceDateLong) + '">' + escapeHtml(serviceDateShort) + "</span>" +
+          '<div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 bg-[#0B192C] px-4 py-3 text-white">' +
+          '<div class="flex items-center shrink-0 min-w-0">' + psLogoHtml(false) + "</div>" +
+          '<div class="flex-1 min-w-0 flex items-center justify-center px-1">' +
+          '<span class="font-display text-xs sm:text-[15px] font-extrabold tracking-[0.01em] text-amber-200 text-center leading-tight">' + escapeHtml(serviceDateLong) + "</span>" +
           "</div>" +
           '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
           "</div>" +
@@ -6427,7 +6437,7 @@
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
         const dest = resolveReadableDestination(data.destination, origin, svcMode, data);
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
-        const serviceDateShort = formatServiceDateShort(data.serviceDate || "");
+        const serviceDateLong = formatServiceDateLong(data.serviceDate || "");
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
         const driverPhone = formatPhoneDisplay(driverPhoneRaw);
@@ -6695,33 +6705,64 @@
           ctx.restore();
         }
 
-        // Badge PETROSANTANDER
-        const petX = isVip ? 62 : 50;
-        const petY = isVip ? 58 : 44;
-        drawRoundedRect(ctx, petX, petY, 180, 30, 7);
-        ctx.fillStyle = isVip ? drawBrushedGoldGrad(ctx, petX, petY, petX + 180, petY + 30) : "#F59E0B";
-        ctx.fill();
-        ctx.fillStyle = isVip ? "#12151A" : "#0B192C";
-        ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.textBaseline = "middle";
-        ctx.textAlign = "left";
-        ctx.fillText("PETROSANTANDER", petX + 12, petY + 15);
+        // Emblema PetroSantander de alto contraste (arriba izquierda) + fecha completa y grande
+        const petX = isVip ? 62 : 46;
+        const headerCenterY = isVip ? 74 : 68;
+        const targetLogoH = isVip ? 44 : 48;
+        let drawnLogoW = 190;
+        const psLogoImg = !opts.skipExternalImages
+          ? await loadCanvasImage("/assets/aistudio/6_Petrosantander__Oil_Gas_.dpAOnjqk_75b7f376.png")
+          : null;
+        if (psLogoImg && (psLogoImg.naturalWidth || psLogoImg.width)) {
+          const natW = psLogoImg.naturalWidth || psLogoImg.width || 880;
+          const natH = psLogoImg.naturalHeight || psLogoImg.height || 224;
+          drawnLogoW = Math.min(240, Math.round(targetLogoH * (natW / natH)));
+          const off = document.createElement("canvas");
+          off.width = natW;
+          off.height = natH;
+          const octx = off.getContext("2d");
+          octx.drawImage(psLogoImg, 0, 0, natW, natH);
+          octx.globalCompositeOperation = "source-in";
+          octx.fillStyle = isVip ? "#F6E2B0" : "#FFFFFF";
+          octx.fillRect(0, 0, natW, natH);
+          ctx.save();
+          ctx.shadowColor = isVip ? "rgba(246, 226, 176, 0.48)" : "rgba(255, 255, 255, 0.32)";
+          ctx.shadowBlur = isVip ? 6 : 4;
+          ctx.drawImage(off, petX, Math.round(headerCenterY - targetLogoH / 2), drawnLogoW, targetLogoH);
+          ctx.restore();
+        } else {
+          // Respaldo legible si la imagen externa no está disponible
+          drawnLogoW = 180;
+          const petY = Math.round(headerCenterY - 15);
+          drawRoundedRect(ctx, petX, petY, 180, 30, 7);
+          ctx.fillStyle = isVip ? drawBrushedGoldGrad(ctx, petX, petY, petX + 180, petY + 30) : "#F59E0B";
+          ctx.fill();
+          ctx.fillStyle = isVip ? "#12151A" : "#0B192C";
+          ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          ctx.fillText("PETROSANTANDER", petX + 12, petY + 15);
+        }
 
-        // Badge modo arriba derecha (primero para calcular espacio del título centrado)
+        // Badge modo arriba derecha (primero para calcular espacio de la fecha completa)
         ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
         const stW = Math.max(166, ctx.measureText(modeBadge).width + 38);
 
-        // Título centrado en MAYÚSCULAS entre PETROSANTANDER y el badge derecho + fecha operativa compacta
-        const titleLeft = petX + 190;
-        const titleRight = W - (isVip ? 68 : 60) - stW;
+        // Fecha completa sin abreviar con coma (centrada y con fuente grande, sin encimarse)
+        const titleLeft = petX + drawnLogoW + 24;
+        const titleRight = W - (isVip ? 62 : 50) - stW - 24;
+        const maxDateW = Math.max(180, titleRight - titleLeft);
         const titleCenterX = (titleLeft + titleRight) / 2;
-        ctx.fillStyle = isVip ? "#E5C887" : "#FFFFFF";
-        ctx.font = '800 22px "Outfit", system-ui, sans-serif';
+        let dateFontPx = 26;
         ctx.textAlign = "center";
-        ctx.fillText("CONTROL DE FLOTA & RUTAS", titleCenterX, isVip ? 63 : 50);
-        ctx.fillStyle = isVip ? "rgba(229, 200, 135, 0.88)" : "#FCD34D";
-        ctx.font = '700 13px "Plus Jakarta Sans", system-ui, sans-serif';
-        ctx.fillText(serviceDateShort.toUpperCase(), titleCenterX, isVip ? 89 : 80);
+        ctx.textBaseline = "middle";
+        while (dateFontPx > 16) {
+          ctx.font = '800 ' + dateFontPx + 'px "Outfit", system-ui, sans-serif';
+          if (ctx.measureText(serviceDateLong).width <= maxDateW) break;
+          dateFontPx -= 1;
+        }
+        ctx.fillStyle = isVip ? "#F4DDA8" : "#FDE68A";
+        ctx.fillText(serviceDateLong, titleCenterX, headerCenterY);
 
         const rbX = W - (isVip ? 62 : 50) - stW;
         const rbY = isVip ? 55 : 44;
