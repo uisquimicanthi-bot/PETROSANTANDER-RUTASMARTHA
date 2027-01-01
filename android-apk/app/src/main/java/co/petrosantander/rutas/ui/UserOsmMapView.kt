@@ -18,6 +18,8 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.BuildConfig
 import co.petrosantander.rutas.R
+import co.petrosantander.rutas.data.RoutePhase
+import co.petrosantander.rutas.data.RoutePoint
 import co.petrosantander.rutas.data.ServiceRepository
 import co.petrosantander.rutas.ui.UiHelpers.dp
 import org.osmdroid.config.Configuration
@@ -27,6 +29,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 import java.io.File
 import java.util.Locale
@@ -52,9 +55,26 @@ class UserOsmMapView(
     private val btnCenterUser: TextView
     private val btnFitRoute: TextView
 
+    data class MapStopPin(
+        val number: Int,
+        val label: String,
+        val lat: Double,
+        val lng: Double,
+        val arrived: Boolean,
+        val arrivedTimeLabel: String = "",
+        val source: String = ""
+    )
+
     private var vehicleMarker: Marker? = null
     private var userMarker: Marker? = null
     private var routeLine: Polyline? = null
+    private var geofenceCircle: Polygon? = null
+    private var pickupPolyline: Polyline? = null
+    private var transferPolyline: Polyline? = null
+    private var transferPreviewLine: Polyline? = null
+    private var destinationMarker: Marker? = null
+    private val stopMarkers = mutableListOf<Marker>()
+    private val segmentLegendPill: LinearLayout
 
     private var currentVehiclePoint: GeoPoint? = null
     private var currentUserPoint: GeoPoint? = null
@@ -173,6 +193,47 @@ class UserOsmMapView(
                 }
             }
         )
+
+        // Leyenda compacta de tramos (visible solo cuando el conductor activa rutas por tramos)
+        segmentLegendPill = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            background = UiHelpers.roundedBg(
+                Color.parseColor("#E60B192C"),
+                10f,
+                context
+            )
+            setPadding(dp(context, 8), dp(context, 4), dp(context, 8), dp(context, 4))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.END
+            ).apply {
+                marginEnd = dp(context, 6)
+                bottomMargin = dp(context, 6)
+            }
+
+            fun addSwatch(colorHex: Int, label: String, addGap: Boolean) {
+                addView(View(context).apply {
+                    background = UiHelpers.roundedBg(colorHex, 4f, context)
+                    layoutParams = LayoutParams(dp(context, 8), dp(context, 8)).apply {
+                        marginEnd = dp(context, 4)
+                    }
+                })
+                addView(TextView(context).apply {
+                    text = label
+                    setTextColor(Color.WHITE)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    if (addGap) setPadding(0, 0, dp(context, 8), 0)
+                })
+            }
+
+            addSwatch(ContextCompat.getColor(context, R.color.ps_route_pickup), "Recogidas", true)
+            addSwatch(ContextCompat.getColor(context, R.color.ps_route_transfer), "Traslado final", false)
+        }
+        mapFrame.addView(segmentLegendPill)
 
         addView(mapFrame)
 
@@ -379,6 +440,166 @@ class UserOsmMapView(
         mapView.invalidate()
     }
 
+    /**
+     * Modo exclusivo del conductor: dibuja geocerca, tramo de recogidas (ámbar),
+     * tramo de traslado final (verde esmeralda), pines numerados de parada y destino.
+     * No afecta updateState(...) usado por UserTrackingActivity (privacidad preservada).
+     */
+    fun updateSegmentedRoute(
+        pickupPoints: List<RoutePoint>,
+        transferPoints: List<RoutePoint>,
+        stops: List<MapStopPin>,
+        destinationPoint: Pair<Double, Double>?,
+        destinationLabel: String,
+        geofenceCenter: Pair<Double, Double>?,
+        geofenceRadiusM: Int,
+        currentPhase: RoutePhase
+    ) {
+        if (isDetached) return
+
+        // Oculta la línea punteada simple para evitar solapamiento visual con los tramos reales
+        routeLine?.let { mapView.overlays.remove(it) }
+        routeLine = null
+        userMarker?.let { mapView.overlays.remove(it) }
+        userMarker = null
+
+        segmentLegendPill.visibility = View.VISIBLE
+
+        // 1) Anillo de geocerca alrededor de la parada vigilada (radio configurable)
+        geofenceCircle?.let { mapView.overlays.remove(it) }
+        geofenceCircle = null
+        if (geofenceCenter != null && geofenceRadiusM > 0) {
+            val circlePts = Polygon.pointsAsCircle(
+                GeoPoint(geofenceCenter.first, geofenceCenter.second),
+                geofenceRadiusM.toDouble()
+            )
+            geofenceCircle = Polygon(mapView).apply {
+                points = circlePts
+                fillPaint.color = if (currentPhase == RoutePhase.PICKUP) {
+                    Color.parseColor("#28F59E0B")
+                } else {
+                    Color.parseColor("#22059669")
+                }
+                outlinePaint.color = if (currentPhase == RoutePhase.PICKUP) {
+                    ContextCompat.getColor(context, R.color.ps_route_pickup)
+                } else {
+                    ContextCompat.getColor(context, R.color.ps_route_transfer)
+                }
+                outlinePaint.strokeWidth = dp(context, 2).toFloat()
+                mapView.overlays.add(0, this)
+            }
+        }
+
+        // 2) Polilínea de RECOGIDAS (color ámbar/naranja #F59E0B)
+        pickupPolyline?.let { mapView.overlays.remove(it) }
+        pickupPolyline = null
+        val pickupGeo = if (pickupPoints.size >= 2) {
+            pickupPoints.map { GeoPoint(it.lat, it.lng) }
+        } else if (pickupPoints.size == 1 && stops.isNotEmpty()) {
+            listOf(GeoPoint(pickupPoints[0].lat, pickupPoints[0].lng)) +
+                stops.filter { it.arrived }.map { GeoPoint(it.lat, it.lng) }
+        } else {
+            stops.filter { it.arrived }.map { GeoPoint(it.lat, it.lng) }
+        }
+        if (pickupGeo.size >= 2) {
+            pickupPolyline = Polyline(mapView).apply {
+                outlinePaint.color = ContextCompat.getColor(context, R.color.ps_route_pickup)
+                outlinePaint.strokeWidth = dp(context, 4).toFloat()
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                setPoints(pickupGeo)
+                mapView.overlays.add(1.coerceAtMost(mapView.overlays.size), this)
+            }
+        }
+
+        // 3) Polilínea de TRASLADO FINAL (color verde esmeralda #059669)
+        transferPolyline?.let { mapView.overlays.remove(it) }
+        transferPolyline = null
+        val transferGeo = transferPoints.map { GeoPoint(it.lat, it.lng) }
+        if (transferGeo.size >= 2) {
+            transferPolyline = Polyline(mapView).apply {
+                outlinePaint.color = ContextCompat.getColor(context, R.color.ps_route_transfer)
+                outlinePaint.strokeWidth = dp(context, 5).toFloat()
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                setPoints(transferGeo)
+                mapView.overlays.add(1.coerceAtMost(mapView.overlays.size), this)
+            }
+        }
+
+        // 4) Línea punteada guía hacia destino final cuando estamos en traslado o tras recogidas
+        transferPreviewLine?.let { mapView.overlays.remove(it) }
+        transferPreviewLine = null
+        val anchorForDest = transferGeo.lastOrNull()
+            ?: currentVehiclePoint
+            ?: pickupGeo.lastOrNull()
+            ?: stops.lastOrNull()?.let { GeoPoint(it.lat, it.lng) }
+        if (anchorForDest != null && destinationPoint != null) {
+            val destGeo = GeoPoint(destinationPoint.first, destinationPoint.second)
+            transferPreviewLine = Polyline(mapView).apply {
+                outlinePaint.color = if (currentPhase == RoutePhase.TRANSFER) {
+                    ContextCompat.getColor(context, R.color.ps_route_transfer)
+                } else {
+                    ContextCompat.getColor(context, R.color.ps_route_transfer_alt)
+                }
+                outlinePaint.strokeWidth = dp(context, 3).toFloat()
+                outlinePaint.pathEffect = DashPathEffect(floatArrayOf(12f, 10f), 0f)
+                setPoints(listOf(anchorForDest, destGeo))
+                mapView.overlays.add(0, this)
+            }
+        }
+
+        // 5) Pines numerados por parada (1, 2, 3...)
+        stopMarkers.forEach { mapView.overlays.remove(it) }
+        stopMarkers.clear()
+        stops.forEach { stop ->
+            val pinColor = if (stop.arrived) {
+                ContextCompat.getColor(context, R.color.ps_route_transfer)
+            } else {
+                ContextCompat.getColor(context, R.color.ps_route_pickup)
+            }
+            val marker = Marker(mapView).apply {
+                position = GeoPoint(stop.lat, stop.lng)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                icon = BitmapDrawable(resources, buildNumberedPinBitmap(stop.number.toString(), pinColor))
+                title = "Parada #${stop.number} · ${stop.label}"
+                snippet = if (stop.arrived) {
+                    val srcTxt = if (stop.source == "AUTO_GEOFENCE") "AUTO" else "MANUAL"
+                    "Recogido ${stop.arrivedTimeLabel} ($srcTxt)"
+                } else {
+                    "Pendiente de recogida"
+                }
+            }
+            mapView.overlays.add(marker)
+            stopMarkers.add(marker)
+        }
+
+        // 6) Pin de destino final (índigo #4F46E5)
+        destinationMarker?.let { mapView.overlays.remove(it) }
+        destinationMarker = null
+        if (destinationPoint != null) {
+            destinationMarker = Marker(mapView).apply {
+                position = GeoPoint(destinationPoint.first, destinationPoint.second)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                icon = BitmapDrawable(
+                    resources,
+                    buildNumberedPinBitmap("D", ContextCompat.getColor(context, R.color.ps_route_transfer_alt))
+                )
+                title = destinationLabel.ifBlank { "Destino final" }
+                snippet = if (currentPhase == RoutePhase.TRANSFER) "Tramo final activo" else "Destino programado"
+            }
+            mapView.overlays.add(destinationMarker)
+        }
+
+        // Asegura que el marcador del vehículo quede arriba
+        vehicleMarker?.let { vm ->
+            mapView.overlays.remove(vm)
+            mapView.overlays.add(vm)
+        }
+
+        mapView.invalidate()
+    }
+
     fun centerOnVehicle() {
         val target = currentVehiclePoint ?: return
         runCatching {
@@ -507,6 +728,44 @@ class UserOsmMapView(
         canvas.drawCircle(cx, topR + dp(context, 1), topR * 0.36f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
         })
+        return bmp
+    }
+
+    private fun buildNumberedPinBitmap(badgeText: String, fillColor: Int): Bitmap {
+        val w = dp(context, 28)
+        val h = dp(context, 36)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val cx = w / 2f
+        val r = w * 0.42f
+
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fillColor
+            style = Paint.Style.FILL
+        }
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = dp(context, 2).toFloat()
+        }
+        val tail = Path().apply {
+            moveTo(cx - r * 0.62f, r + dp(context, 4))
+            lineTo(cx + r * 0.62f, r + dp(context, 4))
+            lineTo(cx, h - dp(context, 2).toFloat())
+            close()
+        }
+        canvas.drawPath(tail, fill)
+        canvas.drawCircle(cx, r + dp(context, 1), r, fill)
+        canvas.drawCircle(cx, r + dp(context, 1), r - dp(context, 1), stroke)
+
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = dp(context, 11).toFloat()
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val baseline = r + dp(context, 1) - (textPaint.descent() + textPaint.ascent()) / 2f
+        canvas.drawText(badgeText, cx, baseline, textPaint)
         return bmp
     }
 

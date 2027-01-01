@@ -182,3 +182,75 @@ data class TripMessage(
     val createdAtMs: Long
 )
 
+enum class RoutePhase(val key: String, val label: String) {
+    PICKUP("pickup", "Recogidas"),
+    TRANSFER("transfer", "Traslado final");
+
+    companion object {
+        fun fromKey(raw: String?): RoutePhase =
+            if (raw.equals("transfer", ignoreCase = true) || raw.equals("traslado", ignoreCase = true)) {
+                TRANSFER
+            } else {
+                PICKUP
+            }
+    }
+}
+
+data class RoutePoint(
+    val lat: Double,
+    val lng: Double,
+    val timestampMs: Long,
+    val phase: RoutePhase,
+    val accuracyMeters: Float = 0f,
+    val speed: Float? = null,
+    val heading: Float? = null,
+    val source: String = "GPS" // "GPS" | "AUTO_GEOFENCE" | "MANUAL"
+)
+
+data class StopArrivalMark(
+    val stopIndex: Int,
+    val passengerName: String,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val arrivedAtMs: Long,
+    val source: String = "MANUAL" // "AUTO_GEOFENCE" | "MANUAL"
+)
+
+data class ServiceRouteAudit(
+    val serviceId: String,
+    val plate: String,
+    val serviceDate: String = "",
+    val geofenceRadiusM: Int = 100,
+    val activatedAtMs: Long = 0L,
+    val activationSource: String = "", // "AUTO_GEOFENCE" | "MANUAL"
+    val activationLat: Double? = null,
+    val activationLng: Double? = null,
+    val currentPhase: RoutePhase = RoutePhase.PICKUP,
+    val pickupPoints: List<RoutePoint> = emptyList(),
+    val transferPoints: List<RoutePoint> = emptyList(),
+    val stopArrivals: List<StopArrivalMark> = emptyList(),
+    val completedPickupsAtMs: Long = 0L,
+    val updatedAtMs: Long = System.currentTimeMillis()
+) {
+    fun hasArrivalFor(stopIndex: Int): Boolean =
+        stopArrivals.any { it.stopIndex == stopIndex }
+
+    fun arrivalFor(stopIndex: Int): StopArrivalMark? =
+        stopArrivals.firstOrNull { it.stopIndex == stopIndex }
+}
+
+data class OfflineGpsQueuedPoint(
+    val id: String,
+    val serviceId: String,
+    val plate: String,
+    val serviceDate: String = "",
+    val lat: Double,
+    val lng: Double,
+    val accuracyMeters: Float = 0f,
+    val heading: Float? = null,
+    val speed: Float? = null,
+    val phase: RoutePhase = RoutePhase.PICKUP,
+    val source: String = "GPS",
+    val timestampMs: Long = System.currentTimeMillis(),
+    val retryCount: Int = 0
+)

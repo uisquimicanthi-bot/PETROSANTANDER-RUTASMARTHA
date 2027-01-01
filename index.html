@@ -17655,6 +17655,34 @@
         badge.classList.toggle("hidden", count === 0);
       }
 
+      const ROUTE_AUDITS_STORAGE_KEY = "ps_route_audits_v1";
+
+      function loadRouteAudits() {
+        try {
+          const raw = localStorage.getItem(ROUTE_AUDITS_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_e) {
+          return {};
+        }
+      }
+
+      function saveRouteAudits(map) {
+        try {
+          localStorage.setItem(ROUTE_AUDITS_STORAGE_KEY, JSON.stringify(map || {}));
+        } catch (_e) {}
+      }
+
+      function getRouteAuditForUnit(unit, cache) {
+        if (!unit || !unit.id) return null;
+        const map = cache || loadRouteAudits();
+        const exact = map[unit.id];
+        if (exact && typeof exact === "object") return exact;
+        const target = String(unit.id).toLowerCase();
+        const key = Object.keys(map).find((k) => k.toLowerCase() === target);
+        return key && map[key] && typeof map[key] === "object" ? map[key] : null;
+      }
+
       function getRtdbRestBaseUrl() {
         const url = firebaseConfig && typeof firebaseConfig.databaseURL === "string" ? firebaseConfig.databaseURL.trim() : "";
         return url && !url.includes("tu-proyecto") ? url.replace(/\/+$/, "") : "";
@@ -17677,7 +17705,29 @@
           return false;
         }
         try {
-          const resp = await fetch(base + "/servicios.json", { cache: "no-store" });
+          const [resp, auditResp] = await Promise.all([
+            fetch(base + "/servicios.json", { cache: "no-store" }),
+            fetch(base + "/route_audits.json", { cache: "no-store" }).catch(() => null),
+          ]);
+          if (auditResp && auditResp.ok) {
+            const remoteAudits = await auditResp.json().catch(() => null);
+            if (remoteAudits && typeof remoteAudits === "object") {
+              const localAudits = loadRouteAudits();
+              Object.keys(remoteAudits).forEach((ak) => {
+                const ra = remoteAudits[ak];
+                if (!ra || typeof ra !== "object") return;
+                const sid = String(ra.serviceId || ak).trim();
+                if (!sid) return;
+                const prev = localAudits[sid];
+                const remoteUpd = Number(ra.updatedAtMs) || 0;
+                const localUpd = prev ? Number(prev.updatedAtMs) || 0 : 0;
+                if (!prev || remoteUpd >= localUpd) {
+                  localAudits[sid] = ra;
+                }
+              });
+              saveRouteAudits(localAudits);
+            }
+          }
           if (!resp.ok) return false;
           const data = await resp.json();
           if (!data || typeof data !== "object") return false;
@@ -17710,15 +17760,48 @@
         }
       }
 
+      function resolveMonitorDestCoords(unit) {
+        const txt = String((unit && (unit.destination || unit.anchorTag || "")) || "").toLowerCase();
+        if (txt.includes("payoa") || txt.includes("payol") || txt.includes("sabana de torres")) return { lat: 7.3917, lng: -73.4957 };
+        if (txt.includes("torre espinosa")) return { lat: 7.0689, lng: -73.1056 };
+        if (txt.includes("cañaveral") || txt.includes("canaveral")) return { lat: 7.0663, lng: -73.107 };
+        if (txt.includes("bomberos") || txt.includes("girón") || txt.includes("giron")) return { lat: 7.0682, lng: -73.1695 };
+        if (txt.includes("cabecera")) return { lat: 7.1157, lng: -73.1118 };
+        if (txt.includes("provenza")) return { lat: 7.0975, lng: -73.114 };
+        if (txt.includes("aeropuerto") || txt.includes("palonegro")) return { lat: 7.1265, lng: -73.1848 };
+        return null;
+      }
+
       function buildLiveFleetSvg(units) {
         const W = 720;
-        const H = 220;
+        const H = 228;
+        const auditsCache = loadRouteAudits();
         const points = [];
         const evaluated = units.map((u) => {
           const ev = evaluateServiceDelay(u);
+          const audit = getRouteAuditForUnit(u, auditsCache);
+          const dest = resolveMonitorDestCoords(u);
           if (ev.hasGps) points.push({ lat: u.lat, lng: u.lng });
           points.push({ lat: ev.pickup.lat, lng: ev.pickup.lng });
-          return { unit: u, ev: ev };
+          if (dest) points.push(dest);
+          if (audit) {
+            (Array.isArray(audit.pickupPoints) ? audit.pickupPoints : []).forEach((pt) => {
+              if (pt && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng))) {
+                points.push({ lat: Number(pt.lat), lng: Number(pt.lng) });
+              }
+            });
+            (Array.isArray(audit.transferPoints) ? audit.transferPoints : []).forEach((pt) => {
+              if (pt && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng))) {
+                points.push({ lat: Number(pt.lat), lng: Number(pt.lng) });
+              }
+            });
+            (Array.isArray(audit.stopArrivals) ? audit.stopArrivals : []).forEach((st) => {
+              if (st && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lng))) {
+                points.push({ lat: Number(st.lat), lng: Number(st.lng) });
+              }
+            });
+          }
+          return { unit: u, ev: ev, audit: audit, dest: dest };
         });
 
         if (points.length === 0) {
@@ -17737,44 +17820,97 @@
           const ny = 1 - (lat - minLat) / Math.max(0.0001, maxLat - minLat);
           return {
             x: Math.max(36, Math.min(W - 36, 36 + nx * (W - 72))),
-            y: Math.max(34, Math.min(H - 36, 34 + ny * (H - 70))),
+            y: Math.max(34, Math.min(H - 38, 34 + ny * (H - 72))),
           };
         };
 
         const gridLines = [];
         for (let i = 1; i < 6; i++) {
           const x = Math.round((W / 6) * i);
-          gridLines.push('<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + (H - 22) + '" stroke="#1D334D" stroke-width="1" />');
+          gridLines.push('<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + (H - 24) + '" stroke="#1D334D" stroke-width="1" />');
         }
         for (let j = 1; j < 4; j++) {
-          const y = Math.round(((H - 22) / 4) * j);
+          const y = Math.round(((H - 24) / 4) * j);
           gridLines.push('<line x1="0" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#1D334D" stroke-width="1" />');
         }
 
         const pins = evaluated.map((item) => {
           const u = item.unit;
           const ev = item.ev;
+          const audit = item.audit;
+          const dest = item.dest;
           const pp = proj(ev.pickup.lat, ev.pickup.lng);
           const vp = ev.hasGps ? proj(u.lat, u.lng) : pp;
+          const segParts = [];
+
+          // Tramos coloreados por serviceId (ámbar recogidas / verde traslado final)
+          const pPts = audit && Array.isArray(audit.pickupPoints) ? audit.pickupPoints.filter((pt) => Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng))) : [];
+          const tPts = audit && Array.isArray(audit.transferPoints) ? audit.transferPoints.filter((pt) => Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng))) : [];
+          const hasSegments = pPts.length >= 2 || tPts.length >= 2;
+
+          if (pPts.length >= 2) {
+            const pCoords = pPts.map((pt) => {
+              const pr = proj(Number(pt.lat), Number(pt.lng));
+              return pr.x.toFixed(1) + "," + pr.y.toFixed(1);
+            }).join(" ");
+            segParts.push('<polyline fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pCoords + '" />');
+          }
+          if (tPts.length >= 2) {
+            const tCoords = tPts.map((pt) => {
+              const pr = proj(Number(pt.lat), Number(pt.lng));
+              return pr.x.toFixed(1) + "," + pr.y.toFixed(1);
+            }).join(" ");
+            segParts.push('<polyline fill="none" stroke="#10B981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" points="' + tCoords + '" />');
+          }
+
+          if (dest) {
+            const dp = proj(dest.lat, dest.lng);
+            const anchor = tPts.length > 0 ? proj(Number(tPts[tPts.length - 1].lat), Number(tPts[tPts.length - 1].lng)) : vp;
+            if (audit && audit.currentPhase === "transfer") {
+              segParts.push('<line x1="' + anchor.x.toFixed(1) + '" y1="' + anchor.y.toFixed(1) + '" x2="' + dp.x.toFixed(1) + '" y2="' + dp.y.toFixed(1) + '" stroke="#10B981" stroke-dasharray="5 4" stroke-width="1.8" />');
+            } else if (hasSegments) {
+              segParts.push('<line x1="' + anchor.x.toFixed(1) + '" y1="' + anchor.y.toFixed(1) + '" x2="' + dp.x.toFixed(1) + '" y2="' + dp.y.toFixed(1) + '" stroke="#6366F1" stroke-dasharray="4 4" stroke-width="1.3" />');
+            }
+            segParts.push(
+              '<circle cx="' + dp.x.toFixed(1) + '" cy="' + dp.y.toFixed(1) + '" r="6.2" fill="#6366F1" stroke="#FFFFFF" stroke-width="1.2" />' +
+              '<text x="' + dp.x.toFixed(1) + '" y="' + (dp.y + 3).toFixed(1) + '" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="7.5" fill="#FFFFFF">D</text>'
+            );
+          }
+
+          if (audit && Array.isArray(audit.stopArrivals)) {
+            audit.stopArrivals.forEach((st) => {
+              if (!st || !Number.isFinite(Number(st.lat)) || !Number.isFinite(Number(st.lng))) return;
+              const sp = proj(Number(st.lat), Number(st.lng));
+              const num = (Number(st.stopIndex) || 0) + 1;
+              segParts.push(
+                '<circle cx="' + sp.x.toFixed(1) + '" cy="' + sp.y.toFixed(1) + '" r="7" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.2" />' +
+                '<text x="' + sp.x.toFixed(1) + '" y="' + (sp.y + 3).toFixed(1) + '" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="8" fill="#0B192C">' + num + "</text>"
+              );
+            });
+          }
+
           const color = ev.isDelayed
             ? "#DC2626"
-            : u.status === "en_ruta"
-              ? "#F59E0B"
-              : u.status === "en_el_punto"
-                ? "#6366F1"
-                : u.status === "en_camino"
-                  ? "#0EA5E9"
-                  : "#0D9488";
+            : audit && audit.currentPhase === "transfer"
+              ? "#10B981"
+              : u.status === "en_ruta"
+                ? "#F59E0B"
+                : u.status === "en_el_punto"
+                  ? "#6366F1"
+                  : u.status === "en_camino"
+                    ? "#0EA5E9"
+                    : "#0D9488";
           const plate = resolveDoorPlate(u.plate);
           const plateBg = u.type === "taxi" ? "#FACC15" : "#FFFFFF";
           const plateBorder = ev.isDelayed ? "#DC2626" : "#0B192C";
           const rx = Math.max(6, Math.min(W - 64, vp.x - 29));
           const ry = Math.max(6, vp.y - 28);
           return (
-            (ev.hasGps
+            segParts.join("") +
+            (ev.hasGps && !hasSegments
               ? '<line x1="' + vp.x.toFixed(1) + '" y1="' + vp.y.toFixed(1) + '" x2="' + pp.x.toFixed(1) + '" y2="' + pp.y.toFixed(1) + '" stroke="#47698C" stroke-dasharray="4 4" stroke-width="1.5" />'
               : "") +
-            '<circle cx="' + pp.x.toFixed(1) + '" cy="' + pp.y.toFixed(1) + '" r="4" fill="#94A3B8" stroke="#0C1929" stroke-width="1.2" />' +
+            '<circle cx="' + pp.x.toFixed(1) + '" cy="' + pp.y.toFixed(1) + '" r="3.6" fill="#94A3B8" stroke="#0C1929" stroke-width="1" />' +
             (ev.isDelayed
               ? '<circle cx="' + vp.x.toFixed(1) + '" cy="' + vp.y.toFixed(1) + '" r="15" fill="rgba(220,38,38,0.28)" stroke="#DC2626" stroke-width="1.8" />'
               : "") +
@@ -17785,14 +17921,14 @@
         });
 
         return (
-          '<svg viewBox="0 0 ' + W + " " + H + '" class="block h-[210px] w-full">' +
+          '<svg viewBox="0 0 ' + W + " " + H + '" class="block h-[218px] w-full">' +
           '<rect width="' + W + '" height="' + H + '" fill="#0C1929" />' +
           gridLines.join("") +
           '<line x1="90" y1="32" x2="620" y2="165" stroke="#2A4A6B" stroke-dasharray="6 5" stroke-width="2" />' +
-          '<text x="14" y="18" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#94A3B8">MAPA TÁCTICO · FLOTA ACTIVA</text>' +
+          '<text x="14" y="18" font-family="Arial,sans-serif" font-weight="700" font-size="10" fill="#94A3B8">MAPA TÁCTICO · TRAMOS POR SERVICIO</text>' +
           pins.join("") +
-          '<rect x="0" y="' + (H - 22) + '" width="' + W + '" height="22" fill="#08121E" />' +
-          '<text x="14" y="' + (H - 7.5) + '" font-family="Arial,sans-serif" font-weight="700" font-size="9.5" fill="#CBD5E1">● En ruta (#F59E0B)   ● En punto (#6366F1)   ● En camino (#0EA5E9)   ● Demora (#DC2626)   ● Recogida</text>' +
+          '<rect x="0" y="' + (H - 24) + '" width="' + W + '" height="24" fill="#08121E" />' +
+          '<text x="14" y="' + (H - 8.5) + '" font-family="Arial,sans-serif" font-weight="700" font-size="9.3" fill="#CBD5E1">● Recogidas (#F59E0B)   ● Traslado final (#10B981)   ● Destino (#6366F1)   ● Demora (#DC2626)   ● Parada #</text>' +
           "</svg>"
         );
       }
@@ -17803,6 +17939,7 @@
         const listEl = document.getElementById("live-control-list");
         if (!kpiEl || !mapEl || !listEl) return;
 
+        const auditsCache = loadRouteAudits();
         const openUnits = state.units.filter((u) => !u.hiddenFromMain && !u.archived && u.status !== "finalizado" && u.status !== "cancelado");
         const activeRuns = openUnits.filter((u) => u.status === "en_camino" || u.status === "en_el_punto" || u.status === "en_ruta");
         const gpsLive = activeRuns.filter((u) => u.lat !== null && u.lng !== null).length;
@@ -17840,6 +17977,7 @@
         listEl.innerHTML = sorted
           .map((u) => {
             const ev = evaluateServiceDelay(u);
+            const audit = getRouteAuditForUnit(u, auditsCache);
             const plate = resolveDoorPlate(u.plate);
             const plateCls = u.type === "taxi" ? "bg-[#FACC15] border-[#0B192C]" : "bg-white border-[#0B192C]";
             const coordTxt = ev.hasGps
@@ -17858,6 +17996,40 @@
                 (opt) => '<option value="' + escapeHtml(opt) + '"' + (u.delayReason === opt ? " selected" : "") + ">" + escapeHtml(opt) + "</option>"
               ).join("");
 
+            let auditHtml = "";
+            if (audit) {
+              const isTransfer = audit.currentPhase === "transfer";
+              const phaseBadge = isTransfer
+                ? '<span class="inline-flex items-center rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">TRAMO 2 · TRASLADO FINAL</span>'
+                : '<span class="inline-flex items-center rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">TRAMO 1 · RECOGIDAS</span>';
+              const actSrc = audit.activationSource ? escapeHtml(audit.activationSource) : "MANUAL";
+              const actClock = audit.activatedAtMs ? formatClockShort(Number(audit.activatedAtMs)) : "—";
+              const actCoord = Number.isFinite(Number(audit.activationLat)) && Number.isFinite(Number(audit.activationLng))
+                ? Number(audit.activationLat).toFixed(4) + ", " + Number(audit.activationLng).toFixed(4)
+                : "";
+              const stopsHtml = Array.isArray(audit.stopArrivals) && audit.stopArrivals.length > 0
+                ? audit.stopArrivals.map((st) => {
+                    const idxLabel = "P" + ((Number(st.stopIndex) || 0) + 1);
+                    const tLabel = st.arrivedAtMs ? formatClockShort(Number(st.arrivedAtMs)) : "—";
+                    const srcShort = st.source === "AUTO_GEOFENCE" ? "AUTO" : "MAN";
+                    return '<span class="inline-flex items-center rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-[#0B192C]">' + idxLabel + " " + escapeHtml(tLabel) + " ✓ (" + srcShort + ")</span>";
+                  }).join("")
+                : "";
+              const ptsInfo =
+                (Array.isArray(audit.pickupPoints) ? audit.pickupPoints.length : 0) + " pts recog. · " +
+                (Array.isArray(audit.transferPoints) ? audit.transferPoints.length : 0) + " pts trasl.";
+              auditHtml =
+                '<div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 space-y-1">' +
+                '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
+                phaseBadge +
+                '<span class="text-[10px] font-bold text-slate-600">' + actSrc + " · " + escapeHtml(actClock) + (actCoord ? " · " + escapeHtml(actCoord) : "") + "</span>" +
+                "</div>" +
+                '<div class="flex flex-wrap items-center gap-1">' +
+                stopsHtml +
+                '<span class="text-[10px] font-semibold text-slate-500 ml-auto">' + escapeHtml(ptsInfo) + "</span>" +
+                "</div></div>";
+            }
+
             return (
               '<div class="rounded-2xl border-2 bg-white p-3.5 space-y-2 ' + (ev.isDelayed ? "border-red-400" : "border-slate-200") + '">' +
               '<div class="flex flex-wrap items-center justify-between gap-2">' +
@@ -17869,6 +18041,7 @@
               "</div></div>" +
               '<a href="' + mapsHref + '" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[32px] items-center rounded-lg bg-[#0B192C] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#162A45]">Maps</a>' +
               "</div>" +
+              auditHtml +
               (ev.isDelayed
                 ? '<div class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-extrabold text-red-700">ALERTA DEMORA · ' + escapeHtml(ev.reasonLabel) + "</div>"
                 : "") +

@@ -15,6 +15,7 @@ import co.petrosantander.rutas.R
 import co.petrosantander.rutas.data.DelayAssessment
 import co.petrosantander.rutas.data.ServiceRecord
 import co.petrosantander.rutas.data.ServiceRepository
+import co.petrosantander.rutas.data.ServiceRouteAudit
 import co.petrosantander.rutas.data.ServiceStatus
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -35,6 +36,9 @@ class LiveFleetMapView(context: Context) : View(context) {
         val vehicleLng: Double?,
         val pickupLat: Double?,
         val pickupLng: Double?,
+        val destLat: Double?,
+        val destLng: Double?,
+        val audit: ServiceRouteAudit?,
         val assessment: DelayAssessment
     )
 
@@ -80,11 +84,34 @@ class LiveFleetMapView(context: Context) : View(context) {
         textAlign = Paint.Align.CENTER
     }
 
+    private val pickupSegPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.ps_route_pickup)
+        strokeWidth = dpF(2.8f)
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val transferSegPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.ps_route_transfer)
+        strokeWidth = dpF(3f)
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val pinTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = dpF(8f)
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
+    }
+
     fun submitServices(services: List<ServiceRecord>) {
         items = services.filter {
             !it.archived && it.status != ServiceStatus.FINALIZADO && it.status != ServiceStatus.CANCELADO
         }.map { svc ->
             val pickup = ServiceRepository.resolvePickupCoords(svc)
+            val dest = ServiceRepository.resolveDestinationCoords(svc)
+            val audit = ServiceRepository.getServiceRouteAudit(context, svc.servicioId)
             val assessment = ServiceRepository.assessDelayAndEta(svc)
             MapItem(
                 service = svc,
@@ -92,6 +119,9 @@ class LiveFleetMapView(context: Context) : View(context) {
                 vehicleLng = svc.lng,
                 pickupLat = pickup?.first,
                 pickupLng = pickup?.second,
+                destLat = dest.first,
+                destLng = dest.second,
+                audit = audit,
                 assessment = assessment
             )
         }
@@ -150,6 +180,12 @@ class LiveFleetMapView(context: Context) : View(context) {
         items.forEach { it ->
             if (it.vehicleLat != null && it.vehicleLng != null) coords.add(it.vehicleLat to it.vehicleLng)
             if (it.pickupLat != null && it.pickupLng != null) coords.add(it.pickupLat to it.pickupLng)
+            if (it.destLat != null && it.destLng != null) coords.add(it.destLat to it.destLng)
+            it.audit?.pickupPoints?.forEach { pt -> coords.add(pt.lat to pt.lng) }
+            it.audit?.transferPoints?.forEach { pt -> coords.add(pt.lat to pt.lng) }
+            it.audit?.stopArrivals?.forEach { st ->
+                if (st.lat != null && st.lng != null) coords.add(st.lat to st.lng)
+            }
         }
 
         if (coords.isEmpty()) {
@@ -183,21 +219,57 @@ class LiveFleetMapView(context: Context) : View(context) {
             return min(plotRight, max(plotLeft, px)) to min(plotBottom, max(plotTop, py))
         }
 
-        // 1) Líneas GPS -> Recogida y pines de recogida
+        // 1) Tramos coloreados (Recogidas ámbar / Traslado final esmeralda) + pines numerados
         items.forEach { item ->
+            val audit = item.audit
+            if (audit != null) {
+                val pPts = audit.pickupPoints
+                if (pPts.size >= 2) {
+                    for (i in 0 until pPts.size - 1) {
+                        val (x1, y1) = project(pPts[i].lat, pPts[i].lng)
+                        val (x2, y2) = project(pPts[i + 1].lat, pPts[i + 1].lng)
+                        canvas.drawLine(x1, y1, x2, y2, pickupSegPaint)
+                    }
+                }
+                val tPts = audit.transferPoints
+                if (tPts.size >= 2) {
+                    for (i in 0 until tPts.size - 1) {
+                        val (x1, y1) = project(tPts[i].lat, tPts[i].lng)
+                        val (x2, y2) = project(tPts[i + 1].lat, tPts[i + 1].lng)
+                        canvas.drawLine(x1, y1, x2, y2, transferSegPaint)
+                    }
+                }
+                audit.stopArrivals.forEach { st ->
+                    val sLat = st.lat ?: return@forEach
+                    val sLng = st.lng ?: return@forEach
+                    val (sx, sy) = project(sLat, sLng)
+                    fillPaint.color = ContextCompat.getColor(context, R.color.ps_route_pickup)
+                    canvas.drawCircle(sx, sy, dpF(7f), fillPaint)
+                    strokePaint.color = Color.WHITE
+                    strokePaint.strokeWidth = dpF(1.1f)
+                    canvas.drawCircle(sx, sy, dpF(7f), strokePaint)
+                    val baseline = sy - (pinTextPaint.descent() + pinTextPaint.ascent()) / 2f
+                    canvas.drawText((st.stopIndex + 1).toString(), sx, baseline, pinTextPaint)
+                }
+            }
             val pLat = item.pickupLat
             val pLng = item.pickupLng
             if (pLat != null && pLng != null) {
                 val (px, py) = project(pLat, pLng)
-                if (item.vehicleLat != null && item.vehicleLng != null) {
+                if (item.vehicleLat != null && item.vehicleLng != null && (audit == null || (audit.pickupPoints.size < 2 && audit.transferPoints.size < 2))) {
                     val (vx, vy) = project(item.vehicleLat, item.vehicleLng)
                     canvas.drawLine(vx, vy, px, py, linePaint)
                 }
                 fillPaint.color = Color.parseColor("#94A3B8")
-                canvas.drawCircle(px, py, dpF(4f), fillPaint)
-                strokePaint.color = Color.parseColor("#0C1929")
-                strokePaint.strokeWidth = dpF(1.2f)
-                canvas.drawCircle(px, py, dpF(4f), strokePaint)
+                canvas.drawCircle(px, py, dpF(3.5f), fillPaint)
+            }
+            if (item.destLat != null && item.destLng != null) {
+                val (dx, dy) = project(item.destLat, item.destLng)
+                fillPaint.color = ContextCompat.getColor(context, R.color.ps_route_transfer_alt)
+                canvas.drawCircle(dx, dy, dpF(4.8f), fillPaint)
+                strokePaint.color = Color.WHITE
+                strokePaint.strokeWidth = dpF(1f)
+                canvas.drawCircle(dx, dy, dpF(4.8f), strokePaint)
             }
         }
 
@@ -270,20 +342,20 @@ class LiveFleetMapView(context: Context) : View(context) {
         canvas.drawRoundRect(barRect, dpF(10f), dpF(10f), fillPaint)
 
         val entries = listOf(
-            Color.parseColor("#F59E0B") to "En ruta",
-            Color.parseColor("#6366F1") to "Punto",
-            Color.parseColor("#0EA5E9") to "Camino",
+            Color.parseColor("#F59E0B") to "Recogidas",
+            Color.parseColor("#059669") to "Traslado",
+            Color.parseColor("#4F46E5") to "Destino",
             Color.parseColor("#DC2626") to "Demora",
-            Color.parseColor("#94A3B8") to "Recogida"
+            Color.parseColor("#0EA5E9") to "Camino"
         )
-        var cursorX = dpF(12f)
+        var cursorX = dpF(10f)
         val midY = h - dpF(13f)
         entries.forEach { (col, txt) ->
             fillPaint.color = col
-            canvas.drawCircle(cursorX + dpF(4f), midY, dpF(3.8f), fillPaint)
-            cursorX += dpF(11f)
+            canvas.drawCircle(cursorX + dpF(3.5f), midY, dpF(3.5f), fillPaint)
+            cursorX += dpF(9.5f)
             canvas.drawText(txt, cursorX, midY + dpF(3.2f), labelPaint)
-            cursorX += labelPaint.measureText(txt) + dpF(12f)
+            cursorX += labelPaint.measureText(txt) + dpF(10f)
         }
     }
 }

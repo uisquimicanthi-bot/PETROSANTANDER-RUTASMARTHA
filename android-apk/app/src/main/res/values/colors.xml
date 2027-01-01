@@ -40,4 +40,7 @@
     <color name="ps_danger">#DC2626</color>
     <color name="ps_danger_soft">#FEF2F2</color>
     <color name="ps_danger_border">#FECACA</color>
+    <color name="ps_route_pickup">#F59E0B</color>
+    <color name="ps_route_transfer">#059669</color>
+    <color name="ps_route_transfer_alt">#4F46E5</color>
 </resources>

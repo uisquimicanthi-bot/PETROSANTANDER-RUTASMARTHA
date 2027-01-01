@@ -43,7 +43,17 @@ object ServiceRepository {
     private const val KEY_LAST_USER_NAME = "last_user_name"
     private const val KEY_LAST_DRIVER_ID = "last_driver_id"
     private const val KEY_LAST_SYNC_AT = "last_sync_at"
+    private const val KEY_ROUTE_AUDITS = "route_audits_v1"
+    private const val KEY_OFFLINE_GPS_QUEUE = "offline_gps_queue_v1"
+    private const val KEY_GEOFENCE_RADIUS_M = "geofence_radius_m_v1"
     private const val DEFAULT_ADMIN_PIN = "2025"
+
+    const val DEFAULT_GEOFENCE_RADIUS_M = 100
+    private const val MIN_GEOFENCE_RADIUS_M = 50
+    private const val MAX_GEOFENCE_RADIUS_M = 500
+    private const val MAX_POINTS_PER_SEGMENT = 400
+    private const val MAX_OFFLINE_QUEUE = 500
+    private const val MAX_QUEUE_RETRIES = 5
 
     private const val STATIONARY_DELAY_MS = 4 * 60_000L // 4 minutos sin moverse >= 35m
     private const val EN_CAMINO_DELAY_MS = 12 * 60_000L // 12 minutos en camino sin llegar
@@ -587,6 +597,54 @@ object ServiceRepository {
         saveServicesLocal(context, list)
         pushRemoteIfConfigured(updated)
         FirebaseBackend.publishLiveGps(context, updated)
+
+        // Registrar punto en el tramo actual (Recogidas / Traslado final) por serviceId
+        val audit = recordRoutePoint(
+            context = context,
+            serviceId = updated.servicioId,
+            lat = lat,
+            lng = lng,
+            accuracyMeters = accuracyMeters,
+            heading = heading,
+            speed = speed,
+            phaseOverride = null,
+            source = "GPS"
+        )
+        val currentPhase = audit?.currentPhase ?: defaultPhaseFor(updated)
+        if (!isRemoteSyncConfigured()) {
+            enqueueOfflineGpsPoint(
+                context,
+                OfflineGpsQueuedPoint(
+                    id = "gps-${now}-${UUID.randomUUID().toString().take(6)}",
+                    serviceId = updated.servicioId,
+                    plate = updated.plate,
+                    serviceDate = extractServiceDate(updated),
+                    lat = lat,
+                    lng = lng,
+                    accuracyMeters = accuracyMeters,
+                    heading = heading,
+                    speed = speed,
+                    phase = currentPhase,
+                    source = "GPS",
+                    timestampMs = now
+                )
+            )
+        } else {
+            pushRouteAuditIfConfigured(context, audit, enqueueOnFailure = OfflineGpsQueuedPoint(
+                id = "gps-${now}-${UUID.randomUUID().toString().take(6)}",
+                serviceId = updated.servicioId,
+                plate = updated.plate,
+                serviceDate = extractServiceDate(updated),
+                lat = lat,
+                lng = lng,
+                accuracyMeters = accuracyMeters,
+                heading = heading,
+                speed = speed,
+                phase = currentPhase,
+                source = "GPS",
+                timestampMs = now
+            ))
+        }
         return updated
     }
 
@@ -1857,6 +1915,667 @@ object ServiceRepository {
                 sourceQueue = "web",
                 note = "Cola web · Viernes · Bahía Bomberos"
             )
+        )
+    }
+
+    // ------------------------------------------------------------------------
+    // Geocerca configurable, auditoría por tramos (Recogidas / Traslado final)
+    // y cola GPS offline — estrictamente indexado por serviceId (sin bloquear
+    // placas entre fechas distintas y sin alterar Firestore (default)).
+    // ------------------------------------------------------------------------
+
+    fun getGeofenceRadiusMeters(context: Context): Int {
+        val raw = prefs(context).getInt(KEY_GEOFENCE_RADIUS_M, DEFAULT_GEOFENCE_RADIUS_M)
+        return raw.coerceIn(MIN_GEOFENCE_RADIUS_M, MAX_GEOFENCE_RADIUS_M)
+    }
+
+    fun setGeofenceRadiusMeters(context: Context, meters: Int): Int {
+        val clamped = meters.coerceIn(MIN_GEOFENCE_RADIUS_M, MAX_GEOFENCE_RADIUS_M)
+        prefs(context).edit().putInt(KEY_GEOFENCE_RADIUS_M, clamped).apply()
+        return clamped
+    }
+
+    fun extractServiceDate(svc: ServiceRecord): String {
+        val sched = svc.scheduledAt.trim()
+        val match = Regex("""\d{4}-\d{2}-\d{2}""").find(sched)
+        if (match != null) return match.value
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        return sdf.format(Date(if (svc.updatedAt > 0L) svc.updatedAt else System.currentTimeMillis()))
+    }
+
+    private fun defaultPhaseFor(svc: ServiceRecord): RoutePhase =
+        if (svc.status == ServiceStatus.EN_RUTA) RoutePhase.TRANSFER else RoutePhase.PICKUP
+
+    private fun coordsForKnownText(rawText: String, fallbackLat: Double, fallbackLng: Double): Pair<Double, Double> {
+        val txt = normalizeBasePayol(rawText).lowercase(Locale.getDefault())
+        return when {
+            txt.contains("payoa") || txt.contains("payol") || txt.contains("sabana de torres") -> 7.3917 to -73.4957
+            txt.contains("torre espinosa") -> 7.0689 to -73.1056
+            txt.contains("cañaveral") || txt.contains("canaveral") -> 7.0663 to -73.1070
+            txt.contains("natura") -> 7.0698 to -73.1045
+            txt.contains("bomberos") || txt.contains("girón") || txt.contains("giron") -> 7.0682 to -73.1695
+            txt.contains("cabecera") -> 7.1157 to -73.1118
+            txt.contains("provenza") -> 7.0975 to -73.1140
+            txt.contains("diamante") -> 7.0936 to -73.1154
+            txt.contains("conquistadores") || txt.contains("bucaros") -> 7.1088 to -73.1180
+            txt.contains("piedecuesta") -> 6.9896 to -73.0493
+            txt.contains("florida") || txt.contains("floridablanca") -> 7.0622 to -73.0864
+            txt.contains("anillo vial") || txt.contains("primax") -> 7.0751 to -73.1325
+            txt.contains("aeropuerto") || txt.contains("palonegro") -> 7.1265 to -73.1848
+            else -> fallbackLat to fallbackLng
+        }
+    }
+
+    fun resolveStopCoords(svc: ServiceRecord, stopIndex: Int): Pair<Double, Double> {
+        val stops = svc.effectivePassengers
+        val stop = stops.getOrNull(stopIndex)
+        if (stopIndex == 0 && svc.pickupLat != null && svc.pickupLng != null) {
+            return svc.pickupLat to svc.pickupLng
+        }
+        val base = resolvePickupCoords(svc) ?: (7.0950 to -73.1160)
+        if (stop == null) return base
+        val addrTxt = "${stop.pickupAddress} ${stop.barrio} ${stop.zona}".trim()
+        val matched = coordsForKnownText(addrTxt, Double.NaN, Double.NaN)
+        if (!matched.first.isNaN() && !matched.second.isNaN()) {
+            val offset = stopIndex * 0.0005
+            return (matched.first + offset) to (matched.second - offset * 0.7)
+        }
+        val spreadLat = (stopIndex - 1) * 0.0032
+        val spreadLng = stopIndex * 0.0028
+        return (base.first + spreadLat) to (base.second + spreadLng)
+    }
+
+    fun resolveDestinationCoords(svc: ServiceRecord): Pair<Double, Double> {
+        val destText = "${svc.destination} ${svc.anchorTag}"
+        return coordsForKnownText(destText, 7.0663, -73.1070) // Default C.C. Cañaveral
+    }
+
+    @Synchronized
+    fun getAllRouteAudits(context: Context): Map<String, ServiceRouteAudit> {
+        val raw = prefs(context).getString(KEY_ROUTE_AUDITS, null) ?: return emptyMap()
+        return try {
+            val root = JSONObject(raw)
+            val result = LinkedHashMap<String, ServiceRouteAudit>()
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val o = root.optJSONObject(key) ?: continue
+                parseRouteAudit(o)?.let { result[it.serviceId] = it }
+            }
+            result
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    @Synchronized
+    fun getServiceRouteAudit(context: Context, serviceId: String): ServiceRouteAudit? {
+        val all = getAllRouteAudits(context)
+        return all[serviceId] ?: all.entries.firstOrNull { it.key.equals(serviceId, ignoreCase = true) }?.value
+    }
+
+    private fun saveAllRouteAudits(context: Context, map: Map<String, ServiceRouteAudit>) {
+        val root = JSONObject()
+        // Conserva hasta 60 auditorías recientes para mantener el almacenamiento ágil
+        map.values
+            .sortedByDescending { it.updatedAtMs }
+            .take(60)
+            .forEach { audit ->
+                root.put(audit.serviceId, routeAuditToJson(audit))
+            }
+        prefs(context).edit().putString(KEY_ROUTE_AUDITS, root.toString()).apply()
+    }
+
+    private fun ensureAuditForService(context: Context, svc: ServiceRecord): ServiceRouteAudit {
+        return getServiceRouteAudit(context, svc.servicioId) ?: ServiceRouteAudit(
+            serviceId = svc.servicioId,
+            plate = svc.plate,
+            serviceDate = extractServiceDate(svc),
+            geofenceRadiusM = getGeofenceRadiusMeters(context),
+            currentPhase = defaultPhaseFor(svc),
+            updatedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    @Synchronized
+    fun recordRoutePoint(
+        context: Context,
+        serviceId: String,
+        lat: Double,
+        lng: Double,
+        accuracyMeters: Float = 0f,
+        heading: Float? = null,
+        speed: Float? = null,
+        phaseOverride: RoutePhase? = null,
+        source: String = "GPS"
+    ): ServiceRouteAudit? {
+        val svc = findServiceByIdOrPlate(context, serviceId) ?: return null
+        val all = getAllRouteAudits(context).toMutableMap()
+        val current = all[svc.servicioId] ?: ensureAuditForService(context, svc)
+        val phase = phaseOverride ?: current.currentPhase
+        val now = System.currentTimeMillis()
+
+        val targetList = if (phase == RoutePhase.PICKUP) current.pickupPoints else current.transferPoints
+        val lastPt = targetList.lastOrNull()
+        val shouldAppend = if (lastPt == null) {
+            true
+        } else {
+            val movedM = haversineKm(lastPt.lat, lastPt.lng, lat, lng) * 1000.0
+            val elapsedMs = now - lastPt.timestampMs
+            movedM >= 8.0 || elapsedMs >= 15_000L || source != "GPS"
+        }
+        if (!shouldAppend) return current
+
+        val pt = RoutePoint(
+            lat = lat,
+            lng = lng,
+            timestampMs = now,
+            phase = phase,
+            accuracyMeters = accuracyMeters,
+            speed = speed,
+            heading = heading,
+            source = source
+        )
+        val nextList = (targetList + pt).let { lst ->
+            if (lst.size > MAX_POINTS_PER_SEGMENT) lst.takeLast(MAX_POINTS_PER_SEGMENT) else lst
+        }
+        val updated = current.copy(
+            plate = svc.plate,
+            serviceDate = extractServiceDate(svc),
+            currentPhase = phase,
+            pickupPoints = if (phase == RoutePhase.PICKUP) nextList else current.pickupPoints,
+            transferPoints = if (phase == RoutePhase.TRANSFER) nextList else current.transferPoints,
+            updatedAtMs = now
+        )
+        all[svc.servicioId] = updated
+        saveAllRouteAudits(context, all)
+        return updated
+    }
+
+    /**
+     * Activa un servicio asignado por geocerca (AUTO_GEOFENCE) o respaldo manual (MANUAL),
+     * guardando fecha, hora, lat/lng, origen y marcando automáticamente la parada #1.
+     */
+    @Synchronized
+    fun activateServiceByGeofence(
+        context: Context,
+        serviceId: String,
+        driverId: String,
+        driverName: String,
+        driverPlate: String,
+        lat: Double,
+        lng: Double,
+        accuracyMeters: Float = 0f,
+        source: String = "AUTO_GEOFENCE"
+    ): ServiceRecord? {
+        val svc = findServiceByIdOrPlate(context, serviceId) ?: return null
+        val stop1Coords = resolveStopCoords(svc, 0)
+        val radiusM = getGeofenceRadiusMeters(context)
+        val distToStop1 = haversineKm(lat, lng, stop1Coords.first, stop1Coords.second) * 1000.0
+        val initialStatus = if (distToStop1 <= radiusM * 1.25 || source == "AUTO_GEOFENCE") {
+            ServiceStatus.EN_EL_PUNTO
+        } else {
+            ServiceStatus.EN_CAMINO
+        }
+
+        val taken = takeService(
+            context = context,
+            servicioId = svc.servicioId,
+            driverId = driverId.ifBlank { svc.driverId },
+            driverName = driverName.ifBlank { svc.driverName },
+            driverPlate = driverPlate.ifBlank { svc.plate },
+            initialStatus = initialStatus
+        ) ?: return null
+
+        val now = System.currentTimeMillis()
+        val all = getAllRouteAudits(context).toMutableMap()
+        val existing = all[taken.servicioId] ?: ensureAuditForService(context, taken)
+        val stop1 = taken.effectivePassengers.firstOrNull()
+        val nextArrivals = existing.stopArrivals.toMutableList()
+        if (stop1 != null && nextArrivals.none { it.stopIndex == 0 } && (source == "AUTO_GEOFENCE" || distToStop1 <= radiusM * 1.5)) {
+            nextArrivals.add(
+                StopArrivalMark(
+                    stopIndex = 0,
+                    passengerName = stop1.name,
+                    lat = lat,
+                    lng = lng,
+                    arrivedAtMs = now,
+                    source = source
+                )
+            )
+        }
+        val totalStops = taken.effectivePassengers.size
+        val allPicked = totalStops > 0 && (0 until totalStops).all { i -> nextArrivals.any { it.stopIndex == i } }
+        val nextPhase = if (allPicked) RoutePhase.TRANSFER else RoutePhase.PICKUP
+
+        val activationPoint = RoutePoint(
+            lat = lat,
+            lng = lng,
+            timestampMs = now,
+            phase = nextPhase,
+            accuracyMeters = accuracyMeters,
+            source = source
+        )
+        val updatedAudit = existing.copy(
+            plate = taken.plate,
+            serviceDate = extractServiceDate(taken),
+            geofenceRadiusM = radiusM,
+            activatedAtMs = if (existing.activatedAtMs > 0L) existing.activatedAtMs else now,
+            activationSource = existing.activationSource.ifBlank { source },
+            activationLat = existing.activationLat ?: lat,
+            activationLng = existing.activationLng ?: lng,
+            currentPhase = nextPhase,
+            pickupPoints = (existing.pickupPoints + activationPoint).takeLast(MAX_POINTS_PER_SEGMENT),
+            stopArrivals = nextArrivals.sortedBy { it.stopIndex },
+            completedPickupsAtMs = if (allPicked && existing.completedPickupsAtMs == 0L) now else existing.completedPickupsAtMs,
+            updatedAtMs = now
+        )
+        all[taken.servicioId] = updatedAudit
+        saveAllRouteAudits(context, all)
+        val finalSvc = if (allPicked) {
+            updateStatus(context, taken.servicioId, ServiceStatus.EN_RUTA) ?: taken
+        } else {
+            taken
+        }
+        updateLocation(context, finalSvc.servicioId, lat, lng, accuracyMeters)
+        pushRouteAuditIfConfigured(context, updatedAudit, enqueueOnFailure = null)
+        return finalSvc
+    }
+
+    /**
+     * Marca la llegada/recogida real de una parada con hora, lat/lng y origen (AUTO_GEOFENCE o MANUAL).
+     * Cuando se completan todas las recogidas, cambia automáticamente al tramo TRASLADO FINAL.
+     */
+    @Synchronized
+    fun markStopArrival(
+        context: Context,
+        serviceId: String,
+        stopIndex: Int,
+        passengerName: String,
+        lat: Double? = null,
+        lng: Double? = null,
+        source: String = "MANUAL"
+    ): ServiceRouteAudit? {
+        val svc = findServiceByIdOrPlate(context, serviceId) ?: return null
+        val now = System.currentTimeMillis()
+        val all = getAllRouteAudits(context).toMutableMap()
+        val existing = all[svc.servicioId] ?: ensureAuditForService(context, svc)
+        val resolvedLat = lat ?: svc.lat ?: resolveStopCoords(svc, stopIndex).first
+        val resolvedLng = lng ?: svc.lng ?: resolveStopCoords(svc, stopIndex).second
+
+        val nextArrivals = existing.stopArrivals
+            .filterNot { it.stopIndex == stopIndex }
+            .toMutableList()
+        nextArrivals.add(
+            StopArrivalMark(
+                stopIndex = stopIndex,
+                passengerName = passengerName.ifBlank { "Usuario #${stopIndex + 1}" },
+                lat = resolvedLat,
+                lng = resolvedLng,
+                arrivedAtMs = now,
+                source = source
+            )
+        )
+        val sortedArrivals = nextArrivals.sortedBy { it.stopIndex }
+        val totalStops = svc.effectivePassengers.size
+        val allCompleted = totalStops > 0 && (0 until totalStops).all { i -> sortedArrivals.any { it.stopIndex == i } }
+        val nextPhase = if (allCompleted) RoutePhase.TRANSFER else existing.currentPhase
+
+        val stopPt = RoutePoint(
+            lat = resolvedLat,
+            lng = resolvedLng,
+            timestampMs = now,
+            phase = RoutePhase.PICKUP,
+            source = source
+        )
+        val nextPickupPts = (existing.pickupPoints + stopPt).takeLast(MAX_POINTS_PER_SEGMENT)
+        val nextTransferPts = if (allCompleted && existing.transferPoints.isEmpty()) {
+            listOf(stopPt.copy(phase = RoutePhase.TRANSFER))
+        } else {
+            existing.transferPoints
+        }
+
+        val updated = existing.copy(
+            plate = svc.plate,
+            serviceDate = extractServiceDate(svc),
+            activatedAtMs = if (existing.activatedAtMs > 0L) existing.activatedAtMs else now,
+            activationSource = existing.activationSource.ifBlank { source },
+            activationLat = existing.activationLat ?: resolvedLat,
+            activationLng = existing.activationLng ?: resolvedLng,
+            currentPhase = nextPhase,
+            pickupPoints = nextPickupPts,
+            transferPoints = nextTransferPts,
+            stopArrivals = sortedArrivals,
+            completedPickupsAtMs = if (allCompleted && existing.completedPickupsAtMs == 0L) now else existing.completedPickupsAtMs,
+            updatedAtMs = now
+        )
+        all[svc.servicioId] = updated
+        saveAllRouteAudits(context, all)
+        if (allCompleted && svc.isActiveRun && svc.status != ServiceStatus.EN_RUTA) {
+            updateStatus(context, svc.servicioId, ServiceStatus.EN_RUTA)
+        }
+        pushRouteAuditIfConfigured(context, updated, enqueueOnFailure = null)
+        return updated
+    }
+
+    @Synchronized
+    fun reopenStopArrival(context: Context, serviceId: String, stopIndex: Int): ServiceRouteAudit? {
+        val svc = findServiceByIdOrPlate(context, serviceId) ?: return null
+        val all = getAllRouteAudits(context).toMutableMap()
+        val existing = all[svc.servicioId] ?: return null
+        val nextArrivals = existing.stopArrivals.filterNot { it.stopIndex == stopIndex }
+        val updated = existing.copy(
+            currentPhase = RoutePhase.PICKUP,
+            stopArrivals = nextArrivals,
+            completedPickupsAtMs = 0L,
+            updatedAtMs = System.currentTimeMillis()
+        )
+        all[svc.servicioId] = updated
+        saveAllRouteAudits(context, all)
+        pushRouteAuditIfConfigured(context, updated, enqueueOnFailure = null)
+        return updated
+    }
+
+    @Synchronized
+    fun setRoutePhaseManual(context: Context, serviceId: String, phase: RoutePhase): ServiceRouteAudit? {
+        val svc = findServiceByIdOrPlate(context, serviceId) ?: return null
+        val all = getAllRouteAudits(context).toMutableMap()
+        val existing = all[svc.servicioId] ?: ensureAuditForService(context, svc)
+        val now = System.currentTimeMillis()
+        val lat = svc.lat
+        val lng = svc.lng
+        val nextTransfer = if (phase == RoutePhase.TRANSFER && existing.transferPoints.isEmpty() && lat != null && lng != null) {
+            listOf(RoutePoint(lat = lat, lng = lng, timestampMs = now, phase = RoutePhase.TRANSFER, source = "MANUAL"))
+        } else {
+            existing.transferPoints
+        }
+        val updated = existing.copy(
+            currentPhase = phase,
+            transferPoints = nextTransfer,
+            completedPickupsAtMs = if (phase == RoutePhase.TRANSFER && existing.completedPickupsAtMs == 0L) now else existing.completedPickupsAtMs,
+            updatedAtMs = now
+        )
+        all[svc.servicioId] = updated
+        saveAllRouteAudits(context, all)
+        if (phase == RoutePhase.TRANSFER && svc.isActiveRun && svc.status != ServiceStatus.EN_RUTA) {
+            updateStatus(context, svc.servicioId, ServiceStatus.EN_RUTA)
+        }
+        pushRouteAuditIfConfigured(context, updated, enqueueOnFailure = null)
+        return updated
+    }
+
+    // ---- Cola offline GPS con reintentos ----
+
+    @Synchronized
+    private fun getOfflineGpsQueue(context: Context): List<OfflineGpsQueuedPoint> {
+        val raw = prefs(context).getString(KEY_OFFLINE_GPS_QUEUE, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    add(
+                        OfflineGpsQueuedPoint(
+                            id = o.optString("id"),
+                            serviceId = o.optString("serviceId"),
+                            plate = o.optString("plate"),
+                            serviceDate = o.optString("serviceDate"),
+                            lat = o.optDouble("lat"),
+                            lng = o.optDouble("lng"),
+                            accuracyMeters = o.optDouble("accuracyMeters", 0.0).toFloat(),
+                            heading = if (o.has("heading") && !o.isNull("heading")) o.optDouble("heading").toFloat() else null,
+                            speed = if (o.has("speed") && !o.isNull("speed")) o.optDouble("speed").toFloat() else null,
+                            phase = RoutePhase.fromKey(o.optString("phase")),
+                            source = o.optString("source", "GPS"),
+                            timestampMs = o.optLong("timestampMs", 0L),
+                            retryCount = o.optInt("retryCount", 0)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    @Synchronized
+    private fun saveOfflineGpsQueue(context: Context, items: List<OfflineGpsQueuedPoint>) {
+        val arr = JSONArray()
+        items.takeLast(MAX_OFFLINE_QUEUE).forEach { p ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", p.id)
+                    put("serviceId", p.serviceId)
+                    put("plate", p.plate)
+                    put("serviceDate", p.serviceDate)
+                    put("lat", p.lat)
+                    put("lng", p.lng)
+                    put("accuracyMeters", p.accuracyMeters.toDouble())
+                    if (p.heading != null) put("heading", p.heading.toDouble())
+                    if (p.speed != null) put("speed", p.speed.toDouble())
+                    put("phase", p.phase.key)
+                    put("source", p.source)
+                    put("timestampMs", p.timestampMs)
+                    put("retryCount", p.retryCount)
+                }
+            )
+        }
+        prefs(context).edit().putString(KEY_OFFLINE_GPS_QUEUE, arr.toString()).apply()
+    }
+
+    @Synchronized
+    fun enqueueOfflineGpsPoint(context: Context, point: OfflineGpsQueuedPoint) {
+        val list = getOfflineGpsQueue(context).toMutableList()
+        list.add(point)
+        saveOfflineGpsQueue(context, list)
+    }
+
+    @Synchronized
+    fun getPendingOfflineGpsCount(context: Context): Int = getOfflineGpsQueue(context).size
+
+    fun flushOfflineGpsQueue(context: Context, onResult: ((sent: Int, remaining: Int) -> Unit)? = null) {
+        val appCtx = context.applicationContext
+        val baseUrl = BuildConfig.SYNC_BASE_URL.trim().trimEnd('/')
+        if (baseUrl.isEmpty()) {
+            val remaining = getPendingOfflineGpsCount(appCtx)
+            onResult?.let { cb -> mainHandler.post { cb(0, remaining) } }
+            return
+        }
+        ioExecutor.execute {
+            val queue = getOfflineGpsQueue(appCtx)
+            if (queue.isEmpty()) {
+                onResult?.let { cb -> mainHandler.post { cb(0, 0) } }
+                return@execute
+            }
+            var sent = 0
+            val keep = mutableListOf<OfflineGpsQueuedPoint>()
+            val touchedServiceIds = mutableSetOf<String>()
+
+            for (pt in queue) {
+                val ok = try {
+                    val url = URL("$baseUrl/gps_queue/${pt.serviceId}/${pt.id}.json")
+                    val conn = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "PUT"
+                        connectTimeout = 5000
+                        readTimeout = 5000
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    }
+                    val payload = JSONObject().apply {
+                        put("id", pt.id)
+                        put("serviceId", pt.serviceId)
+                        put("plate", pt.plate)
+                        put("serviceDate", pt.serviceDate)
+                        put("lat", pt.lat)
+                        put("lng", pt.lng)
+                        put("accuracyMeters", pt.accuracyMeters.toDouble())
+                        if (pt.heading != null) put("heading", pt.heading.toDouble())
+                        if (pt.speed != null) put("speed", pt.speed.toDouble())
+                        put("phase", pt.phase.key)
+                        put("source", pt.source)
+                        put("timestampMs", pt.timestampMs)
+                    }
+                    OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                        writer.write(payload.toString())
+                        writer.flush()
+                    }
+                    val code = conn.responseCode
+                    conn.disconnect()
+                    code in 200..299
+                } catch (_: Exception) {
+                    false
+                }
+                if (ok) {
+                    sent++
+                    touchedServiceIds.add(pt.serviceId)
+                } else if (pt.retryCount < MAX_QUEUE_RETRIES) {
+                    keep.add(pt.copy(retryCount = pt.retryCount + 1))
+                }
+            }
+            saveOfflineGpsQueue(appCtx, keep)
+            touchedServiceIds.forEach { sid ->
+                getServiceRouteAudit(appCtx, sid)?.let { audit ->
+                    pushRouteAuditBlocking(baseUrl, audit)
+                }
+            }
+            onResult?.let { cb -> mainHandler.post { cb(sent, keep.size) } }
+        }
+    }
+
+    private fun pushRouteAuditIfConfigured(
+        context: Context,
+        audit: ServiceRouteAudit?,
+        enqueueOnFailure: OfflineGpsQueuedPoint?
+    ) {
+        if (audit == null) return
+        val baseUrl = BuildConfig.SYNC_BASE_URL.trim().trimEnd('/')
+        if (baseUrl.isEmpty()) {
+            if (enqueueOnFailure != null) enqueueOfflineGpsPoint(context, enqueueOnFailure)
+            return
+        }
+        val appCtx = context.applicationContext
+        ioExecutor.execute {
+            val ok = pushRouteAuditBlocking(baseUrl, audit)
+            if (!ok && enqueueOnFailure != null) {
+                enqueueOfflineGpsPoint(appCtx, enqueueOnFailure)
+            }
+        }
+    }
+
+    private fun pushRouteAuditBlocking(baseUrl: String, audit: ServiceRouteAudit): Boolean {
+        return try {
+            val url = URL("$baseUrl/route_audits/${audit.serviceId}.json")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                connectTimeout = 6000
+                readTimeout = 6000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            }
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                writer.write(routeAuditToJson(audit).toString())
+                writer.flush()
+            }
+            val code = conn.responseCode
+            conn.disconnect()
+            code in 200..299
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun routePointToJson(p: RoutePoint): JSONObject = JSONObject().apply {
+        put("lat", p.lat)
+        put("lng", p.lng)
+        put("timestampMs", p.timestampMs)
+        put("phase", p.phase.key)
+        put("accuracyMeters", p.accuracyMeters.toDouble())
+        if (p.speed != null) put("speed", p.speed.toDouble())
+        if (p.heading != null) put("heading", p.heading.toDouble())
+        put("source", p.source)
+    }
+
+    private fun parseRoutePoint(o: JSONObject): RoutePoint = RoutePoint(
+        lat = o.optDouble("lat"),
+        lng = o.optDouble("lng"),
+        timestampMs = o.optLong("timestampMs", 0L),
+        phase = RoutePhase.fromKey(o.optString("phase")),
+        accuracyMeters = o.optDouble("accuracyMeters", 0.0).toFloat(),
+        speed = if (o.has("speed") && !o.isNull("speed")) o.optDouble("speed").toFloat() else null,
+        heading = if (o.has("heading") && !o.isNull("heading")) o.optDouble("heading").toFloat() else null,
+        source = o.optString("source", "GPS")
+    )
+
+    private fun routeAuditToJson(a: ServiceRouteAudit): JSONObject = JSONObject().apply {
+        put("serviceId", a.serviceId)
+        put("plate", a.plate)
+        put("serviceDate", a.serviceDate)
+        put("geofenceRadiusM", a.geofenceRadiusM)
+        put("activatedAtMs", a.activatedAtMs)
+        put("activationSource", a.activationSource)
+        if (a.activationLat != null) put("activationLat", a.activationLat)
+        if (a.activationLng != null) put("activationLng", a.activationLng)
+        put("currentPhase", a.currentPhase.key)
+        put("completedPickupsAtMs", a.completedPickupsAtMs)
+        put("updatedAtMs", a.updatedAtMs)
+        put("pickupPoints", JSONArray().apply { a.pickupPoints.forEach { put(routePointToJson(it)) } })
+        put("transferPoints", JSONArray().apply { a.transferPoints.forEach { put(routePointToJson(it)) } })
+        put("stopArrivals", JSONArray().apply {
+            a.stopArrivals.forEach { st ->
+                put(JSONObject().apply {
+                    put("stopIndex", st.stopIndex)
+                    put("passengerName", st.passengerName)
+                    if (st.lat != null) put("lat", st.lat)
+                    if (st.lng != null) put("lng", st.lng)
+                    put("arrivedAtMs", st.arrivedAtMs)
+                    put("source", st.source)
+                })
+            }
+        })
+    }
+
+    private fun parseRouteAudit(o: JSONObject): ServiceRouteAudit? {
+        val sid = o.optString("serviceId").trim()
+        if (sid.isEmpty()) return null
+        val pickupPts = mutableListOf<RoutePoint>()
+        o.optJSONArray("pickupPoints")?.let { arr ->
+            for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { pickupPts.add(parseRoutePoint(it)) }
+        }
+        val transferPts = mutableListOf<RoutePoint>()
+        o.optJSONArray("transferPoints")?.let { arr ->
+            for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { transferPts.add(parseRoutePoint(it)) }
+        }
+        val arrivals = mutableListOf<StopArrivalMark>()
+        o.optJSONArray("stopArrivals")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val st = arr.optJSONObject(i) ?: continue
+                arrivals.add(
+                    StopArrivalMark(
+                        stopIndex = st.optInt("stopIndex", i),
+                        passengerName = st.optString("passengerName"),
+                        lat = if (st.has("lat") && !st.isNull("lat")) st.optDouble("lat") else null,
+                        lng = if (st.has("lng") && !st.isNull("lng")) st.optDouble("lng") else null,
+                        arrivedAtMs = st.optLong("arrivedAtMs", 0L),
+                        source = st.optString("source", "MANUAL")
+                    )
+                )
+            }
+        }
+        return ServiceRouteAudit(
+            serviceId = sid,
+            plate = o.optString("plate"),
+            serviceDate = o.optString("serviceDate"),
+            geofenceRadiusM = o.optInt("geofenceRadiusM", DEFAULT_GEOFENCE_RADIUS_M),
+            activatedAtMs = o.optLong("activatedAtMs", 0L),
+            activationSource = o.optString("activationSource"),
+            activationLat = if (o.has("activationLat") && !o.isNull("activationLat")) o.optDouble("activationLat") else null,
+            activationLng = if (o.has("activationLng") && !o.isNull("activationLng")) o.optDouble("activationLng") else null,
+            currentPhase = RoutePhase.fromKey(o.optString("currentPhase")),
+            pickupPoints = pickupPts,
+            transferPoints = transferPts,
+            stopArrivals = arrivals.sortedBy { it.stopIndex },
+            completedPickupsAtMs = o.optLong("completedPickupsAtMs", 0L),
+            updatedAtMs = o.optLong("updatedAtMs", 0L)
         )
     }
 }

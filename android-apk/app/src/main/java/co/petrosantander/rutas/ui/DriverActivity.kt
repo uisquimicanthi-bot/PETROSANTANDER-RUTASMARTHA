@@ -2,6 +2,10 @@ package co.petrosantander.rutas.ui
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Paint
@@ -26,8 +30,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.R
 import co.petrosantander.rutas.data.FirebaseBackend
+import co.petrosantander.rutas.data.RoutePhase
 import co.petrosantander.rutas.data.ServiceRecord
 import co.petrosantander.rutas.data.ServiceRepository
+import co.petrosantander.rutas.data.ServiceRouteAudit
 import co.petrosantander.rutas.data.ServiceStatus
 import co.petrosantander.rutas.location.TrackingForegroundService
 import co.petrosantander.rutas.ui.UiHelpers.dp
@@ -54,10 +60,38 @@ class DriverActivity : AppCompatActivity() {
     private var gpsStreaming: Boolean = false
     private var userManuallyPausedGps: Boolean = false
     private var pendingStartGpsServiceId: String = ""
+    private var watchingGeofenceServiceId: String = ""
     private var showRawGpsDetails: Boolean = false
-    private val completedStopKeys: MutableSet<String> = mutableSetOf()
     private val expandedStopKeys: MutableSet<String> = mutableSetOf()
     private var initializedStopsForServiceId: String = ""
+
+    private val geofenceReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != TrackingForegroundService.ACTION_GEOFENCE_ACTIVATED) return
+            val triggerType = intent.getStringExtra(TrackingForegroundService.EXTRA_TRIGGER_TYPE).orEmpty()
+            val sid = intent.getStringExtra(TrackingForegroundService.EXTRA_SERVICIO_ID).orEmpty()
+            if (triggerType == "ACTIVATION") {
+                watchingGeofenceServiceId = ""
+                activeServicioId = sid
+                gpsStreaming = true
+                Toast.makeText(
+                    this@DriverActivity,
+                    "Servicio activado automáticamente por geocerca (AUTO_GEOFENCE)",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else if (triggerType == "STOP_ARRIVAL") {
+                val stopIdx = intent.getIntExtra(TrackingForegroundService.EXTRA_STOP_INDEX, -1)
+                if (stopIdx >= 0) {
+                    Toast.makeText(
+                        this@DriverActivity,
+                        "Parada #${stopIdx + 1} marcada por geocerca",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            if (!isFinishing) renderDriverView()
+        }
+    }
 
     private var plateServicesHandle: FirebaseBackend.SubscriptionHandle? = null
     private var chatCountHandle: FirebaseBackend.SubscriptionHandle? = null
@@ -164,6 +198,12 @@ class DriverActivity : AppCompatActivity() {
         super.onResume()
         isResumedState = true
         driverMapView?.onResume()
+        val filter = IntentFilter(TrackingForegroundService.ACTION_GEOFENCE_ACTIVATED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(geofenceReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(geofenceReceiver, filter)
+        }
         attachPlateServicesListener()
         renderDriverView()
         uiHandler.removeCallbacks(refreshTask)
@@ -173,6 +213,7 @@ class DriverActivity : AppCompatActivity() {
     override fun onPause() {
         isResumedState = false
         uiHandler.removeCallbacks(refreshTask)
+        runCatching { unregisterReceiver(geofenceReceiver) }
         detachPlateServicesListener()
         detachChatCountListener()
         driverMapView?.onPause()
@@ -184,8 +225,12 @@ class DriverActivity : AppCompatActivity() {
         detachChatCountListener()
         driverMapView?.onDetach()
         driverMapView = null
-        if (gpsStreaming || activeServicioId.isNotEmpty()) {
-            stopGps(activeServicioId)
+        // Mantiene el rastreo GPS en segundo plano activo mientras exista un servicio en curso
+        val activeSvc = ServiceRepository.getDriverActiveService(this, driverCode, driverPlate)
+        if (activeSvc == null || !activeSvc.isActiveRun) {
+            if (watchingGeofenceServiceId.isEmpty() && (gpsStreaming || activeServicioId.isNotEmpty())) {
+                stopGps(activeServicioId)
+            }
         }
         super.onDestroy()
     }
@@ -270,6 +315,7 @@ class DriverActivity : AppCompatActivity() {
             return
         }
         userManuallyPausedGps = false
+        watchingGeofenceServiceId = ""
         activeServicioId = servicioId
         ServiceRepository.setDriverGpsAuthorized(this, true)
         ServiceRepository.setGpsActiveState(this, servicioId, true)
@@ -277,8 +323,24 @@ class DriverActivity : AppCompatActivity() {
         gpsStreaming = true
     }
 
+    private fun startGeofenceWatchFor(svc: ServiceRecord) {
+        if (!hasLocationPermission()) return
+        if (watchingGeofenceServiceId.equals(svc.servicioId, ignoreCase = true)) return
+        watchingGeofenceServiceId = svc.servicioId
+        val radius = ServiceRepository.getGeofenceRadiusMeters(this)
+        TrackingForegroundService.startGeofenceWatch(
+            context = this,
+            servicioId = svc.servicioId,
+            driverCode = driverCode,
+            driverName = driverNameExtra,
+            driverPlate = driverPlate.ifBlank { svc.plate },
+            radiusMeters = radius
+        )
+    }
+
     private fun stopGps(servicioIdOverride: String = activeServicioId) {
         val targetId = servicioIdOverride.trim()
+        watchingGeofenceServiceId = ""
         TrackingForegroundService.stop(this)
         if (targetId.isNotEmpty()) {
             ServiceRepository.setGpsActiveState(this, targetId, false)
@@ -325,7 +387,7 @@ class DriverActivity : AppCompatActivity() {
             renderedActiveServiceId = activeSvc.servicioId
             renderUnifiedActiveCard(activeSvc)
         } else {
-            if (gpsStreaming || activeServicioId.isNotEmpty()) {
+            if (watchingGeofenceServiceId.isEmpty() && (gpsStreaming || activeServicioId.isNotEmpty())) {
                 stopGps(activeServicioId)
                 activeServicioId = ""
             }
@@ -338,7 +400,6 @@ class DriverActivity : AppCompatActivity() {
             userManuallyPausedGps = false
             showRawGpsDetails = false
             initializedStopsForServiceId = ""
-            completedStopKeys.clear()
             expandedStopKeys.clear()
             updateHeader(
                 kicker = "BANDEJA CONDUCTOR · ${driverCode.ifBlank { driverPlate }}",
@@ -397,6 +458,42 @@ class DriverActivity : AppCompatActivity() {
             gpsActive = if (gpsStreaming) rec.gpsActive else false,
             speed = rec.speed
         )
+
+        val audit = ServiceRepository.getServiceRouteAudit(this, rec.servicioId)
+        val radiusM = audit?.geofenceRadiusM ?: ServiceRepository.getGeofenceRadiusMeters(this)
+        val currentPhase = audit?.currentPhase ?: if (rec.status == ServiceStatus.EN_RUTA) RoutePhase.TRANSFER else RoutePhase.PICKUP
+        val stopPins = rec.effectivePassengers.mapIndexed { idx, pax ->
+            val coords = ServiceRepository.resolveStopCoords(rec, idx)
+            val arrival = audit?.arrivalFor(idx)
+            UserOsmMapView.MapStopPin(
+                number = idx + 1,
+                label = pax.name.ifBlank { "Usuario #${idx + 1}" },
+                lat = arrival?.lat ?: coords.first,
+                lng = arrival?.lng ?: coords.second,
+                arrived = arrival != null,
+                arrivedTimeLabel = if (arrival != null && arrival.arrivedAtMs > 0L) UiHelpers.formatTime(arrival.arrivedAtMs) else "",
+                source = arrival?.source.orEmpty()
+            )
+        }
+        val nextPendingStopIdx = rec.effectivePassengers.indices.firstOrNull { audit?.hasArrivalFor(it) != true }
+        val geofenceCenter = if (currentPhase == RoutePhase.PICKUP && nextPendingStopIdx != null) {
+            ServiceRepository.resolveStopCoords(rec, nextPendingStopIdx)
+        } else null
+        val destCoords = ServiceRepository.resolveDestinationCoords(rec)
+        val resolvedDest = ServiceRepository.resolveReadableDestination(
+            rec.destination, rec.origin, rec.serviceMode, rec.anchorTag, rec.note
+        )
+
+        driverMapView?.updateSegmentedRoute(
+            pickupPoints = audit?.pickupPoints.orEmpty(),
+            transferPoints = audit?.transferPoints.orEmpty(),
+            stops = stopPins,
+            destinationPoint = destCoords,
+            destinationLabel = resolvedDest,
+            geofenceCenter = geofenceCenter,
+            geofenceRadiusM = radiusM,
+            currentPhase = currentPhase
+        )
     }
 
     private fun formatCompactTelemetryRight(
@@ -422,22 +519,50 @@ class DriverActivity : AppCompatActivity() {
             "Sin coordenadas GPS registradas todavía."
         }
 
-    private fun resolveActiveStopIndex(rec: ServiceRecord): Int {
+    private fun isStopArrived(audit: ServiceRouteAudit?, stopIndex: Int): Boolean =
+        audit?.hasArrivalFor(stopIndex) == true
+
+    private fun resolveActiveStopIndex(rec: ServiceRecord, audit: ServiceRouteAudit? = ServiceRepository.getServiceRouteAudit(this, rec.servicioId)): Int {
         val passengers = rec.effectivePassengers
         if (passengers.isEmpty()) return 0
         val expandedFirst = passengers.indices.firstOrNull {
-            "${rec.servicioId}:$it" in expandedStopKeys && "${rec.servicioId}:$it" !in completedStopKeys
+            "${rec.servicioId}:$it" in expandedStopKeys && !isStopArrived(audit, it)
         }
         if (expandedFirst != null) return expandedFirst
-        val pendingFirst = passengers.indices.firstOrNull {
-            "${rec.servicioId}:$it" !in completedStopKeys
-        }
+        val pendingFirst = passengers.indices.firstOrNull { !isStopArrived(audit, it) }
         return pendingFirst ?: 0
+    }
+
+    private fun showGeofenceRadiusDialog() {
+        val options = intArrayOf(50, 100, 150, 250)
+        val labels = options.map { "${it} m" }.toTypedArray()
+        val current = ServiceRepository.getGeofenceRadiusMeters(this)
+        val checkedIdx = options.indexOf(current).coerceAtLeast(1)
+        AlertDialog.Builder(this)
+            .setTitle("Radio de geocerca (Usuario #1 y paradas)")
+            .setSingleChoiceItems(labels, checkedIdx) { dialog, which ->
+                val chosen = options[which]
+                ServiceRepository.setGeofenceRadiusMeters(this, chosen)
+                Toast.makeText(this, "Geocerca configurada en $chosen m", Toast.LENGTH_SHORT).show()
+                watchingGeofenceServiceId = ""
+                dialog.dismiss()
+                renderDriverView()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun renderInbox() {
         val inbox = ServiceRepository.getDriverInboxServices(this, driverCode, driverPlate)
         val archivedCount = ServiceRepository.getArchivedCountForDriver(this, driverCode, driverPlate)
+        val topAssigned = inbox.firstOrNull()
+        val radiusM = ServiceRepository.getGeofenceRadiusMeters(this)
+        val offlinePending = ServiceRepository.getPendingOfflineGpsCount(this)
+
+        // Inicia automáticamente la vigilancia de geocerca del Usuario #1 si hay servicio asignado y permiso
+        if (topAssigned != null && hasLocationPermission()) {
+            startGeofenceWatchFor(topAssigned)
+        }
 
         val idleCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -458,7 +583,11 @@ class DriverActivity : AppCompatActivity() {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     addView(
                         TextView(this@DriverActivity).apply {
-                            text = "GPS EN PAUSA · SIN SERVICIO ABIERTO"
+                            text = if (topAssigned != null && hasLocationPermission()) {
+                                "GEOCERCA ACTIVA · ${radiusM} m · 2 lecturas"
+                            } else {
+                                "GEOCERCA ${radiusM} m · PENDIENTE PERMISO GPS"
+                            }
                             setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_navy))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                             typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -467,7 +596,11 @@ class DriverActivity : AppCompatActivity() {
                     )
                     addView(
                         TextView(this@DriverActivity).apply {
-                            text = "El GPS se activa únicamente al oprimir «Tomar servicio»."
+                            text = if (topAssigned != null) {
+                                "Al entrar a ${radiusM} m del Usuario #1 (${topAssigned.plate}) se activa automáticamente."
+                            } else {
+                                "Sin ruta asignada. Al recibir una se vigilará la geocerca automáticamente."
+                            }
                             setTextColor(ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                             setPadding(0, dp(this@DriverActivity, 2), 0, 0)
@@ -491,6 +624,55 @@ class DriverActivity : AppCompatActivity() {
             )
         }
         contentContainer.addView(idleCard)
+
+        // Controles compactos de geocerca configurable y cola GPS offline
+        val geoControlRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(this@DriverActivity, 8) }
+
+            addView(
+                UiHelpers.createActionButton(
+                    context = this@DriverActivity,
+                    label = "Radio geocerca: ${radiusM} m",
+                    bgColor = Color.WHITE,
+                    textColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
+                    strokeColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_border),
+                    minHeightDp = 38
+                ) {
+                    showGeofenceRadiusDialog()
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = dp(this@DriverActivity, 6)
+                    }
+                }
+            )
+
+            addView(
+                UiHelpers.createActionButton(
+                    context = this@DriverActivity,
+                    label = if (offlinePending > 0) "Cola offline ($offlinePending)" else "Cola offline: 0",
+                    bgColor = if (offlinePending > 0) ContextCompat.getColor(this@DriverActivity, R.color.ps_amber_soft) else Color.WHITE,
+                    textColor = if (offlinePending > 0) ContextCompat.getColor(this@DriverActivity, R.color.ps_amber_text) else ContextCompat.getColor(this@DriverActivity, R.color.ps_text_muted),
+                    strokeColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_border),
+                    minHeightDp = 38
+                ) {
+                    TrackingForegroundService.flushQueue(this@DriverActivity)
+                    ServiceRepository.flushOfflineGpsQueue(this@DriverActivity) { sent, remaining ->
+                        Toast.makeText(
+                            this@DriverActivity,
+                            "Sincronizados: $sent · Pendientes: $remaining",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        renderDriverView()
+                    }
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+            )
+        }
+        contentContainer.addView(geoControlRow)
 
         contentContainer.addView(
             UiHelpers.createActionButton(
@@ -595,25 +777,30 @@ class DriverActivity : AppCompatActivity() {
                 addView(
                     UiHelpers.createActionButton(
                         context = this@DriverActivity,
-                        label = "Tomar servicio y activar GPS",
+                        label = "Activar servicio manualmente",
                         bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_teal),
                         textColor = Color.WHITE,
                         minHeightDp = 46
                     ) {
-                        val taken = ServiceRepository.takeService(
+                        val stop1 = ServiceRepository.resolveStopCoords(svc, 0)
+                        val taken = ServiceRepository.activateServiceByGeofence(
                             context = this@DriverActivity,
-                            servicioId = svc.servicioId,
+                            serviceId = svc.servicioId,
                             driverId = driverCode,
                             driverName = driverNameExtra,
                             driverPlate = driverPlate.ifBlank { svc.plate },
-                            initialStatus = ServiceStatus.EN_CAMINO
+                            lat = svc.lat ?: stop1.first,
+                            lng = svc.lng ?: stop1.second,
+                            accuracyMeters = svc.gpsAccuracyMeters ?: 0f,
+                            source = "MANUAL"
                         )
                         if (taken != null) {
+                            watchingGeofenceServiceId = ""
                             activeServicioId = taken.servicioId
                             startGpsFor(taken.servicioId)
                             Toast.makeText(
                                 this@DriverActivity,
-                                "Servicio ${taken.servicioId} tomado",
+                                "Servicio ${taken.servicioId} activado (MANUAL)",
                                 Toast.LENGTH_SHORT
                             ).show()
                             renderDriverView()
@@ -629,17 +816,20 @@ class DriverActivity : AppCompatActivity() {
     private fun renderUnifiedActiveCard(rec: ServiceRecord) {
         val assessment = ServiceRepository.assessDelayAndEta(rec)
         val passengers = rec.effectivePassengers
+        val audit = ServiceRepository.getServiceRouteAudit(this, rec.servicioId)
+        val currentPhase = audit?.currentPhase ?: if (rec.status == ServiceStatus.EN_RUTA) RoutePhase.TRANSFER else RoutePhase.PICKUP
+        val offlinePending = ServiceRepository.getPendingOfflineGpsCount(this)
 
         if (initializedStopsForServiceId != rec.servicioId) {
             initializedStopsForServiceId = rec.servicioId
-            completedStopKeys.clear()
             expandedStopKeys.clear()
             if (passengers.isNotEmpty()) {
-                expandedStopKeys.add("${rec.servicioId}:0")
+                val nextIdx = passengers.indices.firstOrNull { !isStopArrived(audit, it) } ?: 0
+                expandedStopKeys.add("${rec.servicioId}:$nextIdx")
             }
         }
 
-        val activeIdx = resolveActiveStopIndex(rec)
+        val activeIdx = resolveActiveStopIndex(rec, audit)
         val activePax = passengers.getOrNull(activeIdx)
         val activePaxHasPhone = activePax?.phone?.any { it.isDigit() } == true
 
@@ -664,6 +854,81 @@ class DriverActivity : AppCompatActivity() {
         )
         activeHeaderHolder = heroHolder
         card.addView(heroHolder)
+
+        // Banda compacta de tramo actual (Recogidas ámbar / Traslado final verde) + auditoría de activación
+        val isPickupPhase = currentPhase == RoutePhase.PICKUP
+        val phaseBg = if (isPickupPhase) Color.parseColor("#FEF3C7") else Color.parseColor("#D1FAE5")
+        val phaseStroke = if (isPickupPhase) ContextCompat.getColor(this, R.color.ps_route_pickup) else ContextCompat.getColor(this, R.color.ps_route_transfer)
+        val phaseTextCol = if (isPickupPhase) Color.parseColor("#92400E") else Color.parseColor("#065F46")
+
+        val phaseBanner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiHelpers.roundedBg(phaseBg, 10f, this@DriverActivity, phaseStroke, 1.2f)
+            setPadding(dp(this@DriverActivity, 10), dp(this@DriverActivity, 8), dp(this@DriverActivity, 10), dp(this@DriverActivity, 8))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(dp(this@DriverActivity, 12), dp(this@DriverActivity, 10), dp(this@DriverActivity, 12), 0)
+            }
+
+            val topRow = LinearLayout(this@DriverActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(
+                    TextView(this@DriverActivity).apply {
+                        text = if (isPickupPhase) "TRAMO 1 · RECOGIDAS" else "TRAMO 2 · TRASLADO FINAL"
+                        setTextColor(phaseTextCol)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                )
+                addView(
+                    TextView(this@DriverActivity).apply {
+                        text = if (isPickupPhase) "Pasar a traslado →" else "← Volver a recogidas"
+                        setTextColor(Color.WHITE)
+                        background = UiHelpers.roundedBg(phaseStroke, 7f, this@DriverActivity)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        setPadding(dp(this@DriverActivity, 8), dp(this@DriverActivity, 4), dp(this@DriverActivity, 8), dp(this@DriverActivity, 4))
+                        setOnClickListener {
+                            val nextPhase = if (isPickupPhase) RoutePhase.TRANSFER else RoutePhase.PICKUP
+                            ServiceRepository.setRoutePhaseManual(this@DriverActivity, rec.servicioId, nextPhase)
+                            renderDriverView()
+                        }
+                    }
+                )
+            }
+            addView(topRow)
+
+            val actSource = audit?.activationSource?.ifBlank { "MANUAL" } ?: "MANUAL"
+            val actTime = if ((audit?.activatedAtMs ?: 0L) > 0L) UiHelpers.formatTime(audit!!.activatedAtMs) else "--:--"
+            val actCoord = if (audit?.activationLat != null && audit.activationLng != null) {
+                "${String.format(Locale.US, "%.4f", audit.activationLat)}, ${String.format(Locale.US, "%.4f", audit.activationLng)}"
+            } else "sin coord"
+            val offlineNote = if (offlinePending > 0) " · Cola offline: $offlinePending" else ""
+            addView(
+                TextView(this@DriverActivity).apply {
+                    text = "Activación: $actSource · $actTime · $actCoord$offlineNote"
+                    setTextColor(phaseTextCol)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                    setPadding(0, dp(this@DriverActivity, 3), 0, 0)
+                    setOnClickListener {
+                        if (offlinePending > 0) {
+                            ServiceRepository.flushOfflineGpsQueue(this@DriverActivity) { sent, remaining ->
+                                Toast.makeText(
+                                    this@DriverActivity,
+                                    "Reintento offline: $sent enviados, $remaining pendientes",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                renderDriverView()
+                            }
+                        }
+                    }
+                }
+            )
+        }
+        card.addView(phaseBanner)
 
         // Alerta de demora si está activa
         if (assessment.isDelayed) {
@@ -898,7 +1163,8 @@ class DriverActivity : AppCompatActivity() {
 
             passengers.forEachIndexed { idx, pax ->
                 val stopKey = "${rec.servicioId}:$idx"
-                val isDone = stopKey in completedStopKeys
+                val arrivalMark = audit?.arrivalFor(idx)
+                val isDone = arrivalMark != null
                 val isExpanded = stopKey in expandedStopKeys
                 val rawStopTime = if (rec.singleTimeForAll) {
                     rec.pickupTime
@@ -966,7 +1232,11 @@ class DriverActivity : AppCompatActivity() {
 
                         addView(
                             TextView(this@DriverActivity).apply {
-                                text = if (isDone) "✓ ${idx + 1} · $milTime" else "${idx + 1} · $milTime"
+                                val arrTag = if (arrivalMark != null && arrivalMark.arrivedAtMs > 0L) {
+                                    val srcShort = if (arrivalMark.source == "AUTO_GEOFENCE") "AUTO" else "MAN"
+                                    "✓ ${idx + 1} · ${UiHelpers.formatTime(arrivalMark.arrivedAtMs)} ($srcShort)"
+                                } else "${idx + 1} · $milTime"
+                                text = arrTag
                                 setTextColor(
                                     if (isDone) ContextCompat.getColor(this@DriverActivity, R.color.ps_emerald_text)
                                     else Color.WHITE
@@ -1039,17 +1309,33 @@ class DriverActivity : AppCompatActivity() {
                                 ).apply { marginEnd = dp(this@DriverActivity, 5) }
                                 setOnClickListener {
                                     if (isDone) {
-                                        completedStopKeys.remove(stopKey)
+                                        ServiceRepository.reopenStopArrival(this@DriverActivity, rec.servicioId, idx)
                                         expandedStopKeys.add(stopKey)
                                     } else {
-                                        completedStopKeys.add(stopKey)
+                                        val updatedAudit = ServiceRepository.markStopArrival(
+                                            context = this@DriverActivity,
+                                            serviceId = rec.servicioId,
+                                            stopIndex = idx,
+                                            passengerName = pax.name,
+                                            lat = rec.lat,
+                                            lng = rec.lng,
+                                            source = "MANUAL"
+                                        )
                                         expandedStopKeys.remove(stopKey)
                                         val nextIdx = passengers.indices.firstOrNull {
-                                            it > idx && "${rec.servicioId}:$it" !in completedStopKeys
+                                            it > idx && updatedAudit?.hasArrivalFor(it) != true
                                         } ?: passengers.indices.firstOrNull {
-                                            "${rec.servicioId}:$it" !in completedStopKeys
+                                            updatedAudit?.hasArrivalFor(it) != true
                                         }
-                                        if (nextIdx != null) expandedStopKeys.add("${rec.servicioId}:$nextIdx")
+                                        if (nextIdx != null) {
+                                            expandedStopKeys.add("${rec.servicioId}:$nextIdx")
+                                        } else {
+                                            Toast.makeText(
+                                                this@DriverActivity,
+                                                "Recogidas completas · Iniciando Traslado final",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
                                     }
                                     renderDriverView()
                                 }
@@ -1280,9 +1566,9 @@ class DriverActivity : AppCompatActivity() {
                         ServiceRepository.updateStatus(this@DriverActivity, rec.servicioId, ServiceStatus.FINALIZADO)
                         stopGps(rec.servicioId)
                         activeServicioId = ""
+                        watchingGeofenceServiceId = ""
                         userManuallyPausedGps = false
                         initializedStopsForServiceId = ""
-                        completedStopKeys.clear()
                         expandedStopKeys.clear()
                         Toast.makeText(
                             this@DriverActivity,
