@@ -470,10 +470,10 @@
         box-shadow: 0 0 16px rgba(223, 194, 133, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
       }
       .ps-header-logo-light {
-        filter: brightness(0) invert(1) drop-shadow(0 0 2px rgba(255, 255, 255, 0.32));
+        filter: brightness(0) invert(1) drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.28));
       }
       .ps-header-logo-gold {
-        filter: brightness(0) invert(1) sepia(0.38) saturate(2.2) hue-rotate(8deg) brightness(1.06) drop-shadow(0 0 3px rgba(246, 226, 176, 0.48));
+        filter: brightness(0) invert(81%) sepia(25%) saturate(325%) hue-rotate(4deg) brightness(104%) drop-shadow(0 0 2.5px rgba(246, 226, 176, 0.36));
       }
       .vip-panel-dark {
         background: linear-gradient(180deg, rgba(22, 27, 36, 0.92) 0%, rgba(15, 19, 25, 0.96) 100%);
@@ -5110,9 +5110,16 @@
             resolve(val);
           };
           const timer = setTimeout(() => done(null), 4000);
-          // En Safari/WebKit, crossOrigin="anonymous" en data:/blob: puede fallar o taint el canvas
-          if (!/^(data:|blob:)/i.test(cleanSrc)) {
-            img.crossOrigin = "anonymous";
+          // En Safari/WebKit, crossOrigin="anonymous" solo aplica a URLs de otro origen
+          if (/^https?:\/\//i.test(cleanSrc)) {
+            try {
+              const u = new URL(cleanSrc, window.location.href);
+              if (u.origin !== window.location.origin) {
+                img.crossOrigin = "anonymous";
+              }
+            } catch (_urlErr) {
+              img.crossOrigin = "anonymous";
+            }
           }
           img.onload = () => done(img.naturalWidth > 0 ? img : null);
           img.onerror = () => done(null);
@@ -6031,7 +6038,6 @@
         const origin = normalizeAddressForMaps(data.origin || "") || "Por confirmar";
         const dest = resolveReadableDestination(data.destination, origin, svcMode, data);
         const pickup = String(data.pickupTime || "").trim() || "Ahora";
-        const serviceDateShort = formatServiceDateShort(data.serviceDate || "");
         const serviceDateLong = formatServiceDateLong(data.serviceDate || "");
         const driver = String(data.driver || data.driverName || "").trim() || "Por asignar";
         const driverPhoneRaw = normalizePhoneColombia(data.driverPhone);
@@ -6358,7 +6364,7 @@
 
         const psLogoAssetPath = "/assets/aistudio/6_Petrosantander__Oil_Gas_.dpAOnjqk_75b7f376.png";
         const psLogoHtml = (isGold) =>
-          '<img src="' + psLogoAssetPath + '" alt="PetroSantander Colombia" class="h-[26px] sm:h-9 w-auto max-w-[140px] sm:max-w-[172px] object-contain shrink-0 select-none ' +
+          '<img src="' + psLogoAssetPath + '" alt="PetroSantander Colombia" class="h-[32px] sm:h-[42px] w-auto max-w-[148px] sm:max-w-[178px] object-contain shrink-0 select-none ' +
           (isGold ? "ps-header-logo-gold" : "ps-header-logo-light") +
           '" />';
 
@@ -6371,12 +6377,12 @@
             '<line x1="0" y1="318" x2="42" y2="360" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
             '<line x1="598" y1="360" x2="640" y2="318" stroke="rgba(197,160,89,0.34)" stroke-width="1.2"/>' +
             "</svg>" +
-            '<div class="vip-layer vip-gold-header flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 px-3.5 py-2.5">' +
-            '<div class="flex items-center shrink-0 min-w-0">' + psLogoHtml(true) + "</div>" +
-            '<div class="flex-1 min-w-0 flex items-center justify-center px-1">' +
-            '<span class="font-display text-xs sm:text-[15px] font-extrabold tracking-[0.01em] text-[#F4DDA8] text-center leading-tight">' + escapeHtml(serviceDateLong) + "</span>" +
+            '<div class="vip-layer vip-gold-header flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2.5 gap-y-1.5 sm:gap-3 px-3.5 py-2.5">' +
+            '<div class="order-1 flex items-center shrink-0 min-w-0">' + psLogoHtml(true) + "</div>" +
+            '<div class="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 min-w-0 flex items-center justify-center px-1">' +
+            '<span class="font-display text-[15px] sm:text-[18px] md:text-[19px] font-extrabold tracking-[0.01em] text-[#F4DDA8] text-center leading-tight">' + escapeHtml(serviceDateLong) + "</span>" +
             "</div>" +
-            '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
+            '<span class="order-2 sm:order-3 inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
             "</div>" +
             '<div class="vip-layer vip-gold-rule rounded-full"></div>' +
             '<div class="vip-layer grid grid-cols-1 gap-3 sm:grid-cols-[42%_1fr] sm:items-stretch">' +
@@ -6393,12 +6399,12 @@
 
         return (
           '<article class="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">' +
-          '<div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 bg-[#0B192C] px-4 py-3 text-white">' +
-          '<div class="flex items-center shrink-0 min-w-0">' + psLogoHtml(false) + "</div>" +
-          '<div class="flex-1 min-w-0 flex items-center justify-center px-1">' +
-          '<span class="font-display text-xs sm:text-[15px] font-extrabold tracking-[0.01em] text-amber-200 text-center leading-tight">' + escapeHtml(serviceDateLong) + "</span>" +
+          '<div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2.5 gap-y-1.5 sm:gap-3 bg-[#0B192C] px-4 py-3 text-white">' +
+          '<div class="order-1 flex items-center shrink-0 min-w-0">' + psLogoHtml(false) + "</div>" +
+          '<div class="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 min-w-0 flex items-center justify-center px-1">' +
+          '<span class="font-display text-[15px] sm:text-[18px] md:text-[19px] font-extrabold tracking-[0.01em] text-amber-200 text-center leading-tight">' + escapeHtml(serviceDateLong) + "</span>" +
           "</div>" +
-          '<span class="inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
+          '<span class="order-2 sm:order-3 inline-flex rounded-md px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 ' + accentBg + '">' + escapeHtml(modeBadge) + "</span>" +
           "</div>" +
           '<div class="grid grid-cols-1 gap-3.5 p-3.5 sm:grid-cols-[42%_1fr] sm:items-stretch">' +
           leftPanelHtml +
@@ -6708,15 +6714,15 @@
         // Emblema PetroSantander de alto contraste (arriba izquierda) + fecha completa y grande
         const petX = isVip ? 62 : 46;
         const headerCenterY = isVip ? 74 : 68;
-        const targetLogoH = isVip ? 44 : 48;
-        let drawnLogoW = 190;
+        const targetLogoH = isVip ? 50 : 56;
+        let drawnLogoW = 210;
         const psLogoImg = !opts.skipExternalImages
           ? await loadCanvasImage("/assets/aistudio/6_Petrosantander__Oil_Gas_.dpAOnjqk_75b7f376.png")
           : null;
         if (psLogoImg && (psLogoImg.naturalWidth || psLogoImg.width)) {
           const natW = psLogoImg.naturalWidth || psLogoImg.width || 880;
           const natH = psLogoImg.naturalHeight || psLogoImg.height || 224;
-          drawnLogoW = Math.min(240, Math.round(targetLogoH * (natW / natH)));
+          drawnLogoW = Math.min(230, Math.round(targetLogoH * (natW / natH)));
           const off = document.createElement("canvas");
           off.width = natW;
           off.height = natH;
@@ -6726,8 +6732,8 @@
           octx.fillStyle = isVip ? "#F6E2B0" : "#FFFFFF";
           octx.fillRect(0, 0, natW, natH);
           ctx.save();
-          ctx.shadowColor = isVip ? "rgba(246, 226, 176, 0.48)" : "rgba(255, 255, 255, 0.32)";
-          ctx.shadowBlur = isVip ? 6 : 4;
+          ctx.shadowColor = isVip ? "rgba(246, 226, 176, 0.36)" : "rgba(255, 255, 255, 0.28)";
+          ctx.shadowBlur = isVip ? 4 : 2.5;
           ctx.drawImage(off, petX, Math.round(headerCenterY - targetLogoH / 2), drawnLogoW, targetLogoH);
           ctx.restore();
         } else {
@@ -6749,11 +6755,11 @@
         const stW = Math.max(166, ctx.measureText(modeBadge).width + 38);
 
         // Fecha completa sin abreviar con coma (centrada y con fuente grande, sin encimarse)
-        const titleLeft = petX + drawnLogoW + 24;
-        const titleRight = W - (isVip ? 62 : 50) - stW - 24;
+        const titleLeft = petX + drawnLogoW + 22;
+        const titleRight = W - (isVip ? 62 : 50) - stW - 22;
         const maxDateW = Math.max(180, titleRight - titleLeft);
         const titleCenterX = (titleLeft + titleRight) / 2;
-        let dateFontPx = 26;
+        let dateFontPx = 30;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         while (dateFontPx > 16) {
@@ -6765,7 +6771,7 @@
         ctx.fillText(serviceDateLong, titleCenterX, headerCenterY);
 
         const rbX = W - (isVip ? 62 : 50) - stW;
-        const rbY = isVip ? 55 : 44;
+        const rbY = isVip ? 55 : 49;
         ctx.save();
         if (isVip) {
           ctx.shadowColor = "rgba(229, 200, 135, 0.45)";
