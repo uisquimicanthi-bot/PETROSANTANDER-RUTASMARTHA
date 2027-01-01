@@ -1166,12 +1166,15 @@
             <button id="cp-tab-user" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Usuario</button>
             <button id="cp-tab-driver" type="button" class="flex-1 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>
           </div>
-          <!-- Selector manual de estilo: Estándar / VIP Black Card (sincronizado Usuario + Conductor) -->
-          <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
+          <!-- Selector manual de estilo: Estándar / VIP Black Card + cambio puntual opcional de lema -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
             <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600 shrink-0">Diseño de tarjeta</span>
-            <div class="inline-flex rounded-lg bg-white p-0.5 gap-0.5 border border-slate-200">
-              <button id="cp-skin-std" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">Estándar</button>
-              <button id="cp-skin-vip" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">★ VIP Black</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex rounded-lg bg-white p-0.5 gap-0.5 border border-slate-200">
+                <button id="cp-skin-std" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">Estándar</button>
+                <button id="cp-skin-vip" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">★ VIP Black</button>
+              </div>
+              <button id="cp-btn-cycle-motto" type="button" class="min-h-[30px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap" title="Anulación puntual en pantalla (por defecto rota automáticamente cada día)">Cambiar lema</button>
             </div>
           </div>
 
@@ -5492,25 +5495,163 @@
       }
       window.renderExecutiveAvatarSvg = renderExecutiveAvatarSvg;
 
-      const DAILY_FOOTER_PHRASES = [
-        "SU SEGURIDAD ES NUESTRA PRIORIDAD EN CADA RUTA",
-        "VIAJE TRANQUILO, LLEGAMOS A TIEMPO Y SEGUROS",
-        "CUIDAMOS CADA KILÓMETRO DE SU TRAYECTO",
-        "CONDUCCIÓN RESPONSABLE, SERVICIO CONFIABLE",
-        "EL CINTURÓN DE SEGURIDAD PROTEGE SU VIDA",
-        "PUNTUALIDAD Y RESPETO EN CADA DESPLAZAMIENTO",
-        "SERVICIO EJECUTIVO CON ESTÁNDAR DE SEGURIDAD",
-        "CONDUZCA CON PRUDENCIA, LO ESPERAN EN CASA",
-        "COMPROMETIDOS CON SU BIENESTAR EN LA VÍA",
-        "CADA VIAJE CUENTA: SEGURIDAD Y PUNTUALIDAD",
-      ];
+      // =========================================================================
+      // MOTOR DE LEMA DIARIO AUTOMÁTICO POR FECHA (YYYY-MM-DD) Y FASE DEL CICLO
+      // Sincronizado con Android APK (ServiceRepository.kt)
+      // =========================================================================
+      const DAILY_MOTTO_BANKS = {
+        vip_airport: [
+          "DISCIPLINA SERENA: PUNTUALIDAD, CALMA Y TRASLADO EJECUTIVO SEGURO.",
+          "ENFOQUE Y TRANQUILIDAD: CADA MINUTO DE SU VUELO ESTÁ RESGUARDADO.",
+          "EXCELENCIA SIN PRISAS: SEGURIDAD EJECUTIVA HASTA SU PRÓXIMO DESTINO.",
+          "PROPÓSITO EN MOVIMIENTO: LLEGUE SERENO, PUNTUAL Y PROTEGIDO.",
+          "PRECISIÓN Y RESPETO: SU TRANQUILIDAD GUÍA CADA KILÓMETRO.",
+          "PRESENCIA Y CONTROL: VIAJE EJECUTIVO CON ESTÁNDAR ARRIVE SAFE.",
+        ],
+        inicio_semana: [
+          "EMPIEZA LA SEMANA CON PROPÓSITO: CALMA AL VOLANTE Y FOCO EN LA VÍA.",
+          "ARRANQUE SERENO, RUTA SEGURA: LOS BUENOS HÁBITOS NOS CUIDAN SIEMPRE.",
+          "DISCIPLINA DESDE EL DÍA UNO: MANEJA CON CONTROL, NO CON AFÁN.",
+          "TU TRABAJO TIENE SENTIDO; CUIDAR LA VIDA EN LA VÍA ES TU MEJOR META.",
+          "RESPIRA, ENFOCA Y AVANZA: LA CALMA MULTIPLICA TU SEGURIDAD.",
+          "COMIENZA CON ATENCIÓN PLENA: PEQUEÑAS PAUSAS EVITAN GRANDES RIESGOS.",
+        ],
+        mitad_rotacion: [
+          "CERO PILOTO AUTOMÁTICO: CADA KILÓMETRO MERECE TU ATENCIÓN PRESENTE.",
+          "A MITAD DEL CICLO, MÁS PRECISIÓN: GUARDA DISTANCIA Y ANTICIPA LA VÍA.",
+          "EL CANSANCIO SE GESTIONA CON PAUSA Y FOCO; LA PRISA NO LLEGA ANTES.",
+          "MAESTRÍA EN LA RUTINA: LO QUE HACES BIEN HOY PROTEGE A TODOS.",
+          "MANTÉN EL RITMO SERENO: DISTANCIA, ESPEJOS Y MENTE DESPEJADA.",
+          "ELIGE TU RESPUESTA EN LA VÍA: SERENIDAD Y PRECISIÓN SOBRE LA REACCIÓN.",
+        ],
+        cierre_retorno: [
+          "CERO AFÁN AL VOLANTE: TU FAMILIA TE ESPERA EN CASA, NO EN EL RELOJ.",
+          "CIERRA EL CICLO CON DISCIPLINA: EL MEJOR REGRESO ES UN REGRESO SEGURO.",
+          "BAJA LA VELOCIDAD, SUBE LA PRESENCIA: DISFRUTA VOLVER A LOS TUYOS.",
+          "TU PROPÓSITO ES VOLVER COMPLETO: MANEJA HOY COMO QUIEN MÁS TE QUIERE.",
+          "SIN PRISAS EN LA RECTA FINAL: UN HÁBITO SEGURO HOY ES UN ABRAZO EN CASA.",
+          "CONTROL Y CALMA HASTA EL ÚLTIMO METRO: ARRIVE SAFE CON TU FAMILIA.",
+        ],
+      };
 
-      function getDailyFooterPhrase(refDate) {
-        const d = refDate instanceof Date && !Number.isNaN(refDate.getTime()) ? refDate : new Date();
-        const localDayIndex = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-        const idx = ((localDayIndex % DAILY_FOOTER_PHRASES.length) + DAILY_FOOTER_PHRASES.length) % DAILY_FOOTER_PHRASES.length;
-        return DAILY_FOOTER_PHRASES[idx];
+      const DAILY_FOOTER_PHRASES = [].concat(
+        DAILY_MOTTO_BANKS.inicio_semana,
+        DAILY_MOTTO_BANKS.mitad_rotacion,
+        DAILY_MOTTO_BANKS.cierre_retorno,
+        DAILY_MOTTO_BANKS.vip_airport
+      );
+
+      // Anulación puntual únicamente en memoria de pantalla (nunca modifica Firestore ni el ciclo diario por defecto)
+      const manualMottoOffsetMap = {};
+
+      function getManualMottoOffset(service) {
+        const sid = service && typeof service === "object" ? String(service.id || "").trim() : "";
+        if (!sid) return 0;
+        const v = Number(manualMottoOffsetMap[sid] || 0);
+        return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
       }
+
+      function resolveDailyMottoPhase(service, isoDate, isVipFlag) {
+        const d = service && typeof service === "object" ? service : {};
+        const hay = [d.origin, d.destination, d.passengerPlace, d.note, d.anchorTag]
+          .map((x) => String(x || "").toLowerCase())
+          .join(" ");
+        const isAirportTransfer = /aeropuerto|palonegro/.test(hay);
+        if (isVipFlag || isAirportTransfer) return "vip_airport";
+        const parts = parseServiceDateParts(isoDate);
+        const dow = new Date(Date.UTC(parts.y, parts.m - 1, parts.d)).getUTCDay(); // 0=Dom..6=Sab
+        if (dow === 1 || dow === 2) return "inicio_semana";
+        if (dow === 3 || dow === 4) return "mitad_rotacion";
+        return "cierre_retorno";
+      }
+
+      function resolveDailyMottoInfo(serviceOrDate, options) {
+        const opts = options && typeof options === "object" ? options : {};
+        let iso = "";
+        let service = null;
+        if (serviceOrDate instanceof Date && !Number.isNaN(serviceOrDate.getTime())) {
+          iso =
+            String(serviceOrDate.getFullYear()) + "-" +
+            String(serviceOrDate.getMonth() + 1).padStart(2, "0") + "-" +
+            String(serviceOrDate.getDate()).padStart(2, "0");
+        } else if (typeof serviceOrDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(serviceOrDate.trim())) {
+          iso = normalizeServiceDateIso(serviceOrDate);
+        } else if (serviceOrDate && typeof serviceOrDate === "object") {
+          service = serviceOrDate;
+          iso = normalizeServiceDateIso(service.serviceDate || "");
+        } else {
+          iso = normalizeServiceDateIso("");
+        }
+        const parts = parseServiceDateParts(iso);
+        const utcDayIndex = Math.floor(Date.UTC(parts.y, parts.m - 1, parts.d) / 86400000);
+        const isVipFlag = Boolean(
+          typeof opts.isVip === "boolean"
+            ? opts.isVip
+            : (service ? resolveServiceVipState(service, opts).isVip : false)
+        );
+        const phase = resolveDailyMottoPhase(service, iso, isVipFlag);
+        const pool = DAILY_MOTTO_BANKS[phase] || DAILY_MOTTO_BANKS.inicio_semana;
+        const rawOffset = typeof opts.mottoOffset === "number" && Number.isFinite(opts.mottoOffset)
+          ? Math.floor(opts.mottoOffset)
+          : getManualMottoOffset(service);
+        const safeOffset = ((rawOffset % pool.length) + pool.length) % pool.length;
+        const baseIdx = ((utcDayIndex % pool.length) + pool.length) % pool.length;
+        const finalIdx = (baseIdx + safeOffset) % pool.length;
+        return {
+          text: pool[finalIdx],
+          phase,
+          isoDate: iso,
+          index: finalIdx,
+          poolSize: pool.length,
+          manualOffset: safeOffset,
+          isManual: safeOffset !== 0,
+        };
+      }
+
+      function cycleManualMottoOverride(service, options) {
+        const sid = service && typeof service === "object" ? String(service.id || "").trim() : "";
+        const info = resolveDailyMottoInfo(service, Object.assign({}, options, { mottoOffset: 0 }));
+        const current = getManualMottoOffset(service);
+        const next = (current + 1) % info.poolSize;
+        if (sid) {
+          if (next === 0) delete manualMottoOffsetMap[sid];
+          else manualMottoOffsetMap[sid] = next;
+        }
+        return resolveDailyMottoInfo(service, Object.assign({}, options, { mottoOffset: next }));
+      }
+
+      function getDailyFooterPhrase(serviceOrDate, options) {
+        return resolveDailyMottoInfo(serviceOrDate, options).text;
+      }
+
+      function wrapCanvasTextLines(ctx, text, maxWidth, maxLines) {
+        const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return [""];
+        const limit = maxLines && maxLines > 0 ? maxLines : 2;
+        const lines = [];
+        let cur = "";
+        for (let i = 0; i < words.length; i += 1) {
+          const candidate = cur ? cur + " " + words[i] : words[i];
+          if (ctx.measureText(candidate).width <= maxWidth) {
+            cur = candidate;
+          } else {
+            if (cur) lines.push(cur);
+            cur = words[i];
+            if (lines.length === limit - 1) {
+              const rest = [cur].concat(words.slice(i + 1)).join(" ");
+              lines.push(rest);
+              cur = "";
+              break;
+            }
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines.slice(0, limit);
+      }
+
+      window.DAILY_MOTTO_BANKS = DAILY_MOTTO_BANKS;
+      window.resolveDailyMottoInfo = resolveDailyMottoInfo;
+      window.cycleManualMottoOverride = cycleManualMottoOverride;
       window.getDailyFooterPhrase = getDailyFooterPhrase;
 
       function normalizeSearchToken(raw) {
@@ -6491,9 +6632,12 @@
           }
         }
 
-        const footerInnerHtml = isVip && cardMode === "user"
-          ? "SERVICIO EJECUTIVO VIP · PRIVACIDAD PROTEGIDA"
-          : escapeHtml(getDailyFooterPhrase());
+        const dailyMottoInfo = resolveDailyMottoInfo(data, {
+          isVip,
+          mottoOffset: opts.mottoOffset,
+        });
+        const footerInnerHtml = escapeHtml(dailyMottoInfo.text);
+        const vipFooterSubLabel = cardMode === "user" ? "ARRIVE SAFE · PRIVACIDAD PROTEGIDA" : "ARRIVE SAFE";
 
         const psLogoHtml = (isGold) => {
           const boxCls = isGold
@@ -6532,8 +6676,8 @@
             '<div class="' + (cardMode === "driver" && svcMode === "colectivo" ? "vip-panel-dark rounded-xl p-3 " : "") + 'flex flex-col justify-center gap-2 min-w-0">' + rightRowsHtml + "</div>" +
             "</div>" +
             '<div class="vip-layer vip-footer-bar rounded-xl px-4 py-2 text-center">' +
-            '<p class="text-[11px] sm:text-xs font-black uppercase tracking-[0.1em]">' + footerInnerHtml + "</p>" +
-            (cardMode === "driver" ? '<p class="text-[9px] font-bold uppercase tracking-[0.22em] text-[#C9AE74]/80 mt-0.5">ARRIVE SAFE</p>' : "") +
+            '<p class="text-[11px] sm:text-xs font-black uppercase tracking-[0.06em] leading-snug max-w-full break-words">' + footerInnerHtml + "</p>" +
+            '<p class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#C9AE74]/85 mt-0.5">' + vipFooterSubLabel + "</p>" +
             "</div>" +
             "</article>"
           );
@@ -6554,7 +6698,7 @@
           leftPanelHtml +
           '<div class="flex flex-col justify-center gap-2 min-w-0">' + rightRowsHtml + "</div>" +
           "</div>" +
-          '<div class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-center text-xs sm:text-sm font-black uppercase tracking-wide text-[#0B192C]">' +
+          '<div class="border-t border-slate-200 bg-slate-50 px-4 py-2 text-center text-[11px] sm:text-xs font-black uppercase tracking-[0.04em] leading-snug text-[#0B192C] break-words">' +
           footerInnerHtml +
           "</div>" +
           '<div class="h-2 w-full ' + stripeBg + '"></div>' +
@@ -7455,12 +7599,14 @@
           });
         }
 
-        // Pie rotativo diario en MAYÚSCULAS o leyenda ejecutiva VIP
-        const footerPhrase = isVip && cardMode === "user"
-          ? "SERVICIO EJECUTIVO VIP · PRIVACIDAD PROTEGIDA"
-          : getDailyFooterPhrase();
+        // Pie rotativo diario automático por fecha y fase del ciclo (1-2 líneas, alto contraste, sin cortes)
+        const footerPhrase = getDailyFooterPhrase(data, {
+          isVip,
+          mottoOffset: opts.mottoOffset,
+        });
+        const vipCanvasSub = cardMode === "user" ? "ARRIVE SAFE · PRIVACIDAD PROTEGIDA" : "ARRIVE SAFE";
         if (isVip) {
-          drawRoundedRect(ctx, 44, H - 82, W - 88, 48, 12);
+          drawRoundedRect(ctx, 44, H - 86, W - 88, 54, 12);
           ctx.fillStyle = "#151B25";
           ctx.fill();
           ctx.lineWidth = 1.4;
@@ -7468,42 +7614,77 @@
           ctx.stroke();
 
           ctx.textBaseline = "middle";
-          let pfSize = 18;
-          while (pfSize > 11) {
-            ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-            if (ctx.measureText(footerPhrase).width <= W - 124) break;
-            pfSize -= 1;
-          }
           ctx.textAlign = "center";
           ctx.fillStyle = "#E5C887";
-          ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText(footerPhrase, W / 2, cardMode === "driver" ? H - 64 : H - 58);
-
-          if (cardMode === "driver") {
-            ctx.fillStyle = "rgba(201, 174, 116, 0.78)";
-            ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
-            ctx.fillText("ARRIVE SAFE", W / 2, H - 44);
-          }
-
-          ctx.fillStyle = drawBrushedGoldGrad(ctx, 44, H - 26, W - 44, H - 26);
-          ctx.fillRect(44, H - 26, W - 88, 2.5);
-        } else {
-          ctx.fillStyle = "#F8FAFC";
-          ctx.fillRect(21, H - 84, W - 42, 48);
-          ctx.fillStyle = "#CBD5E1";
-          ctx.fillRect(21, H - 84, W - 42, 1.5);
-          ctx.textBaseline = "middle";
-          const fMidY = H - 59;
-          let pfSize = 20;
-          while (pfSize > 12) {
+          const maxVipW = W - 128;
+          let pfSize = 17;
+          let pfLines = [footerPhrase];
+          while (pfSize >= 13) {
             ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-            if (ctx.measureText(footerPhrase).width <= W - 76) break;
+            if (ctx.measureText(footerPhrase).width <= maxVipW) {
+              pfLines = [footerPhrase];
+              break;
+            }
             pfSize -= 1;
           }
+          if (ctx.measureText(footerPhrase).width > maxVipW) {
+            pfSize = 13.5;
+            ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+            pfLines = wrapCanvasTextLines(ctx, footerPhrase, maxVipW, 2);
+            if (pfLines.some((ln) => ctx.measureText(ln).width > maxVipW)) {
+              pfSize = 12;
+              ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+              pfLines = wrapCanvasTextLines(ctx, footerPhrase, maxVipW, 2);
+            }
+          }
+          if (pfLines.length === 1) {
+            ctx.fillText(pfLines[0], W / 2, H - 66);
+          } else {
+            ctx.fillText(pfLines[0], W / 2, H - 73);
+            ctx.fillText(pfLines[1], W / 2, H - 57);
+          }
+
+          ctx.fillStyle = "rgba(201, 174, 116, 0.85)";
+          ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(vipCanvasSub, W / 2, H - 41);
+
+          ctx.fillStyle = drawBrushedGoldGrad(ctx, 44, H - 24, W - 44, H - 24);
+          ctx.fillRect(44, H - 24, W - 88, 2.5);
+        } else {
+          ctx.fillStyle = "#F8FAFC";
+          ctx.fillRect(21, H - 86, W - 42, 50);
+          ctx.fillStyle = "#CBD5E1";
+          ctx.fillRect(21, H - 86, W - 42, 1.5);
+          ctx.textBaseline = "middle";
           ctx.textAlign = "center";
           ctx.fillStyle = "#0B192C";
-          ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-          ctx.fillText(footerPhrase, W / 2, fMidY);
+          const maxStdW = W - 84;
+          let pfSize = 18;
+          let pfLines = [footerPhrase];
+          while (pfSize >= 13.5) {
+            ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+            if (ctx.measureText(footerPhrase).width <= maxStdW) {
+              pfLines = [footerPhrase];
+              break;
+            }
+            pfSize -= 1;
+          }
+          if (ctx.measureText(footerPhrase).width > maxStdW) {
+            pfSize = 14;
+            ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+            pfLines = wrapCanvasTextLines(ctx, footerPhrase, maxStdW, 2);
+            if (pfLines.some((ln) => ctx.measureText(ln).width > maxStdW)) {
+              pfSize = 12.5;
+              ctx.font = "900 " + pfSize + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+              pfLines = wrapCanvasTextLines(ctx, footerPhrase, maxStdW, 2);
+            }
+          }
+          if (pfLines.length === 1) {
+            ctx.fillText(pfLines[0], W / 2, H - 61);
+          } else {
+            ctx.fillText(pfLines[0], W / 2, H - 69);
+            ctx.fillText(pfLines[1], W / 2, H - 52);
+          }
 
           // Franja inferior corporativa
           ctx.save();
@@ -7637,6 +7818,7 @@
         try {
           cardFile = await buildDispatchCardFile(data, cardMode, {
             stopIndex: stopInfo ? stopInfo.index : undefined,
+            mottoOffset: typeof opts.mottoOffset === "number" ? opts.mottoOffset : undefined,
           });
         } catch (_err) {
           cardFile = null;
@@ -9763,12 +9945,15 @@
           '<button id="d-card-tab-user" type="button" class="flex-1 min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Usuario</button>' +
           '<button id="d-card-tab-driver" type="button" class="flex-1 min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap">Tarjeta Conductor</button>' +
           "</div>" +
-          // Selector visual sincronizado: Estándar / VIP Black (aplica a Usuario, Conductor y PNG)
-          '<div class="flex items-center justify-between gap-2">' +
+          // Selector visual sincronizado: Estándar / VIP Black + cambio puntual opcional de lema
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
           '<span id="d-skin-hint" class="text-[11px] font-bold text-slate-600 truncate">Estilo de tarjeta</span>' +
-          '<div class="inline-flex rounded-lg bg-white p-0.5 gap-1 border border-slate-200 shrink-0">' +
+          '<div class="flex flex-wrap items-center gap-1.5 shrink-0">' +
+          '<div class="inline-flex rounded-lg bg-white p-0.5 gap-1 border border-slate-200">' +
           '<button id="d-skin-std" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">Estándar</button>' +
           '<button id="d-skin-vip" type="button" class="min-h-[30px] rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap">★ VIP Black</button>' +
+          "</div>" +
+          '<button id="d-btn-cycle-motto" type="button" class="min-h-[30px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap" title="Anulación puntual en pantalla (por defecto rota automáticamente cada día)">Cambiar lema</button>' +
           "</div></div>" +
           // Selector rápido de parada cuando es Colectivo + Tarjeta Usuario
           '<div id="d-inline-stop-bar" class="hidden flex flex-wrap items-center gap-1.5">' +
@@ -10040,6 +10225,7 @@
         const elCardTabDriver = document.getElementById("d-card-tab-driver");
         const elSkinStd = document.getElementById("d-skin-std");
         const elSkinVip = document.getElementById("d-skin-vip");
+        const elCycleMottoBtn = document.getElementById("d-btn-cycle-motto");
         const elSkinHint = document.getElementById("d-skin-hint");
         const elInlineStopBar = document.getElementById("d-inline-stop-bar");
         const elInlineStopChips = document.getElementById("d-inline-stop-chips");
@@ -11905,6 +12091,14 @@
             syncModalUI();
           };
         }
+        if (elCycleMottoBtn) {
+          elCycleMottoBtn.onclick = () => {
+            const info = cycleManualMottoOverride(getDraftPayload());
+            elCycleMottoBtn.textContent = info.isManual ? "Cambiar lema (" + (info.manualOffset + 1) + "/" + info.poolSize + ")" : "Cambiar lema";
+            syncModalUI();
+            showToast(info.isManual ? "Lema cambiado en pantalla" : "Lema automático diario restaurado");
+          };
+        }
 
         document.getElementById("dispatch-form").onsubmit = (e) => {
           e.preventDefault();
@@ -12054,6 +12248,7 @@
         const elTabDriver = document.getElementById("cp-tab-driver");
         const elSkinStd = document.getElementById("cp-skin-std");
         const elSkinVip = document.getElementById("cp-skin-vip");
+        const elCpCycleMotto = document.getElementById("cp-btn-cycle-motto");
         const elGenderBar = document.getElementById("cp-gender-bar");
         const elStopBar = document.getElementById("cp-stop-bar");
         const elStopChips = document.getElementById("cp-stop-chips");
@@ -12434,6 +12629,16 @@
             draft.cardSkin = "vip";
             persistDraftChanges();
             syncPreviewUI();
+          };
+        }
+        if (elCpCycleMotto) {
+          const curInfo = resolveDailyMottoInfo(draft);
+          elCpCycleMotto.textContent = curInfo.isManual ? "Cambiar lema (" + (curInfo.manualOffset + 1) + "/" + curInfo.poolSize + ")" : "Cambiar lema";
+          elCpCycleMotto.onclick = () => {
+            const nextInfo = cycleManualMottoOverride(draft);
+            elCpCycleMotto.textContent = nextInfo.isManual ? "Cambiar lema (" + (nextInfo.manualOffset + 1) + "/" + nextInfo.poolSize + ")" : "Cambiar lema";
+            refreshCardOnly();
+            showToast(nextInfo.isManual ? "Lema cambiado en pantalla" : "Lema automático diario restaurado");
           };
         }
 
@@ -18441,8 +18646,8 @@
       window.addEventListener("offline", updateOnlineUI);
       updateOnlineUI();
 
-      const APP_SW_VERSION = "arrivesafe-6";
-      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v6";
+      const APP_SW_VERSION = "arrivesafe-7";
+      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v7";
       if ("serviceWorker" in navigator) {
         const cleanupAndRegisterSW = () => {
           try {

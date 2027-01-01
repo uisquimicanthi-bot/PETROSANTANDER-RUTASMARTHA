@@ -707,6 +707,14 @@ class UserTrackingActivity : AppCompatActivity() {
         }
         whiteBody.addView(detailsSection)
         card.addView(whiteBody)
+        card.addView(
+            UnifiedServiceCard.createDailyMottoFooter(
+                context = this,
+                rec = rec,
+                isVip = rec.isVip,
+                isUserCard = true
+            )
+        )
 
         cardContainer.addView(card)
     }

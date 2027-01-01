@@ -562,6 +562,138 @@ object UnifiedServiceCard {
     }
 
     /**
+     * Pie de tarjeta con lema diario automático por fecha (YYYY-MM-DD) y fase del ciclo.
+     * Alto contraste (obsidian/oro en VIP, gris claro/marino en Estándar), máximo 2 líneas sin desbordes.
+     */
+    fun createDailyMottoFooter(
+        context: Context,
+        rec: ServiceRecord,
+        isVip: Boolean = rec.isVip,
+        isUserCard: Boolean = false,
+        manualOffset: Int = 0,
+        onCycleMotto: (() -> Unit)? = null
+    ): LinearLayout {
+        val motto = ServiceRepository.resolveDailyMotto(rec, manualOffset)
+        val isTaxi = !rec.type.equals("camioneta", ignoreCase = true)
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            if (isVip) {
+                setBackgroundColor(Color.parseColor("#151B25"))
+                addView(
+                    View(context).apply {
+                        setBackgroundColor(Color.parseColor("#8CC5A059"))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 1)
+                        )
+                    }
+                )
+            } else {
+                setBackgroundColor(Color.parseColor("#F8FAFC"))
+                addView(
+                    View(context).apply {
+                        setBackgroundColor(Color.parseColor("#CBD5E1"))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 1)
+                        )
+                    }
+                )
+            }
+
+            addView(
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
+
+                    addView(
+                        TextView(context).apply {
+                            text = motto
+                            gravity = Gravity.CENTER
+                            maxLines = 2
+                            ellipsize = TextUtils.TruncateAt.END
+                            setTextColor(if (isVip) Color.parseColor("#E5C887") else Color.parseColor("#0B192C"))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                            letterSpacing = 0.03f
+                            setLineSpacing(dp(context, 2).toFloat(), 1f)
+                        }
+                    )
+
+                    if (isVip || onCycleMotto != null) {
+                        addView(
+                            LinearLayout(context).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER
+                                setPadding(0, dp(context, 4), 0, 0)
+                                if (isVip) {
+                                    addView(
+                                        TextView(context).apply {
+                                            text = if (isUserCard) "ARRIVE SAFE · PRIVACIDAD PROTEGIDA" else "ARRIVE SAFE"
+                                            setTextColor(Color.parseColor("#D9C9AE74"))
+                                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
+                                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                            letterSpacing = 0.14f
+                                        }
+                                    )
+                                }
+                                if (onCycleMotto != null) {
+                                    addView(
+                                        TextView(context).apply {
+                                            text = "Cambiar lema"
+                                            setTextColor(if (isVip) Color.parseColor("#F6E2B0") else Color.parseColor("#334155"))
+                                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                            background = UiHelpers.roundedBg(
+                                                fillColor = if (isVip) Color.parseColor("#26C5A059") else Color.WHITE,
+                                                radiusDp = 6f,
+                                                context = context,
+                                                strokeColor = if (isVip) Color.parseColor("#99C5A059") else Color.parseColor("#CBD5E1"),
+                                                strokeWidthDp = 1f
+                                            )
+                                            setPadding(dp(context, 8), dp(context, 3), dp(context, 8), dp(context, 3))
+                                            layoutParams = LinearLayout.LayoutParams(
+                                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                                LinearLayout.LayoutParams.WRAP_CONTENT
+                                            ).apply {
+                                                if (isVip) marginStart = dp(context, 8)
+                                            }
+                                            setOnClickListener { onCycleMotto() }
+                                        }
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+            )
+
+            // Franja inferior corporativa (dorado cepillado en VIP, ámbar/teal en Estándar)
+            addView(
+                View(context).apply {
+                    if (isVip) {
+                        background = GradientDrawable(
+                            GradientDrawable.Orientation.LEFT_RIGHT,
+                            intArrayOf(
+                                Color.parseColor("#8B6A2E"),
+                                Color.parseColor("#E5C887"),
+                                Color.parseColor("#C5A059"),
+                                Color.parseColor("#8B6A2E")
+                            )
+                        )
+                    } else {
+                        setBackgroundColor(
+                            ContextCompat.getColor(context, if (isTaxi) R.color.ps_amber else R.color.ps_teal)
+                        )
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 3)
+                    )
+                }
+            )
+        }
+    }
+
+    /**
      * Reacopla de forma segura la instancia persistente del mapa OSM dentro de la tarjeta unificada.
      */
     fun attachReusableMap(container: LinearLayout, mapView: UserOsmMapView?) {

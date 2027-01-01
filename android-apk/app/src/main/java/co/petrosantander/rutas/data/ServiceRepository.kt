@@ -13,8 +13,10 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.math.asin
@@ -1966,6 +1968,95 @@ object ServiceRepository {
             val out = SimpleDateFormat("EEEE, d 'de' MMMM 'de' yyyy", Locale("es", "CO")).format(Date())
             out.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("es", "CO")) else it.toString() }
         }
+    }
+
+    // Bancos de lema diario sincronizados 1:1 con web (index.html DAILY_MOTTO_BANKS)
+    private val MOTTO_VIP_AIRPORT = listOf(
+        "DISCIPLINA SERENA: PUNTUALIDAD, CALMA Y TRASLADO EJECUTIVO SEGURO.",
+        "ENFOQUE Y TRANQUILIDAD: CADA MINUTO DE SU VUELO ESTÁ RESGUARDADO.",
+        "EXCELENCIA SIN PRISAS: SEGURIDAD EJECUTIVA HASTA SU PRÓXIMO DESTINO.",
+        "PROPÓSITO EN MOVIMIENTO: LLEGUE SERENO, PUNTUAL Y PROTEGIDO.",
+        "PRECISIÓN Y RESPETO: SU TRANQUILIDAD GUÍA CADA KILÓMETRO.",
+        "PRESENCIA Y CONTROL: VIAJE EJECUTIVO CON ESTÁNDAR ARRIVE SAFE."
+    )
+
+    private val MOTTO_INICIO_SEMANA = listOf(
+        "EMPIEZA LA SEMANA CON PROPÓSITO: CALMA AL VOLANTE Y FOCO EN LA VÍA.",
+        "ARRANQUE SERENO, RUTA SEGURA: LOS BUENOS HÁBITOS NOS CUIDAN SIEMPRE.",
+        "DISCIPLINA DESDE EL DÍA UNO: MANEJA CON CONTROL, NO CON AFÁN.",
+        "TU TRABAJO TIENE SENTIDO; CUIDAR LA VIDA EN LA VÍA ES TU MEJOR META.",
+        "RESPIRA, ENFOCA Y AVANZA: LA CALMA MULTIPLICA TU SEGURIDAD.",
+        "COMIENZA CON ATENCIÓN PLENA: PEQUEÑAS PAUSAS EVITAN GRANDES RIESGOS."
+    )
+
+    private val MOTTO_MITAD_ROTACION = listOf(
+        "CERO PILOTO AUTOMÁTICO: CADA KILÓMETRO MERECE TU ATENCIÓN PRESENTE.",
+        "A MITAD DEL CICLO, MÁS PRECISIÓN: GUARDA DISTANCIA Y ANTICIPA LA VÍA.",
+        "EL CANSANCIO SE GESTIONA CON PAUSA Y FOCO; LA PRISA NO LLEGA ANTES.",
+        "MAESTRÍA EN LA RUTINA: LO QUE HACES BIEN HOY PROTEGE A TODOS.",
+        "MANTÉN EL RITMO SERENO: DISTANCIA, ESPEJOS Y MENTE DESPEJADA.",
+        "ELIGE TU RESPUESTA EN LA VÍA: SERENIDAD Y PRECISIÓN SOBRE LA REACCIÓN."
+    )
+
+    private val MOTTO_CIERRE_RETORNO = listOf(
+        "CERO AFÁN AL VOLANTE: TU FAMILIA TE ESPERA EN CASA, NO EN EL RELOJ.",
+        "CIERRA EL CICLO CON DISCIPLINA: EL MEJOR REGRESO ES UN REGRESO SEGURO.",
+        "BAJA LA VELOCIDAD, SUBE LA PRESENCIA: DISFRUTA VOLVER A LOS TUYOS.",
+        "TU PROPÓSITO ES VOLVER COMPLETO: MANEJA HOY COMO QUIEN MÁS TE QUIERE.",
+        "SIN PRISAS EN LA RECTA FINAL: UN HÁBITO SEGURO HOY ES UN ABRAZO EN CASA.",
+        "CONTROL Y CALMA HASTA EL ÚLTIMO METRO: ARRIVE SAFE CON TU FAMILIA."
+    )
+
+    private fun parseUtcPartsForMotto(iso: String): Triple<Int, Int, Int> {
+        val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})").find(iso.trim())
+        if (m != null) {
+            val y = m.groupValues[1].toIntOrNull() ?: 2027
+            val mo = (m.groupValues[2].toIntOrNull() ?: 1).coerceIn(1, 12)
+            val d = (m.groupValues[3].toIntOrNull() ?: 1).coerceIn(1, 31)
+            return Triple(y, mo, d)
+        }
+        val cal = Calendar.getInstance()
+        return Triple(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
+    }
+
+    private fun resolveMottoPool(svc: ServiceRecord, iso: String): List<String> {
+        val hay = listOf(svc.origin, svc.destination, svc.note, svc.anchorTag)
+            .joinToString(" ")
+            .lowercase(Locale.getDefault())
+        val isAirportTransfer = hay.contains("aeropuerto") || hay.contains("palonegro")
+        if (svc.isVip || isAirportTransfer) return MOTTO_VIP_AIRPORT
+        val (y, mo, d) = parseUtcPartsForMotto(iso)
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(y, mo - 1, d, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY, Calendar.TUESDAY -> MOTTO_INICIO_SEMANA
+            Calendar.WEDNESDAY, Calendar.THURSDAY -> MOTTO_MITAD_ROTACION
+            else -> MOTTO_CIERRE_RETORNO
+        }
+    }
+
+    fun resolveDailyMottoPoolSize(svc: ServiceRecord): Int {
+        return resolveMottoPool(svc, extractServiceDate(svc)).size
+    }
+
+    fun resolveDailyMotto(svc: ServiceRecord, manualOffset: Int = 0): String {
+        val iso = extractServiceDate(svc)
+        val (y, mo, d) = parseUtcPartsForMotto(iso)
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(y, mo - 1, d, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val utcDayIndex = (cal.timeInMillis / 86_400_000L).toInt()
+        val pool = resolveMottoPool(svc, iso)
+        val size = pool.size.coerceAtLeast(1)
+        val safeOffset = ((manualOffset % size) + size) % size
+        val baseIdx = ((utcDayIndex % size) + size) % size
+        val finalIdx = (baseIdx + safeOffset) % size
+        return pool[finalIdx]
     }
 
     private fun defaultPhaseFor(svc: ServiceRecord): RoutePhase =

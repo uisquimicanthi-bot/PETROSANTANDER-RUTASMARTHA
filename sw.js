@@ -1,4 +1,4 @@
-const CACHE_NAME = "petrosantander-rutas-arrivesafe-v6";
+const CACHE_NAME = "petrosantander-rutas-arrivesafe-v7";
 const ASSETS = [
   "./",
   "./index.html",

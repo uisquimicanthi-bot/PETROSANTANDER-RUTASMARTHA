@@ -104,6 +104,7 @@ class DriverActivity : AppCompatActivity() {
     private var activeHeaderHolder: LinearLayout? = null
     private var activeChatBtnLabel: TextView? = null
     private var activeRawCoordsText: TextView? = null
+    private val manualMottoOffsetMap = mutableMapOf<String, Int>()
 
     private lateinit var headerHolder: LinearLayout
     private lateinit var contentContainer: LinearLayout
@@ -810,6 +811,15 @@ class DriverActivity : AppCompatActivity() {
                 )
             }
             card.addView(body)
+            card.addView(
+                UnifiedServiceCard.createDailyMottoFooter(
+                    context = this,
+                    rec = svc,
+                    isVip = svc.isVip,
+                    isUserCard = false,
+                    manualOffset = manualMottoOffsetMap[svc.servicioId] ?: 0
+                )
+            )
             contentContainer.addView(card)
         }
     }
@@ -1606,6 +1616,23 @@ class DriverActivity : AppCompatActivity() {
             addView(row2)
         }
         card.addView(controlsFooter)
+        card.addView(
+            UnifiedServiceCard.createDailyMottoFooter(
+                context = this,
+                rec = rec,
+                isVip = rec.isVip,
+                isUserCard = false,
+                manualOffset = manualMottoOffsetMap[rec.servicioId] ?: 0,
+                onCycleMotto = {
+                    val poolSize = ServiceRepository.resolveDailyMottoPoolSize(rec).coerceAtLeast(1)
+                    val cur = manualMottoOffsetMap[rec.servicioId] ?: 0
+                    val next = (cur + 1) % poolSize
+                    if (next == 0) manualMottoOffsetMap.remove(rec.servicioId)
+                    else manualMottoOffsetMap[rec.servicioId] = next
+                    renderDriverView()
+                }
+            )
+        )
 
         contentContainer.addView(card)
     }
