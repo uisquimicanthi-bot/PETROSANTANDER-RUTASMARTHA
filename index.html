@@ -975,39 +975,26 @@
             <button
               id="btn-export-hermes-list"
               type="button"
-              title="Exportar Excel Metro Santander (.xlsx) por pasajero"
-              class="hidden inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-violet-700 bg-violet-600 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:bg-violet-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+              title="Exportar Excel Petrosantander (.xlsx) solo servicios Programado"
+              class="hidden inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-violet-700 bg-violet-600 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-violet-700 transition-colors cursor-pointer shadow-xs whitespace-normal leading-tight text-center"
             >
               <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
-              <span>Excel Metro Santander</span>
-            </button>
-            <button
-              id="btn-clean-day-dispatch"
-              type="button"
-              title="Cerrar y limpiar solo los servicios operativos del día ya exportado"
-              class="hidden inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-            >
-              <svg class="h-4 w-4 shrink-0 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 6h18"></path>
-                <path d="M8 6V4h8v2"></path>
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-              </svg>
-              <span>Limpiar día</span>
+              <span class="whitespace-normal leading-tight text-center">Excel Petrosantander</span>
             </button>
             <button
               id="btn-open-add-plate"
               type="button"
-              class="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+              class="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-4 py-2 text-xs sm:text-sm font-extrabold text-[#0B192C] hover:bg-amber-400 transition-colors cursor-pointer shadow-xs whitespace-normal leading-tight text-center"
             >
               <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14"></path>
                 <path d="M12 5v14"></path>
               </svg>
-              <span>Agregar placa</span>
+              <span class="whitespace-normal leading-tight text-center">Agregar placa</span>
             </button>
           </div>
         </div>
@@ -1039,6 +1026,24 @@
         </div>
 
         <div id="plates-container" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+
+        <!-- Fila secundaria inferior: cierre y limpieza de la sábana del día -->
+        <div id="list-day-close-row" class="hidden mt-5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2.5">
+          <span class="text-[11px] font-bold text-slate-600 leading-snug">Cierre del día · archiva solo tarjetas operativas tras respaldar Excel Petrosantander.</span>
+          <button
+            id="btn-clean-day-dispatch"
+            type="button"
+            title="Cerrar y limpiar solo los servicios operativos del día ya exportado"
+            class="hidden inline-flex min-h-[38px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0B192C] hover:bg-slate-100 transition-colors cursor-pointer whitespace-normal leading-tight text-center shadow-2xs"
+          >
+            <svg class="h-3.5 w-3.5 shrink-0 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18"></path>
+              <path d="M8 6V4h8v2"></path>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            </svg>
+            <span class="whitespace-normal leading-tight text-center">Limpiar día</span>
+          </button>
+        </div>
       </section>
     </main>
 
@@ -1546,7 +1551,7 @@
         <div class="flex items-start justify-between gap-3">
           <div>
             <h3 id="clean-day-modal-title" class="font-display text-base sm:text-lg font-extrabold text-[#0B192C]">Limpiar despacho del día</h3>
-            <p class="mt-0.5 text-xs font-medium text-slate-600">Limpia únicamente las tarjetas operativas del día cerrado. Las plantillas de <strong>Copiador de rutas</strong> y el historial exportado de Excel Metro Santander quedan intactos.</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-600">Limpia únicamente las tarjetas operativas del día cerrado. Las plantillas de <strong>Copiador de rutas</strong> y el historial exportado de Excel Petrosantander quedan intactos.</p>
           </div>
           <button type="button" data-close-modal="clean-day-modal" aria-label="Cerrar" class="h-8 w-8 shrink-0 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer font-bold">✕</button>
         </div>
@@ -1561,7 +1566,7 @@
         <div id="clean-day-unexported-warn" class="hidden rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-2.5 space-y-2">
           <p id="clean-day-warn-text" class="text-xs font-extrabold text-amber-900 leading-snug"></p>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button id="clean-day-export-first-btn" type="button" class="min-h-[34px] rounded-lg bg-[#0B192C] px-3 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-nowrap">Descargar Excel Metro Santander primero</button>
+            <button id="clean-day-export-first-btn" type="button" class="min-h-[34px] rounded-lg bg-[#0B192C] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#162A45] cursor-pointer whitespace-normal leading-tight text-center">Descargar Excel Petrosantander primero</button>
             <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer select-none">
               <input id="clean-day-force-check" type="checkbox" class="h-4 w-4 rounded accent-amber-600" />
               <span>Entiendo, limpiar sin respaldo</span>
@@ -1570,7 +1575,7 @@
         </div>
         <label class="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
           <input id="clean-day-auto-toggle" type="checkbox" class="mt-0.5 h-4 w-4 rounded accent-[#0D9488]" />
-          <span><strong>Limpieza automática al día siguiente</strong> — al abrir la app en una fecha posterior, archivar automáticamente solo los días pasados que ya tengan Excel Metro Santander respaldado.</span>
+          <span><strong>Limpieza automática al día siguiente</strong> — al abrir la app en una fecha posterior, archivar automáticamente solo los días pasados que ya tengan Excel Petrosantander respaldado.</span>
         </label>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
           <button type="button" data-close-modal="clean-day-modal" class="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">Cancelar</button>
@@ -4094,7 +4099,17 @@
         if (/\b(?:cll?\.?|calle|cra\.?|carrera|kr\.?|av\.?|avenida|tv\.?|transversal|dg\.?|diagonal)\b/i.test(s) || /\s*#\s*\d/.test(s)) {
           return fallbackLabel || "Residencia";
         }
-        return s.length > 26 ? s.slice(0, 24).trim() + "…" : s;
+        if (s.length <= 26) {
+          return s.replace(/\(\s*$/, "").trim();
+        }
+        let cut = s.slice(0, 24).trim();
+        const openCount = (cut.match(/\(/g) || []).length;
+        const closeCount = (cut.match(/\)/g) || []).length;
+        if (openCount > closeCount) {
+          cut = cut.replace(/\([^)]*$/, "").trim();
+        }
+        cut = cut.replace(/[)\s·,\-]+$/g, "").trim();
+        return cut ? cut + "…" : s.slice(0, 24).trim();
       }
 
       function formatGroupedSectorsText(stopsOrEntries, fallbackZone) {
@@ -4135,8 +4150,11 @@
       function cleanCardSectorRef(rawRef) {
         let s = String(rawRef || "")
           .replace(/\([^)]*\)/g, " ")
+          .replace(/[()]/g, " ")
           .replace(/\s*\/\s*200\b/g, "")
           .replace(/\b(?:pendiente|por\s+confirmar|sin\s+zona)\b/gi, " ")
+          .replace(/\s*[·,/\-]+\s*$/g, "")
+          .replace(/^\s*[·,/\-]+\s*/g, "")
           .replace(/\s{2,}/g, " ")
           .trim();
         return s;
@@ -9114,8 +9132,12 @@
           }
 
           const btnCleanDay = document.getElementById("btn-clean-day-dispatch");
+          const rowDayClose = document.getElementById("list-day-close-row");
           if (btnCleanDay) {
             btnCleanDay.classList.toggle("hidden", !isOperator());
+          }
+          if (rowDayClose) {
+            rowDayClose.classList.toggle("hidden", !isOperator());
           }
 
           const btnClean = document.getElementById("btn-clean-finished");
@@ -12517,17 +12539,17 @@
             const stamp = new Date(backup.exportedAt);
             const hm = !isNaN(stamp.getTime()) ? String(stamp.getHours()).padStart(2, "0") + ":" + String(stamp.getMinutes()).padStart(2, "0") : "";
             elCleanDayHermesStatus.className = "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900";
-            elCleanDayHermesStatus.textContent = "✓ Excel Metro Santander respaldado (" + (backup.sheetName || formatServiceDateShort(dateIso)) + (hm ? " · " + hm : "") + "). Seguro para limpiar.";
+            elCleanDayHermesStatus.textContent = "✓ Excel Petrosantander respaldado (" + (backup.sheetName || formatServiceDateShort(dateIso)) + (hm ? " · " + hm : "") + "). Seguro para limpiar.";
           } else {
             elCleanDayHermesStatus.className = "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900";
-            elCleanDayHermesStatus.textContent = "Sin exportación registrada de Excel Metro Santander para esta fecha.";
+            elCleanDayHermesStatus.textContent = "Sin exportación registrada de Excel Petrosantander para esta fecha.";
           }
         }
 
         const needsWarning = progCount > 0 && !backup;
         if (elCleanDayWarnBox) elCleanDayWarnBox.classList.toggle("hidden", !needsWarning);
         if (needsWarning && elCleanDayWarnText) {
-          elCleanDayWarnText.textContent = "⚠ Atención: hay " + progCount + (progCount === 1 ? " servicio Programado" : " servicios Programados") + " sin haber generado el Excel Metro Santander.";
+          elCleanDayWarnText.textContent = "⚠ Atención: hay " + progCount + (progCount === 1 ? " servicio Programado" : " servicios Programados") + " sin haber generado el Excel Petrosantander.";
         }
         if (elCleanDayConfirmBtn) {
           const canConfirm = matching.length > 0 && (!needsWarning || Boolean(elCleanDayForceCheck && elCleanDayForceCheck.checked));
@@ -12570,7 +12592,7 @@
           }
           const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
           if (ok) {
-            showToast("Excel Metro Santander descargado y respaldado");
+            showToast("Excel Petrosantander descargado y respaldado");
             syncCleanDayModalUI();
           }
         });
@@ -12582,7 +12604,7 @@
           const res = clearDailyDispatchSafe(dateIso, { forceWithoutBackup: force });
           if (!res.ok) {
             syncCleanDayModalUI();
-            showToast("Descarga primero el Excel Metro Santander antes de limpiar");
+            showToast("Descarga primero el Excel Petrosantander antes de limpiar");
             return;
           }
           closeModal("clean-day-modal");
@@ -13454,7 +13476,7 @@
               "</div>" +
               '<div class="flex flex-wrap items-center gap-1.5">' +
               '<button type="button" id="db-save-snapshot-btn" title="Guarda los servicios de este día SIN conductor ni placa para reutilizar el próximo lunes/viernes" class="min-h-[30px] rounded-lg border border-teal-400 bg-teal-50 px-2.5 text-[11px] font-extrabold text-teal-950 hover:bg-teal-100 cursor-pointer whitespace-nowrap">Guardar snapshot del día</button>' +
-              '<button type="button" id="db-sabana-export-day-btn" class="min-h-[30px] rounded-lg bg-violet-600 px-2.5 text-[11px] font-extrabold text-white hover:bg-violet-700 cursor-pointer whitespace-nowrap">Excel Metro Santander</button>' +
+              '<button type="button" id="db-sabana-export-day-btn" class="inline-flex min-h-[30px] items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-violet-700 cursor-pointer whitespace-normal leading-tight text-center">Excel Petrosantander</button>' +
               "</div></div>" +
               '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 px-2.5 py-1.5">' +
               '<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-700">' +
@@ -13718,10 +13740,10 @@
                 }
                 const ok = exportHermesEnlaceXlsxWithLog(dayUnits);
                 if (ok) {
-                  showToast("Excel Metro Santander descargado y snapshot guardado (" + formatServiceDateShort(dbRouteTargetDate) + ")");
+                  showToast("Excel Petrosantander descargado y snapshot guardado (" + formatServiceDateShort(dbRouteTargetDate) + ")");
                   renderDatabasesModal();
                 } else {
-                  showToast("No se pudo generar el Excel Metro Santander");
+                  showToast("No se pudo generar el Excel Petrosantander");
                 }
               };
             }
@@ -20404,19 +20426,19 @@
         const btnDownloadHermes = document.createElement("button");
         btnDownloadHermes.id = "rb-download-hermes-btn";
         btnDownloadHermes.type = "button";
-        btnDownloadHermes.className = "w-full min-h-[42px] rounded-xl bg-violet-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-violet-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5";
+        btnDownloadHermes.className = "w-full min-h-[42px] rounded-xl bg-violet-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-violet-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-normal leading-tight text-center inline-flex items-center justify-center gap-2";
         btnDownloadHermes.innerHTML =
           '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
           '<polyline points="7 10 12 15 17 10"></polyline>' +
           '<line x1="12" y1="15" x2="12" y2="3"></line>' +
-          "</svg><span>Excel Metro Santander (.xlsx)</span>";
+          '</svg><span class="whitespace-normal leading-tight text-center">Excel Petrosantander (.xlsx)</span>';
 
         const hermesPreviewDetails = document.createElement("details");
         hermesPreviewDetails.className = "rounded-xl border border-violet-200 bg-violet-50/60 px-3 py-2";
         const hermesPreviewSummary = document.createElement("summary");
         hermesPreviewSummary.className = "cursor-pointer select-none text-[11px] font-extrabold text-violet-900";
-        hermesPreviewSummary.textContent = "Vista previa Excel Metro Santander (Nombre · Placa · Origen · Destino)";
+        hermesPreviewSummary.textContent = "Vista previa Excel Petrosantander (Nombre · Placa · Origen · Destino)";
         const hermesTableWrap = document.createElement("div");
         hermesTableWrap.className = "mt-2 max-h-56 overflow-auto rounded-lg border border-violet-200 bg-white";
         const hermesTable = document.createElement("table");
@@ -20572,7 +20594,7 @@
           const daySheets = buildHermesDaySheets(hRows);
           const totalPax = daySheets.reduce((acc, s) => acc + s.totalPassengers, 0);
           const totalVehicles = daySheets.reduce((acc, s) => acc + s.totalVehicles, 0);
-          hermesPreviewSummary.textContent = "Vista previa Excel Metro Santander · " + daySheets.length + (daySheets.length === 1 ? " día · " : " días · ") + totalVehicles + (totalVehicles === 1 ? " carro · " : " carros · ") + totalPax + (totalPax === 1 ? " pasajero" : " pasajeros");
+          hermesPreviewSummary.textContent = "Vista previa Excel Petrosantander · " + daySheets.length + (daySheets.length === 1 ? " día · " : " días · ") + totalVehicles + (totalVehicles === 1 ? " carro · " : " carros · ") + totalPax + (totalPax === 1 ? " pasajero" : " pasajeros");
           hermesBody.innerHTML = "";
           daySheets.forEach((sh) => {
             const sepTr = document.createElement("tr");
@@ -20671,14 +20693,15 @@
           const hRows = buildAllHermesRows();
           const daySheets = buildHermesDaySheets(hRows);
           if (!hRows.length || !daySheets.length) {
-            showToast("No hay pasajeros para exportar a Excel Metro Santander");
+            showToast("No hay pasajeros para exportar a Excel Petrosantander");
             return;
           }
           const ok = exportHermesEnlaceXlsxWithLog(hRows);
           if (ok) {
-            showToast("Generado: " + HERMES_ENLACE_FILENAME + " (" + daySheets.length + (daySheets.length === 1 ? " día)" : " días)"));
+            const dlName = resolveExcelPetrosantanderFilename(hRows);
+            showToast("Generado: " + dlName + " (" + daySheets.length + (daySheets.length === 1 ? " día)" : " días)"));
           } else {
-            showToast("No se pudo generar el Excel Metro Santander");
+            showToast("No se pudo generar el Excel Petrosantander");
           }
         };
 
@@ -21525,7 +21548,29 @@
       // EXCEL DE ENLACE PARA HERMES (PESTAÑAS POR DÍA · 1 PASAJERO POR FILA)
       // CELDAS COMBINADAS EN PLACA POR CARRO · SIN TOCAR SÁBANA_OPERADORA (11 COL)
       // =======================================================================
-      const HERMES_ENLACE_FILENAME = "Petrosantander_Excel_Metro_Santander_2027.xlsx";
+      const HERMES_ENLACE_FILENAME = "Excel_Petrosantander.xlsx";
+      function resolveExcelPetrosantanderFilename(unitsOrRows, metaOpts) {
+        const opts = metaOpts && typeof metaOpts === "object" ? metaOpts : {};
+        if (opts.filename) return String(opts.filename);
+        const dates = [];
+        const seen = new Set();
+        (Array.isArray(unitsOrRows) ? unitsOrRows : []).forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          if ("serviceDate" in item) {
+            if (item.hiddenFromMain || !isHermesExportEligibleStatus(item.status)) return;
+            const dIso = normalizeServiceDateIso(item.serviceDate || "");
+            if (dIso && !seen.has(dIso)) { seen.add(dIso); dates.push(dIso); }
+          } else if (item.fecha || item.serviceDate) {
+            const dIso = normalizeServiceDateIso(item.fecha || item.serviceDate || "");
+            if (dIso && !seen.has(dIso)) { seen.add(dIso); dates.push(dIso); }
+          }
+        });
+        dates.sort();
+        if (dates.length === 1) return "Excel_Petrosantander_" + dates[0] + ".xlsx";
+        if (dates.length > 1) return "Excel_Petrosantander_" + dates[0] + "_al_" + dates[dates.length - 1] + ".xlsx";
+        const fallbackIso = normalizeServiceDateIso((typeof getNextBusinessDayIso === "function" ? getNextBusinessDayIso() : "") || "2027-01-04");
+        return "Excel_Petrosantander_" + fallbackIso + ".xlsx";
+      }
       const HERMES_ENLACE_COLUMNS = ["Nombre del usuario", "Placa", "Origen", "Destino"];
 
       function isStreetLikeAddress(raw) {
@@ -22041,7 +22086,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = opts.filename || HERMES_ENLACE_FILENAME;
+          a.download = resolveExcelPetrosantanderFilename(unitsOrRows, opts);
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -22100,14 +22145,14 @@
           const units = state && Array.isArray(state.units) ? state.units : [];
           const sheets = buildHermesDaySheets(units);
           if (!sheets.length) {
-            showToast("No hay servicios en estado Programado para exportar a Excel Metro Santander");
+            showToast("No hay servicios en estado Programado para exportar a Excel Petrosantander");
             return;
           }
           const ok = exportHermesEnlaceXlsxWithLog(units);
           if (ok) {
-            showToast("Excel Metro Santander respaldado (" + sheets.length + (sheets.length === 1 ? " pestaña)" : " pestañas)"));
+            showToast("Excel Petrosantander respaldado (" + sheets.length + (sheets.length === 1 ? " pestaña)" : " pestañas)"));
           } else {
-            showToast("No se pudo generar el Excel Metro Santander");
+            showToast("No se pudo generar el Excel Petrosantander");
           }
         });
       }
