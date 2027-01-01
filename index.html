@@ -6366,7 +6366,7 @@
           return (
             '<div class="inline-flex items-center justify-center rounded-lg bg-[#061121] px-1.5 py-0.5 overflow-hidden shrink-0 ' + boxCls + '">' +
             '<img src="' + PS_LOGO_EMBLEM_DATA_URI + '" alt="PetroSantander Colombia" class="h-full w-full object-contain select-none" onerror="this.style.display=\'none\';var fb=this.nextElementSibling;if(fb)fb.classList.remove(\'hidden\');" />' +
-            '<span class="hidden inline-flex items-center justify-center rounded px-2 py-0.5 text-[10px] font-black tracking-[0.04em] whitespace-nowrap ' + fallbackCls + '">PetroSantander</span>' +
+            '<span class="hidden inline-flex items-center justify-center rounded px-2 py-0.5 text-[10px] font-black tracking-[0.04em] whitespace-nowrap ' + fallbackCls + '">PETROSANTANDER</span>' +
             "</div>"
           );
         };
@@ -6383,7 +6383,7 @@
             '<div class="vip-layer vip-gold-header flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2">' +
             '<div class="order-1 flex items-center shrink-0 min-w-0">' + psLogoHtml(true) + "</div>" +
             '<div class="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 min-w-0 flex items-center justify-center px-1">' +
-            '<span class="font-display text-[12px] sm:text-[13.5px] font-extrabold tracking-[0.02em] text-[#F6E2B0] text-center leading-tight whitespace-nowrap">' + escapeHtml(headerTitle) + "</span>" +
+            '<span class="font-display text-[11.5px] sm:text-[13px] md:text-[13.5px] font-extrabold tracking-[0.02em] text-[#F6E2B0] text-center leading-tight truncate max-w-full">' + escapeHtml(headerTitle) + "</span>" +
             "</div>" +
             '<div class="order-2 sm:order-3 flex items-center justify-end shrink-0">' +
             '<span class="font-sans text-[11px] sm:text-[13px] font-bold text-[#F4DDA8] whitespace-nowrap text-right">' + escapeHtml(serviceDateLong) + "</span>" +
@@ -6407,7 +6407,7 @@
           '<div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 bg-[#0B192C] px-4 py-2 text-white">' +
           '<div class="order-1 flex items-center shrink-0 min-w-0">' + psLogoHtml(false) + "</div>" +
           '<div class="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 min-w-0 flex items-center justify-center px-1">' +
-          '<span class="font-display text-[12px] sm:text-[13.5px] font-extrabold tracking-[0.02em] text-white text-center leading-tight whitespace-nowrap">' + escapeHtml(headerTitle) + "</span>" +
+          '<span class="font-display text-[11.5px] sm:text-[13px] md:text-[13.5px] font-extrabold tracking-[0.02em] text-white text-center leading-tight truncate max-w-full">' + escapeHtml(headerTitle) + "</span>" +
           "</div>" +
           '<div class="order-2 sm:order-3 flex items-center justify-end shrink-0">' +
           '<span class="font-sans text-[11px] sm:text-[13px] font-bold text-amber-200 whitespace-nowrap text-right">' + escapeHtml(serviceDateLong) + "</span>" +
@@ -6751,10 +6751,10 @@
           ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.textBaseline = "middle";
           ctx.textAlign = "center";
-          ctx.fillText("PetroSantander", petX + logoBoxW / 2, headerCenterY);
+          ctx.fillText("PETROSANTANDER", petX + logoBoxW / 2, headerCenterY);
         }
 
-        // Fecha completa en la esquina superior derecha (sin pastilla COLECTIVO · PARADAS)
+        // Fecha completa alineada en la esquina superior derecha
         let dateFontPx = 20;
         const maxDateRightW = 330;
         ctx.textBaseline = "middle";
@@ -18113,8 +18113,8 @@
       window.addEventListener("offline", updateOnlineUI);
       updateOnlineUI();
 
-      const APP_SW_VERSION = "arrivesafe-3";
-      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v3";
+      const APP_SW_VERSION = "arrivesafe-4";
+      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v4";
       if ("serviceWorker" in navigator) {
         const cleanupAndRegisterSW = () => {
           try {
