@@ -2158,6 +2158,21 @@
         return cleaned;
       }
 
+      // Orden natural/alfabético por placa (A-Z y numérico), dejando placas vacías/"SIN-PLACA" al final
+      function comparePlatesAlpha(a, b) {
+        const rawA = typeof a === "string" ? a : (a && a.plate ? a.plate : "");
+        const rawB = typeof b === "string" ? b : (b && b.plate ? b.plate : "");
+        const pA = normalizePlate(rawA);
+        const pB = normalizePlate(rawB);
+        const emptyA = !pA || pA === "SIN-PLACA" || pA === "PORASIGNAR";
+        const emptyB = !pB || pB === "SIN-PLACA" || pB === "PORASIGNAR";
+        if (emptyA && emptyB) return 0;
+        if (emptyA) return 1;
+        if (emptyB) return -1;
+        return pA.localeCompare(pB, "es", { numeric: true, sensitivity: "base" });
+      }
+      window.comparePlatesAlpha = comparePlatesAlpha;
+
       function plateVariantClass(type) {
         return type === "taxi" ? "plate-badge-taxi" : "plate-badge-van";
       }
@@ -8406,7 +8421,9 @@
           pushPassengerToBlock(effectivePlate, nameCell);
         }
 
-        const nonEmptyBlocks = blocks.filter((b) => b && b.plate && b.passengers.length > 0);
+        const nonEmptyBlocks = blocks
+          .filter((b) => b && b.plate && b.passengers.length > 0)
+          .sort((a, b) => comparePlatesAlpha(a.plate, b.plate));
         const totalPassengers = nonEmptyBlocks.reduce((acc, b) => acc + b.passengers.length, 0);
         const matchedPassengers = nonEmptyBlocks.reduce((acc, b) => acc + b.passengers.filter((p) => p.matched).length, 0);
         return {
@@ -9038,7 +9055,9 @@
         const elQuickWrap = document.getElementById("quick-driver-chips-wrap");
         const elQuickChips = document.getElementById("quick-driver-chips");
         if (elQuickWrap && elQuickChips) {
-          const matchingDrivers = driversDB.filter((d) => d.vehicleType === currentScreen);
+          const matchingDrivers = driversDB
+            .filter((d) => d.vehicleType === currentScreen)
+            .sort(comparePlatesAlpha);
           if (isOperator() && matchingDrivers.length > 0) {
             elQuickWrap.classList.remove("hidden");
             elQuickChips.innerHTML = matchingDrivers
@@ -9174,6 +9193,7 @@
         } else {
           visible = all.filter((u) => u.status === statusFilter);
         }
+        visible = visible.slice().sort(comparePlatesAlpha);
 
         if (visible.length === 0) {
           const emptyTitle =
@@ -9649,7 +9669,7 @@
           '<span id="d-mobile-pill" class="font-mono-plate text-[10px] font-bold text-slate-600">' + (unit.mobileNumber ? "Móvil " + escapeHtml(unit.mobileNumber) : "") + "</span>" +
           "</div>" +
           '<div id="d-fleet-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">' +
-          driversDB.map((d) => {
+          driversDB.slice().sort(comparePlatesAlpha).map((d) => {
             const isActivePlate = normalizePlate(d.plate) === normalizePlate(unit.plate);
             const cls = isActivePlate
               ? "border-[#0B192C] bg-[#0B192C] text-white"
@@ -12893,7 +12913,7 @@
               d.email.toLowerCase().includes(query) ||
               (d.referencePoint || "").toLowerCase().includes(query)
             );
-          });
+          }).sort(comparePlatesAlpha);
           elCount.textContent = filtered.length + " de " + driversDB.length + " conductores";
           dbCurrentFilteredIds = filtered.map((d) => d.id);
           elList.innerHTML = filtered.length === 0
@@ -13394,7 +13414,10 @@
               (r.serviceDay || "").toLowerCase().includes(query) ||
               (r.serviceDate || "").toLowerCase().includes(query)
             );
-          });
+          }).sort((a, b) =>
+            comparePlatesAlpha(a, b) ||
+            String(a.name || "").localeCompare(String(b.name || ""), "es", { numeric: true, sensitivity: "base" })
+          );
 
           // Selector de fecha base + chips rápidos (Lun / Vie + Jue cuando aplique) + Sábana del día + menú secundario
           if (elRoutesFilterBar) {
