@@ -75,19 +75,30 @@ jobs:
         run: |
           set -e
           chmod +x ./gradlew 2>/dev/null || true
-          if [ -n "$SYNC_BASE_URL" ]; then
-            if [ -x ./gradlew ]; then
-              ./gradlew assembleDebug -PSYNC_BASE_URL="$SYNC_BASE_URL" --no-daemon
-            else
-              gradle assembleDebug -PSYNC_BASE_URL="$SYNC_BASE_URL" --no-daemon
-            fi
+
+          if [ -x ./gradlew ]; then
+            GRADLE_CMD="./gradlew"
           else
-            if [ -x ./gradlew ]; then
-              ./gradlew assembleDebug --no-daemon
-            else
-              gradle assembleDebug --no-daemon
-            fi
+            GRADLE_CMD="gradle"
           fi
+
+          ARGS="assembleDebug --no-daemon"
+          if [ -n "$SYNC_BASE_URL" ]; then
+            ARGS="$ARGS -PSYNC_BASE_URL=\"$SYNC_BASE_URL\""
+          fi
+
+          MAX_ATTEMPTS=4
+          ATTEMPT=1
+          until eval "$GRADLE_CMD $ARGS"; do
+            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+              echo "Falló el build tras ${MAX_ATTEMPTS} intentos."
+              exit 1
+            fi
+            SLEEP_SEC=$((ATTEMPT * 30))
+            echo "Intento ${ATTEMPT} falló (posible HTTP 429 en Maven). Reintentando en ${SLEEP_SEC}s..."
+            sleep "$SLEEP_SEC"
+            ATTEMPT=$((ATTEMPT + 1))
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
