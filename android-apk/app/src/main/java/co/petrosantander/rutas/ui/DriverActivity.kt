@@ -10,11 +10,14 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.TextUtils
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -64,32 +67,50 @@ class DriverActivity : AppCompatActivity() {
     private var showRawGpsDetails: Boolean = false
     private val expandedStopKeys: MutableSet<String> = mutableSetOf()
     private var initializedStopsForServiceId: String = ""
+    private var geofenceReceiverRegistered: Boolean = false
+    private var permissionPromptAttempted: Boolean = false
+    private var degradedNoticeMessage: String = ""
+    private var lastStartupError: String = ""
+    private var dismissedPermissionBanner: Boolean = false
 
     private val geofenceReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != TrackingForegroundService.ACTION_GEOFENCE_ACTIVATED) return
-            val triggerType = intent.getStringExtra(TrackingForegroundService.EXTRA_TRIGGER_TYPE).orEmpty()
-            val sid = intent.getStringExtra(TrackingForegroundService.EXTRA_SERVICIO_ID).orEmpty()
-            if (triggerType == "ACTIVATION") {
-                watchingGeofenceServiceId = ""
-                activeServicioId = sid
-                gpsStreaming = true
-                Toast.makeText(
-                    this@DriverActivity,
-                    "Servicio activado automáticamente por geocerca (AUTO_GEOFENCE)",
-                    Toast.LENGTH_LONG
-                ).show()
-            } else if (triggerType == "STOP_ARRIVAL") {
-                val stopIdx = intent.getIntExtra(TrackingForegroundService.EXTRA_STOP_INDEX, -1)
-                if (stopIdx >= 0) {
-                    Toast.makeText(
-                        this@DriverActivity,
-                        "Parada #${stopIdx + 1} marcada por geocerca",
-                        Toast.LENGTH_SHORT
-                    ).show()
+            when (intent?.action) {
+                TrackingForegroundService.ACTION_GEOFENCE_ACTIVATED -> {
+                    val triggerType = intent.getStringExtra(TrackingForegroundService.EXTRA_TRIGGER_TYPE).orEmpty()
+                    val sid = intent.getStringExtra(TrackingForegroundService.EXTRA_SERVICIO_ID).orEmpty()
+                    if (triggerType == "ACTIVATION") {
+                        watchingGeofenceServiceId = ""
+                        activeServicioId = sid
+                        gpsStreaming = true
+                        Toast.makeText(
+                            this@DriverActivity,
+                            "Servicio activado automáticamente por geocerca (AUTO_GEOFENCE)",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } else if (triggerType == "STOP_ARRIVAL") {
+                        val stopIdx = intent.getIntExtra(TrackingForegroundService.EXTRA_STOP_INDEX, -1)
+                        if (stopIdx >= 0) {
+                            Toast.makeText(
+                                this@DriverActivity,
+                                "Parada #${stopIdx + 1} marcada por geocerca",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                    if (!isFinishing && !isDestroyed) renderDriverView()
+                }
+                TrackingForegroundService.ACTION_SERVICE_ERROR -> {
+                    val err = intent.getStringExtra(TrackingForegroundService.EXTRA_ERROR_MESSAGE).orEmpty()
+                    if (err.isNotBlank()) {
+                        lastStartupError = err
+                        gpsStreaming = false
+                        watchingGeofenceServiceId = ""
+                        Log.e(TAG, "TrackingForegroundService reportó fallo: $err")
+                        if (!isFinishing && !isDestroyed) renderDriverView()
+                    }
                 }
             }
-            if (!isFinishing) renderDriverView()
         }
     }
 
@@ -112,22 +133,40 @@ class DriverActivity : AppCompatActivity() {
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
-        val fine = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
-        val coarse = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        val fine = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val targetId = pendingStartGpsServiceId
         pendingStartGpsServiceId = ""
+        permissionPromptAttempted = true
         if (fine || coarse) {
             ServiceRepository.setDriverGpsAuthorized(this, true)
             userManuallyPausedGps = false
+            lastStartupError = ""
+            if (!hasBackgroundLocationPermission()) {
+                degradedNoticeMessage = "Falta 'Permitir todo el tiempo' para rastreo con pantalla apagada. Puedes abrir Ajustes o continuar en modo degradado."
+            } else {
+                degradedNoticeMessage = ""
+            }
             if (targetId.isNotBlank()) {
-                startGpsFor(targetId)
-                Toast.makeText(this, "Transmisión GPS iniciada", Toast.LENGTH_SHORT).show()
+                window?.decorView?.post {
+                    if (!isFinishing && !isDestroyed) {
+                        val started = startGpsFor(targetId, fromUserAction = false)
+                        if (started) {
+                            Toast.makeText(this, "Transmisión GPS iniciada", Toast.LENGTH_SHORT).show()
+                        }
+                        renderDriverView()
+                    }
+                }
+                return@registerForActivityResult
             }
         } else {
             userManuallyPausedGps = true
-            Toast.makeText(this, "Se requiere permiso de ubicación para transmitir GPS real.", Toast.LENGTH_LONG).show()
+            degradedNoticeMessage = "Permiso de ubicación denegado. La tarjeta sigue activa en modo degradado; puedes habilitarlo en Ajustes."
+            Toast.makeText(this, degradedNoticeMessage, Toast.LENGTH_LONG).show()
         }
-        renderDriverView()
+        if (!isFinishing && !isDestroyed) renderDriverView()
     }
 
     private val refreshTask = object : Runnable {
@@ -156,13 +195,22 @@ class DriverActivity : AppCompatActivity() {
             .ifBlank { ServiceRepository.getLastDriverId(this) }
         driverPlate = intent?.getStringExtra(EXTRA_DRIVER_PLATE).orEmpty().trim().uppercase(Locale.US)
         driverNameExtra = intent?.getStringExtra(EXTRA_DRIVER_NAME).orEmpty().trim()
+        degradedNoticeMessage = intent?.getStringExtra(EXTRA_DEGRADED_NOTE).orEmpty()
+        permissionPromptAttempted = savedInstanceState?.getBoolean(STATE_PERMISSION_PROMPTED, false)
+            ?: (intent?.getBooleanExtra(EXTRA_SKIP_AUTO_PERMISSION_PROMPT, false) ?: false)
+        lastStartupError = savedInstanceState?.getString(STATE_LAST_ERROR).orEmpty()
 
         val passedService = intent?.getStringExtra(EXTRA_SERVICIO_ID).orEmpty().trim()
         if (driverPlate.isEmpty() && passedService.isNotEmpty()) {
-            val found = ServiceRepository.findServiceByIdOrPlate(this, passedService)
-            if (found != null) {
-                driverPlate = found.plate
-                if (driverCode.isEmpty()) driverCode = found.driverId.ifBlank { found.vehicleCode }
+            try {
+                val found = ServiceRepository.findServiceByIdOrPlate(this, passedService)
+                if (found != null) {
+                    driverPlate = found.plate
+                    if (driverCode.isEmpty()) driverCode = found.driverId.ifBlank { found.vehicleCode }
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "Error resolviendo servicio inicial ($passedService): ${t.message}", t)
+                lastStartupError = "No se pudo precargar el servicio inicial: ${t.javaClass.simpleName}"
             }
         }
 
@@ -188,24 +236,55 @@ class DriverActivity : AppCompatActivity() {
         scroll.addView(root)
         setContentView(scroll)
 
-        driverMapView = UserOsmMapView(this, mapHeightDp = 198)
-
-        ServiceRepository.syncFromRemoteIfConfigured(this) { updated ->
-            if (updated && !isFinishing) renderDriverView()
+        driverMapView = try {
+            UserOsmMapView(this, mapHeightDp = 198)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Error inicializando mapa OSM en Conductor: ${t.message}", t)
+            lastStartupError = "Mapa en modo ligero: ${t.javaClass.simpleName}: ${t.message ?: "error gráfico"}"
+            null
         }
+
+        try {
+            ServiceRepository.syncFromRemoteIfConfigured(this) { updated ->
+                if (updated && !isFinishing && !isDestroyed) renderDriverView()
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Sincronización remota diferida en Conductor: ${t.message}")
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PERMISSION_PROMPTED, permissionPromptAttempted)
+        outState.putString(STATE_LAST_ERROR, lastStartupError)
     }
 
     override fun onResume() {
         super.onResume()
         isResumedState = true
-        driverMapView?.onResume()
-        val filter = IntentFilter(TrackingForegroundService.ACTION_GEOFENCE_ACTIVATED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(geofenceReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(geofenceReceiver, filter)
+        runCatching { driverMapView?.onResume() }
+            .onFailure { Log.w(TAG, "driverMapView.onResume falló: ${it.message}") }
+        if (!geofenceReceiverRegistered) {
+            try {
+                val filter = IntentFilter().apply {
+                    addAction(TrackingForegroundService.ACTION_GEOFENCE_ACTIVATED)
+                    addAction(TrackingForegroundService.ACTION_SERVICE_ERROR)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    registerReceiver(geofenceReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    registerReceiver(geofenceReceiver, filter)
+                }
+                geofenceReceiverRegistered = true
+            } catch (t: Throwable) {
+                Log.e(TAG, "No se pudo registrar geofenceReceiver: ${t.message}", t)
+            }
         }
-        attachPlateServicesListener()
+        runCatching { attachPlateServicesListener() }
+            .onFailure {
+                Log.e(TAG, "Error suscribiendo servicios por placa: ${it.message}", it)
+                lastStartupError = "Error conectando bandeja en vivo: ${it.javaClass.simpleName}"
+            }
         renderDriverView()
         uiHandler.removeCallbacks(refreshTask)
         uiHandler.postDelayed(refreshTask, 4500L)
@@ -214,20 +293,23 @@ class DriverActivity : AppCompatActivity() {
     override fun onPause() {
         isResumedState = false
         uiHandler.removeCallbacks(refreshTask)
-        runCatching { unregisterReceiver(geofenceReceiver) }
+        if (geofenceReceiverRegistered) {
+            runCatching { unregisterReceiver(geofenceReceiver) }
+            geofenceReceiverRegistered = false
+        }
         detachPlateServicesListener()
         detachChatCountListener()
-        driverMapView?.onPause()
+        runCatching { driverMapView?.onPause() }
         super.onPause()
     }
 
     override fun onDestroy() {
         detachPlateServicesListener()
         detachChatCountListener()
-        driverMapView?.onDetach()
+        runCatching { driverMapView?.onDetach() }
         driverMapView = null
         // Mantiene el rastreo GPS en segundo plano activo mientras exista un servicio en curso
-        val activeSvc = ServiceRepository.getDriverActiveService(this, driverCode, driverPlate)
+        val activeSvc = runCatching { ServiceRepository.getDriverActiveService(this, driverCode, driverPlate) }.getOrNull()
         if (activeSvc == null || !activeSvc.isActiveRun) {
             if (watchingGeofenceServiceId.isEmpty() && (gpsStreaming || activeServicioId.isNotEmpty())) {
                 stopGps(activeServicioId)
@@ -297,46 +379,196 @@ class DriverActivity : AppCompatActivity() {
         return fine || coarse
     }
 
-    private fun requestGpsPermissionAndStart(servicioId: String) {
-        pendingStartGpsServiceId = servicioId
-        val perms = mutableListOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        locationPermissionLauncher.launch(perms.toTypedArray())
+    private fun hasBackgroundLocationPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+        return ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_BACKGROUND_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun startGpsFor(servicioId: String) {
-        if (servicioId.isBlank()) return
-        if (!hasLocationPermission()) {
-            requestGpsPermissionAndStart(servicioId)
-            return
+    private fun openAppSettings() {
+        try {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null)
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        } catch (t: Throwable) {
+            Log.e(TAG, "No se pudo abrir Ajustes: ${t.message}", t)
+            Toast.makeText(this, "Abre Ajustes > Aplicaciones > PetroRutas > Permisos", Toast.LENGTH_LONG).show()
         }
-        userManuallyPausedGps = false
-        watchingGeofenceServiceId = ""
-        activeServicioId = servicioId
-        ServiceRepository.setDriverGpsAuthorized(this, true)
-        ServiceRepository.setGpsActiveState(this, servicioId, true)
-        TrackingForegroundService.start(this, servicioId)
-        gpsStreaming = true
+    }
+
+    private fun requestGpsPermissionAndStart(servicioId: String) {
+        try {
+            pendingStartGpsServiceId = servicioId
+            permissionPromptAttempted = true
+            val perms = mutableListOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            locationPermissionLauncher.launch(perms.toTypedArray())
+        } catch (t: Throwable) {
+            Log.e(TAG, "No se pudo lanzar solicitud de permisos: ${t.message}", t)
+            lastStartupError = "No se pudo solicitar permiso GPS: ${t.javaClass.simpleName}. Abre Ajustes para habilitarlo."
+            degradedNoticeMessage = lastStartupError
+            renderDriverView()
+        }
+    }
+
+    private fun startGpsFor(servicioId: String, fromUserAction: Boolean = false): Boolean {
+        if (servicioId.isBlank()) return false
+        if (!hasLocationPermission()) {
+            if (fromUserAction) {
+                requestGpsPermissionAndStart(servicioId)
+            } else {
+                degradedNoticeMessage = "Permiso de ubicación pendiente: modo degradado activo."
+            }
+            gpsStreaming = false
+            return false
+        }
+        return try {
+            userManuallyPausedGps = false
+            watchingGeofenceServiceId = ""
+            activeServicioId = servicioId
+            ServiceRepository.setDriverGpsAuthorized(this, true)
+            ServiceRepository.setGpsActiveState(this, servicioId, true)
+            val (ok, err) = TrackingForegroundService.tryStart(this, servicioId)
+            if (ok) {
+                gpsStreaming = true
+                lastStartupError = ""
+                true
+            } else {
+                gpsStreaming = false
+                lastStartupError = err ?: "No se pudo iniciar el servicio GPS en primer plano."
+                Log.e(TAG, lastStartupError)
+                false
+            }
+        } catch (t: Throwable) {
+            gpsStreaming = false
+            lastStartupError = "Error iniciando GPS: ${t.javaClass.simpleName}: ${t.message ?: "error"}"
+            Log.e(TAG, lastStartupError, t)
+            false
+        }
     }
 
     private fun startGeofenceWatchFor(svc: ServiceRecord) {
         if (!hasLocationPermission()) return
+        if (!isResumedState) return
         if (watchingGeofenceServiceId.equals(svc.servicioId, ignoreCase = true)) return
-        watchingGeofenceServiceId = svc.servicioId
-        val radius = ServiceRepository.getGeofenceRadiusMeters(this)
-        TrackingForegroundService.startGeofenceWatch(
-            context = this,
-            servicioId = svc.servicioId,
-            driverCode = driverCode,
-            driverName = driverNameExtra,
-            driverPlate = driverPlate.ifBlank { svc.plate },
-            radiusMeters = radius
-        )
+        try {
+            val radius = ServiceRepository.getGeofenceRadiusMeters(this)
+            val (ok, err) = TrackingForegroundService.tryStartGeofenceWatch(
+                context = this,
+                servicioId = svc.servicioId,
+                driverCode = driverCode,
+                driverName = driverNameExtra,
+                driverPlate = driverPlate.ifBlank { svc.plate },
+                radiusMeters = radius
+            )
+            if (ok) {
+                watchingGeofenceServiceId = svc.servicioId
+            } else {
+                watchingGeofenceServiceId = ""
+                lastStartupError = err ?: "Geocerca en modo espera: activa permisos o reintenta."
+                Log.w(TAG, lastStartupError)
+            }
+        } catch (t: Throwable) {
+            watchingGeofenceServiceId = ""
+            lastStartupError = "Error iniciando geocerca: ${t.javaClass.simpleName}: ${t.message ?: "error"}"
+            Log.e(TAG, lastStartupError, t)
+        }
+    }
+
+    private fun buildPermissionOrErrorBanner(): View? {
+        val missingLoc = !hasLocationPermission()
+        val missingBg = hasLocationPermission() && !hasBackgroundLocationPermission()
+        val hasErr = lastStartupError.isNotBlank()
+        if (!missingLoc && !missingBg && !hasErr && degradedNoticeMessage.isBlank()) return null
+        if (dismissedPermissionBanner && !hasErr && !missingLoc) return null
+
+        val bg = if (hasErr || missingLoc) Color.parseColor("#FEF3C7") else Color.parseColor("#EFF6FF")
+        val stroke = if (hasErr || missingLoc) ContextCompat.getColor(this, R.color.ps_amber_dark) else Color.parseColor("#60A5FA")
+        val txtCol = if (hasErr || missingLoc) Color.parseColor("#92400E") else Color.parseColor("#1E3A8A")
+
+        val title = when {
+            missingLoc -> "Ubicación no concedida · Modo degradado"
+            hasErr -> "Aviso de arranque GPS (tarjeta disponible)"
+            missingBg -> "Falta permiso 'Permitir todo el tiempo'"
+            else -> "Aviso de permisos GPS"
+        }
+        val detail = when {
+            hasErr -> lastStartupError
+            missingLoc -> degradedNoticeMessage.ifBlank { "Puedes operar tu tarjeta manualmente o habilitar Ubicación en Ajustes." }
+            missingBg -> "La ruta funciona en primer plano. Para transmitir con pantalla apagada, activa 'Permitir todo el tiempo' en Ajustes."
+            else -> degradedNoticeMessage
+        }
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiHelpers.roundedBg(bg, 12f, this@DriverActivity, stroke, 1.2f)
+            setPadding(dp(this@DriverActivity, 12), dp(this@DriverActivity, 10), dp(this@DriverActivity, 12), dp(this@DriverActivity, 10))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(this@DriverActivity, 10) }
+
+            addView(TextView(this@DriverActivity).apply {
+                text = title
+                setTextColor(txtCol)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            })
+            addView(TextView(this@DriverActivity).apply {
+                text = detail
+                setTextColor(txtCol)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setPadding(0, dp(this@DriverActivity, 3), 0, dp(this@DriverActivity, 8))
+            })
+
+            val btnRow = LinearLayout(this@DriverActivity).apply { orientation = LinearLayout.HORIZONTAL }
+            btnRow.addView(
+                UiHelpers.createActionButton(
+                    context = this@DriverActivity,
+                    label = "Abrir Ajustes",
+                    bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
+                    textColor = Color.WHITE,
+                    minHeightDp = 36
+                ) {
+                    openAppSettings()
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = dp(this@DriverActivity, 6)
+                    }
+                }
+            )
+            btnRow.addView(
+                UiHelpers.createActionButton(
+                    context = this@DriverActivity,
+                    label = if (missingLoc) "Permitir GPS" else if (hasErr) "Reintentar" else "Seguir así",
+                    bgColor = Color.WHITE,
+                    textColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
+                    strokeColor = stroke,
+                    minHeightDp = 36
+                ) {
+                    if (missingLoc) {
+                        requestGpsPermissionAndStart(activeServicioId)
+                    } else if (hasErr) {
+                        lastStartupError = ""
+                        watchingGeofenceServiceId = ""
+                        renderDriverView()
+                    } else {
+                        dismissedPermissionBanner = true
+                        renderDriverView()
+                    }
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+            )
+            addView(btnRow)
+        }
     }
 
     private fun stopGps(servicioIdOverride: String = activeServicioId) {
@@ -372,42 +604,97 @@ class DriverActivity : AppCompatActivity() {
     }
 
     private fun renderDriverView() {
-        val activeSvc = ServiceRepository.getDriverActiveService(this, driverCode, driverPlate)
+        if (isFinishing || isDestroyed) return
+        try {
+            val activeSvc = runCatching {
+                ServiceRepository.getDriverActiveService(this, driverCode, driverPlate)
+            }.onFailure {
+                Log.e(TAG, "Error consultando servicio activo: ${it.message}", it)
+                lastStartupError = "No se pudo leer el servicio activo: ${it.javaClass.simpleName}"
+            }.getOrNull()
 
-        if (activeSvc != null && activeSvc.isActiveRun) {
-            activeServicioId = activeSvc.servicioId
-            if (!gpsStreaming && !userManuallyPausedGps && ServiceRepository.isDriverGpsAuthorized(this) && hasLocationPermission()) {
-                startGpsFor(activeSvc.servicioId)
+            if (activeSvc != null && activeSvc.isActiveRun) {
+                activeServicioId = activeSvc.servicioId
+                if (!gpsStreaming && !userManuallyPausedGps && ServiceRepository.isDriverGpsAuthorized(this) && hasLocationPermission() && lastStartupError.isBlank()) {
+                    startGpsFor(activeSvc.servicioId, fromUserAction = false)
+                }
+                runCatching { syncChatCountListener(activeSvc.servicioId) }
+                updateHeader(
+                    kicker = "SERVICIO ACTIVO · ${activeSvc.servicioId}",
+                    subtitle = "${activeSvc.plate} · ${activeSvc.status.label}"
+                )
+                contentContainer.removeAllViews()
+                buildPermissionOrErrorBanner()?.let { contentContainer.addView(it) }
+                renderedActiveServiceId = activeSvc.servicioId
+                renderUnifiedActiveCard(activeSvc)
+            } else {
+                if (watchingGeofenceServiceId.isEmpty() && (gpsStreaming || activeServicioId.isNotEmpty())) {
+                    stopGps(activeServicioId)
+                    activeServicioId = ""
+                }
+                runCatching { syncChatCountListener(null) }
+                chatMessageCount = 0
+                renderedActiveServiceId = ""
+                activeHeaderHolder = null
+                activeChatBtnLabel = null
+                activeRawCoordsText = null
+                userManuallyPausedGps = false
+                showRawGpsDetails = false
+                initializedStopsForServiceId = ""
+                expandedStopKeys.clear()
+                updateHeader(
+                    kicker = "BANDEJA CONDUCTOR · ${driverCode.ifBlank { driverPlate }}",
+                    subtitle = "Bandeja · sin viaje activo"
+                )
+                contentContainer.removeAllViews()
+                buildPermissionOrErrorBanner()?.let { contentContainer.addView(it) }
+                renderInbox()
             }
-            syncChatCountListener(activeSvc.servicioId)
-            updateHeader(
-                kicker = "SERVICIO ACTIVO · ${activeSvc.servicioId}",
-                subtitle = "${activeSvc.plate} · ${activeSvc.status.label}"
-            )
-            contentContainer.removeAllViews()
-            renderedActiveServiceId = activeSvc.servicioId
-            renderUnifiedActiveCard(activeSvc)
-        } else {
-            if (watchingGeofenceServiceId.isEmpty() && (gpsStreaming || activeServicioId.isNotEmpty())) {
-                stopGps(activeServicioId)
-                activeServicioId = ""
+        } catch (t: Throwable) {
+            val errMsg = "Fallo al cargar la tarjeta del conductor: ${t.javaClass.simpleName}: ${t.message ?: "error inesperado"}"
+            Log.e(TAG, errMsg, t)
+            lastStartupError = errMsg
+            runCatching {
+                updateHeader(
+                    kicker = "MODO SEGURO CONDUCTOR",
+                    subtitle = driverPlate.ifBlank { driverCode }
+                )
+                contentContainer.removeAllViews()
+                contentContainer.addView(
+                    LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        background = UiHelpers.roundedBg(
+                            Color.parseColor("#FEF3C7"), 14f, this@DriverActivity,
+                            ContextCompat.getColor(this@DriverActivity, R.color.ps_amber_dark), 1.5f
+                        )
+                        setPadding(dp(this@DriverActivity, 16), dp(this@DriverActivity, 16), dp(this@DriverActivity, 16), dp(this@DriverActivity, 16))
+                        addView(TextView(this@DriverActivity).apply {
+                            text = "La vista se recuperó en modo seguro"
+                            setTextColor(Color.parseColor("#92400E"))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        })
+                        addView(TextView(this@DriverActivity).apply {
+                            text = errMsg
+                            setTextColor(Color.parseColor("#78350F"))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                            setPadding(0, dp(this@DriverActivity, 6), 0, dp(this@DriverActivity, 12))
+                        })
+                        addView(
+                            UiHelpers.createActionButton(
+                                context = this@DriverActivity,
+                                label = "Reintentar carga",
+                                bgColor = ContextCompat.getColor(this@DriverActivity, R.color.ps_navy),
+                                textColor = Color.WHITE,
+                                minHeightDp = 44
+                            ) {
+                                lastStartupError = ""
+                                renderDriverView()
+                            }
+                        )
+                    }
+                )
             }
-            syncChatCountListener(null)
-            chatMessageCount = 0
-            renderedActiveServiceId = ""
-            activeHeaderHolder = null
-            activeChatBtnLabel = null
-            activeRawCoordsText = null
-            userManuallyPausedGps = false
-            showRawGpsDetails = false
-            initializedStopsForServiceId = ""
-            expandedStopKeys.clear()
-            updateHeader(
-                kicker = "BANDEJA CONDUCTOR · ${driverCode.ifBlank { driverPlate }}",
-                subtitle = "Bandeja · sin viaje activo"
-            )
-            contentContainer.removeAllViews()
-            renderInbox()
         }
     }
 
@@ -432,6 +719,8 @@ class DriverActivity : AppCompatActivity() {
     }
 
     private fun updateDriverMap(rec: ServiceRecord) {
+        if (driverMapView == null) return
+        try {
         val assessment = ServiceRepository.assessDelayAndEta(rec)
         val pickupCoords = when {
             rec.hasPickupCoords -> rec.pickupLat!! to rec.pickupLng!!
@@ -495,6 +784,9 @@ class DriverActivity : AppCompatActivity() {
             geofenceRadiusM = radiusM,
             currentPhase = currentPhase
         )
+        } catch (t: Throwable) {
+            Log.e(TAG, "Error actualizando mapa del conductor: ${t.message}", t)
+        }
     }
 
     private fun formatCompactTelemetryRight(
@@ -799,7 +1091,7 @@ class DriverActivity : AppCompatActivity() {
                         if (taken != null) {
                             watchingGeofenceServiceId = ""
                             activeServicioId = taken.servicioId
-                            startGpsFor(taken.servicioId)
+                            startGpsFor(taken.servicioId, fromUserAction = true)
                             Toast.makeText(
                                 this@DriverActivity,
                                 "Servicio ${taken.servicioId} activado (MANUAL)",
@@ -1019,12 +1311,14 @@ class DriverActivity : AppCompatActivity() {
                     setOnCheckedChangeListener { _, checked ->
                         if (checked) {
                             userManuallyPausedGps = false
-                            startGpsFor(rec.servicioId)
-                            Toast.makeText(
-                                this@DriverActivity,
-                                "Transmitiendo GPS para ${rec.servicioId}",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            val started = startGpsFor(rec.servicioId, fromUserAction = true)
+                            if (started) {
+                                Toast.makeText(
+                                    this@DriverActivity,
+                                    "Transmitiendo GPS para ${rec.servicioId}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         } else {
                             userManuallyPausedGps = true
                             stopGps(rec.servicioId)
@@ -1656,9 +1950,15 @@ class DriverActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val TAG = "DriverActivity"
+        private const val STATE_PERMISSION_PROMPTED = "state_permission_prompted"
+        private const val STATE_LAST_ERROR = "state_last_error"
+
         const val EXTRA_SERVICIO_ID = "extra_servicio_id"
         const val EXTRA_DRIVER_NAME = "extra_driver_name"
         const val EXTRA_DRIVER_CODE = "extra_driver_code"
         const val EXTRA_DRIVER_PLATE = "extra_driver_plate"
+        const val EXTRA_DEGRADED_NOTE = "extra_degraded_note"
+        const val EXTRA_SKIP_AUTO_PERMISSION_PROMPT = "extra_skip_auto_permission_prompt"
     }
 }

@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
@@ -44,6 +45,10 @@ class RoleLoginActivity : AppCompatActivity() {
     private var pendingDriverName: String = ""
     private var pendingDriverId: String = ""
     private var pendingDriverPlate: String = ""
+    private var pendingDriverLaunchAfterResume: Boolean = false
+    private var pendingDegradedNote: String = ""
+    private var isLaunchingDriver: Boolean = false
+    private var isResumedNow: Boolean = false
 
     private lateinit var rootContainer: LinearLayout
     private var errorText: TextView? = null
@@ -51,18 +56,44 @@ class RoleLoginActivity : AppCompatActivity() {
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
-        val fine = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
-        val coarse = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (fine || coarse) {
-            ServiceRepository.setDriverGpsAuthorized(this, true)
-        } else {
-            Toast.makeText(
-                this,
-                "Permite la ubicación para transmitir el GPS cuando tomes un servicio.",
-                Toast.LENGTH_LONG
-            ).show()
+        val fine = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasAnyLoc = fine || coarse
+        val hasBgLoc = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+        ServiceRepository.setDriverGpsAuthorized(this, hasAnyLoc)
+
+        pendingDegradedNote = when {
+            !hasAnyLoc -> "Ubicación no concedida: entrando en modo degradado. Actívala en Ajustes cuando desees."
+            !hasBgLoc -> "Falta 'Permitir todo el tiempo' para rastreo con pantalla apagada. Puedes ajustarlo desde la tarjeta."
+            else -> ""
         }
-        launchDriver(pendingDriverServicioId, pendingDriverName, pendingDriverId, pendingDriverPlate)
+
+        if (pendingDegradedNote.isNotEmpty()) {
+            Toast.makeText(this, pendingDegradedNote, Toast.LENGTH_LONG).show()
+        }
+
+        // Nunca hacer finish()/onBackPressed() al volver del diálogo de permisos.
+        // Diferir la transición para asegurar que el Activity esté en primer plano (evita rebote en Android 12/14+).
+        val sId = pendingDriverServicioId
+        val dName = pendingDriverName
+        val dId = pendingDriverId
+        val dPlate = pendingDriverPlate
+        val note = pendingDegradedNote
+        if (dId.isNotBlank() || dPlate.isNotBlank() || sId.isNotBlank()) {
+            if (isResumedNow) {
+                window?.decorView?.post {
+                    if (!isFinishing && !isDestroyed) {
+                        launchDriver(sId, dName, dId, dPlate, note)
+                    }
+                }
+            } else {
+                pendingDriverLaunchAfterResume = true
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,8 +133,54 @@ class RoleLoginActivity : AppCompatActivity() {
         scroll.addView(rootContainer)
         setContentView(scroll)
 
-        selectedDriverServicioId = ""
+        selectedDriverServicioId = savedInstanceState?.getString(STATE_SELECTED_SERVICE).orEmpty()
+        pendingDriverServicioId = savedInstanceState?.getString(STATE_PENDING_SERVICE).orEmpty()
+        pendingDriverName = savedInstanceState?.getString(STATE_PENDING_NAME).orEmpty()
+        pendingDriverId = savedInstanceState?.getString(STATE_PENDING_ID).orEmpty()
+        pendingDriverPlate = savedInstanceState?.getString(STATE_PENDING_PLATE).orEmpty()
+        pendingDriverLaunchAfterResume = savedInstanceState?.getBoolean(STATE_PENDING_LAUNCH, false) ?: false
+        pendingDegradedNote = savedInstanceState?.getString(STATE_PENDING_NOTE).orEmpty()
+        val savedRoleName = savedInstanceState?.getString(STATE_ACTIVE_ROLE).orEmpty()
+        if (savedRoleName.isNotEmpty()) {
+            activeFormRole = runCatching { UserRole.valueOf(savedRoleName) }.getOrNull()
+        }
         renderScreen()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_ACTIVE_ROLE, activeFormRole?.name.orEmpty())
+        outState.putString(STATE_SELECTED_SERVICE, selectedDriverServicioId)
+        outState.putString(STATE_PENDING_SERVICE, pendingDriverServicioId)
+        outState.putString(STATE_PENDING_NAME, pendingDriverName)
+        outState.putString(STATE_PENDING_ID, pendingDriverId)
+        outState.putString(STATE_PENDING_PLATE, pendingDriverPlate)
+        outState.putBoolean(STATE_PENDING_LAUNCH, pendingDriverLaunchAfterResume)
+        outState.putString(STATE_PENDING_NOTE, pendingDegradedNote)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isResumedNow = true
+        isLaunchingDriver = false
+        if (pendingDriverLaunchAfterResume) {
+            pendingDriverLaunchAfterResume = false
+            val sId = pendingDriverServicioId
+            val dName = pendingDriverName
+            val dId = pendingDriverId
+            val dPlate = pendingDriverPlate
+            val note = pendingDegradedNote
+            window?.decorView?.post {
+                if (!isFinishing && !isDestroyed) {
+                    launchDriver(sId, dName, dId, dPlate, note)
+                }
+            }
+        }
+    }
+
+    override fun onPause() {
+        isResumedNow = false
+        super.onPause()
     }
 
     @Deprecated("Deprecated in Java")
@@ -753,20 +830,51 @@ class RoleLoginActivity : AppCompatActivity() {
         return fine || coarse
     }
 
-    private fun launchDriver(servicioId: String, driverName: String, driverId: String, driverPlate: String) {
-        ServiceRepository.saveLastLogin(this, UserRole.CONDUCTOR, servicioId.ifBlank { "BANDEJA" }, driverName, driverId)
-        ServiceRepository.syncFromRemoteIfConfigured(this)
-        startActivity(
-            Intent(this, DriverActivity::class.java)
+    private fun launchDriver(
+        servicioId: String,
+        driverName: String,
+        driverId: String,
+        driverPlate: String,
+        degradedNote: String = ""
+    ) {
+        if (isLaunchingDriver) return
+        isLaunchingDriver = true
+        try {
+            pendingDriverLaunchAfterResume = false
+            ServiceRepository.saveLastLogin(this, UserRole.CONDUCTOR, servicioId.ifBlank { "BANDEJA" }, driverName, driverId)
+            runCatching { ServiceRepository.syncFromRemoteIfConfigured(this) }
+                .onFailure { Log.w(TAG, "Sincronización remota diferida al entrar como conductor: ${it.message}") }
+            val intent = Intent(this, DriverActivity::class.java)
                 .putExtra(DriverActivity.EXTRA_SERVICIO_ID, servicioId)
                 .putExtra(DriverActivity.EXTRA_DRIVER_NAME, driverName)
                 .putExtra(DriverActivity.EXTRA_DRIVER_CODE, driverId)
                 .putExtra(DriverActivity.EXTRA_DRIVER_PLATE, driverPlate)
-        )
+                .putExtra(DriverActivity.EXTRA_DEGRADED_NOTE, degradedNote)
+                .putExtra(DriverActivity.EXTRA_SKIP_AUTO_PERMISSION_PROMPT, true)
+            startActivity(intent)
+        } catch (t: Throwable) {
+            isLaunchingDriver = false
+            val msg = "No se pudo abrir la vista de Conductor: ${t.javaClass.simpleName}: ${t.message ?: "error inesperado"}"
+            Log.e(TAG, msg, t)
+            showError(msg)
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showError(msg: String) {
         errorText?.text = msg
         errorText?.visibility = View.VISIBLE
+    }
+
+    companion object {
+        private const val TAG = "RoleLoginActivity"
+        private const val STATE_ACTIVE_ROLE = "state_active_role"
+        private const val STATE_SELECTED_SERVICE = "state_selected_service"
+        private const val STATE_PENDING_SERVICE = "state_pending_service"
+        private const val STATE_PENDING_NAME = "state_pending_name"
+        private const val STATE_PENDING_ID = "state_pending_id"
+        private const val STATE_PENDING_PLATE = "state_pending_plate"
+        private const val STATE_PENDING_LAUNCH = "state_pending_launch"
+        private const val STATE_PENDING_NOTE = "state_pending_note"
     }
 }

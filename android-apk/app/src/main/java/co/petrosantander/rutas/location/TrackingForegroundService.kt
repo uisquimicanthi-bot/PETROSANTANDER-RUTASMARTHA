@@ -1,17 +1,22 @@
 package co.petrosantander.rutas.location
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import co.petrosantander.rutas.R
 import co.petrosantander.rutas.data.RoutePhase
 import co.petrosantander.rutas.data.ServiceRepository
@@ -22,7 +27,8 @@ import co.petrosantander.rutas.data.ServiceRepository
  *   para activar automáticamente el servicio con origen "AUTO_GEOFENCE".
  * - Modo activo (ACTIVE): mantiene GPS continuo en primer/segundo plano con WakeLock parcial,
  *   reintentos automáticos, cola offline y marcación automática de paradas por tramo.
- * - Al marcar "Finalizado", detiene GPS, libera WakeLock y limpia el estado.
+ * - Blindado para Android 12/13/14+: verifica permisos, declara FOREGROUND_SERVICE_TYPE_LOCATION
+ *   y captura cualquier excepción reportándola a la UI sin cerrar la pantalla del conductor.
  */
 class TrackingForegroundService : Service() {
 
@@ -43,98 +49,172 @@ class TrackingForegroundService : Service() {
     private val maintenanceRunnable = object : Runnable {
         override fun run() {
             if (activeServicioId.isEmpty()) return
-            acquireOrRenewWakeLock()
-            gpsTracker?.retryIfStale(45_000L)
-            ServiceRepository.flushOfflineGpsQueue(applicationContext) { _, _ ->
-                if (activeServicioId.isNotEmpty()) {
-                    refreshNotification()
+            try {
+                acquireOrRenewWakeLock()
+                gpsTracker?.retryIfStale(45_000L)
+                ServiceRepository.flushOfflineGpsQueue(applicationContext) { _, _ ->
+                    if (activeServicioId.isNotEmpty()) {
+                        refreshNotification()
+                    }
                 }
+                refreshNotification()
+            } catch (t: Throwable) {
+                Log.e(TAG, "Error en ciclo de mantenimiento GPS: ${t.message}", t)
             }
-            refreshNotification()
             handler.postDelayed(this, RETRY_INTERVAL_MS)
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action.orEmpty()
-        if (action == ACTION_STOP) {
-            stopTracking()
-            stopSelf()
-            return START_NOT_STICKY
-        }
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(
+            applicationContext, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            applicationContext, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
 
-        if (action == ACTION_FLUSH_QUEUE) {
-            ServiceRepository.flushOfflineGpsQueue(applicationContext) { _, _ ->
-                if (activeServicioId.isNotEmpty()) refreshNotification()
+    private fun emitServiceError(message: String) {
+        Log.e(TAG, message)
+        runCatching {
+            sendBroadcast(Intent(ACTION_SERVICE_ERROR).apply {
+                setPackage(packageName)
+                putExtra(EXTRA_ERROR_MESSAGE, message)
+                putExtra(EXTRA_SERVICIO_ID, activeServicioId)
+            })
+        }
+    }
+
+    private fun startForegroundCompat(notification: Notification): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
             }
-            return if (activeServicioId.isNotEmpty()) START_STICKY else START_NOT_STICKY
+            true
+        } catch (t: Throwable) {
+            emitServiceError(
+                "No se pudo iniciar el servicio GPS en primer plano: ${t.javaClass.simpleName}: ${t.message ?: "permiso o restricción del sistema"}"
+            )
+            false
         }
+    }
 
-        val servicioId = intent?.getStringExtra(EXTRA_SERVICIO_ID).orEmpty().trim()
-        if (servicioId.isEmpty()) {
-            stopSelf()
-            return START_NOT_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return try {
+            val action = intent?.action.orEmpty()
+            if (action == ACTION_STOP) {
+                stopTracking()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            if (action == ACTION_FLUSH_QUEUE) {
+                ServiceRepository.flushOfflineGpsQueue(applicationContext) { _, _ ->
+                    if (activeServicioId.isNotEmpty()) refreshNotification()
+                }
+                return if (activeServicioId.isNotEmpty()) START_STICKY else START_NOT_STICKY
+            }
+
+            val servicioId = intent?.getStringExtra(EXTRA_SERVICIO_ID).orEmpty().trim()
+            if (servicioId.isEmpty()) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            val svc = ServiceRepository.findServiceByIdOrPlate(applicationContext, servicioId)
+            if (svc == null) {
+                stopTracking()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            if (!hasLocationPermission()) {
+                activeServicioId = svc.servicioId
+                emitServiceError("Sin permiso de ubicación activo para el servicio GPS (modo degradado).")
+                stopTracking()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            val requestedWatch = action == ACTION_START_GEOFENCE_WATCH
+            val extraRadius = intent?.getIntExtra(EXTRA_GEOFENCE_RADIUS_M, 0) ?: 0
+            geofenceRadiusM = if (extraRadius > 0) {
+                ServiceRepository.setGeofenceRadiusMeters(applicationContext, extraRadius)
+            } else {
+                ServiceRepository.getGeofenceRadiusMeters(applicationContext)
+            }
+
+            watchDriverCode = intent?.getStringExtra(EXTRA_DRIVER_CODE).orEmpty().ifBlank { svc.driverId }
+            watchDriverName = intent?.getStringExtra(EXTRA_DRIVER_NAME).orEmpty().ifBlank { svc.driverName }
+            watchDriverPlate = intent?.getStringExtra(EXTRA_DRIVER_PLATE).orEmpty().ifBlank { svc.plate }
+
+            if (!requestedWatch && !svc.isActiveRun) {
+                stopTracking()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            activeServicioId = svc.servicioId
+            isGeofenceWatchMode = requestedWatch && !svc.isActiveRun
+            activationInsideHits = 0
+            stopInsideHits.clear()
+
+            runCatching { ensureChannel() }
+                .onFailure { Log.e(TAG, "Error creando canal de notificación: ${it.message}", it) }
+            acquireOrRenewWakeLock()
+
+            if (!startForegroundCompat(buildNotification())) {
+                stopTracking()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            ensureTrackerRunning()
+            handler.removeCallbacks(maintenanceRunnable)
+            handler.postDelayed(maintenanceRunnable, RETRY_INTERVAL_MS)
+
+            if (!isGeofenceWatchMode) {
+                ServiceRepository.setGpsActiveState(applicationContext, activeServicioId, true)
+            }
+            START_STICKY
+        } catch (t: Throwable) {
+            emitServiceError("Fallo al arrancar TrackingForegroundService: ${t.javaClass.simpleName}: ${t.message ?: "error desconocido"}")
+            runCatching { stopTracking() }
+            runCatching { stopSelf() }
+            START_NOT_STICKY
         }
-
-        val svc = ServiceRepository.findServiceByIdOrPlate(applicationContext, servicioId)
-        if (svc == null) {
-            stopTracking()
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        val requestedWatch = action == ACTION_START_GEOFENCE_WATCH
-        val extraRadius = intent?.getIntExtra(EXTRA_GEOFENCE_RADIUS_M, 0) ?: 0
-        geofenceRadiusM = if (extraRadius > 0) {
-            ServiceRepository.setGeofenceRadiusMeters(applicationContext, extraRadius)
-        } else {
-            ServiceRepository.getGeofenceRadiusMeters(applicationContext)
-        }
-
-        watchDriverCode = intent?.getStringExtra(EXTRA_DRIVER_CODE).orEmpty().ifBlank { svc.driverId }
-        watchDriverName = intent?.getStringExtra(EXTRA_DRIVER_NAME).orEmpty().ifBlank { svc.driverName }
-        watchDriverPlate = intent?.getStringExtra(EXTRA_DRIVER_PLATE).orEmpty().ifBlank { svc.plate }
-
-        if (!requestedWatch && !svc.isActiveRun) {
-            stopTracking()
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        activeServicioId = svc.servicioId
-        isGeofenceWatchMode = requestedWatch && !svc.isActiveRun
-        activationInsideHits = 0
-        stopInsideHits.clear()
-
-        ensureChannel()
-        acquireOrRenewWakeLock()
-        startForeground(NOTIFICATION_ID, buildNotification())
-
-        ensureTrackerRunning()
-        handler.removeCallbacks(maintenanceRunnable)
-        handler.postDelayed(maintenanceRunnable, RETRY_INTERVAL_MS)
-
-        if (!isGeofenceWatchMode) {
-            ServiceRepository.setGpsActiveState(applicationContext, activeServicioId, true)
-        }
-        return START_STICKY
     }
 
     private fun ensureTrackerRunning() {
-        if (gpsTracker == null) {
-            gpsTracker = GpsTracker(applicationContext) { lat, lng, acc, heading, speed ->
-                handleLocationReading(lat, lng, acc, heading, speed)
+        try {
+            if (gpsTracker == null) {
+                gpsTracker = GpsTracker(applicationContext) { lat, lng, acc, heading, speed ->
+                    try {
+                        handleLocationReading(lat, lng, acc, heading, speed)
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "Error procesando lectura GPS: ${t.message}", t)
+                    }
+                }
             }
-        }
-        val ok = gpsTracker?.start(minTimeMs = 5000L, minDistanceM = 12f) == true
-        if (!ok && isGeofenceWatchMode) {
-            // Reintenta en el ciclo periódico si el proveedor estaba temporalmente deshabilitado
-            refreshNotification("Esperando señal GPS · geocerca ${geofenceRadiusM} m")
-        } else if (!ok) {
-            stopTracking()
-            stopSelf()
+            val ok = gpsTracker?.start(minTimeMs = 5000L, minDistanceM = 12f) == true
+            if (!ok && isGeofenceWatchMode) {
+                // Reintenta en el ciclo periódico si el proveedor estaba temporalmente deshabilitado
+                refreshNotification("Esperando señal GPS · geocerca ${geofenceRadiusM} m")
+            } else if (!ok) {
+                emitServiceError("El proveedor GPS del equipo está desactivado o no responde; reintentando en segundo plano.")
+                refreshNotification("Esperando señal GPS del equipo...")
+            }
+        } catch (t: Throwable) {
+            emitServiceError("No se pudo iniciar GpsTracker: ${t.javaClass.simpleName}: ${t.message ?: "error"}")
         }
     }
 
@@ -316,8 +396,12 @@ class TrackingForegroundService : Service() {
     }
 
     private fun refreshNotification(customText: String? = null) {
-        val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        mgr.notify(NOTIFICATION_ID, buildNotification(customText))
+        try {
+            val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            mgr.notify(NOTIFICATION_ID, buildNotification(customText))
+        } catch (t: Throwable) {
+            Log.w(TAG, "No se pudo actualizar notificación GPS (¿permiso POST_NOTIFICATIONS?): ${t.message}")
+        }
     }
 
     private fun buildNotification(customText: String? = null): Notification {
@@ -352,11 +436,13 @@ class TrackingForegroundService : Service() {
     }
 
     companion object {
+        private const val TAG = "TrackingFgService"
         const val ACTION_START = "co.petrosantander.rutas.ACTION_START_GPS"
         const val ACTION_START_GEOFENCE_WATCH = "co.petrosantander.rutas.ACTION_START_GEOFENCE_WATCH"
         const val ACTION_FLUSH_QUEUE = "co.petrosantander.rutas.ACTION_FLUSH_QUEUE"
         const val ACTION_STOP = "co.petrosantander.rutas.ACTION_STOP_GPS"
         const val ACTION_GEOFENCE_ACTIVATED = "co.petrosantander.rutas.ACTION_GEOFENCE_ACTIVATED"
+        const val ACTION_SERVICE_ERROR = "co.petrosantander.rutas.ACTION_SERVICE_ERROR"
 
         const val EXTRA_SERVICIO_ID = "extra_servicio_id"
         const val EXTRA_DRIVER_CODE = "extra_driver_code"
@@ -365,6 +451,7 @@ class TrackingForegroundService : Service() {
         const val EXTRA_GEOFENCE_RADIUS_M = "extra_geofence_radius_m"
         const val EXTRA_TRIGGER_TYPE = "extra_trigger_type"
         const val EXTRA_STOP_INDEX = "extra_stop_index"
+        const val EXTRA_ERROR_MESSAGE = "extra_error_message"
 
         private const val CHANNEL_ID = "petrorutas_gps_channel"
         private const val NOTIFICATION_ID = 4101
@@ -372,15 +459,56 @@ class TrackingForegroundService : Service() {
         private const val RETRY_INTERVAL_MS = 25_000L
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60_000L
 
-        fun start(context: Context, servicioId: String) {
-            val intent = Intent(context, TrackingForegroundService::class.java).apply {
-                action = ACTION_START
-                putExtra(EXTRA_SERVICIO_ID, servicioId)
+        fun tryStart(context: Context, servicioId: String): Pair<Boolean, String?> {
+            return try {
+                val intent = Intent(context, TrackingForegroundService::class.java).apply {
+                    action = ACTION_START
+                    putExtra(EXTRA_SERVICIO_ID, servicioId)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+                true to null
+            } catch (t: Throwable) {
+                val msg = "No se pudo iniciar GPS en primer plano: ${t.javaClass.simpleName}: ${t.message ?: "restricción del sistema"}"
+                Log.e(TAG, msg, t)
+                false to msg
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+        }
+
+        fun start(context: Context, servicioId: String) {
+            tryStart(context, servicioId)
+        }
+
+        fun tryStartGeofenceWatch(
+            context: Context,
+            servicioId: String,
+            driverCode: String,
+            driverName: String,
+            driverPlate: String,
+            radiusMeters: Int = 0
+        ): Pair<Boolean, String?> {
+            return try {
+                val intent = Intent(context, TrackingForegroundService::class.java).apply {
+                    action = ACTION_START_GEOFENCE_WATCH
+                    putExtra(EXTRA_SERVICIO_ID, servicioId)
+                    putExtra(EXTRA_DRIVER_CODE, driverCode)
+                    putExtra(EXTRA_DRIVER_NAME, driverName)
+                    putExtra(EXTRA_DRIVER_PLATE, driverPlate)
+                    if (radiusMeters > 0) putExtra(EXTRA_GEOFENCE_RADIUS_M, radiusMeters)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+                true to null
+            } catch (t: Throwable) {
+                val msg = "No se pudo iniciar geocerca en segundo plano: ${t.javaClass.simpleName}: ${t.message ?: "restricción del sistema"}"
+                Log.e(TAG, msg, t)
+                false to msg
             }
         }
 
@@ -392,19 +520,7 @@ class TrackingForegroundService : Service() {
             driverPlate: String,
             radiusMeters: Int = 0
         ) {
-            val intent = Intent(context, TrackingForegroundService::class.java).apply {
-                action = ACTION_START_GEOFENCE_WATCH
-                putExtra(EXTRA_SERVICIO_ID, servicioId)
-                putExtra(EXTRA_DRIVER_CODE, driverCode)
-                putExtra(EXTRA_DRIVER_NAME, driverName)
-                putExtra(EXTRA_DRIVER_PLATE, driverPlate)
-                if (radiusMeters > 0) putExtra(EXTRA_GEOFENCE_RADIUS_M, radiusMeters)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            tryStartGeofenceWatch(context, servicioId, driverCode, driverName, driverPlate, radiusMeters)
         }
 
         fun flushQueue(context: Context) {
