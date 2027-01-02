@@ -1167,12 +1167,12 @@
               <label for="ns-pax-address" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Dirección de recogida <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
               <input id="ns-pax-address" type="text" placeholder="Ej: Cra 33 # 48-21, Cabecera" class="mt-1 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />
             </div>
-            <div id="ns-colectivo-wrap" class="hidden space-y-2 rounded-xl border border-teal-200 bg-teal-50/50 p-3">
+            <div id="ns-colectivo-wrap" class="hidden space-y-2.5 rounded-xl border border-teal-200 bg-teal-50/50 p-3">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold uppercase tracking-wide text-teal-900">Pasajeros adicionales (Colectivo)</span>
+                <span class="text-xs font-extrabold uppercase tracking-wide text-teal-900">Pasajeros adicionales (Colectivo · 2, 3…)</span>
                 <button id="ns-btn-add-stop" type="button" class="min-h-[32px] rounded-lg border border-teal-400 bg-white px-2.5 py-1 text-[11px] font-extrabold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap">+ Pasajero</button>
               </div>
-              <div id="ns-extra-stops" class="space-y-2"></div>
+              <div id="ns-extra-stops" class="space-y-2.5"></div>
             </div>
           </div>
 
@@ -13621,6 +13621,69 @@
         }
       }
 
+      function nsFindStaffMatches(rawQuery) {
+        const q = String(rawQuery || "").trim().toLowerCase();
+        if (q.length < 2) return [];
+        const digitsQ = q.replace(/\D+/g, "");
+        return (typeof staffDB !== "undefined" && Array.isArray(staffDB) ? staffDB : [])
+          .filter((s) => {
+            if (!s) return false;
+            const addr = (typeof getUserAddress === "function" ? getUserAddress(s) : "") || s.direccion || s.address || "";
+            const hay = [s.fullName, s.name, s.cedula, s.phone, s.telefono, addr, s.barrio].filter(Boolean).join(" ").toLowerCase();
+            if (hay.includes(q)) return true;
+            if (digitsQ.length >= 3) {
+              const phoneDigits = String(s.phone || s.telefono || "").replace(/\D+/g, "");
+              const cedDigits = String(s.cedula || "").replace(/\D+/g, "");
+              if (phoneDigits.includes(digitsQ) || cedDigits.includes(digitsQ)) return true;
+            }
+            return false;
+          })
+          .slice(0, 8);
+      }
+
+      function nsResolveStaffAddress(s) {
+        if (!s) return "";
+        return (typeof getUserAddress === "function" ? getUserAddress(s) : "") || s.direccion || s.address || "";
+      }
+
+      function nsRenderStaffResultsList(resultsEl, rawQuery, onPick) {
+        if (!resultsEl) return;
+        const q = String(rawQuery || "").trim();
+        if (q.length < 2) {
+          resultsEl.innerHTML = "";
+          resultsEl.classList.add("hidden");
+          return;
+        }
+        const matches = nsFindStaffMatches(q);
+        if (!matches.length) {
+          resultsEl.innerHTML = '<p class="px-3 py-2 text-xs text-slate-500">Sin coincidencias en base de usuarios. Puedes editar manualmente.</p>';
+          resultsEl.classList.remove("hidden");
+          return;
+        }
+        resultsEl.innerHTML = matches
+          .map((s, idx) => {
+            const addrPreview = nsResolveStaffAddress(s);
+            const subLine = [addrPreview, s.barrio].filter(Boolean).join(" · ") || "Sin dirección";
+            return (
+              '<button type="button" data-ns-staff-idx="' + idx + '" class="flex w-full items-start justify-between gap-2 px-3 py-2 text-left hover:bg-amber-50 cursor-pointer">' +
+              '<div class="min-w-0">' +
+              '<p class="text-xs font-extrabold text-[#0B192C] truncate">' + escapeHtml(s.fullName || s.name || "") + "</p>" +
+              '<p class="text-[11px] text-slate-500 truncate">' + escapeHtml(subLine) + "</p>" +
+              "</div>" +
+              '<span class="shrink-0 font-mono text-[11px] font-bold text-slate-600">' + escapeHtml(s.phone || s.telefono || "") + "</span>" +
+              "</button>"
+            );
+          })
+          .join("");
+        resultsEl.classList.remove("hidden");
+        resultsEl.querySelectorAll("[data-ns-staff-idx]").forEach((rowBtn) => {
+          rowBtn.onclick = () => {
+            const picked = matches[Number(rowBtn.getAttribute("data-ns-staff-idx"))];
+            if (picked && typeof onPick === "function") onPick(picked);
+          };
+        });
+      }
+
       function nsRenderExtraStops() {
         const container = document.getElementById("ns-extra-stops");
         if (!container) return;
@@ -13629,15 +13692,76 @@
           return;
         }
         container.innerHTML = nsExtraStops
-          .map((st, idx) =>
-            '<div class="grid grid-cols-1 sm:grid-cols-[1fr_115px_1fr_auto] gap-1.5 items-center rounded-lg border border-teal-200 bg-white p-2">' +
-            '<input type="text" data-ns-stop-field="fullName" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.fullName || "") + '" placeholder="Parada ' + (idx + 2) + ' · Nombre" class="min-h-[36px] rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-[#0B192C]" />' +
-            '<input type="tel" data-ns-stop-field="phone" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.phone || "") + '" placeholder="Celular" class="min-h-[36px] rounded-lg border border-slate-300 px-2.5 text-xs tabular-nums text-[#0B192C]" />' +
-            '<input type="text" data-ns-stop-field="direccion" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.direccion || "") + '" placeholder="Dirección exacta" class="min-h-[36px] rounded-lg border border-slate-300 px-2.5 text-xs text-[#0B192C]" />' +
-            '<button type="button" data-ns-stop-rm="' + idx + '" aria-label="Quitar parada" class="min-h-[36px] min-w-[36px] rounded-lg border border-red-200 bg-red-50 text-xs font-extrabold text-red-700 hover:bg-red-100 cursor-pointer">×</button>' +
-            "</div>"
-          )
+          .map((st, idx) => {
+            const paxNum = idx + 2;
+            const searchId = "ns-stop-search-" + idx;
+            const nameId = "ns-stop-name-" + idx;
+            const phoneId = "ns-stop-phone-" + idx;
+            const addrId = "ns-stop-addr-" + idx;
+            return (
+              '<div data-ns-stop-card="' + idx + '" class="space-y-2.5 rounded-xl border border-teal-200 bg-white p-3 shadow-xs">' +
+              '<div class="flex items-center justify-between gap-2">' +
+              '<span class="inline-flex items-center rounded-md bg-teal-100 px-2 py-0.5 text-[11px] font-extrabold text-teal-900">Pasajero ' + paxNum + ' · Parada ' + paxNum + "</span>" +
+              '<button type="button" data-ns-stop-rm="' + idx + '" aria-label="Quitar pasajero ' + paxNum + '" class="min-h-[30px] rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-extrabold text-red-700 hover:bg-red-100 cursor-pointer">Quitar ×</button>' +
+              "</div>" +
+              '<div>' +
+              '<label for="' + searchId + '" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Buscar en base de usuarios <span class="font-normal normal-case text-slate-400">(opcional)</span></label>' +
+              '<input id="' + searchId + '" type="search" data-ns-stop-search="' + idx + '" value="' + escapeHtml(st.searchQuery || "") + '" placeholder="Nombre, cédula o teléfono…" class="mt-1 block min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B192C] focus:border-[#0B192C] focus:ring-2 focus:ring-[#0B192C]/15 focus:outline-none" />' +
+              '<div data-ns-stop-results="' + idx + '" class="hidden mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-200"></div>' +
+              "</div>" +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+              '<div>' +
+              '<label for="' + nameId + '" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Nombre pasajero ' + paxNum + "</label>" +
+              '<input id="' + nameId + '" type="text" data-ns-stop-field="fullName" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.fullName || "") + '" placeholder="Ej: Laura Martínez" class="mt-1 block min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+              "</div>" +
+              '<div>' +
+              '<label for="' + phoneId + '" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Celular</label>' +
+              '<input id="' + phoneId + '" type="tel" inputmode="tel" data-ns-stop-field="phone" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.phone || "") + '" placeholder="Ej: 3101234567" class="mt-1 block min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-[#0B192C] tabular-nums focus:border-[#0B192C] focus:outline-none" />' +
+              "</div>" +
+              "</div>" +
+              '<div>' +
+              '<label for="' + addrId + '" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Dirección de recogida <span class="font-normal normal-case text-slate-400">(opcional)</span></label>' +
+              '<input id="' + addrId + '" type="text" data-ns-stop-field="direccion" data-ns-stop-idx="' + idx + '" value="' + escapeHtml(st.direccion || "") + '" placeholder="Ej: Cra 33 # 48-21, Cabecera" class="mt-1 block min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none" />' +
+              "</div>" +
+              "</div>"
+            );
+          })
           .join("");
+
+        container.querySelectorAll("[data-ns-stop-search]").forEach((searchInp) => {
+          const idx = Number(searchInp.getAttribute("data-ns-stop-search"));
+          const resEl = container.querySelector('[data-ns-stop-results="' + idx + '"]');
+          searchInp.addEventListener("input", () => {
+            if (nsExtraStops[idx]) nsExtraStops[idx].searchQuery = searchInp.value;
+            nsRenderStaffResultsList(resEl, searchInp.value, (s) => {
+              const target = nsExtraStops[idx];
+              if (!target) return;
+              const nm = s.fullName || s.name || "";
+              const ph = s.phone || s.telefono || "";
+              const addr = nsResolveStaffAddress(s);
+              target.fullName = nm;
+              target.phone = ph;
+              target.direccion = addr;
+              target.searchQuery = "";
+              target.staffMeta = s;
+              const cardEl = container.querySelector('[data-ns-stop-card="' + idx + '"]');
+              if (cardEl) {
+                const nameInp = cardEl.querySelector('[data-ns-stop-field="fullName"]');
+                const phoneInp = cardEl.querySelector('[data-ns-stop-field="phone"]');
+                const addrInp = cardEl.querySelector('[data-ns-stop-field="direccion"]');
+                if (nameInp) nameInp.value = nm;
+                if (phoneInp) phoneInp.value = ph;
+                if (addrInp) addrInp.value = addr;
+              }
+              searchInp.value = "";
+              if (resEl) {
+                resEl.innerHTML = "";
+                resEl.classList.add("hidden");
+              }
+            });
+          });
+        });
+
         container.querySelectorAll("[data-ns-stop-field]").forEach((inp) => {
           inp.oninput = () => {
             const idx = Number(inp.getAttribute("data-ns-stop-idx"));
@@ -13744,50 +13868,17 @@
       const elNsStaffResults = document.getElementById("ns-staff-results");
       if (elNsStaffSearch && elNsStaffResults) {
         elNsStaffSearch.addEventListener("input", () => {
-          const q = elNsStaffSearch.value.trim().toLowerCase();
-          if (q.length < 2) {
-            elNsStaffResults.innerHTML = "";
+          nsRenderStaffResultsList(elNsStaffResults, elNsStaffSearch.value, (s) => {
+            const paxNameEl = document.getElementById("ns-pax-name");
+            const paxPhoneEl = document.getElementById("ns-pax-phone");
+            const paxAddrEl = document.getElementById("ns-pax-address");
+            if (paxNameEl) paxNameEl.value = s.fullName || s.name || "";
+            if (paxPhoneEl) paxPhoneEl.value = s.phone || s.telefono || "";
+            if (paxAddrEl) paxAddrEl.value = nsResolveStaffAddress(s);
+            nsSelectedPaxMeta = s;
             elNsStaffResults.classList.add("hidden");
-            return;
-          }
-          const matches = (typeof staffDB !== "undefined" && Array.isArray(staffDB) ? staffDB : [])
-            .filter((s) => {
-              if (!s) return false;
-              const hay = [s.fullName, s.name, s.cedula, s.phone, s.direccion, s.barrio].filter(Boolean).join(" ").toLowerCase();
-              return hay.includes(q);
-            })
-            .slice(0, 8);
-          if (!matches.length) {
-            elNsStaffResults.innerHTML = '<p class="px-3 py-2 text-xs text-slate-500">Sin coincidencias en staffDB.</p>';
-            elNsStaffResults.classList.remove("hidden");
-            return;
-          }
-          elNsStaffResults.innerHTML = matches
-            .map((s, idx) =>
-              '<button type="button" data-ns-staff-idx="' + idx + '" class="flex w-full items-start justify-between gap-2 px-3 py-2 text-left hover:bg-amber-50 cursor-pointer">' +
-              '<div class="min-w-0">' +
-              '<p class="text-xs font-extrabold text-[#0B192C] truncate">' + escapeHtml(s.fullName || s.name || "") + "</p>" +
-              '<p class="text-[11px] text-slate-500 truncate">' + escapeHtml([s.direccion || s.address, s.barrio].filter(Boolean).join(" · ") || "Sin dirección") + "</p>" +
-              "</div>" +
-              '<span class="shrink-0 font-mono text-[11px] font-bold text-slate-600">' + escapeHtml(s.phone || "") + "</span>" +
-              "</button>"
-            )
-            .join("");
-          elNsStaffResults.classList.remove("hidden");
-          elNsStaffResults.querySelectorAll("[data-ns-staff-idx]").forEach((rowBtn) => {
-            rowBtn.onclick = () => {
-              const s = matches[Number(rowBtn.getAttribute("data-ns-staff-idx"))];
-              if (!s) return;
-              const paxNameEl = document.getElementById("ns-pax-name");
-              const paxPhoneEl = document.getElementById("ns-pax-phone");
-              const paxAddrEl = document.getElementById("ns-pax-address");
-              if (paxNameEl) paxNameEl.value = s.fullName || s.name || "";
-              if (paxPhoneEl) paxPhoneEl.value = s.phone || "";
-              if (paxAddrEl) paxAddrEl.value = s.direccion || s.address || "";
-              nsSelectedPaxMeta = s;
-              elNsStaffResults.classList.add("hidden");
-              elNsStaffSearch.value = "";
-            };
+            elNsStaffResults.innerHTML = "";
+            elNsStaffSearch.value = "";
           });
         });
       }
@@ -13933,11 +14024,17 @@
           }
           nsExtraStops.forEach((st, idx) => {
             if (st && (String(st.fullName || "").trim() || String(st.phone || "").trim() || String(st.direccion || "").trim())) {
+              const meta = st.staffMeta || null;
               routeStops.push({
+                id: meta ? (meta.id || "") : "",
+                cedula: meta ? (meta.cedula || "") : "",
                 fullName: String(st.fullName || "").trim() || ("Pasajero " + (idx + 2)),
                 phone: normalizePhoneColombia(st.phone || ""),
                 direccion: String(st.direccion || "").trim(),
                 address: String(st.direccion || "").trim(),
+                barrio: meta ? (meta.barrio || "") : "",
+                zona: meta ? (meta.zona || "") : "",
+                gender: meta && meta.gender ? meta.gender : "neutro",
                 pickupTime: pickupTime,
                 status: "pendiente",
               });
@@ -19486,8 +19583,8 @@
       window.addEventListener("offline", updateOnlineUI);
       updateOnlineUI();
 
-      const APP_SW_VERSION = "arrivesafe-8";
-      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v8";
+      const APP_SW_VERSION = "arrivesafe-9";
+      const APP_SW_CACHE_NAME = "petrosantander-rutas-arrivesafe-v9";
       if ("serviceWorker" in navigator) {
         const cleanupAndRegisterSW = () => {
           try {
